@@ -5,6 +5,7 @@ import { beforeAll, afterAll, it, expect } from 'vitest';
 import { prepareSpec } from '../../supabase/functions/seed-demo-patient/spec';
 import fixture from './fixtures/clinic-showcase-spec.json';
 import { questionnaires, calculateQuestionnaireScore } from '@/data/questionnaireData';
+import { scoreSpecialtyQuestionnaire } from '@/data/specialtyQuestionnaires';
 const ADMIN='e428f8ef-4c84-4c6a-8fd3-7bf97ee74997';
 const OTHER='00000000-0000-0000-0000-000000000002';
 const REAL='00000000-0000-0000-0000-000000000003';
@@ -53,6 +54,20 @@ it('rejeita pontuação incoerente e dois instrumentos de joelho na mesma avalia
  expect(()=>prepareSpec(p,'2026-11-28')).toThrow('Pontuação incoerente: kujala');
  const two=spec();(two.records.assessments[0] as any).test_results=[{questionnaireId:'koos',percentageScore:60},{questionnaireId:'kujala',totalScore:72,maxScore:100,percentageScore:72}];
  expect(()=>prepareSpec(two,'2026-11-28')).toThrow('Apenas um instrumento de joelho');
+});
+it('aceita ACL-RSI junto do instrumento do joelho e recusa total que não bate com as respostas',()=>{
+ const answers=Object.fromEntries(Array.from({length:12},(_,i)=>[`rsi${i+1}`,i<6?60:70]));
+ const score=scoreSpecialtyQuestionnaire('acl_rsi',answers)!;
+ expect(score.total).toBe(65);
+ const p=spec();(p.records.pending_questionnaires as any[])[0]={...p.records.pending_questionnaires[0],questionnaire_id:'acl_rsi',domain:'psychosocial',answers,score};
+ (p.records.assessments[0] as any).test_results=[{questionnaireId:'ikdc',totalScore:60,maxScore:87,percentageScore:69}];
+ (p.records.assessments[0] as any).anamnesis_data={...(p.records.assessments[0] as any).anamnesis_data,specialtyResults:[{questionnaireId:'acl_rsi',questionnaireName:'ACL-RSI',domain:'psychosocial',answers,score}]};
+ const out=prepareSpec(p,'2026-11-28');expect(out.skipped).toEqual([]);
+ expect(out.bundle.records.pending_questionnaires[0].score.total).toBe(65);
+ const wrong=spec();(wrong.records.pending_questionnaires as any[])[0]={...wrong.records.pending_questionnaires[0],questionnaire_id:'acl_rsi',domain:'psychosocial',answers,score:{...score,total:80}};
+ expect(()=>prepareSpec(wrong,'2026-11-28')).toThrow('Pontuação incoerente: acl_rsi');
+ const odd=spec();(odd.records.assessments[0] as any).anamnesis_data={specialtyResults:[{questionnaireId:'acl_rsi',answers:{...answers,rsi1:55},score}]};
+ expect(()=>prepareSpec(odd,'2026-11-28')).toThrow('Pontuação incoerente: acl_rsi');
 });
 it('não cria ciclo macro para Alta',()=>{const p=spec();p.records.periodization_cycles[0].name='Alta';expect(()=>prepareSpec(p,'2026-11-28')).toThrow('nunca cria macrociclo');});
 it('registro clínico tem evolução de 3–6 linhas',()=>{const p=spec();p.records.session_notes[0].content='Uma linha';expect(()=>prepareSpec(p,'2026-11-28')).toThrow('3–6');});

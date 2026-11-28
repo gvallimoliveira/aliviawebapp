@@ -70,6 +70,14 @@ const tableData: QTableRow[] = [
     reference: "Kujala et al., 1993",
   },
   {
+    region_pt: "Joelho — retorno ao esporte após LCA (complementar)",
+    region_en: "Knee — return to sport after ACL (complementary)",
+    abbreviation: "ACL-RSI",
+    fullName_pt: "Prontidão psicológica para voltar ao esporte após lesão do LCA",
+    fullName_en: "ACL – Return to Sport after Injury scale",
+    reference: "Webster et al., 2008",
+  },
+  {
     region_pt: "Quadril",
     region_en: "Hip",
     abbreviation: "HOOS",

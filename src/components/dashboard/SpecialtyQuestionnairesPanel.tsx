@@ -25,6 +25,8 @@ import {
   type SpecialtyDomain,
   type SpecQScoreResult,
 } from "@/data/specialtyQuestionnaires";
+import { ACL_RSI_ID, aclRelevance } from "@/lib/aclContext";
+import SpecialtyScaleInput from "@/components/assessment/SpecialtyScaleInput";
 
 export const specialtyDomainIcon = (domain: SpecialtyDomain) =>
   domain === "cardio" ? Heart : domain === "psychosocial" ? Brain : Footprints;
@@ -94,6 +96,7 @@ const SpecialtyQuestionnairesPanel = forwardRef<SpecialtyPanelHandle, Props>(
     const [draftAnswers, setDraftAnswers] = useState<Record<string, number>>({});
     const [copied, setCopied] = useState<string | null>(null);
     const [requestedId, setRequestedId] = useState<string | null>(null);
+    const [aclRevealed, setAclRevealed] = useState(false);
 
     useImperativeHandle(ref, () => ({
       getScheduled: () => scheduled,
@@ -131,6 +134,8 @@ const SpecialtyQuestionnairesPanel = forwardRef<SpecialtyPanelHandle, Props>(
       // Pre-fill min values
       const init: Record<string, number> = {};
       q.items.forEach((it) => {
+        // Anchored scales are never pre-filled: an untouched item is not an answer.
+        if (it.scale) return;
         if (it.type === "choice" && it.options?.length) init[it.id] = it.options[0].value;
         if (it.type === "number") init[it.id] = it.min ?? 0;
       });
@@ -142,6 +147,10 @@ const SpecialtyQuestionnairesPanel = forwardRef<SpecialtyPanelHandle, Props>(
       if (!openId) return;
       const q = getSpecialtyQuestionnaire(openId);
       if (!q) return;
+      if (q.items.some((it) => it.scale && draftAnswers[it.id] === undefined)) {
+        toast({ title: isPt ? "Responda todas as perguntas" : language === "es" ? "Responda todas las preguntas" : "Please answer all questions", variant: "destructive" });
+        return;
+      }
       const score = scoreSpecialtyQuestionnaire(openId, draftAnswers);
       if (!score) return;
       const result: SpecialtyAppliedResult = {
@@ -238,6 +247,25 @@ const SpecialtyQuestionnairesPanel = forwardRef<SpecialtyPanelHandle, Props>(
         avgMinutes: q.avgMinutes,
       }));
 
+    // ACL-RSI: optional complement for ACL rehabilitation. It measures readiness
+    // to return to sport, so it is applied alongside the knee instrument.
+    const aclRel = preventive ? null : aclRelevance([{ anamnesis_data: anamnesisData }]);
+    const aclDef = getSpecialtyQuestionnaire(ACL_RSI_ID);
+    const aclCard: Suggestion | null = aclDef && aclRel && !isApplied(ACL_RSI_ID)
+      ? {
+          id: aclDef.id,
+          domain: aclDef.domain,
+          name: aclDef.name,
+          reason: isPt
+            ? "Opcional na reabilitação do LCA: confiança e receio para voltar ao esporte. Soma-se ao questionário de função do joelho, sem substituí-lo."
+            : language === "es"
+            ? "Opcional en la rehabilitación del LCA: confianza y temor para volver al deporte. Se suma al cuestionario de función de la rodilla, sin sustituirlo."
+            : "Optional in ACL rehabilitation: confidence and fear about returning to sport. Added to the knee function questionnaire, never replacing it.",
+          avgMinutes: aclDef.avgMinutes,
+        }
+      : null;
+    const aclVisible = !!aclCard && (aclRel === "acl" || aclRevealed || isScheduled(ACL_RSI_ID));
+
     const renderCard = (s: Suggestion) => {
       const sched = scheduled.find((x) => x.questionnaireId === s.id);
       const expanded = openId === s.id;
@@ -292,7 +320,10 @@ const SpecialtyQuestionnairesPanel = forwardRef<SpecialtyPanelHandle, Props>(
                 {openQ.items.map((it) => (
                   <div key={it.id} className="space-y-1">
                     <Label className="text-[11px] leading-snug block">{isPt ? it.text_pt : it.text_en}</Label>
-                    {it.type === "choice" && it.options && (
+                    {it.scale && (
+                      <SpecialtyScaleInput item={it} value={draftAnswers[it.id]} onChange={(v) => setDraftAnswers((d) => ({ ...d, [it.id]: v }))} isPt={isPt} compact />
+                    )}
+                    {it.type === "choice" && it.options && !it.scale && (
                       <div className="grid grid-cols-1 gap-1">
                         {it.options.map((op) => (
                           <label key={op.value} className="flex items-center gap-2 text-[11px] cursor-pointer rounded px-1.5 py-0.5 hover:bg-background">
@@ -398,6 +429,25 @@ const SpecialtyQuestionnairesPanel = forwardRef<SpecialtyPanelHandle, Props>(
                 : "Not region-dependent. Useful in persistent or recurrent pain, nociplastic mechanism, or when the patient avoids movement out of fear."}
             </p>
             {manualPsychosocial.map(renderCard)}
+          </div>
+        )}
+
+        {aclCard && (
+          <div className="space-y-2 pt-1 border-t border-border/50">
+            {aclVisible ? (
+              <>
+                <p className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+                  <Brain className="h-3.5 w-3.5 text-violet-500" />
+                  {isPt ? "Retorno ao esporte após LCA — opcional" : language === "es" ? "Vuelta al deporte tras LCA — opcional" : "Return to sport after ACL — optional"}
+                </p>
+                {renderCard(aclCard)}
+              </>
+            ) : (
+              <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-[11px] gap-1 text-muted-foreground" onClick={() => setAclRevealed(true)}>
+                <Brain className="h-3.5 w-3.5 text-violet-500" />
+                {isPt ? "Reabilitação de LCA? Incluir ACL-RSI" : language === "es" ? "¿Rehabilitación de LCA? Incluir ACL-RSI" : "ACL rehabilitation? Add ACL-RSI"}
+              </Button>
+            )}
           </div>
         )}
 

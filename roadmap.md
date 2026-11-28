@@ -1,5 +1,10 @@
 # Roadmap
 
+## ACL-RSI — retorno ao esporte após LCA
+- [x] Instrumento complementar opcional (12 itens 0–100, total = média), fora da disputa KOOS/IKDC/VISA-P/Kujala; oferecido só em contexto de LCA na avaliação manual (aplicar agora ou enviar no link) e como etapa opcional do link de reavaliação. Clínica vitrine aceita `acl_rsi` com conferência de respostas × total. Ajuda PRO/clínica pt/en/es e tabela de instrumentos atualizadas.
+- [x] 77 testes aprovados, build OK, gerador da vitrine publicado. Tela do link do paciente conferida em 440 px e computador com respostas simuladas (sem gravação): 12 escalas, formulário incompleto recusado, envio com total 73/100.
+- [ ] Não exercitado no app com dados reais: card na avaliação manual, janela de reavaliação, link de reavaliação completo e exibição no prontuário/PDF (a conta disponível para teste não é a do profissional). Itens em português redigidos a partir do original; conferir com a versão brasileira (Silva et al., 2018). Catálogo complementar só tem pt/en: em espanhol as perguntas aparecem em inglês.
+
 ## Base da clínica vitrine
 - [x] Mapeamento e contrato em docs/clinic-showcase.md; sem casos comerciais nesta entrega. Diário de dor sem conta fictícia e instrumentos ausentes são pulados; escalas/colunas calculadas respeitam o app.
 - [x] Marcador protegido e gerador administrativo idempotente/transacional, com registro técnico de IDs, sem dados pós-operatórios, novas tabelas clínicas ou alteração dos motores. Somente o administrador designado proprietário; seed não notifica equipe.

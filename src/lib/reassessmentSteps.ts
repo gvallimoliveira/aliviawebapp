@@ -14,7 +14,18 @@ export type ReassessStepId =
   | "questionnaire"
   | "functionaltests" // testes funcionais autoaplicados (opcional)
   | "psychosocial" // FABQ (yellow flags)
-  | "spine"; // SRS-22r (escoliose / coluna torácica) — opcional e obrigatório no link quando marcado
+  | "spine" // SRS-22r (escoliose / coluna torácica) — opcional e obrigatório no link quando marcado
+  | "aclrsi"; // ACL-RSI (prontidão psicológica para o esporte após LCA) — opcional, soma-se ao instrumento do joelho
+
+/** Extra instruments applied after the regional questionnaires, in link order. */
+export const extraQuestionnaireIdsFor = (enabled: Set<ReassessStepId> | null): string[] =>
+  enabled
+    ? [
+        ...(enabled.has("psychosocial") ? ["fabq_brasil"] : []),
+        ...(enabled.has("spine") ? ["srs22r"] : []),
+        ...(enabled.has("aclrsi") ? ["acl_rsi"] : []),
+      ]
+    : [];
 
 
 export const ALL_REASSESS_STEPS: ReassessStepId[] = [
@@ -29,6 +40,7 @@ export const ALL_REASSESS_STEPS: ReassessStepId[] = [
   "functionaltests",
   "psychosocial",
   "spine",
+  "aclrsi",
 ];
 
 

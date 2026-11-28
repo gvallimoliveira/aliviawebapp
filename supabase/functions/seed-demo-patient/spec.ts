@@ -26,13 +26,19 @@ const shape = Object.fromEntries(Object.entries(schemas).map(([t,s]) => [t,z.arr
 export const SpecSchema = z.object({ clinic_id: z.string().uuid(), patient: z.object({ full_name: z.string().min(3).max(120), email: z.string().regex(/^[a-z0-9._+-]+@exemplo\.com$/), phone: z.string().regex(/^\(21\) 90000-00\d{2}$/), birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), sex: z.enum(['male','female','other']).optional(), occupation: text.optional(), prescribed_weekly_frequency: z.number().int().min(1).max(7).optional(), load_monitoring_enabled: z.boolean().default(true), d0_days_ago: z.number().int().min(9).max(3650) }).strict(), records: z.object(shape).strict() }).strict();
 
 const dateAt = (today: string, ago: number, offset: number) => { const d=new Date(`${today}T12:00:00Z`); d.setUTCDate(d.getUTCDate()-ago+offset); return d.toISOString().slice(0,10); };
-const instruments = new Set(['odi','spadi','quickdash','koos','ikdc','visa_p','kujala','hoos','faos','visa_a','ndi','hit6','lefs8','psfs','mmrc','cat','borg_cr10','tug','fes_i','berg','sppb','fabq_brasil','fabq_pa','srs22r']);
+const instruments = new Set(['odi','spadi','quickdash','koos','ikdc','visa_p','kujala','hoos','faos','visa_a','ndi','hit6','lefs8','psfs','mmrc','cat','borg_cr10','tug','fes_i','berg','sppb','fabq_brasil','fabq_pa','srs22r','acl_rsi']);
 /** Knee instruments scored by raw sum: the supplied result must match the instrument's maximum. */
 const rawSumMax: Record<string,number> = { ikdc: 87, visa_p: 100, kujala: 100 };
 const checkRawSum = (id: string, score: Record<string, any>) => {
   const max=rawSumMax[id]; if(!max) return;
   const total=Number(score?.totalScore), pct=Number(score?.percentageScore);
   if(Number(score?.maxScore)!==max || !(total>=0 && total<=max) || pct!==Math.round(total/max*100)) throw new Error(`Pontuação incoerente: ${id}`);
+};
+/** ACL-RSI: 12 items, each 0–100 in steps of 10; total = rounded mean (max 100). Complements the knee instrument. */
+const checkAclRsi = (answers: Record<string, any>, score: Record<string, any>) => {
+  const vals=Array.from({length:12},(_,i)=>Number(answers?.[`rsi${i+1}`]));
+  const ok=Object.keys(answers||{}).length===12 && vals.every(v=>Number.isInteger(v) && v>=0 && v<=100 && v%10===0);
+  if(!ok || Number(score?.max)!==100 || Number(score?.total)!==Math.round(vals.reduce((a,b)=>a+b,0)/12)) throw new Error('Pontuação incoerente: acl_rsi');
 };
 const referenceTables: Record<string,string> = { assessment_id:'assessments', original_assessment_id:'assessments', plan_id:'periodization_plans', parent_id:'periodization_cycles', cycle_id:'periodization_cycles', program_id:'exercise_programs', exercise_program_id:'exercise_programs', session_id:'periodization_sessions', appointment_id:'professional_appointments' };
 type Row = Record<string, any>;
@@ -43,8 +49,10 @@ export function prepareSpec(input: unknown, today: string, makeId: () => string 
   const skipped: string[]=[];
   records.pending_questionnaires=records.pending_questionnaires.filter(r=>{ if(instruments.has(r.questionnaire_id)) return true; skipped.push(`Instrumento indisponível: ${r.questionnaire_id}`); return false; });
   for (const a of records.assessments) a.test_results=a.test_results.filter((r:Row)=>{ if(instruments.has(r.questionnaireId)) return true; skipped.push(`Instrumento indisponível: ${r.questionnaireId}`); return false; });
-  for (const r of records.pending_questionnaires) checkRawSum(r.questionnaire_id, r.score);
+  for (const r of records.pending_questionnaires) { checkRawSum(r.questionnaire_id, r.score); if(r.questionnaire_id==='acl_rsi') checkAclRsi(r.answers, r.score); }
   for (const a of records.assessments) {
+    const specialty=Array.isArray(a.anamnesis_data?.specialtyResults) ? a.anamnesis_data.specialtyResults : [];
+    for (const r of specialty) if(r?.questionnaireId==='acl_rsi') checkAclRsi(r.answers, r.score);
     for (const r of a.test_results) checkRawSum(r.questionnaireId, r);
     // One knee instrument per assessment, as in the live flow.
     if (a.test_results.filter((r:Row)=>['koos','ikdc','visa_p','kujala'].includes(r.questionnaireId)).length>1) throw new Error('Apenas um instrumento de joelho por avaliação');

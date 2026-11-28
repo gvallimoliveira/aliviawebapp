@@ -13,6 +13,7 @@ import {
   scoreSpecialtyQuestionnaire,
   type SpecQuestionnaire,
 } from "@/data/specialtyQuestionnaires";
+import SpecialtyScaleInput from "@/components/assessment/SpecialtyScaleInput";
 import ClinicBrandHeader, { type ClinicLinkBranding } from "@/components/ClinicBrandHeader";
 import { clinicAssessmentTheme } from "@/lib/clinicAssessmentTheme";
 import { useToast } from "@/hooks/use-toast";
@@ -161,7 +162,10 @@ export default function PendingQuestionnaire() {
                   <span className="text-muted-foreground mr-1">{idx + 1}.</span>
                   {isPt ? it.text_pt : it.text_en}
                 </Label>
-                {it.type === "choice" && it.options && (
+                {it.scale && (
+                  <SpecialtyScaleInput item={it} value={answers[it.id]} onChange={(v) => setAnswers((a) => ({ ...a, [it.id]: v }))} isPt={isPt} />
+                )}
+                {it.type === "choice" && it.options && !it.scale && (
                   <div className="space-y-1">
                     {it.options.map((op) => (
                       <label

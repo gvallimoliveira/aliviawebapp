@@ -2,7 +2,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { ClipboardList, Stethoscope, Activity, Dumbbell, Heart, MapPin, Brain, Scissors, RotateCcw, Loader2, ShieldAlert, HeartHandshake } from "lucide-react";
+import { ClipboardList, Stethoscope, Activity, Dumbbell, Heart, MapPin, Brain, Scissors, RotateCcw, Loader2, ShieldAlert, HeartHandshake, Trophy } from "lucide-react";
+import type { AclRelevance } from "@/lib/aclContext";
 import {
   ANAMNESIS_SUB_IDS,
   DEFAULT_REASSESS_STEPS,
@@ -16,6 +17,8 @@ interface ReassessmentConfigDialogProps {
   onConfirm: (steps: ReassessStepId[]) => void;
   loading?: boolean;
   patientName?: string | null;
+  /** ACL-RSI is listed only for knee records, so other patients keep a short list. */
+  aclRelevance?: AclRelevance;
 }
 
 type Option = {
@@ -37,10 +40,11 @@ const OPTIONS: Option[] = [
   { id: "functionaltests", group: "other", icon: Activity, label: "Testes funcionais autoaplicados", desc: "Opcional — o paciente marca quais movimentos/testes provocam dor, por região." },
   { id: "psychosocial", group: "other", icon: HeartHandshake, label: "Perfil psicossocial (FABQ)", desc: "Opcional — crenças de medo-evitação e catastrofização (yellow flags). Indicado em dor persistente, recidivas ou mecanismo nociplástico." },
   { id: "spine", group: "other", icon: HeartHandshake, label: "Escoliose / coluna torácica (SRS-22r)", desc: "Opcional — impacto da condição da coluna nas atividades diárias, dor, autoimagem e saúde mental. Quando marcado, o paciente responde obrigatoriamente." },
+  { id: "aclrsi", group: "other", icon: Trophy, label: "Retorno ao esporte após LCA (ACL-RSI)", desc: "Opcional — 12 perguntas de 0 a 100 sobre confiança e receio para voltar ao esporte. Soma-se ao questionário do joelho, sem substituí-lo; o paciente pode pular." },
   { id: "redflags", group: "other", icon: ShieldAlert, label: "Triagem de Red Flags", desc: "Opcional — a reavaliação pula esta etapa por padrão." },
 ];
 
-const ReassessmentConfigDialog = ({ open, onOpenChange, onConfirm, loading, patientName }: ReassessmentConfigDialogProps) => {
+const ReassessmentConfigDialog = ({ open, onOpenChange, onConfirm, loading, patientName, aclRelevance }: ReassessmentConfigDialogProps) => {
   const [selected, setSelected] = useState<Set<ReassessStepId>>(() => new Set(DEFAULT_REASSESS_STEPS));
 
   const toggle = (id: ReassessStepId) => {
@@ -67,16 +71,16 @@ const ReassessmentConfigDialog = ({ open, onOpenChange, onConfirm, loading, pati
 
   const anamnesisCount = ANAMNESIS_SUB_IDS.filter((id) => selected.has(id)).length;
   const hasQuestionnaire = selected.has("questionnaire");
-  const canConfirm = anamnesisCount > 0 || hasQuestionnaire || selected.has("functionaltests") || selected.has("psychosocial") || selected.has("spine");
+  const canConfirm = anamnesisCount > 0 || hasQuestionnaire || selected.has("functionaltests") || selected.has("psychosocial") || selected.has("spine") || selected.has("aclrsi");
 
   const handleConfirm = () => {
     // Preserve a stable order for the URL
-    const order: ReassessStepId[] = ["redflags", "complaint", "painmap", "surgery", "painscore", "painmechanism", "activity", "questionnaire", "functionaltests", "psychosocial", "spine"];
-    onConfirm(order.filter((id) => selected.has(id)));
+    const order: ReassessStepId[] = ["redflags", "complaint", "painmap", "surgery", "painscore", "painmechanism", "activity", "questionnaire", "functionaltests", "psychosocial", "spine", "aclrsi"];
+    onConfirm(order.filter((id) => selected.has(id) && (id !== "aclrsi" || !!aclRelevance)));
   };
 
   const anamnesisOptions = OPTIONS.filter((o) => o.group === "anamnesis");
-  const otherOptions = OPTIONS.filter((o) => o.group === "other");
+  const otherOptions = OPTIONS.filter((o) => o.group === "other" && (o.id !== "aclrsi" || !!aclRelevance));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

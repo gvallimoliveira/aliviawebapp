@@ -29,6 +29,7 @@ import ResumeSummary, { type ResumeConflictInfo } from "@/components/assessment/
 import { type QuestionnaireResult } from "@/data/questionnaireData";
 import {
   parseStepsParam,
+  extraQuestionnaireIdsFor,
   hasAnyAnamnesisSub,
   isStepEnabled,
   mergeAnamnesisWithOriginal,
@@ -80,9 +81,7 @@ const ClinicAssessment = () => {
   const reassessHasAnamnesis = hasAnyAnamnesisSub(enabledSteps);
   const reassessHasQuestionnaire = isStepEnabled(enabledSteps, "questionnaire");
   // Psychosocial (FABQ) is opt-in only: never part of the default full flow.
-  const extraQuestionnaireIds = enabledSteps
-    ? [...(enabledSteps.has("psychosocial") ? ["fabq_brasil"] : []), ...(enabledSteps.has("spine") ? ["srs22r"] : [])]
-    : [];
+  const extraQuestionnaireIds = useMemo(() => extraQuestionnaireIdsFor(enabledSteps), [enabledSteps]);
   const reassessHasPsychosocial = extraQuestionnaireIds.length > 0;
   const reassessHasRedflags = isStepEnabled(enabledSteps, "redflags");
   // Testes funcionais autoaplicados: fazem parte do fluxo completo do link

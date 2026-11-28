@@ -22,6 +22,9 @@ export interface SpecQItem {
   unit_en?: string;
   min?: number;
   max?: number;
+  /** Anchored numeric scale: render the options as compact number buttons
+   *  between these two anchors instead of a long list (never pre-filled). */
+  scale?: { min_pt: string; min_en: string; max_pt: string; max_en: string };
 }
 
 export interface SpecQSubscore {
@@ -60,6 +63,9 @@ export interface SpecQuestionnaire {
   triggers: string[];
   /** If set, suggest when patient age range (anamnesis ageRange) is at or above. */
   ageGate?: "anamnesis.age.45_55" | "anamnesis.age.over_55";
+  /** Offered only inside this clinical context (see aclContext.ts); never part
+   *  of the generic yellow-flag list nor of the region-based instruments. */
+  context?: "acl";
   items: SpecQItem[];
   scoring: (answers: Record<string, number>) => SpecQScoreResult;
 }
@@ -651,14 +657,101 @@ const SRS22R: SpecQuestionnaire = {
 };
 
 // ---------------------------------------------------------------------------
+// ACL-RSI — psychological readiness to return to sport after ACL injury.
+// 12 items, each 0–100 in steps of 10 (anchors already point "higher = more
+// ready", so no item is reversed). Total = mean of the items (0–100).
+// Complements the knee function instrument (IKDC/KOOS…); it never replaces it.
+// ---------------------------------------------------------------------------
+const ACL_RSI_VALUES: SpecQItemOption[] = Array.from({ length: 11 }, (_, n) => ({
+  value: n * 10,
+  label_pt: String(n * 10),
+  label_en: String(n * 10),
+}));
+
+const CONFIDENT = { min_pt: "Nada confiante", min_en: "Not at all confident", max_pt: "Totalmente confiante", max_en: "Fully confident" };
+const FEARFUL = { min_pt: "Medo extremo", min_en: "Extremely fearful", max_pt: "Nenhum medo", max_en: "No fear at all" };
+
+type AclDomain = "emotions" | "confidence" | "risk";
+const ACL_RSI_ITEMS: { id: string; d: AclDomain; pt: string; en: string; scale: NonNullable<SpecQItem["scale"]> }[] = [
+  { id: "rsi1", d: "confidence", pt: "Você está confiante de que consegue praticar seu esporte no mesmo nível de antes da lesão?", en: "Are you confident that you can perform at your previous level of sport participation?", scale: CONFIDENT },
+  { id: "rsi2", d: "risk", pt: "Você acha provável lesionar o joelho de novo ao praticar seu esporte?", en: "Do you think you are likely to re-injure your knee by participating in your sport?", scale: { min_pt: "Extremamente provável", min_en: "Extremely likely", max_pt: "Nada provável", max_en: "Not likely at all" } },
+  { id: "rsi3", d: "emotions", pt: "Você fica nervoso(a) ao pensar em praticar seu esporte?", en: "Are you nervous about playing your sport?", scale: { min_pt: "Extremamente nervoso(a)", min_en: "Extremely nervous", max_pt: "Nada nervoso(a)", max_en: "Not nervous at all" } },
+  { id: "rsi4", d: "confidence", pt: "Você está confiante de que seu joelho não vai falsear durante seu esporte?", en: "Are you confident that your knee will not give way by playing your sport?", scale: CONFIDENT },
+  { id: "rsi5", d: "confidence", pt: "Você está confiante de que consegue praticar seu esporte sem se preocupar com o joelho?", en: "Are you confident that you could play your sport without concern for your knee?", scale: CONFIDENT },
+  { id: "rsi6", d: "emotions", pt: "Você acha frustrante ter que pensar no joelho ao praticar seu esporte?", en: "Do you find it frustrating to have to consider your knee with respect to your sport?", scale: { min_pt: "Extremamente frustrante", min_en: "Extremely frustrating", max_pt: "Nada frustrante", max_en: "Not at all frustrating" } },
+  { id: "rsi7", d: "emotions", pt: "Você tem medo de lesionar o joelho de novo ao praticar seu esporte?", en: "Are you fearful of re-injuring your knee by playing your sport?", scale: FEARFUL },
+  { id: "rsi8", d: "confidence", pt: "Você está confiante de que seu joelho aguenta quando é exigido ao máximo?", en: "Are you confident about your knee holding up under pressure?", scale: CONFIDENT },
+  { id: "rsi9", d: "emotions", pt: "Você tem medo de machucar o joelho sem querer ao praticar seu esporte?", en: "Are you afraid of accidentally injuring your knee by playing your sport?", scale: FEARFUL },
+  { id: "rsi10", d: "risk", pt: "Pensar em passar de novo por cirurgia e reabilitação impede você de praticar seu esporte?", en: "Do thoughts of having to go through surgery and rehabilitation again prevent you from playing your sport?", scale: { min_pt: "O tempo todo", min_en: "All of the time", max_pt: "Nunca", max_en: "None of the time" } },
+  { id: "rsi11", d: "confidence", pt: "Você está confiante na sua capacidade de ter um bom desempenho no seu esporte?", en: "Are you confident about your ability to perform well at your sport?", scale: CONFIDENT },
+  { id: "rsi12", d: "emotions", pt: "Você se sente tranquilo(a) em relação a praticar seu esporte?", en: "Do you feel relaxed about playing your sport?", scale: { min_pt: "Nada tranquilo(a)", min_en: "Not at all relaxed", max_pt: "Totalmente tranquilo(a)", max_en: "Fully relaxed" } },
+];
+
+const ACL_RSI_DOMAINS: { id: AclDomain; pt: string; en: string }[] = [
+  { id: "emotions", pt: "Emoções (medo, nervosismo, frustração)", en: "Emotions (fear, nervousness, frustration)" },
+  { id: "confidence", pt: "Confiança no desempenho", en: "Confidence in performance" },
+  { id: "risk", pt: "Percepção de risco", en: "Risk appraisal" },
+];
+
+/** Reference point reported by Ardern et al. (2013); the scale has no official cut-off. */
+export const ACL_RSI_LOW = 56;
+const ACL_RSI_HIGH = 76;
+
+const ACL_RSI: SpecQuestionnaire = {
+  id: "acl_rsi",
+  domain: "psychosocial",
+  context: "acl",
+  name: "ACL-RSI",
+  fullName_pt: "Prontidão psicológica para voltar ao esporte após lesão do LCA (ACL-RSI)",
+  fullName_en: "Anterior Cruciate Ligament – Return to Sport after Injury scale (ACL-RSI)",
+  description_pt: "12 perguntas de 0 a 100 sobre emoções, confiança no desempenho e percepção de risco para voltar ao esporte. Resultado de 0 a 100: quanto maior, maior a prontidão psicológica. Complementa o questionário de função do joelho.",
+  description_en: "12 questions from 0 to 100 on emotions, confidence in performance and risk appraisal about returning to sport. Result from 0 to 100: higher means greater psychological readiness. Complements the knee function questionnaire.",
+  reference: "Webster KE, Feller JA, Lambros C. Phys Ther Sport. 2008;9(1):9-15. Versão brasileira: Silva LO, et al. Braz J Phys Ther. 2018;22(2):127-34.",
+  avgMinutes: 3,
+  triggers: [],
+  items: ACL_RSI_ITEMS.map((t) => ({ id: t.id, text_pt: t.pt, text_en: t.en, type: "choice" as const, options: ACL_RSI_VALUES, scale: t.scale })),
+  scoring: (a) => {
+    const meanOf = (ids: string[]) => {
+      const vals = ids.filter((id) => a[id] != null).map((id) => a[id]);
+      return vals.length ? Math.round(vals.reduce((x, y) => x + y, 0) / vals.length) : 0;
+    };
+    const total = meanOf(ACL_RSI_ITEMS.map((i) => i.id));
+    const severity: SpecQScoreResult["severity"] = total >= ACL_RSI_HIGH ? "minimal" : total >= ACL_RSI_LOW ? "mild" : "moderate";
+    return {
+      total,
+      max: 100,
+      severity,
+      interpretation_pt: total >= ACL_RSI_HIGH
+        ? "Prontidão psicológica alta para voltar ao esporte: confiança predominante e pouco receio de nova lesão. É um critério entre os demais (força, saltos, tempo desde a cirurgia) e não libera o retorno sozinho."
+        : total >= ACL_RSI_LOW
+        ? "Prontidão psicológica intermediária: ainda há receio ou insegurança em parte das situações do esporte. Vale expor de forma gradual ao gesto esportivo e reaplicar para acompanhar."
+        : "Prontidão psicológica baixa: predominam o medo de nova lesão e a pouca confiança no joelho. Ardern et al. (2013) associaram pontuações abaixo de 56 a menor retorno ao nível anterior; trabalhar expectativas e exposição gradual antes de avançar. A escala não tem ponto de corte oficial.",
+      interpretation_en: total >= ACL_RSI_HIGH
+        ? "High psychological readiness to return to sport: confidence prevails and fear of re-injury is low. It is one criterion among others (strength, hop tests, time since surgery) and does not clear the return by itself."
+        : total >= ACL_RSI_LOW
+        ? "Intermediate psychological readiness: fear or insecurity remains in part of the sport situations. Graded exposure to sport-specific tasks and reassessment are advisable."
+        : "Low psychological readiness: fear of re-injury and low confidence in the knee prevail. Ardern et al. (2013) associated scores below 56 with lower return to the previous level; address expectations and graded exposure before progressing. The scale has no official cut-off.",
+      subscores: ACL_RSI_DOMAINS.map((d) => ({
+        id: d.id,
+        label_pt: d.pt,
+        label_en: d.en,
+        total: meanOf(ACL_RSI_ITEMS.filter((i) => i.d === d.id).map((i) => i.id)),
+        max: 100,
+      })),
+    };
+  },
+};
+
+// ---------------------------------------------------------------------------
 // Public catalog
 // ---------------------------------------------------------------------------
 
-export const SPECIALTY_QUESTIONNAIRES: SpecQuestionnaire[] = [mMRC, CAT, Borg, TUG, FES_I, Berg, SPPB, FABQ, FABQ_PA, SRS22R];
+export const SPECIALTY_QUESTIONNAIRES: SpecQuestionnaire[] = [mMRC, CAT, Borg, TUG, FES_I, Berg, SPPB, FABQ, FABQ_PA, SRS22R, ACL_RSI];
 
-/** Psychosocial (yellow flags) instruments — not tied to a body region. */
+/** Psychosocial (yellow flags) instruments — not tied to a body region.
+ *  Context-bound instruments (ACL-RSI) are offered by their own rule instead. */
 export const PSYCHOSOCIAL_QUESTIONNAIRES: SpecQuestionnaire[] = SPECIALTY_QUESTIONNAIRES.filter(
-  (q) => q.domain === "psychosocial",
+  (q) => q.domain === "psychosocial" && !q.context,
 );
 
 export const getSpecialtyQuestionnaire = (id: string): SpecQuestionnaire | undefined =>

@@ -54,6 +54,7 @@ import { ClinicalImpressionCard, TreatmentPaidRetry } from "./shared";
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { buildReassessmentLink, buildResumeAssessmentLink } from "@/lib/assessmentLinks";
 import ReassessmentConfigDialog from "./ReassessmentConfigDialog";
+import { aclRelevance } from "@/lib/aclContext";
 import type { ReassessStepId } from "@/lib/reassessmentSteps";
 import { createShortAppLink } from "@/lib/shortLink";
 import { isAssessmentIncomplete, hasAnamnesisCore, hasClinicalReasoning } from "@/lib/assessmentCompleteness";
@@ -1189,6 +1190,7 @@ export default function PatientDetailView(props: any) {
         onOpenChange={setReassessConfigOpen}
         onConfirm={buildReassessLinkWithSteps}
         patientName={patient?.name}
+        aclRelevance={aclRelevance(patient?.assessments)}
       />
 
       <Dialog open={reassessDialog.open} onOpenChange={(open) => setReassessDialog((s) => ({ ...s, open }))}>

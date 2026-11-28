@@ -16,6 +16,7 @@ import { clinicAssessmentTheme } from "@/lib/clinicAssessmentTheme";
 import { useToast } from "@/hooks/use-toast";
 import type { QuestionnaireResult } from "@/data/questionnaireData";
 import { KNEE_INSTRUMENT_IDS } from "@/lib/kneeQuestionnaireSelection";
+import SpecialtyScaleInput from "@/components/assessment/SpecialtyScaleInput";
 
 type PendingRow = {
   id: string;
@@ -311,7 +312,10 @@ function SpecialtyForm({
               <span className="text-muted-foreground mr-1">{idx + 1}.</span>
               {isPt ? it.text_pt : it.text_en}
             </p>
-            {it.type === "choice" && it.options && (
+            {it.scale && (
+              <SpecialtyScaleInput item={it} value={answers[it.id]} onChange={(v) => setAnswers((a) => ({ ...a, [it.id]: v }))} isPt={isPt} />
+            )}
+            {it.type === "choice" && it.options && !it.scale && (
               <div className="space-y-1">
                 {it.options.map((op) => (
                   <label key={op.value} className="flex items-center gap-2 text-sm cursor-pointer rounded-md px-2 py-1.5 hover:bg-muted/50">

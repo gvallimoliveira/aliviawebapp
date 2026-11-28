@@ -14,6 +14,7 @@ import {
   scoreSpecialtyQuestionnaire,
   type SpecQScoreResult,
 } from "@/data/specialtyQuestionnaires";
+import SpecialtyScaleInput from "./SpecialtyScaleInput";
 
 export interface PsychosocialStepResult {
   questionnaireId: string;
@@ -47,6 +48,7 @@ const PsychosocialStep = ({ onComplete, onBack, questionnaireIds = ["fabq_brasil
 
   if (!q) return null;
   const isSpine = q.domain === "spine";
+  const isAcl = q.context === "acl";
 
   const advance = (result?: PsychosocialStepResult) => {
     const all = result ? [...collected, result] : collected;
@@ -96,6 +98,8 @@ const PsychosocialStep = ({ onComplete, onBack, questionnaireIds = ["fabq_brasil
         <h2 className="text-xl md:text-2xl font-bold text-foreground">
           {isSpine
             ? tl("Questionário de escoliose (SRS-22r)", "Scoliosis questionnaire (SRS-22r)")
+            : isAcl
+            ? tl("Sua confiança para voltar ao esporte", "Your confidence to return to sport")
             : tl("Como você se sente em relação ao movimento", "How you feel about movement")}
         </h2>
         <p className="text-sm text-muted-foreground max-w-md mx-auto">
@@ -103,6 +107,11 @@ const PsychosocialStep = ({ onComplete, onBack, questionnaireIds = ["fabq_brasil
             ? tl(
                 "Este é um questionário específico para escoliose e coluna. Não existe resposta certa ou errada — escolha a opção que melhor descreve como você está.",
                 "This is a questionnaire specific to scoliosis and spine. There is no right or wrong answer — choose the option that best describes how you are.",
+              )
+            : isAcl
+            ? tl(
+                "Não existe resposta certa ou errada. Em cada pergunta, marque de 0 a 100 o que melhor descreve você hoje, pensando no esporte ou na atividade que praticava antes da lesão no joelho.",
+                "There is no right or wrong answer. For each question, mark from 0 to 100 what best describes you today, thinking about the sport or activity you practised before your knee injury.",
               )
             : tl(
                 "Não existe resposta certa ou errada. Marque o quanto você concorda com cada frase, pensando na sua dor atual.",
@@ -123,6 +132,8 @@ const PsychosocialStep = ({ onComplete, onBack, questionnaireIds = ["fabq_brasil
           <p className="text-base font-medium text-foreground leading-snug">
             {isPt ? item.text_pt : item.text_en}
           </p>
+          {item.scale && <SpecialtyScaleInput item={item} value={answers[item.id]} onChange={select} isPt={isPt} />}
+          {!item.scale && (
           <div className="grid grid-cols-1 gap-2">
             {(item.options || []).map((op) => {
               const active = answers[item.id] === op.value;
@@ -140,6 +151,7 @@ const PsychosocialStep = ({ onComplete, onBack, questionnaireIds = ["fabq_brasil
               );
             })}
           </div>
+          )}
         </CardContent>
       </Card>
 
