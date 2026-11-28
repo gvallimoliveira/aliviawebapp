@@ -1,5 +1,10 @@
 # Roadmap
 
+## Base da clínica vitrine
+- [x] Mapeamento e contrato em docs/clinic-showcase.md; sem casos comerciais nesta entrega. Diário de dor sem conta fictícia e instrumentos ausentes são pulados; escalas/colunas calculadas respeitam o app.
+- [x] Marcador protegido e gerador administrativo idempotente/transacional, com registro técnico de IDs, sem dados pós-operatórios, novas tabelas clínicas ou alteração dos motores. Somente o administrador designado proprietário; seed não notifica equipe.
+- [x] Limpeza com prévia, nome da clínica e bloqueio de dependências desconhecidas/especializadas. Criação real de paciente técnico/17 filhos → repetição com mesmo ID → lista/Agenda → cancelar/nome errado → excluir no celular → recarregar passaram; paciente técnico removido e quatro cadastros anteriores com mesma assinatura de conteúdo. 61 testes passaram, build OK. PDFs, todos os Insights, links públicos, idiomas na UI, aparelho físico e publicação não verificados; casos futuros exigem validação individual.
+
 ## Página compacta para a bio do Instagram
 - [x] Página pública /links, sem menu/rodapé, com PRO e Clínica em destaque, Acadêmico e Paciente secundários, contatos oficiais e mensagem predefinida; links com UTMs e textos pt/en/es, preservando as landings atuais.
 

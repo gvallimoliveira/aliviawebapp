@@ -1,0 +1,1 @@
+DO $$ DECLARE d text; BEGIN SELECT pg_get_functiondef(oid) INTO d FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname='seed_demo_patient'; d:=replace(d,'IF prof IS NULL THEN','IF public.get_feedback_clinician_name(_clinic,member) IS NULL THEN member:=NULL; END IF; IF prof IS NULL THEN'); EXECUTE d; END $$;

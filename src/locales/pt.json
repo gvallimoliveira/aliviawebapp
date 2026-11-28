@@ -1,4 +1,13 @@
 {
+  "showcase.delete": "Apagar todos os pacientes simulados",
+  "showcase.confirm": "Excluir {count} pacientes simulados e seus registros de {clinic}? Esta ação é irreversível. Pacientes reais são preservados. Dependências não identificadas ou dados especializados bloqueiam a limpeza.",
+  "showcase.type_name": "Digite o nome da clínica para confirmar",
+  "showcase.cancel": "Cancelar",
+  "showcase.remove": "Apagar definitivamente",
+  "showcase.success": "Pacientes simulados removidos",
+  "showcase.error": "Não foi possível concluir a operação",
+  "support.pro.faq.clinic_showcase.q": "Como funciona a clínica vitrine do administrador?",
+  "support.pro.faq.clinic_showcase.a": "A clínica vitrine do administrador usa pacientes fictícios persistidos, que contam normalmente nos indicadores e não têm selo nas telas clínicas. Não é o PRO Demo temporário. Somente o administrador designado e proprietário pode apagá-los em Clínica → Equipe e Configurações → Configurações da Clínica → Apagar todos os pacientes simulados, conferindo a quantidade e digitando o nome da clínica. A limpeza é irreversível e bloqueia dependências não identificadas, arquivos e dados especializados para revisão; não altera pacientes reais nem outras clínicas. Misturar casos reais e fictícios mistura seus indicadores.",
   "clinic.support.tool.nps_survey.title": "Pesquisa de satisfação por serviço e profissional",
   "clinic.support.tool.nps_survey.desc": "Em Insights → Equipe & Qualidade, gere o link com serviço e profissional opcional. A lista vem dos integrantes clínicos ativos da equipe: fisioterapeuta, osteopata, Pilates, médico, RPG, massoterapeuta e estagiário; secretaria, administrador e proprietário com papel administrativo não entram. O paciente vê o nome do avaliado e continua anônimo. Resultados têm filtro por profissional, comparação de comunicação, pontualidade e empatia, além de NPS do serviço, perguntas e exportações. As respostas individuais aparecem em lista curta; toque em uma avaliação para abrir todas as notas e comentários dela e navegar entre as demais. Respostas antigas sem vínculo permanecem sem profissional identificado. O profissional não precisa de PRO pessoal.",
   "support.clinic_summary": "Suporte para clínicas: equipe, agenda, pesquisa por serviço e profissional, relatórios e links institucionais.",

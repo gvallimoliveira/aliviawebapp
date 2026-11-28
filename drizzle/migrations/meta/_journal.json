@@ -652,6 +652,41 @@
       "when": 1795813682279,
       "tag": "0092_secretary_cannot_touch_owner_admin_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1795897488755,
+      "tag": "0093_clinic_showcase_base",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1795897658482,
+      "tag": "0094_showcase_seed_no_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795897771214,
+      "tag": "0095_showcase_seed_variable_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795897932535,
+      "tag": "0096_showcase_respect_generated_loads",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1795898018523,
+      "tag": "0097_showcase_respect_feedback_team",
+      "breakpoints": true
     }
   ]
 }

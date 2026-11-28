@@ -1,0 +1,18 @@
+{
+  "clinic_id":"313d8038-7e53-435a-8254-832424fb4ae3",
+  "patient":{"full_name":"Teste Técnico Vitrine","email":"teste.vitrine@exemplo.com","phone":"(21) 90000-0099","occupation":"Dentista","d0_days_ago":90,"prescribed_weekly_frequency":3},
+  "records":{
+    "assessments":[{"key":"a0","day":0,"anamnesis_data":{"manualEntry":true,"chiefComplaint":"Dor lombar em demandas de trabalho e corrida","chiefComplaints":["Dor lombar"],"romTable":[{"joint":"Flexão de quadril","leftValue":"110","rightValue":"120"}],"strengthTable":[{"movement":"Extensão de quadril","leftValue":"18","rightValue":"20","unit":"kgf"}],"functionalTests":"Agachamento: 10 repetições, dor leve, sem sinais de alarme."},"pain_regions":["lower_back"],"pain_score":5,"diagnosis":{"manual":true,"hypothesis":"Hipótese clínica preliminar: lombalgia mecânica","clinicalImpression":"Limitação parcial para demandas de trabalho; acompanhamento com reavaliação."}}, {"key":"a1","day":45,"original_assessment_id":"a0","anamnesis_data":{"manualEntry":true},"pain_score":3,"diagnosis":{"manual":true,"hypothesis":"Hipótese clínica preliminar: lombalgia mecânica em melhora"}}],
+    "professional_appointments":[{"key":"apt","day":90,"appointment_time":"08:00","duration_minutes":30,"status":"completed"},{"key":"miss","day":2,"appointment_time":"08:00","duration_minutes":30,"status":"no_show"},{"key":"just","day":4,"appointment_time":"08:00","duration_minutes":30,"status":"no_show_justified"},{"key":"future","day":97,"appointment_time":"08:00","duration_minutes":30,"status":"scheduled"}],
+    "periodization_plans":[{"key":"p0","day":0,"title":"Retomada gradual","sport":"Corrida e CrossFit","assessment_id":"a0"}],
+    "periodization_cycles":[{"key":"macro","day":0,"plan_id":"p0","level":"macro","name":"Hipertrofia e força","is_current":true},{"key":"micro","day":81,"end_day":87,"plan_id":"p0","parent_id":"macro","level":"micro","name":"Semana final"}],
+    "exercise_programs":[{"key":"hep","day":0,"assessment_id":"a0"}],
+    "exercise_program_items":[{"key":"e0","day":0,"program_id":"hep","custom_name":"Ponte de quadril","sets":"3","reps":"12","frequency":"3 vezes por semana","load_kg":5}],
+    "periodization_sessions":[{"key":"s0","day":90,"plan_id":"p0","cycle_id":"micro","exercise_program_id":"hep","title":"Força e controle motor","track":"physio","planned_duration_min":30,"planned_rpe":5}],
+    "srpe_entries":[{"key":"load","day":90,"plan_id":"p0","session_id":"s0","track":"physio","duration_min":30,"rpe":5}],
+    "readiness_checkins":[{"key":"check","day":90,"plan_id":"p0","pain":3,"sleep":8,"fatigue":4,"readiness":7}],
+    "session_notes":[{"key":"note","day":90,"appointment_id":"apt","content":"Refere dor 3/10 e sono satisfatório no check-in do dia.\nPonte 3×12 com 5 kg e agachamento 3×10 com 8 kg; sem técnicas invasivas.\nBoa tolerância, sem piora após a sessão.\nPróxima sessão: manter dose e rever tolerância à corrida."}],
+    "pending_questionnaires":[{"key":"q0","day":45,"assessment_id":"a1","questionnaire_id":"odi","answers":{"odi_1":1},"score":{"totalScore":10,"maxScore":50,"percentageScore":20}}],
+    "clinic_feedback_surveys":[{"key":"fb","day":90,"service_answers":{"quality":"bom","result":"atendeu","recommend":"sim"},"professional_answers":{"communication":"excelente","punctuality":"sempre","empathy":"excelente"},"clinic_answers":{"cleanliness":"excelente","scheduling":"facil","environment":"bom"},"general_observations":"Atendimento claro, com melhora parcial."}]
+  }
+}

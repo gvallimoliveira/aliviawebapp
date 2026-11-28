@@ -1,4 +1,13 @@
 {
+  "showcase.delete": "Eliminar todos los pacientes simulados",
+  "showcase.confirm": "¿Eliminar {count} pacientes simulados y sus registros de {clinic}? Esta acción es irreversible. Se preservan pacientes reales. Dependencias no identificadas o datos especializados bloquean la limpieza.",
+  "showcase.type_name": "Escriba el nombre de la clínica para confirmar",
+  "showcase.cancel": "Cancelar",
+  "showcase.remove": "Eliminar definitivamente",
+  "showcase.success": "Pacientes simulados eliminados",
+  "showcase.error": "No se pudo completar la operación",
+  "support.pro.faq.clinic_showcase.q": "¿Cómo funciona la clínica vitrina del administrador?",
+  "support.pro.faq.clinic_showcase.a": "La clínica vitrina utiliza pacientes ficticios persistidos que cuentan normalmente en los indicadores, sin etiquetas en las pantallas clínicas. No es el PRO Demo temporal. Solo el administrador designado y propietario puede eliminarlos en Clínica → Equipo y Configuración → Configuración de la Clínica → Eliminar todos los pacientes simulados, revisando la cantidad y escribiendo el nombre de la clínica. La limpieza es irreversible y bloquea dependencias no identificadas, archivos y datos especializados para revisión; preserva pacientes reales y otras clínicas. Mezclar casos reales y ficticios mezcla sus indicadores.",
   "clinic.support.tool.nps_survey.title": "Encuesta de satisfacción por servicio y profesional",
   "clinic.support.tool.nps_survey.desc": "En Insights → Equipo y Calidad, genere el enlace con servicio y profesional opcional. La lista utiliza integrantes clínicos activos: fisioterapeutas, osteópatas, profesores de Pilates, médicos, especialistas RPG, masajistas y practicantes; recepción, administradores y propietarios con función administrativa quedan excluidos. El paciente ve el nombre del evaluado y sigue anónimo. Los resultados incluyen filtro por profesional, comparación de comunicación, puntualidad y empatía, además del NPS del servicio, preguntas y exportaciones. Las respuestas individuales aparecen en una lista corta; toque una evaluación para abrir todas sus notas y comentarios y navegar entre las demás. Las respuestas antiguas sin vínculo siguen sin profesional identificado. No requiere PRO personal.",
   "support.clinic_summary": "Soporte para clínicas: equipo, agenda, encuestas por servicio y profesional, informes y enlaces institucionales.",

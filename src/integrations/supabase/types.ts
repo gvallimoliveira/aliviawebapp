@@ -2126,6 +2126,32 @@ export type Database = {
         }
         Relationships: []
       }
+      demo_patient_records: {
+        Row: {
+          patient_id: string
+          record_id: string
+          table_name: string
+        }
+        Insert: {
+          patient_id: string
+          record_id: string
+          table_name: string
+        }
+        Update: {
+          patient_id?: string
+          record_id?: string
+          table_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demo_patient_records_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercise_completions: {
         Row: {
           completed_at: string
@@ -3281,6 +3307,7 @@ export type Database = {
           full_name: string
           id: string
           import_batch_id: string | null
+          is_demo: boolean
           is_study_case: boolean
           load_monitoring_enabled: boolean
           notes: string | null
@@ -3304,6 +3331,7 @@ export type Database = {
           full_name: string
           id?: string
           import_batch_id?: string | null
+          is_demo?: boolean
           is_study_case?: boolean
           load_monitoring_enabled?: boolean
           notes?: string | null
@@ -3327,6 +3355,7 @@ export type Database = {
           full_name?: string
           id?: string
           import_batch_id?: string | null
+          is_demo?: boolean
           is_study_case?: boolean
           load_monitoring_enabled?: boolean
           notes?: string | null
@@ -5950,6 +5979,10 @@ export type Database = {
         Args: { _clinic_id: string; _user_id: string }
         Returns: boolean
       }
+      can_manage_demo_patients: {
+        Args: { _actor: string; _clinic: string }
+        Returns: boolean
+      }
       can_manage_hep: {
         Args: { _clinic_id: string; _professional_id: string }
         Returns: boolean
@@ -5974,6 +6007,10 @@ export type Database = {
         Returns: boolean
       }
       claim_studio_brand_invites: { Args: never; Returns: number }
+      clean_demo_patient_records: {
+        Args: { _patient: string }
+        Returns: undefined
+      }
       clear_assessment_progress: {
         Args: { _scope_key: string }
         Returns: undefined
@@ -6067,7 +6104,12 @@ export type Database = {
         Args: { _assessment_id: string }
         Returns: boolean
       }
+      delete_demo_patients: {
+        Args: { _clinic: string; _expected: number }
+        Returns: Json
+      }
       delete_my_assessments: { Args: { _ids: string[] }; Returns: number }
+      demo_patient_inventory: { Args: { _clinic: string }; Returns: Json }
       dismiss_appointment_request: {
         Args: { _request_id: string }
         Returns: undefined
@@ -6722,6 +6764,10 @@ export type Database = {
           specialties: string[]
           state: string
         }[]
+      }
+      seed_demo_patient: {
+        Args: { _actor: string; _bundle: Json; _clinic: string }
+        Returns: Json
       }
       set_patient_load_monitoring: {
         Args: {
