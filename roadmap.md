@@ -1,5 +1,10 @@
 # Roadmap
 
+## Histórico contínuo — Rafael Costa
+- [x] Removida somente a restrição de três janelas; mantidos limites de volume, datas futuras, referências, dose, unicidade, pontuação e acesso exclusivo. Memória e contrato atualizados; 33 testes aprovados e build OK.
+- [x] Gerador implantado; JSON original importado pelo botão com o administrador designado: um Rafael Costa, 390 filhos, nenhum skipped. Retorno/contagens persistidas, lista após recarga, prontuário, dor, força, ADM, evoluções e ACWR 1.04 conferidos em desktop/440 px, sem erros JS ou overflow. Caso solicitado mantido, sem limpeza ou repetição destrutiva.
+- Limitações: o arquivo guarda os cinco IKDC em pending_questionnaires, não em assessments.test_results; por isso a seção de questionários das avaliações permanece vazia. Não alterados JSON/dados de origem. PDFs, todos os painéis e aparelho físico não exercitados; clínica exibiu aviso de exclusão após trial (05/12/2026), sem alterar assinatura ou retenção.
+
 ## Importar paciente simulado (JSON)
 - [x] Botão em Configurações da Clínica, somente para a conta do administrador designado pela permissão existente; importa o contrato sem reescrita, mostra retorno/contagens reais paginadas/skipped ou erro integral em janela rolável. Gerador e limpeza preservados; ajuda compartilhada PRO/clínica pt/en/es atualizada.
 - [x] 33 testes aprovados e build OK; conta designada → upload inválido → erro completo → upload real → contagem de 16 filhos/skipped → paciente na lista → recarga → repetição no celular com mesmo ID → limpeza conferidos. Caso temporário removido. Publicação e aparelho físico não exercitados.

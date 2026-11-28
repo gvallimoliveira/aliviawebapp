@@ -62,15 +62,11 @@ export function prepareSpec(input: unknown, today: string, makeId: () => string 
   if(ids.size>4000) throw new Error('Limite de 4000 registros por chamada');
   const ago=parsed.patient.d0_days_ago;
   if(parsed.patient.birth_date && (parsed.patient.birth_date>today || Number.isNaN(Date.parse(`${parsed.patient.birth_date}T12:00:00Z`)))) throw new Error('Data de nascimento inválida ou futura');
-  const width=Math.max(1,Math.ceil(ago/9));
-  const starts=[0,Math.floor((ago-width)/2),ago-width+1];
-  const dense=new Set(['periodization_sessions','srpe_entries','readiness_checkins','session_notes']);
   const seenCheckins=new Set<number>();
   const seenSessions=new Set<string>();
   for(const [t,rows] of Object.entries(records)) for(const r of rows) {
     if(r.day>ago && !(t==='professional_appointments' && r.status==='scheduled')) throw new Error(`Data futura não permitida: ${t}`);
     if(r.end_day!==undefined && (r.end_day<r.day || r.end_day>ago)) throw new Error('Fim de ciclo inválido ou futuro');
-    if(dense.has(t) && !starts.some(s=>r.day>=s && r.day<s+width)) throw new Error(`Registro fora das três janelas: ${t}`);
     for(const [field,target] of Object.entries(referenceTables)) if(r[field]) { const found=ids.get(r[field]); if(!found || found.table!==target) throw new Error(`Referência inválida: ${field}`); }
     if(t==='readiness_checkins') { if(seenCheckins.has(r.day)) throw new Error('Check-in duplicado no dia'); seenCheckins.add(r.day); }
     if(t==='srpe_entries') {

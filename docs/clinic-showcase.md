@@ -39,7 +39,7 @@ Somente o usuário administrador designado, proprietário ativo da clínica, pod
 - Catálogo principal existente: ODI, SPADI, KOOS, IKDC, VISA-P, Kujala, HOOS, FAOS, VISA-A, QuickDASH, NDI, HIT-6, LEFS-8, PSFS. Especializados: mMRC, CAT, Borg CR10, TUG, FES-I, Berg, SPPB, FABQ-Brasil, FABQ-PA, SRS-22r, ACL-RSI (`acl_rsi`, complementar ao instrumento do joelho: 12 itens `rsi1`–`rsi12` de 0 a 100 em passos de 10, total = média arredondada, máximo 100; o gerador recusa total que não corresponda às respostas). As respostas/resultados fornecidos devem vir dos calculadores existentes; o gerador não cria pontuação clínica via IA. Joelho: um único instrumento por avaliação (KOOS, IKDC, VISA-P ou Kujala); IKDC (máx. 87), VISA-P e Kujala (máx. 100) têm total, máximo e percentual conferidos e são recusados se incoerentes.
 - Nenhum pós-operatório/preparação especializada, upload, laudo PhysioTech, pagamento, usuário ou serviço é criado. Se houver esses vínculos posteriormente, limpeza bloqueia para revisão em vez de apagar em cascata.
 - Proprietário administrativo não é elegível à seleção de profissional do NPS: mantém respostas por serviço/qualidade sem forçar vínculo clínico. Não mudar o papel da conta para fins de demonstração.
-- Janelas de ~1/9 frequentemente não sustentam ACWR. Ausência de dados é ausência, **não descanso zero**. Preservar indicador indisponível quando o histórico não satisfaz o motor; não inventar carga fora das janelas.
+- Histórico contínuo é aceito. Ausência de dados é ausência, **não descanso zero**. Preservar indicador indisponível quando o histórico não satisfaz o motor; não inventar carga para preencher lacunas.
 
 ## Como chamar
 Usar sessão autenticada do administrador:
@@ -54,7 +54,7 @@ Formato de referência completo: `src/test/fixtures/clinic-showcase-spec.json` (
 - `records`: listas das tabelas suportadas, cada linha com `key` local e `day` (dias desde D0).
 - Referências (assessment_id, plan_id, session_id etc.) usam a **key do mesmo pacote**, nunca IDs de registros reais.
 - O gerador resolve IDs, responsável, clínica e e-mail; recusa escopos/colunas extras, datas futuras exceto agenda scheduled, cargas fora de ±15% salvo `allow_dose_exception:true`, check-in duplicado e evolução sem atendimento completed correspondente.
-- Registros densos devem estar nas três janelas calculadas. Frequência, check-ins diários completos nas janelas, reavaliações e trajetória clínica são montados na especificação de cada caso, revisados antes da chamada. Não preencher registros ausentes com valores clínicos inventados.
+- Registros podem abranger todos os dias desde D0 até hoje, sem restrição a três janelas. Frequência, check-ins, reavaliações e trajetória clínica são montados na especificação de cada caso, revisados antes da chamada. Mantêm-se limites de volume, referências, datas futuras, unicidade e dose; não preencher registros ausentes com valores clínicos inventados.
 - Resultado: `{patient_id,records,skipped}`. Repetir o mesmo e-mail na mesma clínica mantém ID do cadastro e substitui filhos **em uma transação**; qualquer erro reverte toda a substituição. Colisão com paciente real/nome existente bloqueia.
 
 ## Limpeza

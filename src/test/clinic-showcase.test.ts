@@ -34,7 +34,18 @@ it('sRPE = 5 × 30 = 150; alvo e sessão permanecem vinculados',()=>{ const p=pr
 it('datas D0=hoje−90 dias e agenda futura permitida',()=>{const p=prepareSpec(spec(),'2026-11-28');expect(p.bundle.records.assessments[0].created_at).toBe('2026-08-30T12:00:00-03:00');expect(p.bundle.records.professional_appointments[3].appointment_date).toBe('2026-12-05');});
 it('rejeita check-in futuro',()=>{const p=spec();p.records.readiness_checkins[0].day=91;expect(()=>prepareSpec(p,'2026-11-28')).toThrow('Data futura');});
 it('rejeita carga fora de ±15% sem exceção',()=>{const p=spec();p.records.srpe_entries[0].rpe=6;expect(()=>prepareSpec(p,'2026-11-28')).toThrow('15%');});
-it('rejeita registros densos fora das três janelas',()=>{const p=spec();p.records.readiness_checkins[0].day=25;expect(()=>prepareSpec(p,'2026-11-28')).toThrow('três janelas');});
+it('aceita histórico contínuo de 170 dias sem cortar sessões, cargas, check-ins ou evoluções',()=>{
+ const p=spec();p.patient.d0_days_ago=170;
+ p.records.readiness_checkins=Array.from({length:171},(_,day)=>({...p.records.readiness_checkins[0],key:`check_${day}`,day}));
+ p.records.periodization_sessions[0].day=25;p.records.srpe_entries[0].day=25;
+ p.records.professional_appointments[0].day=25;p.records.session_notes[0].day=25;
+ const out=prepareSpec(p,'2026-11-28').bundle.records;
+ expect(out.readiness_checkins).toHaveLength(171);
+ expect(out.readiness_checkins[0].checkin_date).toBe('2026-06-11');
+ expect(out.readiness_checkins[170].checkin_date).toBe('2026-11-28');
+ for(const t of ['periodization_sessions','srpe_entries','session_notes']) expect(out[t][0].session_date).toBe('2026-07-06');
+ expect(out.srpe_entries[0].training_load).toBe(150);
+});
 it('rejeita dois check-ins no mesmo dia',()=>{const p=spec();p.records.readiness_checkins.push({...p.records.readiness_checkins[0],key:'check2'});expect(()=>prepareSpec(p,'2026-11-28')).toThrow('duplicado');});
 it('rejeita referência externa e campos pós-operatórios',()=>{const p=spec();p.records.srpe_entries[0].session_id='externo';expect(()=>prepareSpec(p,'2026-11-28')).toThrow('Referência');expect(()=>prepareSpec({...spec(),post_op_profiles:[]},'2026-11-28')).toThrow();});
 it('instrumento ausente é pulado, não convertido em medida inventada',()=>{const p=spec();p.records.pending_questionnaires[0].questionnaire_id='lysholm';const out=prepareSpec(p,'2026-11-28');expect(out.bundle.records.pending_questionnaires).toHaveLength(0);expect(out.skipped).toEqual(['Instrumento indisponível: lysholm']);});
