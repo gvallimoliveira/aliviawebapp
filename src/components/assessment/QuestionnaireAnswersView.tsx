@@ -13,7 +13,7 @@ export default function QuestionnaireAnswersView({ result, isPt }: { result: Que
   return (
     <div className="space-y-4">
       {subscales.map((sub) => {
-        const qs = def.questions.filter((q) => q.subscale === sub && (answers[q.id] !== undefined || !result.functionalOnly));
+        const qs = def.questions.filter((q) => q.subscale === sub && (answers[q.id] !== undefined || (!result.functionalOnly && !q.group)));
         if (qs.length === 0) return null;
         const label = (def as any).subscaleLabels?.[sub];
         return (

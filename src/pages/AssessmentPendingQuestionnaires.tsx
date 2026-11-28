@@ -15,6 +15,7 @@ import ClinicBrandHeader, { type ClinicLinkBranding } from "@/components/ClinicB
 import { clinicAssessmentTheme } from "@/lib/clinicAssessmentTheme";
 import { useToast } from "@/hooks/use-toast";
 import type { QuestionnaireResult } from "@/data/questionnaireData";
+import { KNEE_INSTRUMENT_IDS } from "@/lib/kneeQuestionnaireSelection";
 
 type PendingRow = {
   id: string;
@@ -67,6 +68,11 @@ export default function AssessmentPendingQuestionnaires() {
   const generalPending = useMemo(
     () => (data?.pending || []).filter((p) => p.domain === "general" && p.status === "pending"),
     [data],
+  );
+  // Apply exactly the knee instrument the professional requested.
+  const kneeContext = useMemo(
+    () => ({ requested: KNEE_INSTRUMENT_IDS.find((id) => generalPending.some((p) => p.questionnaire_id === id)) ?? null }),
+    [generalPending],
   );
   const specialtyPending = useMemo(
     () => (data?.pending || []).filter((p) => p.domain !== "general" && p.status === "pending"),
@@ -192,6 +198,7 @@ export default function AssessmentPendingQuestionnaires() {
                 <CardContent className="pt-4">
                   <QuestionnaireStep
                     painRegions={data.assessment.pain_regions || []}
+                    kneeContext={kneeContext}
                     onComplete={handleGeneralComplete}
                     onBack={() => { /* noop — first screen for patient */ }}
                     onSkip={() => { /* noop */ }}

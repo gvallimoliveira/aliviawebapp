@@ -46,6 +46,22 @@ const tableData: QTableRow[] = [
     reference: "Roos et al., 1998",
   },
   {
+    region_pt: "Joelho — torção, ligamento ou menisco",
+    region_en: "Knee — twist, ligament or meniscus",
+    abbreviation: "IKDC",
+    fullName_pt: "Formulário Subjetivo do Joelho (IKDC)",
+    fullName_en: "IKDC Subjective Knee Form",
+    reference: "Irrgang et al., 2001",
+  },
+  {
+    region_pt: "Joelho — tendão patelar",
+    region_en: "Knee — patellar tendon",
+    abbreviation: "VISA-P",
+    fullName_pt: "Avaliação do Instituto Vitoriano de Esportes — Tendão Patelar",
+    fullName_en: "Victorian Institute of Sport Assessment — Patellar Tendon",
+    reference: "Visentini et al., 1998",
+  },
+  {
     region_pt: "Quadril",
     region_en: "Hip",
     abbreviation: "HOOS",

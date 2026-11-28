@@ -1,5 +1,6 @@
+import { kneeContextFromAnamnesis } from "@/lib/kneeQuestionnaireSelection";
 import { isPreventiveAssessment, shouldCollectFunctionalQuestionnaires } from "@/lib/assessmentPurpose";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import logoAlivia from "@/assets/logo-alivia.png";
 import { PREMIUM_PRICE, PREMIUM_PRICE_FORMATTED, PREMIUM_SINGLE_PRICE, PREMIUM_SINGLE_PRICE_FORMATTED } from "@/constants/pricing";
 import { useParams, useNavigate } from "react-router-dom";
@@ -98,6 +99,7 @@ const Assessment = () => {
   const { toast } = useToast();
   const [step, setStep] = useState<AssessmentStep>(mode === "premium" ? "payment_check" : "welcome");
   const [anamnesisData, setAnamnesisData] = useState<AnamnesisData | null>(null);
+  const kneeContext = useMemo(() => kneeContextFromAnamnesis(anamnesisData), [anamnesisData]);
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [questionnaireResults, setQuestionnaireResults] = useState<QuestionnaireResult[]>([]);
   const [diagnosis, setDiagnosis] = useState<any>(null);
@@ -1186,6 +1188,7 @@ const Assessment = () => {
             <QuestionnaireStep
               painRegions={isPreventiveAssessment(anamnesisData) ? ((anamnesisData as any).historyRegions || []) : anamnesisData.painRegions}
               functionalOnly={isPreventiveAssessment(anamnesisData)}
+              kneeContext={kneeContext}
               onComplete={handleQuestionnaireComplete}
               onBack={() => { if (!isUpgradeFlow) setStep("anamnesis"); }}
               onSkip={handleQuestionnaireSkip}

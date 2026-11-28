@@ -28,6 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, FileText, Sparkles, ChevronLeft, ChevronRight, Save, AlertTriangle, Cloud, Lightbulb, Plus, Mic, Lock, Crown, Link as LinkIcon, Copy, MessageCircle, X, ClipboardList, Search } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { questionnaires, getApplicableQuestionnaires, type QuestionnaireResult } from "@/data/questionnaireData";
+import { selectKneeInstrument, kneeReasonLabel, KNEE_REGION_IDS, KNEE_INSTRUMENT_IDS, type KneeInstrumentId } from "@/lib/kneeQuestionnaireSelection";
 import { createShortAppLink } from "@/lib/shortLink";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
 import { regionsByView } from "@/components/assessment/painMapData";
@@ -381,6 +382,8 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   // Quando ligado, os questionários ficam pendentes e são enviados ao paciente
   // via link único após salvar a avaliação. Auto-sugerido com 3+ regiões.
   const [deferQuestionnaires, setDeferQuestionnaires] = useState(false);
+  // Joelho: um único instrumento (KOOS, IKDC ou VISA-P). null = sugestão automática.
+  const [kneeRequested, setKneeRequested] = useState<KneeInstrumentId | null>(null);
   // Resultado do envio: link consolidado para o paciente preencher depois.
   const [pendingShareUrl, setPendingShareUrl] = useState<string | null>(null);
   const [pendingShareOpen, setPendingShareOpen] = useState(false);
@@ -1424,6 +1427,12 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   // Sugerido automaticamente quando a avaliação descreve dor/incômodo na
   // região sacroilíaca (sacro, pelve posterior, glúteo, lombar baixa).
   const sijLang: "pt" | "en" | "es" = language === "en" ? "en" : language === "es" ? "es" : "pt";
+  const kneeMarked = KNEE_REGION_IDS.some((r) => painRegions.includes(r));
+  const kneePick = useMemo(
+    () => selectKneeInstrument({ requested: kneeRequested, text: [chiefComplaint, additionalComplaint, history, previousSurgeries, aggravating].join(" ") }),
+    [kneeRequested, chiefComplaint, additionalComplaint, history, previousSurgeries, aggravating],
+  );
+  const kneeContext = useMemo(() => ({ requested: kneePick.id }), [kneePick.id]);
   const sacroiliacDetected = useMemo(
     () =>
       !preventive && detectSacroiliacPain({
@@ -1804,7 +1813,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
       // aplicável (baseado nas regiões marcadas) vinculada à mesma avaliação.
       let createdGeneralPending = 0;
       if (savedId && !preventive && deferQuestionnaires && painRegions.length > 0) {
-        const applicable = getApplicableQuestionnaires(painRegions);
+        const applicable = getApplicableQuestionnaires(painRegions, kneePick.id);
         const { data: existing, error: existingError } = await supabase
           .from("pending_questionnaires" as any)
           .select("questionnaire_id, domain")
@@ -1815,8 +1824,11 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
             .filter((r: any) => r.domain === "general")
             .map((r: any) => r.questionnaire_id),
         );
+        // Nunca empilhar um segundo instrumento de joelho sobre um já enviado.
+        const kneeAlreadySent = KNEE_INSTRUMENT_IDS.some((id) => seen.has(id));
         const rows = applicable
           .filter((q) => !seen.has(q.id))
+          .filter((q) => !(kneeAlreadySent && (KNEE_INSTRUMENT_IDS as string[]).includes(q.id)))
           .map((q) => ({
             assessment_id: savedId,
             professional_id: clinicId ? null : professionalId,
@@ -2730,6 +2742,25 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                       </div>
                     </div>
 
+                    {kneeMarked && questionnaireResults.length === 0 && (
+                      <div className="rounded-lg border p-3 space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-semibold">
+                            {isPt ? "Instrumento do joelho (apenas um por avaliação)" : language === "es" ? "Instrumento de rodilla (solo uno por evaluación)" : "Knee instrument (only one per assessment)"}
+                          </p>
+                          <Select value={kneePick.id} onValueChange={(v) => setKneeRequested(v as KneeInstrumentId)} disabled={demoMode}>
+                            <SelectTrigger className="h-8 w-32 text-xs" aria-label={isPt ? "Instrumento do joelho" : "Knee instrument"}><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="koos">KOOS</SelectItem>
+                              <SelectItem value="ikdc">IKDC</SelectItem>
+                              <SelectItem value="visa_p">VISA-P</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground leading-relaxed">{kneeReasonLabel(kneePick.reason, language)}</p>
+                      </div>
+                    )}
+
                     {deferQuestionnaires ? (
                       <div className="rounded-md border bg-muted/30 p-3 space-y-2">
                         <div className="flex items-center gap-2 text-xs font-semibold">
@@ -2737,13 +2768,13 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                           {isPt ? "Serão enviados ao paciente:" : "Will be sent to the patient:"}
                         </div>
                         <ul className="text-xs text-muted-foreground space-y-1 pl-1">
-                          {getApplicableQuestionnaires(painRegions).map((q) => (
+                          {getApplicableQuestionnaires(painRegions, kneePick.id).map((q) => (
                             <li key={q.id} className="flex items-center gap-2">
                               <span className="w-1 h-1 rounded-full bg-primary/60" />
                               <span>{isPt ? q.fullName_pt : q.fullName_en}</span>
                             </li>
                           ))}
-                          {getApplicableQuestionnaires(painRegions).length === 0 && (
+                          {getApplicableQuestionnaires(painRegions, kneePick.id).length === 0 && (
                             <li className="italic">
                               {isPt
                                 ? "Nenhum questionário geral aplicável às regiões marcadas."
@@ -2838,6 +2869,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                     ) : (
                       <QuestionnaireStep
                         painRegions={painRegions}
+                        kneeContext={kneeContext}
                         previousAnswers={undefined}
                         demoMode={demoMode}
                         autofillAnswers={demoMode ? MOCK_MANUAL_CASE.questionnaireAnswers : undefined}

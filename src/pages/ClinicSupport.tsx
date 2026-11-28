@@ -488,6 +488,10 @@ const faqKeys = [
     a: "No prontuário, no bloco \"Informações adicionais\" (abaixo da impressão clínica), qualquer terapeuta da clínica pode escrever o adendo ou gerar um link exclusivo daquela avaliação para o próprio paciente complementar (cirurgias, exames, medicação, o que piora/alivia). O adendo chega marcado como \"não interpretado\" e notifica a equipe. Se mudar o raciocínio, clique em \"Reinterpretar avaliação\": a IA reprocessa a avaliação original somada às novas informações e atualiza hipótese e impressão clínica, guardando a versão anterior. Se for irrelevante, não clique — nada é consumido e o texto fica registrado no prontuário e no PDF.",
   },
   {
+    q: "Qual questionário de joelho o sistema aplica: KOOS, IKDC ou VISA-P?",
+    a: "Apenas um por avaliação, para não repetir perguntas sobre a mesma região. IKDC quando há torção, lesão de ligamento ou menisco, instabilidade ou pós-operatório dessas lesões. VISA-P quando o relato cita o tendão patelar, ou quando a dor é só na frente do joelho, sem torção nem inchaço, em pessoa ativa com menos de 55 anos. KOOS nos demais casos e na artrose. Na reavaliação o instrumento anterior é repetido para comparar a evolução. Na avaliação manual o sistema sugere e você pode trocar na etapa de questionários; no link enviado ao paciente segue o instrumento que você escolheu.",
+  },
+  {
     q: "Como aplico o SRS-22r (escoliose / coluna torácica)?",
     a: "O SRS-22r é um questionário complementar validado no Brasil sobre o impacto da condição da coluna nas atividades diárias (22 itens, 1–5, maior = melhor). Fica nos \"Questionários complementares\": a IA o sugere quando a anamnese cita escoliose, cifose, coluna torácica, colete ou artrodese, e você pode aplicá-lo manualmente ou enviar por link. O resultado mostra média geral e domínios Função, Dor, Autoimagem, Saúde mental e Satisfação; domínios com média abaixo de 3 são destacados. Não há ponto de corte universal: use como linha de base e reaplique para acompanhar.",
   },

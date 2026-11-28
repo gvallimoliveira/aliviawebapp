@@ -13,6 +13,7 @@ import {
   type QuestionnaireDefinition,
   type QuestionnaireResult,
 } from "@/data/questionnaireData";
+import { selectKneeInstrument, type KneeContext } from "@/lib/kneeQuestionnaireSelection";
 
 interface QuestionnaireStepProps {
   painRegions: string[];
@@ -29,9 +30,11 @@ interface QuestionnaireStepProps {
   autofillAnswers?: Record<string, Record<string, number>>;
   /** Preventive mode: painRegions are attention/history sites; only functional items. */
   functionalOnly?: boolean;
+  /** Signals that decide the single knee instrument (KOOS, IKDC or VISA-P). */
+  kneeContext?: KneeContext;
 }
 
-const QuestionnaireStep = ({ painRegions, onComplete, onBack, onSkip, previousAnswers, painScoresPerRegion, generalPainScore, extraQuestionnaireRegions, demoMode, autofillAnswers, functionalOnly }: QuestionnaireStepProps) => {
+const QuestionnaireStep = ({ painRegions, onComplete, onBack, onSkip, previousAnswers, painScoresPerRegion, generalPainScore, extraQuestionnaireRegions, demoMode, autofillAnswers, functionalOnly, kneeContext }: QuestionnaireStepProps) => {
   const { language } = useLanguage();
   const tl = (pt: string, en: string) => (language === "pt" ? pt : en);
 
@@ -41,7 +44,9 @@ const QuestionnaireStep = ({ painRegions, onComplete, onBack, onSkip, previousAn
   // allow one extra questionnaire that covers that region (max 3 total).
   const applicableQuestionnaires = useMemo(() => {
     if (functionalOnly) return getFunctionalQuestionnaires(painRegions).slice(0, 2);
-    const all = getApplicableQuestionnaires(painRegions);
+    // One knee instrument only; a reassessment repeats the previous one.
+    const knee = selectKneeInstrument({ ...kneeContext, previousIds: kneeContext?.previousIds ?? Object.keys(previousAnswers ?? {}) }).id;
+    const all = getApplicableQuestionnaires(painRegions, knee);
     if (all.length <= 2) return all;
 
     const scoreFor = (q: QuestionnaireDefinition) => {
@@ -64,7 +69,7 @@ const QuestionnaireStep = ({ painRegions, onComplete, onBack, onSkip, previousAn
       extra = rest.find((q) => q.regionMapping.some((r) => extraRegions.includes(r))) ?? null;
     }
     return extra ? [...top, extra] : top;
-  }, [painRegions, painScoresPerRegion, generalPainScore, extraQuestionnaireRegions, functionalOnly]);
+  }, [painRegions, painScoresPerRegion, generalPainScore, extraQuestionnaireRegions, functionalOnly, kneeContext, previousAnswers]);
 
   const priorityNames = applicableQuestionnaires.map((q) => q.name).join(" + ");
 
@@ -114,7 +119,9 @@ const QuestionnaireStep = ({ painRegions, onComplete, onBack, onSkip, previousAn
   const psfsFilled = (id: string) => !!activityLabels[id]?.trim() && currentAnswers[id] !== undefined;
   const allSubscaleAnswered = isPSFS
     ? psfsFilled("psfs_1") && subscaleQuestions.every((q) => !activityLabels[q.id]?.trim() || currentAnswers[q.id] !== undefined)
-    : subscaleQuestions.every((q) => currentAnswers[q.id] !== undefined);
+    : subscaleQuestions.every((q) => q.group
+        ? subscaleQuestions.some((o) => o.group === q.group && currentAnswers[o.id] !== undefined)
+        : currentAnswers[q.id] !== undefined);
   const totalQuestionnaires = applicableQuestionnaires.length;
   const totalSubscales = subscales.length;
   const overallProgress = ((currentQIndex * 100) / totalQuestionnaires) + ((currentSubscaleIndex + 1) / totalSubscales) * (100 / totalQuestionnaires);
@@ -122,7 +129,13 @@ const QuestionnaireStep = ({ painRegions, onComplete, onBack, onSkip, previousAn
   const handleAnswer = (questionId: string, value: number) => {
     setAllAnswers((prev) => ({
       ...prev,
-      [currentQ.id]: { ...(prev[currentQ.id] || {}), [questionId]: value },
+      [currentQ.id]: (() => {
+        const next = { ...(prev[currentQ.id] || {}), [questionId]: value };
+        // Exclusive alternatives (e.g. VISA-P item 8 A/B/C): keep only the one answered.
+        const group = currentQ.questions.find((q) => q.id === questionId)?.group;
+        if (group) for (const q of currentQ.questions) if (q.group === group && q.id !== questionId) delete next[q.id];
+        return next;
+      })(),
     }));
   };
 
@@ -260,7 +273,9 @@ const QuestionnaireStep = ({ painRegions, onComplete, onBack, onSkip, previousAn
               const mockForQ = autofillAnswers?.[currentQ.id] || {};
               setAllAnswers((prev) => {
                 const merged = { ...(prev[currentQ.id] || {}) };
+                const filledGroups = new Set<string>();
                 for (const q of subscaleQuestions) {
+                  if (q.group) { if (filledGroups.has(q.group)) continue; filledGroups.add(q.group); }
                   const v = mockForQ[q.id];
                   merged[q.id] = typeof v === "number" ? v : (q.options[Math.floor(q.options.length / 2)]?.value ?? 0);
                 }
@@ -279,7 +294,8 @@ const QuestionnaireStep = ({ painRegions, onComplete, onBack, onSkip, previousAn
 
         {subscaleQuestions.map((question) => {
           const isODILike = currentQ.id === "odi" || currentQ.id === "ndi";
-          const isSPADI = currentQ.id === "spadi" || currentQ.id === "psfs";
+          const isNumericLabel = question.display === "numeric";
+          const isSPADI = currentQ.id === "spadi" || currentQ.id === "psfs" || isNumericLabel;
           const selectedValue = currentAnswers[question.id];
           const prevValue = previousAnswers?.[currentQ.id]?.[question.id];
 
@@ -312,8 +328,8 @@ const QuestionnaireStep = ({ painRegions, onComplete, onBack, onSkip, previousAn
                   {question.options.map((opt) => {
                     const isPrev = prevValue !== undefined && prevValue === opt.value && selectedValue !== opt.value;
                     return (
-                      <Button key={opt.value} variant={selectedValue === opt.value ? "default" : "outline"} size="sm" className={`w-9 h-9 p-0 rounded-lg text-xs ${isPrev ? "border-dashed border-amber-400/70 bg-amber-50/40 dark:bg-amber-900/10" : ""}`} onClick={() => handleAnswer(question.id, opt.value)}>
-                        {opt.value}
+                      <Button key={opt.value} aria-label={isNumericLabel ? (language === "pt" ? opt.label_pt : opt.label_en) : undefined} variant={selectedValue === opt.value ? "default" : "outline"} size="sm" className={`${isNumericLabel ? "min-w-9 px-1.5" : "w-9 p-0"} h-9 rounded-lg text-xs ${isPrev ? "border-dashed border-amber-400/70 bg-amber-50/40 dark:bg-amber-900/10" : ""}`} onClick={() => handleAnswer(question.id, opt.value)}>
+                        {isNumericLabel ? (language === "pt" ? opt.label_pt : opt.label_en).split(" – ")[0] : opt.value}
                       </Button>
                     );
                   })}

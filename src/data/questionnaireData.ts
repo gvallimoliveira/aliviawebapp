@@ -1,3 +1,5 @@
+import { KNEE_INSTRUMENT_IDS, KNEE_REGION_IDS, type KneeInstrumentId } from "@/lib/kneeQuestionnaireSelection";
+
 export interface QuestionOption {
   value: number;
   label_pt: string;
@@ -10,6 +12,10 @@ export interface QuestionnaireQuestion {
   text_pt: string;
   text_en: string;
   options: QuestionOption[];
+  /** Compact 0–10 buttons showing the option label (stored value is the item score). */
+  display?: "numeric";
+  /** Mutually exclusive alternatives: the patient answers exactly one of the group. */
+  group?: string;
 }
 
 export interface ScoreInterpretation {
@@ -678,6 +684,103 @@ const lefs8Questions: QuestionnaireQuestion[] = [
 // Questionnaire definitions
 // =============================================
 
+
+// =============================================
+// 11. IKDC — Subjective Knee Form (2000). 18 scored items, max 87.
+// Item 10a (function before the injury) is not part of the score and is omitted.
+// Option value = item score (higher = better), per the official scoring.
+// =============================================
+
+const scale10 = (lowPt: string, lowEn: string, highPt: string, highEn: string, reversed: boolean): QuestionOption[] =>
+  Array.from({ length: 11 }, (_, n) => ({
+    value: reversed ? 10 - n : n,
+    label_pt: n === 0 ? `0 – ${lowPt}` : n === 10 ? `10 – ${highPt}` : String(n),
+    label_en: n === 0 ? `0 – ${lowEn}` : n === 10 ? `10 – ${highEn}` : String(n),
+  }));
+
+const ikdcActivity = (ptLast: string, enLast: string): QuestionOption[] => [
+  { value: 4, label_pt: "Atividades muito vigorosas (saltar ou girar, como no basquete ou futebol)", label_en: "Very strenuous activities like jumping or pivoting as in basketball or soccer" },
+  { value: 3, label_pt: "Atividades vigorosas (trabalho físico pesado, esqui ou tênis)", label_en: "Strenuous activities like heavy physical work, skiing or tennis" },
+  { value: 2, label_pt: "Atividades moderadas (trabalho físico moderado, correr ou trotar)", label_en: "Moderate activities like moderate physical work, running or jogging" },
+  { value: 1, label_pt: "Atividades leves (caminhar, tarefas de casa ou jardinagem)", label_en: "Light activities like walking, housework or yard work" },
+  { value: 0, label_pt: ptLast, label_en: enLast },
+];
+
+const IKDC_DIFFICULTY: QuestionOption[] = [
+  { value: 4, label_pt: "Nenhuma dificuldade", label_en: "Not difficult at all" },
+  { value: 3, label_pt: "Dificuldade mínima", label_en: "Minimally difficult" },
+  { value: 2, label_pt: "Dificuldade moderada", label_en: "Moderately difficult" },
+  { value: 1, label_pt: "Extremamente difícil", label_en: "Extremely difficult" },
+  { value: 0, label_pt: "Não consigo fazer", label_en: "Unable to do" },
+];
+
+const ikdcTask = (id: string, pt: string, en: string): QuestionnaireQuestion => ({
+  id, subscale: "sport", text_pt: `Como o joelho afeta sua capacidade de: ${pt}`, text_en: `How does your knee affect your ability to: ${en}`, options: IKDC_DIFFICULTY,
+});
+
+const ikdcQuestions: QuestionnaireQuestion[] = [
+  { id: "ikdc_1", subscale: "symptoms", text_pt: "Qual o nível mais alto de atividade que você consegue fazer sem dor significativa no joelho?", text_en: "What is the highest level of activity that you can perform without significant knee pain?", options: ikdcActivity("Não consigo fazer nenhuma dessas atividades por causa da dor no joelho", "Unable to perform any of the above activities due to knee pain") },
+  { id: "ikdc_2", subscale: "symptoms", display: "numeric", text_pt: "Nas últimas 4 semanas, ou desde a lesão, com que frequência você sentiu dor? (0 = nunca, 10 = constante)", text_en: "During the past 4 weeks, or since your injury, how often have you had pain? (0 = never, 10 = constant)", options: scale10("Nunca", "Never", "Constante", "Constant", true) },
+  { id: "ikdc_3", subscale: "symptoms", display: "numeric", text_pt: "Se você tem dor, qual a intensidade? (0 = sem dor, 10 = pior dor imaginável)", text_en: "If you have pain, how severe is it? (0 = no pain, 10 = worst pain imaginable)", options: scale10("Sem dor", "No pain", "Pior dor imaginável", "Worst pain imaginable", true) },
+  { id: "ikdc_4", subscale: "symptoms", text_pt: "Nas últimas 4 semanas, ou desde a lesão, quão rígido ou inchado esteve seu joelho?", text_en: "During the past 4 weeks, or since your injury, how stiff or swollen was your knee?", options: [
+    { value: 4, label_pt: "Nada", label_en: "Not at all" },
+    { value: 3, label_pt: "Levemente", label_en: "Mildly" },
+    { value: 2, label_pt: "Moderadamente", label_en: "Moderately" },
+    { value: 1, label_pt: "Muito", label_en: "Very" },
+    { value: 0, label_pt: "Extremamente", label_en: "Extremely" },
+  ] },
+  { id: "ikdc_5", subscale: "symptoms", text_pt: "Qual o nível mais alto de atividade que você consegue fazer sem inchaço significativo no joelho?", text_en: "What is the highest level of activity you can perform without significant swelling in your knee?", options: ikdcActivity("Não consigo fazer nenhuma dessas atividades por causa do inchaço no joelho", "Unable to perform any of the above activities due to knee swelling") },
+  { id: "ikdc_6", subscale: "symptoms", text_pt: "Nas últimas 4 semanas, ou desde a lesão, seu joelho travou ou prendeu?", text_en: "During the past 4 weeks, or since your injury, did your knee lock or catch?", options: [
+    { value: 1, label_pt: "Não", label_en: "No" },
+    { value: 0, label_pt: "Sim", label_en: "Yes" },
+  ] },
+  { id: "ikdc_7", subscale: "symptoms", text_pt: "Qual o nível mais alto de atividade que você consegue fazer sem falseio significativo do joelho?", text_en: "What is the highest level of activity you can perform without significant giving way in your knee?", options: ikdcActivity("Não consigo fazer nenhuma dessas atividades por causa do falseio do joelho", "Unable to perform any of the above activities due to giving way of the knee") },
+  { id: "ikdc_8", subscale: "sport", text_pt: "Qual o nível mais alto de atividade de que você consegue participar regularmente?", text_en: "What is the highest level of activity you can participate in on a regular basis?", options: ikdcActivity("Não consigo fazer nenhuma dessas atividades por causa do joelho", "Unable to perform any of the above activities due to knee") },
+  ikdcTask("ikdc_9a", "subir escadas", "go up stairs"),
+  ikdcTask("ikdc_9b", "descer escadas", "go down stairs"),
+  ikdcTask("ikdc_9c", "ajoelhar apoiando a frente do joelho", "kneel on the front of your knee"),
+  ikdcTask("ikdc_9d", "agachar", "squat"),
+  ikdcTask("ikdc_9e", "sentar com o joelho dobrado", "sit with your knee bent"),
+  ikdcTask("ikdc_9f", "levantar de uma cadeira", "rise from a chair"),
+  ikdcTask("ikdc_9g", "correr em linha reta", "run straight ahead"),
+  ikdcTask("ikdc_9h", "saltar e aterrissar sobre a perna afetada", "jump and land on your involved leg"),
+  ikdcTask("ikdc_9i", "parar e arrancar rapidamente", "stop and start quickly"),
+  { id: "ikdc_10", subscale: "function", display: "numeric", text_pt: "Como você avalia a função atual do seu joelho? (0 = não consigo fazer as atividades do dia a dia, 10 = função normal, sem limitação)", text_en: "How would you rate the current function of your knee? (0 = cannot perform daily activities, 10 = normal, no limitation)", options: scale10("Incapaz", "Unable", "Normal", "Normal", false) },
+];
+
+// =============================================
+// 12. VISA-P — Victorian Institute of Sport Assessment, Patellar tendon.
+// 8 items, max 100. Item 8 has three alternatives (A/B/C): answer only one.
+// =============================================
+
+const VISA_P_SPORT: QuestionOption[] = [
+  { value: 0, label_pt: "Nenhuma atividade", label_en: "Not at all" },
+  { value: 4, label_pt: "Treino modificado ± competição modificada", label_en: "Modified training ± modified competition" },
+  { value: 7, label_pt: "Treino completo ± competição, mas não no nível de antes dos sintomas", label_en: "Full training ± competition but not at same level as when symptoms began" },
+  { value: 10, label_pt: "Competindo no mesmo nível ou acima de antes dos sintomas", label_en: "Competing at the same or higher level as when symptoms began" },
+];
+
+const visaPDuration = (scores: number[]): QuestionOption[] => [
+  { value: scores[0], label_pt: "Não consigo", label_en: "Nil" },
+  { value: scores[1], label_pt: "1–5 minutos", label_en: "1–5 minutes" },
+  { value: scores[2], label_pt: "6–10 minutos", label_en: "6–10 minutes" },
+  { value: scores[3], label_pt: "11–15 minutos", label_en: "11–15 minutes" },
+  { value: scores[4], label_pt: "Mais de 15 minutos", label_en: "More than 15 minutes" },
+];
+
+const visaPQuestions: QuestionnaireQuestion[] = [
+  { id: "visa_p1", subscale: "pain", display: "numeric", text_pt: "Por quantos minutos você consegue ficar sentado sem dor? (0 = 0 minuto, 10 = 100 minutos ou mais)", text_en: "For how many minutes can you sit pain free? (0 = 0 minutes, 10 = 100 minutes or more)", options: Array.from({ length: 11 }, (_, n) => ({ value: n, label_pt: `${n * 10}${n === 10 ? "+" : ""}`, label_en: `${n * 10}${n === 10 ? "+" : ""}` })) },
+  { id: "visa_p2", subscale: "pain", display: "numeric", text_pt: "Você sente dor ao descer escadas em ritmo normal? (0 = dor forte, 10 = sem dor)", text_en: "Do you have pain walking downstairs with a normal gait cycle? (0 = strong severe pain, 10 = no pain)", options: scale10("Dor forte", "Severe pain", "Sem dor", "No pain", false) },
+  { id: "visa_p3", subscale: "pain", display: "numeric", text_pt: "Você sente dor no joelho ao esticar a perna totalmente, sem apoiar o peso? (0 = dor forte, 10 = sem dor)", text_en: "Do you have pain at the knee with full active non-weight-bearing knee extension? (0 = strong severe pain, 10 = no pain)", options: scale10("Dor forte", "Severe pain", "Sem dor", "No pain", false) },
+  { id: "visa_p4", subscale: "function", display: "numeric", text_pt: "Você sente dor ao fazer um afundo completo, com o peso no joelho? (0 = dor forte, 10 = sem dor)", text_en: "Do you have pain when doing a full weight-bearing lunge? (0 = strong severe pain, 10 = no pain)", options: scale10("Dor forte", "Severe pain", "Sem dor", "No pain", false) },
+  { id: "visa_p5", subscale: "function", display: "numeric", text_pt: "Você tem dificuldade para agachar? (0 = não consigo, 10 = nenhuma dificuldade)", text_en: "Do you have problems squatting? (0 = unable, 10 = no problems)", options: scale10("Não consigo", "Unable", "Nenhuma dificuldade", "No problems", false) },
+  { id: "visa_p6", subscale: "function", display: "numeric", text_pt: "Você sente dor durante ou logo após 10 saltos em uma perna só? (0 = dor forte ou não consigo, 10 = sem dor)", text_en: "Do you have pain during or immediately after doing 10 single-leg hops? (0 = strong severe pain/unable, 10 = no pain)", options: scale10("Dor forte / não consigo", "Severe pain / unable", "Sem dor", "No pain", false) },
+  { id: "visa_p7", subscale: "activity", text_pt: "Você pratica esporte ou outra atividade física atualmente?", text_en: "Are you currently undertaking sport or other physical activity?", options: VISA_P_SPORT },
+  { id: "visa_p8a", subscale: "activity", group: "visa_p8", text_pt: "Responda só UMA das três próximas. A) Se você NÃO sente dor durante o esporte: por quanto tempo consegue treinar?", text_en: "Answer only ONE of the next three. A) If you have NO pain while undertaking sport: for how long can you train?", options: visaPDuration([0, 7, 14, 21, 30]) },
+  { id: "visa_p8b", subscale: "activity", group: "visa_p8", text_pt: "B) Se você sente alguma dor durante o esporte, mas ela não impede de terminar o treino: por quanto tempo consegue treinar?", text_en: "B) If you have some pain while undertaking sport, but it does not stop you from completing training: for how long can you train?", options: visaPDuration([0, 4, 10, 14, 20]) },
+  { id: "visa_p8c", subscale: "activity", group: "visa_p8", text_pt: "C) Se a dor impede você de terminar o treino: por quanto tempo consegue treinar?", text_en: "C) If you have pain that stops you from completing training: for how long can you train?", options: visaPDuration([0, 2, 5, 7, 10]) },
+];
+
 export const questionnaires: QuestionnaireDefinition[] = [
   {
     id: "odi",
@@ -983,18 +1086,91 @@ export const questionnaires: QuestionnaireDefinition[] = [
       { min: 0, max: 24, label_pt: "Disfunção severa", label_en: "Severe dysfunction", severity: "extreme" },
     ],
   },
+  // 11. IKDC
+  {
+    id: "ikdc",
+    name: "IKDC",
+    fullName_pt: "Formulário Subjetivo do Joelho (IKDC)",
+    fullName_en: "IKDC Subjective Knee Form",
+    description_pt: "Avalia sintomas, falseio, esporte e função do joelho após torção, lesão de ligamento ou menisco e no pós-operatório.",
+    description_en: "Evaluates symptoms, giving way, sport and knee function after a twist, ligament or meniscus injury and post-surgery.",
+    reference: "Irrgang JJ, et al. Development and validation of the International Knee Documentation Committee subjective knee form. Am J Sports Med. 2001;29(5):600-13. Versão brasileira: Metsavaht L, et al. Am J Sports Med. 2010;38(9):1894-9.",
+    regionMapping: [...KNEE_REGION_IDS],
+    scoringDirection: "higher_better",
+    subscaleLabels: {
+      symptoms: { pt: "Sintomas", en: "Symptoms" },
+      sport: { pt: "Esporte e Atividades", en: "Sports Activities" },
+      function: { pt: "Função", en: "Function" },
+    },
+    questions: ikdcQuestions,
+    interpretation: [
+      { min: 85, max: 100, label_pt: "Função do joelho preservada", label_en: "Preserved knee function", severity: "minimal" },
+      { min: 65, max: 84, label_pt: "Limitação leve", label_en: "Mild limitation", severity: "mild" },
+      { min: 45, max: 64, label_pt: "Limitação moderada", label_en: "Moderate limitation", severity: "moderate" },
+      { min: 25, max: 44, label_pt: "Limitação importante", label_en: "Marked limitation", severity: "severe" },
+      { min: 0, max: 24, label_pt: "Limitação muito importante", label_en: "Very marked limitation", severity: "extreme" },
+    ],
+  },
+  // 12. VISA-P
+  {
+    id: "visa_p",
+    name: "VISA-P",
+    fullName_pt: "Avaliação do Instituto Vitoriano de Esportes - Tendão Patelar",
+    fullName_en: "Victorian Institute of Sport Assessment - Patellar Tendon",
+    description_pt: "Avalia dor, função e tolerância ao esporte na sobrecarga do tendão patelar (dor na frente do joelho ao saltar, agachar ou descer escadas).",
+    description_en: "Evaluates pain, function and sport tolerance in patellar tendon overload (front-of-knee pain when jumping, squatting or going downstairs).",
+    reference: "Visentini PJ, et al. The VISA score: an index of severity of symptoms in patients with jumper's knee. J Sci Med Sport. 1998;1(1):22-8. Versão brasileira: Wageck BB, et al. J Orthop Sports Phys Ther. 2013;43(3):163-71.",
+    regionMapping: [...KNEE_REGION_IDS],
+    scoringDirection: "higher_better",
+    subscaleLabels: {
+      pain: { pt: "Dor", en: "Pain" },
+      function: { pt: "Função", en: "Function" },
+      activity: { pt: "Esporte", en: "Sport" },
+    },
+    questions: visaPQuestions,
+    interpretation: [
+      { min: 80, max: 100, label_pt: "Função excelente", label_en: "Excellent function", severity: "minimal" },
+      { min: 60, max: 79, label_pt: "Disfunção leve", label_en: "Mild dysfunction", severity: "mild" },
+      { min: 40, max: 59, label_pt: "Disfunção moderada", label_en: "Moderate dysfunction", severity: "moderate" },
+      { min: 20, max: 39, label_pt: "Disfunção severa", label_en: "Severe dysfunction", severity: "severe" },
+      { min: 0, max: 19, label_pt: "Disfunção muito severa", label_en: "Very severe dysfunction", severity: "extreme" },
+    ],
+  },
 ];
 
 // =============================================
 // Utility functions
 // =============================================
 
-export function getApplicableQuestionnaires(painRegions: string[]): QuestionnaireDefinition[] {
+/** Raw-sum instruments: option value = item score; total = sum / max × 100. */
+const RAW_SUM_IDS = new Set(["ikdc", "visa_p"]);
+
+/** Max obtainable from the answered items; an exclusive group counts once, by
+ *  the best alternative of the whole group (VISA-P item 8 is always worth 30). */
+function rawMax(answered: QuestionnaireQuestion[], all: QuestionnaireQuestion[]): number {
+  const groups = new Set<string>();
+  let total = 0;
+  for (const q of answered) {
+    if (q.group) groups.add(q.group);
+    else total += Math.max(...q.options.map((o) => o.value));
+  }
+  for (const g of groups) {
+    total += Math.max(...all.filter((q) => q.group === g).flatMap((q) => q.options.map((o) => o.value)));
+  }
+  return total;
+}
+
+/** `kneeInstrument` picks the single knee instrument (see kneeQuestionnaireSelection);
+ *  without it, or when only thigh/shin is marked, the knee keeps KOOS. */
+export function getApplicableQuestionnaires(painRegions: string[], kneeInstrument?: KneeInstrumentId): QuestionnaireDefinition[] {
   const seen = new Set<string>();
   const result: QuestionnaireDefinition[] = [];
+  const kneeMarked = KNEE_REGION_IDS.some((r) => painRegions.includes(r));
+  const kneeChoice: KneeInstrumentId = kneeMarked && kneeInstrument ? kneeInstrument : "koos";
 
   for (const q of questionnaires) {
     if (seen.has(q.id)) continue;
+    if ((KNEE_INSTRUMENT_IDS as string[]).includes(q.id) && q.id !== kneeChoice) continue;
     if (q.regionMapping.some((r) => painRegions.includes(r))) {
       seen.add(q.id);
       result.push(q);
@@ -1033,7 +1209,10 @@ export function calculateQuestionnaireScore(
     const subscaleQuestions = answeredQuestions.filter((q) => q.subscale === subscale);
     const sum = subscaleQuestions.reduce((acc, q) => acc + (answers[q.id] ?? 0), 0);
 
-    if (questionnaire.id === "odi" || questionnaire.id === "ndi") {
+    if (RAW_SUM_IDS.has(questionnaire.id)) {
+      const groupMax = rawMax(subscaleQuestions, questionnaire.questions);
+      subscaleScores[subscale] = groupMax > 0 ? Math.round((sum / groupMax) * 100) : 0;
+    } else if (questionnaire.id === "odi" || questionnaire.id === "ndi") {
       // ODI/NDI: each item 0-5, percentage = sum / (items * 5) * 100
       subscaleScores[subscale] = Math.round((answers[subscaleQuestions[0].id] ?? 0) / 5 * 100);
     } else if (questionnaire.id === "psfs") {
@@ -1068,7 +1247,12 @@ export function calculateQuestionnaireScore(
   // Calculate total score
   let percentageScore: number;
 
-  if (questionnaire.id === "odi" || questionnaire.id === "ndi") {
+  const rawSumMax = RAW_SUM_IDS.has(questionnaire.id) ? rawMax(answeredQuestions, questionnaire.questions) : 0;
+  if (RAW_SUM_IDS.has(questionnaire.id)) {
+    // IKDC (max 87) / VISA-P (max 100): sum of item scores over the maximum.
+    const totalSum = answeredQuestions.reduce((acc, q) => acc + (answers[q.id] ?? 0), 0);
+    percentageScore = rawSumMax > 0 ? Math.round((totalSum / rawSumMax) * 100) : 0;
+  } else if (questionnaire.id === "odi" || questionnaire.id === "ndi") {
     const totalSum = answeredQuestions.reduce((acc, q) => acc + (answers[q.id] ?? 0), 0);
     const maxPossible = answeredQuestions.length * 5;
     percentageScore = Math.round((totalSum / maxPossible) * 100);
@@ -1110,7 +1294,7 @@ export function calculateQuestionnaireScore(
     answers,
     subscaleScores,
     totalScore: answeredQuestions.reduce((acc, q) => acc + (answers[q.id] ?? 0), 0),
-    maxScore: answeredQuestions.length * (
+    maxScore: RAW_SUM_IDS.has(questionnaire.id) ? rawSumMax : answeredQuestions.length * (
       questionnaire.id === "odi" || questionnaire.id === "ndi" ? 5 :
       questionnaire.id === "spadi" || questionnaire.id === "psfs" ? 10 :
       questionnaire.id === "quickdash" ? 5 :

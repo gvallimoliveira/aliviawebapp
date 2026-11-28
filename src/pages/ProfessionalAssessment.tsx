@@ -1,3 +1,4 @@
+import { kneeContextFromAnamnesis } from "@/lib/kneeQuestionnaireSelection";
 import { normalizeLinkId } from "@/lib/normalizeLinkId";
 import { normalizeAssessmentPurpose, isPreventiveAssessment, shouldCollectPainQuestionnaires, shouldCollectFunctionalQuestionnaires, shouldCollectPainSelfTests } from "@/lib/assessmentPurpose";
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -90,6 +91,7 @@ const ProfessionalAssessment = () => {
   const [step, setStep] = useState<ProfStep>("loading_check");
   const [professional, setProfessional] = useState<any>(null);
   const [anamnesisData, setAnamnesisData] = useState<AnamnesisData | null>(null);
+  const kneeContext = useMemo(() => kneeContextFromAnamnesis(anamnesisData), [anamnesisData]);
   const [questionnaireResults, setQuestionnaireResults] = useState<QuestionnaireResult[]>([]);
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [resumeNextStep, setResumeNextStep] = useState<ProfStep | null>(null);
@@ -1039,6 +1041,7 @@ const ProfessionalAssessment = () => {
           <QuestionnaireStep
             painRegions={isPreventiveAssessment(anamnesisData) ? ((anamnesisData as any).historyRegions || []) : anamnesisData.painRegions}
             functionalOnly={isPreventiveAssessment(anamnesisData)}
+            kneeContext={kneeContext}
             onComplete={handleQuestionnaireComplete}
             onBack={() => reassessHasAnamnesis ? setStep("anamnesis") : setStep("patient_info")}
             onSkip={handleQuestionnaireSkip}

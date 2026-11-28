@@ -1,3 +1,4 @@
+import { kneeContextFromAnamnesis } from "@/lib/kneeQuestionnaireSelection";
 import { normalizeLinkId } from "@/lib/normalizeLinkId";
 import ClinicBrandHeader from "@/components/ClinicBrandHeader";
 import { normalizeAssessmentPurpose, isPreventiveAssessment, shouldCollectPainQuestionnaires, shouldCollectFunctionalQuestionnaires, shouldCollectPainSelfTests } from "@/lib/assessmentPurpose";
@@ -91,6 +92,7 @@ const ClinicAssessment = () => {
   const [step, setStep] = useState<ClinicStep>("loading_check");
   const [clinic, setClinic] = useState<{ id: string; name: string; logo_url: string | null; brand_color: string | null } | null>(null);
   const [anamnesisData, setAnamnesisData] = useState<AnamnesisData | null>(null);
+  const kneeContext = useMemo(() => kneeContextFromAnamnesis(anamnesisData), [anamnesisData]);
   const [questionnaireResults, setQuestionnaireResults] = useState<QuestionnaireResult[]>([]);
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [resumeNextStep, setResumeNextStep] = useState<ClinicStep | null>(null);
@@ -1018,6 +1020,7 @@ const ClinicAssessment = () => {
           <QuestionnaireStep
             painRegions={isPreventiveAssessment(anamnesisData) ? ((anamnesisData as any).historyRegions || []) : anamnesisData.painRegions}
             functionalOnly={isPreventiveAssessment(anamnesisData)}
+            kneeContext={kneeContext}
             onComplete={handleQuestionnaireComplete}
             onBack={() => reassessHasAnamnesis ? setStep("anamnesis") : setStep("patient_info")}
             onSkip={handleQuestionnaireSkip}
