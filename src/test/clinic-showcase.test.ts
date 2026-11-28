@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, afterAll, it, expect } from 'vitest';
 import { prepareSpec } from '../../supabase/functions/seed-demo-patient/spec';
 import fixture from './fixtures/clinic-showcase-spec.json';
+import { questionnaires, calculateQuestionnaireScore } from '@/data/questionnaireData';
 const ADMIN='e428f8ef-4c84-4c6a-8fd3-7bf97ee74997';
 const OTHER='00000000-0000-0000-0000-000000000002';
 const REAL='00000000-0000-0000-0000-000000000003';
@@ -35,7 +36,24 @@ it('rejeita carga fora de ±15% sem exceção',()=>{const p=spec();p.records.srp
 it('rejeita registros densos fora das três janelas',()=>{const p=spec();p.records.readiness_checkins[0].day=25;expect(()=>prepareSpec(p,'2026-11-28')).toThrow('três janelas');});
 it('rejeita dois check-ins no mesmo dia',()=>{const p=spec();p.records.readiness_checkins.push({...p.records.readiness_checkins[0],key:'check2'});expect(()=>prepareSpec(p,'2026-11-28')).toThrow('duplicado');});
 it('rejeita referência externa e campos pós-operatórios',()=>{const p=spec();p.records.srpe_entries[0].session_id='externo';expect(()=>prepareSpec(p,'2026-11-28')).toThrow('Referência');expect(()=>prepareSpec({...spec(),post_op_profiles:[]},'2026-11-28')).toThrow();});
-it('instrumento ausente é pulado, não convertido em medida inventada',()=>{const p=spec();p.records.pending_questionnaires[0].questionnaire_id='ikdc';const out=prepareSpec(p,'2026-11-28');expect(out.bundle.records.pending_questionnaires).toHaveLength(0);expect(out.skipped).toEqual(['Instrumento indisponível: ikdc']);});
+it('instrumento ausente é pulado, não convertido em medida inventada',()=>{const p=spec();p.records.pending_questionnaires[0].questionnaire_id='lysholm';const out=prepareSpec(p,'2026-11-28');expect(out.bundle.records.pending_questionnaires).toHaveLength(0);expect(out.skipped).toEqual(['Instrumento indisponível: lysholm']);});
+it('aceita IKDC, VISA-P e Kujala com o resultado do calculador do app',()=>{
+ for(const id of ['ikdc','visa_p','kujala']){
+  const def=questionnaires.find(q=>q.id===id)!;const answers:Record<string,number>={};
+  for(const q of def.questions){ if(q.group && q.id!=='visa_p8b') continue; answers[q.id]=[...q.options.map(o=>o.value)].sort((a,b)=>b-a)[1]; }
+  const score=calculateQuestionnaireScore(def,answers);
+  const p=spec();p.records.pending_questionnaires[0]={...p.records.pending_questionnaires[0],questionnaire_id:id,answers,score};(p.records.assessments[0] as any).test_results=[score];
+  const out=prepareSpec(p,'2026-11-28');expect(out.skipped).toEqual([]);
+  expect(out.bundle.records.pending_questionnaires[0].score.percentageScore).toBe(score.percentageScore);
+  expect(out.bundle.records.assessments[0].test_results[0].questionnaireId).toBe(id);
+ }
+});
+it('rejeita pontuação incoerente e dois instrumentos de joelho na mesma avaliação',()=>{
+ const p=spec();p.records.pending_questionnaires[0]={...p.records.pending_questionnaires[0],questionnaire_id:'kujala',score:{totalScore:72,maxScore:100,percentageScore:90}};
+ expect(()=>prepareSpec(p,'2026-11-28')).toThrow('Pontuação incoerente: kujala');
+ const two=spec();(two.records.assessments[0] as any).test_results=[{questionnaireId:'koos',percentageScore:60},{questionnaireId:'kujala',totalScore:72,maxScore:100,percentageScore:72}];
+ expect(()=>prepareSpec(two,'2026-11-28')).toThrow('Apenas um instrumento de joelho');
+});
 it('não cria ciclo macro para Alta',()=>{const p=spec();p.records.periodization_cycles[0].name='Alta';expect(()=>prepareSpec(p,'2026-11-28')).toThrow('nunca cria macrociclo');});
 it('registro clínico tem evolução de 3–6 linhas',()=>{const p=spec();p.records.session_notes[0].content='Uma linha';expect(()=>prepareSpec(p,'2026-11-28')).toThrow('3–6');});
 it('dor 0–10 e PSR bruta 1–10, nunca percentual',()=>{const p=spec();p.records.readiness_checkins[0].readiness=100;expect(()=>prepareSpec(p,'2026-11-28')).toThrow();p.records.readiness_checkins[0].readiness=10;p.records.readiness_checkins[0].pain=0;expect(prepareSpec(p,'2026-11-28').bundle.records.readiness_checkins[0].pain).toBe(0);});
