@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { AI_CREDIT_REFRESH } from "@/lib/aiCreditPolicy";
@@ -41,6 +42,20 @@ const ClinicTrialBanner = () => {
   const { activeClinic, isClinicOwner, setActiveContext, availableContextsCount } = useClinic();
   const { daysLeft, daysUsed, isTrialActive, isTrialExpired, hasSubscription } = useClinicTrial();
   const { user } = useAuth();
+  // Use the same server-owned designated-admin + clinic gate as the showcase importer.
+  // This only corrects retention messaging; it never changes trial access or billing.
+  const { data: isShowcaseOwner = false, isSuccess: retentionChecked } = useQuery({
+    queryKey: ["clinic-showcase-retention", user?.id, activeClinic?.clinic_id],
+    enabled: Boolean(user?.id && activeClinic?.clinic_id && !hasSubscription),
+    queryFn: async () => {
+      if (!user?.id || !activeClinic?.clinic_id) return false;
+      const { data, error } = await supabase.rpc("can_manage_demo_patients", {
+        _actor: user.id, _clinic: activeClinic.clinic_id,
+      });
+      if (error) throw error;
+      return data === true;
+    },
+  });
   const [credits, setCredits] = useState<{ used: number; included: number } | null>(null);
   useEffect(() => {
     if (!user?.id || hasSubscription) return;
@@ -109,9 +124,9 @@ const ClinicTrialBanner = () => {
               <p className="text-sm text-muted-foreground">
                 Seu trial de {TRIAL_DAYS} dias do Aliv.iA Clinic terminou. Assine agora para continuar usando todas as funcionalidades da clínica.
               </p>
-              <p className="text-xs font-medium text-destructive">
+              {retentionChecked && !isShowcaseOwner && <p className="text-xs font-medium text-destructive">
                 Sem assinatura, os dados da clínica serão excluídos definitivamente{purgeDateOf(activeClinic.trial_started_at || activeClinic.created_at) ? ` em ${purgeDateOf(activeClinic.trial_started_at || activeClinic.created_at)}` : " 7 dias após o fim do teste"}.
-              </p>
+              </p>}
             </div>
           </div>
         </CardContent>
@@ -169,9 +184,9 @@ const ClinicTrialBanner = () => {
           </div>
         )}
 
-        <p className={daysLeft <= 1 ? "text-xs font-medium text-destructive" : "text-[11px] text-muted-foreground"}>
+        {retentionChecked && !isShowcaseOwner && <p className={daysLeft <= 1 ? "text-xs font-medium text-destructive" : "text-[11px] text-muted-foreground"}>
           Regra do teste: sem assinatura, os dados da clínica são excluídos 7 dias após o fim do teste{purgeDateOf(activeClinic.trial_started_at || activeClinic.created_at) ? ` (${purgeDateOf(activeClinic.trial_started_at || activeClinic.created_at)})` : ""}.
-        </p>
+        </p>}
 
         {daysLeft <= 5 && (
           <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-200/50">

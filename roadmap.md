@@ -1,5 +1,8 @@
 # Roadmap
 
+## Permanência dos pacientes simulados
+- [x] Servidor e tarefa diária já excluem clínicas de administradores da exclusão automática; permissão do gerador confirma que o proprietário designado é administrador. Paciente simulado segue salvo. Corrigido somente o aviso genérico nas duas situações do teste, com a mesma permissão de importação e sem alterar cobrança, acesso ou limpeza manual. 27 testes aprovados; sessão disponível no navegador pertence a outra clínica, portanto a clínica GV Fisio foi conferida em leitura no servidor, não pela sua sessão na tela.
+
 ## Histórico contínuo — Rafael Costa
 - [x] Removida somente a restrição de três janelas; mantidos limites de volume, datas futuras, referências, dose, unicidade, pontuação e acesso exclusivo. Memória e contrato atualizados; 33 testes aprovados e build OK.
 - [x] Gerador implantado; JSON original importado pelo botão com o administrador designado: um Rafael Costa, 390 filhos, nenhum skipped. Retorno/contagens persistidas, lista após recarga, prontuário, dor, força, ADM, evoluções e ACWR 1.04 conferidos em desktop/440 px, sem erros JS ou overflow. Caso solicitado mantido, sem limpeza ou repetição destrutiva.
