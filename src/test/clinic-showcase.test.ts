@@ -42,14 +42,14 @@ it('aceita IKDC, VISA-P e Kujala com o resultado do calculador do app',()=>{
   const def=questionnaires.find(q=>q.id===id)!;const answers:Record<string,number>={};
   for(const q of def.questions){ if(q.group && q.id!=='visa_p8b') continue; answers[q.id]=[...q.options.map(o=>o.value)].sort((a,b)=>b-a)[1]; }
   const score=calculateQuestionnaireScore(def,answers);
-  const p=spec();p.records.pending_questionnaires[0]={...p.records.pending_questionnaires[0],questionnaire_id:id,answers,score};(p.records.assessments[0] as any).test_results=[score];
+  const p=spec();(p.records.pending_questionnaires as any[])[0]={...p.records.pending_questionnaires[0],questionnaire_id:id,answers,score};(p.records.assessments[0] as any).test_results=[score];
   const out=prepareSpec(p,'2026-11-28');expect(out.skipped).toEqual([]);
   expect(out.bundle.records.pending_questionnaires[0].score.percentageScore).toBe(score.percentageScore);
   expect(out.bundle.records.assessments[0].test_results[0].questionnaireId).toBe(id);
  }
 });
 it('rejeita pontuação incoerente e dois instrumentos de joelho na mesma avaliação',()=>{
- const p=spec();p.records.pending_questionnaires[0]={...p.records.pending_questionnaires[0],questionnaire_id:'kujala',score:{totalScore:72,maxScore:100,percentageScore:90}};
+ const p=spec();(p.records.pending_questionnaires as any[])[0]={...p.records.pending_questionnaires[0],questionnaire_id:'kujala',score:{totalScore:72,maxScore:100,percentageScore:90}};
  expect(()=>prepareSpec(p,'2026-11-28')).toThrow('Pontuação incoerente: kujala');
  const two=spec();(two.records.assessments[0] as any).test_results=[{questionnaireId:'koos',percentageScore:60},{questionnaireId:'kujala',totalScore:72,maxScore:100,percentageScore:72}];
  expect(()=>prepareSpec(two,'2026-11-28')).toThrow('Apenas um instrumento de joelho');
