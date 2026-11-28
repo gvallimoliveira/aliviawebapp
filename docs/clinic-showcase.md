@@ -35,7 +35,7 @@ Somente o usuário administrador designado, proprietário ativo da clínica, pod
 
 ## O que não é gerado
 - Diário de dor: não há conta fictícia de paciente nesta base; `user_id` é obrigatório. **Não vincular ao admin** nem criar conta/autenticação artificial para contornar isso. Pular e relatar nos casos.
-- IKDC, Lysholm, ATRS, VISA-P e LEFS longo não estão no catálogo atual encontrado. **Pular**, não esconder valores em texto livre nem tratá-los como instrumentos implementados. LEFS existente é LEFS-8.
+- IKDC, VISA-P e Kujala existem no app (um único por joelho), mas o gerador da vitrine ainda não os aceita; Lysholm, ATRS e LEFS longo não existem no catálogo. **Pular**, não esconder valores em texto livre nem tratá-los como instrumentos implementados. LEFS existente é LEFS-8.
 - Catálogo principal existente: ODI, SPADI, KOOS, HOOS, FAOS, VISA-A, QuickDASH, NDI, HIT-6, LEFS-8, PSFS. Especializados: mMRC, CAT, Borg CR10, TUG, FES-I, Berg, SPPB, FABQ-Brasil, FABQ-PA, SRS-22r. As respostas/resultados fornecidos devem vir dos calculadores existentes; o gerador não cria pontuação clínica via IA.
 - Nenhum pós-operatório/preparação especializada, upload, laudo PhysioTech, pagamento, usuário ou serviço é criado. Se houver esses vínculos posteriormente, limpeza bloqueia para revisão em vez de apagar em cascata.
 - Proprietário administrativo não é elegível à seleção de profissional do NPS: mantém respostas por serviço/qualidade sem forçar vínculo clínico. Não mudar o papel da conta para fins de demonstração.

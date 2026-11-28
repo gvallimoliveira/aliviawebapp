@@ -382,7 +382,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   // Quando ligado, os questionários ficam pendentes e são enviados ao paciente
   // via link único após salvar a avaliação. Auto-sugerido com 3+ regiões.
   const [deferQuestionnaires, setDeferQuestionnaires] = useState(false);
-  // Joelho: um único instrumento (KOOS, IKDC ou VISA-P). null = sugestão automática.
+  // Joelho: um único instrumento (KOOS, IKDC, VISA-P ou Kujala). null = sugestão automática.
   const [kneeRequested, setKneeRequested] = useState<KneeInstrumentId | null>(null);
   // Resultado do envio: link consolidado para o paciente preencher depois.
   const [pendingShareUrl, setPendingShareUrl] = useState<string | null>(null);
@@ -2754,6 +2754,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                               <SelectItem value="koos">KOOS</SelectItem>
                               <SelectItem value="ikdc">IKDC</SelectItem>
                               <SelectItem value="visa_p">VISA-P</SelectItem>
+                              <SelectItem value="kujala">Kujala</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>

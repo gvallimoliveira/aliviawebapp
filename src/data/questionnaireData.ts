@@ -681,6 +681,26 @@ const lefs8Questions: QuestionnaireQuestion[] = [
 ];
 
 // =============================================
+// 13. Kujala — Anterior Knee Pain Scale (AKPS). 13 items, original weights, max 100.
+// =============================================
+
+const kujalaQuestions: QuestionnaireQuestion[] = [
+  { id: "kujala_1", subscale: "function", text_pt: "Você manca ao caminhar?", text_en: "Limp", options: [{ value: 5, label_pt: "Não", label_en: "None" }, { value: 3, label_pt: "Leve ou de vez em quando", label_en: "Slight or periodical" }, { value: 0, label_pt: "O tempo todo", label_en: "Constant" }] },
+  { id: "kujala_2", subscale: "function", text_pt: "Você consegue apoiar o peso do corpo na perna afetada?", text_en: "Support", options: [{ value: 5, label_pt: "Apoio total, sem dor", label_en: "Full support without pain" }, { value: 3, label_pt: "Apoio com dor", label_en: "Painful" }, { value: 0, label_pt: "Impossível apoiar o peso", label_en: "Weight bearing impossible" }] },
+  { id: "kujala_3", subscale: "function", text_pt: "Quanto você consegue caminhar?", text_en: "Walking", options: [{ value: 5, label_pt: "Sem limite", label_en: "Unlimited" }, { value: 3, label_pt: "Mais de 2 km", label_en: "More than 2 km" }, { value: 2, label_pt: "De 1 a 2 km", label_en: "1–2 km" }, { value: 0, label_pt: "Não consigo", label_en: "Unable" }] },
+  { id: "kujala_4", subscale: "function", text_pt: "Subir e descer escadas", text_en: "Stairs", options: [{ value: 10, label_pt: "Sem dificuldade", label_en: "No difficulty" }, { value: 8, label_pt: "Dor leve ao descer", label_en: "Slight pain when descending" }, { value: 5, label_pt: "Dor ao descer e ao subir", label_en: "Pain both when descending and ascending" }, { value: 0, label_pt: "Não consigo", label_en: "Unable" }] },
+  { id: "kujala_5", subscale: "function", text_pt: "Agachar", text_en: "Squatting", options: [{ value: 5, label_pt: "Sem dificuldade", label_en: "No difficulty" }, { value: 4, label_pt: "Dor ao agachar repetidas vezes", label_en: "Repeated squatting painful" }, { value: 3, label_pt: "Dor todas as vezes", label_en: "Painful each time" }, { value: 2, label_pt: "Só consigo apoiando parte do peso", label_en: "Possible with partial weight bearing" }, { value: 0, label_pt: "Não consigo", label_en: "Unable" }] },
+  { id: "kujala_6", subscale: "function", text_pt: "Correr", text_en: "Running", options: [{ value: 10, label_pt: "Sem dificuldade", label_en: "No difficulty" }, { value: 8, label_pt: "Dor depois de mais de 2 km", label_en: "Pain after more than 2 km" }, { value: 6, label_pt: "Dor leve desde o início", label_en: "Slight pain from start" }, { value: 3, label_pt: "Dor forte", label_en: "Severe pain" }, { value: 0, label_pt: "Não consigo", label_en: "Unable" }] },
+  { id: "kujala_7", subscale: "function", text_pt: "Saltar", text_en: "Jumping", options: [{ value: 10, label_pt: "Sem dificuldade", label_en: "No difficulty" }, { value: 7, label_pt: "Pouca dificuldade", label_en: "Slight difficulty" }, { value: 2, label_pt: "Dor constante", label_en: "Constant pain" }, { value: 0, label_pt: "Não consigo", label_en: "Unable" }] },
+  { id: "kujala_8", subscale: "function", text_pt: "Ficar sentado por muito tempo com os joelhos dobrados", text_en: "Prolonged sitting with the knees flexed", options: [{ value: 10, label_pt: "Sem dificuldade", label_en: "No difficulty" }, { value: 8, label_pt: "Dor depois de fazer exercício", label_en: "Pain after exercise" }, { value: 6, label_pt: "Dor constante", label_en: "Constant pain" }, { value: 4, label_pt: "A dor obriga a esticar os joelhos por um tempo", label_en: "Pain forces to extend knees temporarily" }, { value: 0, label_pt: "Não consigo", label_en: "Unable" }] },
+  { id: "kujala_9", subscale: "symptoms", text_pt: "Dor no joelho", text_en: "Pain", options: [{ value: 10, label_pt: "Nenhuma", label_en: "None" }, { value: 8, label_pt: "Leve e de vez em quando", label_en: "Slight and occasional" }, { value: 6, label_pt: "Atrapalha o sono", label_en: "Interferes with sleep" }, { value: 3, label_pt: "Forte de vez em quando", label_en: "Occasionally severe" }, { value: 0, label_pt: "Constante e forte", label_en: "Constant and severe" }] },
+  { id: "kujala_10", subscale: "symptoms", text_pt: "Inchaço no joelho", text_en: "Swelling", options: [{ value: 10, label_pt: "Nenhum", label_en: "None" }, { value: 8, label_pt: "Depois de esforço intenso", label_en: "After severe exertion" }, { value: 6, label_pt: "Depois das atividades do dia a dia", label_en: "After daily activities" }, { value: 4, label_pt: "Todas as noites", label_en: "Every evening" }, { value: 0, label_pt: "Constante", label_en: "Constant" }] },
+  { id: "kujala_11", subscale: "symptoms", text_pt: "Movimentos anormais e dolorosos da patela (ela sai do lugar ou parece que vai sair)", text_en: "Abnormal painful kneecap (patellar) movements (subluxations)", options: [{ value: 10, label_pt: "Nunca", label_en: "None" }, { value: 6, label_pt: "De vez em quando no esporte", label_en: "Occasionally in sports activities" }, { value: 4, label_pt: "De vez em quando no dia a dia", label_en: "Occasionally in daily activities" }, { value: 2, label_pt: "Pelo menos uma luxação confirmada", label_en: "At least one documented dislocation" }, { value: 0, label_pt: "Mais de duas luxações", label_en: "More than two dislocations" }] },
+  { id: "kujala_12", subscale: "symptoms", text_pt: "Perda de volume (atrofia) da musculatura da coxa", text_en: "Atrophy of thigh", options: [{ value: 5, label_pt: "Nenhuma", label_en: "None" }, { value: 3, label_pt: "Leve", label_en: "Slight" }, { value: 0, label_pt: "Importante", label_en: "Severe" }] },
+  { id: "kujala_13", subscale: "symptoms", text_pt: "Dificuldade para dobrar o joelho", text_en: "Flexion deficiency", options: [{ value: 5, label_pt: "Nenhuma", label_en: "None" }, { value: 3, label_pt: "Leve", label_en: "Slight" }, { value: 0, label_pt: "Importante", label_en: "Severe" }] },
+];
+
+// =============================================
 // Questionnaire definitions
 // =============================================
 
@@ -1136,6 +1156,30 @@ export const questionnaires: QuestionnaireDefinition[] = [
       { min: 0, max: 19, label_pt: "Disfunção muito severa", label_en: "Very severe dysfunction", severity: "extreme" },
     ],
   },
+  // 13. Kujala (AKPS)
+  {
+    id: "kujala",
+    name: "Kujala",
+    fullName_pt: "Escala de Dor Anterior do Joelho (Kujala)",
+    fullName_en: "Kujala Anterior Knee Pain Scale",
+    description_pt: "Avalia a dor na frente do joelho de origem femoropatelar: escadas, agachamento, corrida, salto, sentar por muito tempo e estabilidade da patela.",
+    description_en: "Evaluates patellofemoral (front-of-knee) pain: stairs, squatting, running, jumping, prolonged sitting and patellar stability.",
+    reference: "Kujala UM, et al. Scoring of patellofemoral disorders. Arthroscopy. 1993;9(2):159-63. Versão brasileira: da Cunha RA, et al. J Orthop Sports Phys Ther. 2013;43(5):332-9.",
+    regionMapping: [...KNEE_REGION_IDS],
+    scoringDirection: "higher_better",
+    subscaleLabels: {
+      function: { pt: "Atividades", en: "Activities" },
+      symptoms: { pt: "Sintomas e sinais", en: "Symptoms and signs" },
+    },
+    questions: kujalaQuestions,
+    interpretation: [
+      { min: 95, max: 100, label_pt: "Função preservada, sem queixa relevante", label_en: "Preserved function, no relevant complaint", severity: "minimal" },
+      { min: 85, max: 94, label_pt: "Limitação leve", label_en: "Mild limitation", severity: "mild" },
+      { min: 70, max: 84, label_pt: "Limitação moderada", label_en: "Moderate limitation", severity: "moderate" },
+      { min: 50, max: 69, label_pt: "Limitação importante", label_en: "Marked limitation", severity: "severe" },
+      { min: 0, max: 49, label_pt: "Limitação muito importante", label_en: "Very marked limitation", severity: "extreme" },
+    ],
+  },
 ];
 
 // =============================================
@@ -1143,7 +1187,7 @@ export const questionnaires: QuestionnaireDefinition[] = [
 // =============================================
 
 /** Raw-sum instruments: option value = item score; total = sum / max × 100. */
-const RAW_SUM_IDS = new Set(["ikdc", "visa_p"]);
+const RAW_SUM_IDS = new Set(["ikdc", "visa_p", "kujala"]);
 
 /** Max obtainable from the answered items; an exclusive group counts once, by
  *  the best alternative of the whole group (VISA-P item 8 is always worth 30). */
@@ -1249,7 +1293,7 @@ export function calculateQuestionnaireScore(
 
   const rawSumMax = RAW_SUM_IDS.has(questionnaire.id) ? rawMax(answeredQuestions, questionnaire.questions) : 0;
   if (RAW_SUM_IDS.has(questionnaire.id)) {
-    // IKDC (max 87) / VISA-P (max 100): sum of item scores over the maximum.
+    // IKDC (max 87) / VISA-P and Kujala (max 100): sum of item scores over the maximum.
     const totalSum = answeredQuestions.reduce((acc, q) => acc + (answers[q.id] ?? 0), 0);
     percentageScore = rawSumMax > 0 ? Math.round((totalSum / rawSumMax) * 100) : 0;
   } else if (questionnaire.id === "odi" || questionnaire.id === "ndi") {

@@ -30,7 +30,7 @@ interface QuestionnaireStepProps {
   autofillAnswers?: Record<string, Record<string, number>>;
   /** Preventive mode: painRegions are attention/history sites; only functional items. */
   functionalOnly?: boolean;
-  /** Signals that decide the single knee instrument (KOOS, IKDC or VISA-P). */
+  /** Signals that decide the single knee instrument (KOOS, IKDC, VISA-P or Kujala). */
   kneeContext?: KneeContext;
 }
 

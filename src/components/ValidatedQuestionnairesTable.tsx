@@ -62,6 +62,14 @@ const tableData: QTableRow[] = [
     reference: "Visentini et al., 1998",
   },
   {
+    region_pt: "Joelho — dor femoropatelar",
+    region_en: "Knee — patellofemoral pain",
+    abbreviation: "Kujala",
+    fullName_pt: "Escala de Dor Anterior do Joelho (Kujala)",
+    fullName_en: "Kujala Anterior Knee Pain Scale",
+    reference: "Kujala et al., 1993",
+  },
+  {
     region_pt: "Quadril",
     region_en: "Hip",
     abbreviation: "HOOS",
