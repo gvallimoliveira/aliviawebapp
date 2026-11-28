@@ -1,5 +1,9 @@
 # Roadmap
 
+## Importar paciente simulado (JSON)
+- [x] Botão em Configurações da Clínica, somente para a conta do administrador designado pela permissão existente; importa o contrato sem reescrita, mostra retorno/contagens reais paginadas/skipped ou erro integral em janela rolável. Gerador e limpeza preservados; ajuda compartilhada PRO/clínica pt/en/es atualizada.
+- [x] 33 testes aprovados e build OK; conta designada → upload inválido → erro completo → upload real → contagem de 16 filhos/skipped → paciente na lista → recarga → repetição no celular com mesmo ID → limpeza conferidos. Caso temporário removido. Publicação e aparelho físico não exercitados.
+
 ## ACL-RSI — retorno ao esporte após LCA
 - [x] Instrumento complementar opcional (12 itens 0–100, total = média), fora da disputa KOOS/IKDC/VISA-P/Kujala; oferecido só em contexto de LCA na avaliação manual (aplicar agora ou enviar no link) e como etapa opcional do link de reavaliação. Clínica vitrine aceita `acl_rsi` com conferência de respostas × total. Ajuda PRO/clínica pt/en/es e tabela de instrumentos atualizadas.
 - [x] 77 testes aprovados, build OK, gerador da vitrine publicado. Tela do link do paciente conferida em 440 px e computador com respostas simuladas (sem gravação): 12 escalas, formulário incompleto recusado, envio com total 73/100.

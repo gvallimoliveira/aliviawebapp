@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import DemoPatientCleanup from "./DemoPatientCleanup";
+import DemoPatientImport from "./DemoPatientImport";
 import { Settings, Upload, Trash2, Building2, Phone, MapPin, Clock, CalendarDays, Palette } from "lucide-react";
 
 const MAX_SIZE = 512 * 1024;
@@ -395,6 +396,7 @@ const ClinicSettingsCard = () => {
         <Button onClick={handleSave} disabled={saving || !hasChanges || !clinicName.trim()} className="w-full">
           {saving ? (lang === "pt" ? "Salvando..." : "Saving...") : (lang === "pt" ? "Salvar alterações" : "Save changes")}
         </Button>
+        <DemoPatientImport key={`import:${activeClinic.clinic_id}`} clinicId={activeClinic.clinic_id} />
         <DemoPatientCleanup key={activeClinic.clinic_id} clinicId={activeClinic.clinic_id} clinicName={activeClinic.clinic_name} />
       </CardContent>
     </Card>
