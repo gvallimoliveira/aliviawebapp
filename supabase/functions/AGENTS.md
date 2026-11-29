@@ -6,3 +6,4 @@
 - Check-in `my_link` uses authenticated identity and `periodization-checkin/myLink.ts`: no linked patient returns 200 with token null and no writes, while lookup failures remain errors, so self-service accounts do not trigger false runtime failures.
 - Agent and impression prompts append clinical-hypothesis-policy.ts after reference blocks; AI interpretations stay preliminary without rewriting measured facts, clinician diagnoses or historical records.
 - Patient complimentary checkout uses `_shared/premiumCheckout.ts` in verification and webhook: require completed single-payment mode, zero total and full discount; never waive other products or pending boletos.
+- Stripe webhook rejects any STRIPE_WEBHOOK_SECRET that fails `_shared/stripeWebhookSecret.ts` (whsec_ format): a malformed secret can never match Stripe and is a forgeable key.

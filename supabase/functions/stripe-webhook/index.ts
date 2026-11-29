@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { paidCreditPackage } from "../_shared/ai-credit-catalog.ts";
 import { provisionClinic, resolveMaxMembers } from "../_shared/clinicProvisioning.ts";
 import { isComplimentaryPremiumCheckout } from "../_shared/premiumCheckout.ts";
+import { isStripeSigningSecret } from "../_shared/stripeWebhookSecret.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
   apiVersion: "2025-08-27.basil",
@@ -133,6 +134,12 @@ serve(async (req) => {
   if (!webhookSecret) {
     log("ERROR", "STRIPE_WEBHOOK_SECRET not configured");
     return new Response("Webhook secret not configured", { status: 500 });
+  }
+  // A Stripe signing secret always starts with "whsec_". Anything else can never
+  // match Stripe's signature and would be a guessable key for forged events.
+  if (!isStripeSigningSecret(webhookSecret)) {
+    log("ERROR", "STRIPE_WEBHOOK_SECRET is not a Stripe signing secret (expected whsec_...)");
+    return new Response("Webhook secret misconfigured", { status: 500 });
   }
 
   let event: Stripe.Event;
