@@ -7,3 +7,4 @@
 - Agent and impression prompts append clinical-hypothesis-policy.ts after reference blocks; AI interpretations stay preliminary without rewriting measured facts, clinician diagnoses or historical records.
 - Patient complimentary checkout uses `_shared/premiumCheckout.ts` in verification and webhook: require completed single-payment mode, zero total and full discount; never waive other products or pending boletos.
 - Stripe webhook rejects any STRIPE_WEBHOOK_SECRET that fails `_shared/stripeWebhookSecret.ts` (whsec_ format): a malformed secret can never match Stripe and is a forgeable key.
+- PhysioTech add-on writes in the webhook must throw on database errors so Stripe retries; read the period end from the subscription item when the top-level field is absent.

@@ -787,13 +787,20 @@ async function fulfillOrder(session: Stripe.Checkout.Session) {
       if (!userId) { log("physiotech_addon: missing user_id"); break; }
       const end = new Date();
       if (meta.billing === "annual") end.setFullYear(end.getFullYear() + 1); else end.setMonth(end.getMonth() + 1);
-      await supabase.from("physiotech_addons").upsert({
+      // Throw on failure so Stripe retries instead of leaving a paid add-on inactive.
+      const { error: addonError } = await supabase.from("physiotech_addons").upsert({
         user_id: userId, tier: meta.tier === "pro" ? "pro" : "essencial",
         billing: meta.billing === "annual" ? "annual" : "monthly", status: "active",
         stripe_subscription_id: (session.subscription as string) || null,
         current_period_end: end.toISOString(), updated_at: new Date().toISOString(),
-      });
+      }, { onConflict: "user_id" });
+      if (addonError) throw new Error(`PhysioTech add-on activation failed: ${addonError.message}`);
       log("physiotech_addon activated", { userId, tier: meta.tier });
+      await sendPushToUser(userId, {
+        title: "✅ PhysioTech ativado!",
+        body: "Seu complemento PhysioTech já está liberado no painel.",
+        url: "/dashboard",
+      });
       break;
     }
 
@@ -821,11 +828,14 @@ async function handleSubscriptionLifecycle(sub: Stripe.Subscription, eventType: 
   if ((sub.metadata as any)?.type === "physiotech_addon") {
     const uid = (sub.metadata as any)?.user_id;
     if (uid) {
-      await supabase.from("physiotech_addons").update({
+      // Newer Stripe API versions report the period end on the subscription item.
+      const periodEndSec = (sub as any).current_period_end ?? (sub.items.data[0] as any)?.current_period_end ?? null;
+      const { error: lifecycleError } = await supabase.from("physiotech_addons").update({
         status: isActive ? "active" : "inactive",
-        current_period_end: (sub as any).current_period_end ? new Date((sub as any).current_period_end * 1000).toISOString() : null,
+        current_period_end: periodEndSec ? new Date(periodEndSec * 1000).toISOString() : null,
         stripe_subscription_id: isActive ? sub.id : null, updated_at: new Date().toISOString(),
       }).eq("user_id", uid);
+      if (lifecycleError) throw new Error(`PhysioTech add-on sync failed: ${lifecycleError.message}`);
       log("physiotech_addon lifecycle", { uid, isActive });
     }
     return;

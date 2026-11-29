@@ -371,3 +371,9 @@
 
 ## Pesquisa de satisfação — respostas sob demanda
 - [x] Card lista até 5 respostas em uma linha; avaliação completa abre em janela com Anterior/Próxima e lista completa com rolagem interna.
+
+## Notificações de pagamento da Stripe (28/11/2026)
+- [x] Chave de verificação corrigida; receptor recusa chave fora do formato Stripe. Entrega real confirmada.
+- [x] PhysioTech: ativação acusa erro (Stripe reenvia), avisa o cliente e preserva a data de renovação. Compra de teste 100% + cancelamento conferidos.
+- [ ] Pacote de créditos de IA: não testado com compra real (exige valor pago exato); validar na primeira compra de cliente.
+- [ ] Liberação de reserva sem notificação para créditos de IA, Chat do Agente e PhysioTech: só se o usuário pedir.
