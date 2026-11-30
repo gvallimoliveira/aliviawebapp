@@ -61,7 +61,13 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
   const preserveScroll = () =>
     anchorScroll(() => cardRef.current || document.getElementById("sec-adm"));
 
-  React.useEffect(() => setRows(initialRows), [initialRows]);
+  const baselineRef = React.useRef({ id: target?.id, rows: JSON.stringify(sanitizeRomRows(initialRows)) });
+  React.useEffect(() => {
+    const previous = baselineRef.current;
+    const next = { id: target?.id, rows: JSON.stringify(sanitizeRomRows(initialRows)) };
+    setRows(current => previous.id !== next.id || JSON.stringify(sanitizeRomRows(current)) === previous.rows ? initialRows : current);
+    baselineRef.current = next;
+  }, [target?.id, initialRows]);
 
   if (!target) return null;
 

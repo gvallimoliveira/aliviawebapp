@@ -1,5 +1,11 @@
 # Roadmap
 
+## Inclinômetro Aliv.iA
+- [x] Página pública /inclinometro sem login, atalho próprio sem cache, inclinação por borda longa/curta, rotação horizontal experimental, mostradores digital/analógico, tara e congelamento; CTAs usam o acesso PRO existente.
+- [x] Tabela ADM compartilhada (avaliação manual/prontuário) abre janela sem navegar; confirmação para substituir valor, rejeição de campo alterado e proteção de rascunho no refocus. 15 testes aprovados e build OK. Navegador público desktop/440 px/paisagem com sensores simulados e prontuário autenticado: inserção 38° esquerda preserva direita 12 cm e movimento, sem salvar dados de teste. Avaliação manual completa e PDF ainda não exercitados; atalho físico e precisão dependem de aparelho real.
+- [ ] Referências clínicas: aguardam material autorizado e validação por protocolo; sem valores inventados.
+- [ ] Precisão e permissões em iPhone/Android físicos: dependem de ensaio com aparelho real.
+
 ## Permanência dos pacientes simulados
 - [x] Servidor e tarefa diária já excluem clínicas de administradores da exclusão automática; permissão do gerador confirma que o proprietário designado é administrador. Paciente simulado segue salvo. Corrigido somente o aviso genérico nas duas situações do teste, com a mesma permissão de importação e sem alterar cobrança, acesso ou limpeza manual. 27 testes aprovados; sessão disponível no navegador pertence a outra clínica, portanto a clínica GV Fisio foi conferida em leitura no servidor, não pela sua sessão na tela.
 

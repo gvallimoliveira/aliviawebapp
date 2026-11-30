@@ -1,0 +1,17 @@
+{
+  "name": "Aliv.iA Inclinômetro",
+  "short_name": "Inclinômetro",
+  "description": "Medição angular com os sensores do celular.",
+  "id": "/inclinometro",
+  "start_url": "/inclinometro?source=inclinometer-pwa",
+  "scope": "/inclinometro",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#3a9e8e",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/pwa-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/pwa-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

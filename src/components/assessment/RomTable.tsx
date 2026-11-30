@@ -1,11 +1,14 @@
 import React from "react";
-import { Activity, Plus, Trash2, Upload, Loader2 } from "lucide-react";
+import { Activity, Plus, Trash2, Upload, Loader2, Gauge } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
+import InclinometerDialog from "@/components/inclinometer/InclinometerDialog";
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 export type RomRow = {
   joint: string;
@@ -166,6 +169,33 @@ export default function RomTable({
   const { toast } = useToast();
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [importing, setImporting] = React.useState(false);
+  const { t } = useLanguage();
+  const [measurementTarget, setMeasurementTarget] = React.useState<{ index: number; side: "leftValue" | "rightValue"; joint: string; priorValue: string } | null>(null);
+  const [replacement, setReplacement] = React.useState<number | null>(null);
+  const latestRows = React.useRef(rows); latestRows.current = rows;
+  const latestChange = React.useRef(onChange); latestChange.current = onChange;
+  const beginMeasurement = (index: number, side: "leftValue" | "rightValue") => {
+    const row = rows[index];
+    if (!row || !onChange) return;
+    setMeasurementTarget({ index, side, joint: row.joint, priorValue: row[side] });
+  };
+  const applyMeasurement = (degrees: number, confirmed = false) => {
+    const target = measurementTarget;
+    if (!target || !latestChange.current || readOnly) return;
+    const current = latestRows.current[target.index];
+    if (!current || current.joint !== target.joint || current[target.side] !== target.priorValue) {
+      toast({ title: t("inclinometer.stale"), variant: "destructive" });
+      setReplacement(null); setMeasurementTarget(null); return;
+    }
+    if (current[target.side].trim() && !confirmed) { setReplacement(degrees); return; }
+    latestChange.current(latestRows.current.map((row, i) => i === target.index ? { ...row, [target.side]: `${degrees}°` } : row));
+    setReplacement(null); setMeasurementTarget(null);
+  };
+  const measureButton = (index: number, side: "leftValue" | "rightValue") => (
+    <Button type="button" variant="ghost" size="icon" className="h-9 w-8 shrink-0 text-primary" disabled={!onChange}
+      aria-label={`${t("inclinometer.measure")} — ${s(lang, side === "leftValue" ? "colLeft" : "colRight")} ${rows[index]?.joint || index + 1}`}
+      title={t("inclinometer.measure")} onClick={() => beginMeasurement(index, side)}><Gauge className="h-4 w-4" /></Button>
+  );
 
   const handleFiles: React.ChangeEventHandler<HTMLInputElement> = async (e) => {
     const files = Array.from(e.target.files || []).slice(0, 6);
@@ -378,20 +408,20 @@ export default function RomTable({
                 className="h-9 text-sm"
               />
               <div className="grid grid-cols-[1fr_1fr_36px] gap-1.5 items-center">
-                <Input
+                <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
                   value={row.leftValue}
                   onChange={(e) => update(i, "leftValue", e.target.value)}
                   placeholder={`${s(lang, "colLeft")}`}
                   inputMode="text"
                   className="h-9 text-sm text-center font-mono"
-                />
-                <Input
+                />{measureButton(i, "leftValue")}</div>
+                <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
                   value={row.rightValue}
                   onChange={(e) => update(i, "rightValue", e.target.value)}
                   placeholder={`${s(lang, "colRight")}`}
                   inputMode="text"
                   className="h-9 text-sm text-center font-mono"
-                />
+                />{measureButton(i, "rightValue")}</div>
                 <Button
                   type="button"
                   variant="ghost"
@@ -414,20 +444,20 @@ export default function RomTable({
                 placeholder={s(lang, "placeholderJoint")}
                 className="h-9 text-sm"
               />
-              <Input
+              <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
                 value={row.leftValue}
                 onChange={(e) => update(i, "leftValue", e.target.value)}
                 placeholder={s(lang, "placeholderValue")}
                 inputMode="text"
                 className="h-9 text-sm text-center font-mono"
-              />
-              <Input
+              />{measureButton(i, "leftValue")}</div>
+              <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
                 value={row.rightValue}
                 onChange={(e) => update(i, "rightValue", e.target.value)}
                 placeholder={s(lang, "placeholderValue")}
                 inputMode="text"
                 className="h-9 text-sm text-center font-mono"
-              />
+              />{measureButton(i, "rightValue")}</div>
               <Button
                 type="button"
                 variant="ghost"
@@ -444,6 +474,19 @@ export default function RomTable({
         ))}
       </div>
 
+      <InclinometerDialog open={measurementTarget != null} onOpenChange={(open) => { if (!open) { setMeasurementTarget(null); setReplacement(null); } }}
+        targetLabel={measurementTarget ? `${measurementTarget.joint || s(lang, "colJoint")} · ${s(lang, measurementTarget.side === "leftValue" ? "colLeft" : "colRight")}` : ""}
+        onApply={applyMeasurement} />
+      <AlertDialog open={replacement != null} onOpenChange={(open) => { if (!open) setReplacement(null); }}>
+        <AlertDialogContent>
+          <AlertDialogTitle>{t("inclinometer.replace_title")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("inclinometer.replace_description")}</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel type="button">{t("inclinometer.cancel")}</AlertDialogCancel>
+            <AlertDialogAction type="button" onClick={() => { if (replacement != null) applyMeasurement(replacement, true); }}>{t("inclinometer.replace")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <div className="mt-3 flex justify-end">
         <Button
           type="button"
