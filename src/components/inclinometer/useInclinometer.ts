@@ -83,10 +83,18 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
   // A live preview must remain visible before tare; only calibrated readings can be held/applied.
   return { status, angle: held ?? (angle != null ? wrapDegrees(angle - (zero ?? 0)) : null), calibrated: zero != null, held, peak, stable,
     canZero: status === 'listening' && stable && fresh && held == null,
-    canHold: status === 'listening' && stable && fresh && zero != null && held == null,
+    canHold: status === 'listening' && fresh && zero != null && held == null,
     activate,
     tare: () => { if (!stable || !fresh || angle == null) return; setZero(angle); setPeak(0); },
-    hold: () => { if (!stable || !fresh || angle == null || zero == null) return; setHeld(wrapDegrees(angle - zero)); },
+    hold: () => {
+      const current = reading.current;
+      // A tap can move the phone: stability is mandatory at tare, not at capture.
+      if (status !== 'listening' || current == null || performance.now() - current.at >= 800 || latestZero.current == null || latestHeld.current != null) return null;
+      const captured = wrapDegrees(current.value - latestZero.current);
+      latestHeld.current = captured;
+      setHeld(captured);
+      return captured;
+    },
     resume: () => { if (status !== 'listening') { void activate(); return; } setHeld(null); setStable(false); reading.current = null; samples.current = []; },
   };
 }

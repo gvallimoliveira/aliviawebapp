@@ -24,6 +24,27 @@ function sample(beta: number, duration = 1200) {
   });
 }
 describe('sensor lifecycle', () => {
+  it('captures a fresh calibrated reading despite movement at the end, without changing it afterward', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(90); act(() => result.current.tare());
+    sample(52, 2000); sample(55, 50);
+    expect(result.current.stable).toBe(false);
+    expect(result.current.canHold).toBe(true);
+    const expected = result.current.angle;
+    act(() => result.current.hold());
+    expect(result.current.held).toBeCloseTo(expected ?? 0);
+    sample(20);
+    expect(result.current.angle).toBeCloseTo(expected ?? 0);
+  });
+  it('rejects a stale capture even if the displayed button has not rerendered yet', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(90); act(() => result.current.tare()); sample(52, 2000);
+    now += 900;
+    act(() => result.current.hold());
+    expect(result.current.held).toBeNull();
+  });
   it('shows the live reading after iOS permission before zeroing, without allowing an uncalibrated hold', async () => {
     const requestPermission = vi.fn().mockResolvedValue('granted');
     Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { configurable: true, value: requestPermission });

@@ -6,8 +6,9 @@ import { useInclinometer } from './useInclinometer';
 import { roundMeasurement, type MeasurementMode, type ContactEdge } from '@/lib/inclinometer';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import type { TemporaryMeasurement } from './temporaryMeasurements';
 
-export default function Inclinometer({ onApply, targetLabel }: { onApply?: (degrees: number) => void; targetLabel?: string }) {
+export default function Inclinometer({ onApply, onCapture, targetLabel }: { onApply?: (degrees: number) => void; onCapture?: (measurement: TemporaryMeasurement) => void; targetLabel?: string }) {
   const { t } = useLanguage();
   const s = (key: string) => t(`inclinometer.${key}`);
   const [mode, setMode] = useState<MeasurementMode>('inclination');
@@ -19,6 +20,10 @@ export default function Inclinometer({ onApply, targetLabel }: { onApply?: (degr
   const value = sensor.angle == null ? null : roundMeasurement(sensor.angle);
   const active = sensor.status === 'listening';
   const usableHeld = sensor.held != null;
+  const freeze = () => {
+    const captured = sensor.hold();
+    if (captured != null) onCapture?.({ degrees: roundMeasurement(captured), mode, edge, at: Date.now() });
+  };
   const copy = async () => {
     if (value == null) return;
     try { await navigator.clipboard.writeText(`${value}°`); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }
@@ -60,7 +65,7 @@ export default function Inclinometer({ onApply, targetLabel }: { onApply?: (degr
       <Button type="button" className="w-full gap-2 h-12" disabled={sensor.status === 'requesting'} onClick={() => void sensor.activate()}><Smartphone className="h-5 w-5" />{s('activate')}</Button>
     </div> : <div className="grid grid-cols-2 gap-3">
       <Button type="button" variant="outline" className="h-12 gap-2" disabled={!sensor.canZero} onClick={sensor.tare}><Crosshair className="h-5 w-5" />{s('zero')}</Button>
-      <Button type="button" className="h-12 gap-2" disabled={!usableHeld && !sensor.canHold} onClick={usableHeld ? sensor.resume : sensor.hold}>{usableHeld ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}{s(usableHeld ? 'resume' : 'hold')}</Button>
+      <Button type="button" className="h-12 gap-2" disabled={!usableHeld && !sensor.canHold} onClick={usableHeld ? sensor.resume : freeze}>{usableHeld ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}{s(usableHeld ? 'resume' : 'hold')}</Button>
     </div>}
     {active && !usableHeld && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? mode === 'rotation' ? 'rotation_hint' : 'position_hint' : !sensor.calibrated ? 'zero_hint' : 'hold_hint')}</p>}
     {usableHeld && <div className="flex flex-wrap gap-2">

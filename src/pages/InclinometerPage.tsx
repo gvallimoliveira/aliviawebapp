@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, LockKeyhole, Save, TrendingUp, ArrowRight } from 'lucide-react';
+import { Download, LockKeyhole, Save, TrendingUp, ArrowRight, Trash2 } from 'lucide-react';
 import logo from '@/assets/logo-alivia.png';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import Inclinometer from '@/components/inclinometer/Inclinometer';
 import { setSeo } from '@/lib/seo';
+import { appendMeasurement, readMeasurements, TEMPORARY_MEASUREMENTS_KEY, type TemporaryMeasurement } from '@/components/inclinometer/temporaryMeasurements';
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 export default function InclinometerPage() {
@@ -18,6 +19,15 @@ export default function InclinometerPage() {
   const [installHelp, setInstallHelp] = useState(false);
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [standalone, setStandalone] = useState(false);
+  const [measurements, setMeasurements] = useState<TemporaryMeasurement[]>(() => {
+    try { return readMeasurements(window.sessionStorage); } catch { return []; }
+  });
+  const [storageFailed, setStorageFailed] = useState(false);
+  const storeMeasurements = (rows: TemporaryMeasurement[]) => {
+    setMeasurements(rows);
+    try { window.sessionStorage.setItem(TEMPORARY_MEASUREMENTS_KEY, JSON.stringify(rows)); setStorageFailed(false); }
+    catch { setStorageFailed(true); }
+  };
   useEffect(() => {
     setSeo({ title: `${s('title')} | Aliv.iA`, description: s('description'), url: 'https://aliviawebapp.com.br/inclinometro' });
     const manifest = document.querySelector('link[rel="manifest"]');
@@ -47,7 +57,18 @@ export default function InclinometerPage() {
         <div><p className="mb-1 text-xs font-medium text-primary">Aliv.iA · {s('free')}</p><h1 className="text-2xl font-semibold">{s('title')}</h1></div>
         <span className="text-xs text-muted-foreground">{s('no_login')}</span>
       </div>
-      <Inclinometer />
+      <Inclinometer onCapture={row => storeMeasurements(appendMeasurement(measurements, row))} />
+      {measurements.length > 0 && <section className="mt-5 border-t border-border pt-3" aria-label={s('temporary_title')}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">{s('temporary_title')}</h2>
+          <Button type="button" size="icon" variant="ghost" aria-label={s('temporary_clear')} title={s('temporary_clear')} onClick={() => storeMeasurements([])}><Trash2 className="h-4 w-4" /></Button>
+        </div>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-border text-left text-xs text-muted-foreground"><th className="py-2 font-medium">{s('temporary_time')}</th><th className="py-2 font-medium">{s('mode')}</th><th className="py-2 text-right font-medium">{s('temporary_value')}</th></tr></thead>
+          <tbody>{measurements.map((row, index) => <tr key={`${row.at}-${index}`} className="border-b border-border"><td className="py-2 tabular-nums">{new Date(row.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</td><td className="py-2">{s(row.mode)}{row.mode === 'inclination' && <span className="block text-xs text-muted-foreground">{s(row.edge)}</span>}</td><td className="py-2 text-right font-mono font-medium tabular-nums">{row.degrees}°</td></tr>)}</tbody>
+        </table>
+        <p role="status" className="mt-2 text-xs text-muted-foreground">{s(storageFailed ? 'temporary_unavailable' : 'temporary_notice')}</p>
+      </section>}
       <div className="mt-6 border-t border-border pt-4 space-y-2">
         <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={() => setGate(true)}><span className="flex items-center gap-2"><Save className="h-4 w-4 shrink-0" />{s('save')}</span><LockKeyhole className="h-4 w-4 shrink-0 text-primary" /></Button>
         <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={() => setGate(true)}><span className="flex items-center gap-2"><TrendingUp className="h-4 w-4 shrink-0" />{s('report')}</span><LockKeyhole className="h-4 w-4 shrink-0 text-primary" /></Button>
