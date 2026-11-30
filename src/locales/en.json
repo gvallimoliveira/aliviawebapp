@@ -46,7 +46,7 @@
   "inclinometer.hold_hint": "Keep the final position and tap Hold; the tap does not require another stability wait.",
   "inclinometer.denied": "Permission denied. Allow motion in your browser settings and try again.",
   "inclinometer.unavailable": "No valid sensor reading. Use Safari or Chrome on a phone; from Instagram, open in your browser.",
-  "inclinometer.paused": "Measurement paused after leaving the screen. Enable and zero again.",
+  "inclinometer.paused": "Measurement paused after leaving the screen. It resumes by itself when you return; if it does not, tap enable.",
   "inclinometer.requesting": "Waiting for permission…",
   "inclinometer.caution": "Sensor measurement undergoing validation. Not a replacement for a validated instrument; verify positioning and protocol. Rotation may drift or suffer interference.",
   "inclinometer.install_help": "iPhone: open in Safari, tap Share, then Add to Home Screen.\n\nAndroid: open in Chrome and choose Install app or Add to Home screen from the menu. Availability depends on your browser.\n\nThe shortcut opens this tool directly. Internet access is required; no offline mode.",

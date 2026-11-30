@@ -13,8 +13,24 @@ beforeEach(() => {
   now = 0; vi.spyOn(performance, 'now').mockImplementation(() => now);
   Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+  localStorage.clear();
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+function background() {
+  act(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
+  });
+}
+function foreground() {
+  act(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    window.dispatchEvent(new Event('pageshow'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+  });
+}
 function sample(beta: number, duration = 1200) {
   act(() => {
     for (let i = 0; i < duration / 50; i++) {
@@ -73,18 +89,89 @@ describe('sensor lifecycle', () => {
     expect(result.current.angle).toBeNull();
     expect(result.current.canZero).toBe(false);
   });
-  it('requires a stable zero, holds a result, and invalidates calibration on backgrounding', async () => {
+  it('keeps a held result while backgrounded and resumes listening without a new tap', async () => {
+    const requestPermission = vi.fn().mockResolvedValue('granted');
+    Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { configurable: true, value: requestPermission });
     const { result } = renderHook(() => useInclinometer('inclination', 'long'));
     await act(async () => { await result.current.activate(); });
     expect(result.current.canHold).toBe(false);
     sample(90); expect(result.current.canZero).toBe(true);
     act(() => result.current.tare()); sample(52, 2000);
     act(() => result.current.hold()); expect(Math.round(Math.abs(result.current.held ?? 0))).toBe(38);
-    act(() => window.dispatchEvent(new Event('pagehide')));
+    background();
     expect(result.current.status).toBe('paused');
     expect(Math.round(Math.abs(result.current.held ?? 0))).toBe(38);
-    await act(async () => { result.current.resume(); });
-    expect(result.current.status).toBe('listening'); expect(result.current.held).toBeNull(); expect(result.current.canHold).toBe(false);
+    foreground();
+    expect(result.current.status).toBe('listening');
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    expect(Math.round(Math.abs(result.current.held ?? 0))).toBe(38);
+    act(() => result.current.resume());
+    expect(result.current.held).toBeNull(); expect(result.current.canHold).toBe(false);
+  });
+  it('keeps the inclination zero across an app switch and measures again without reactivating', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(90); act(() => result.current.tare());
+    background();
+    expect(result.current.angle).toBeNull(); expect(result.current.canHold).toBe(false);
+    foreground();
+    expect(result.current.canHold).toBe(false);
+    sample(52, 2000);
+    expect(result.current.status).toBe('listening');
+    expect(result.current.calibrated).toBe(true);
+    expect(Math.round(Math.abs(result.current.angle ?? 0))).toBe(38);
+    expect(result.current.canHold).toBe(true);
+  });
+  it('discards the rotation zero when the app goes to the background', async () => {
+    const { result } = renderHook(() => useInclinometer('rotation', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(0); expect(result.current.canZero).toBe(true);
+    act(() => result.current.tare()); expect(result.current.calibrated).toBe(true);
+    background(); foreground();
+    expect(result.current.status).toBe('listening');
+    expect(result.current.calibrated).toBe(false);
+    sample(0); expect(result.current.canHold).toBe(false);
+  });
+  it('does not pause for a blur while the page stays visible', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(90);
+    act(() => { window.dispatchEvent(new Event('blur')); });
+    expect(result.current.status).toBe('listening');
+    expect(result.current.canZero).toBe(true);
+  });
+  it('falls back to the activate button, not an error, when an automatic restart gets no reading', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(90);
+    background();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try { foreground(); now += 4000; act(() => { vi.advanceTimersByTime(400); }); } finally { vi.useRealTimers(); }
+    expect(result.current.status).toBe('idle');
+    expect(localStorage.getItem('alivia:inclinometer:sensor-granted')).toBeNull();
+  });
+  it('starts without a tap on a device that already delivered readings, and waits for the tap otherwise', async () => {
+    const first = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => {});
+    expect(first.result.current.status).toBe('idle');
+    await act(async () => { await first.result.current.activate(); });
+    sample(90);
+    expect(localStorage.getItem('alivia:inclinometer:sensor-granted')).toBe('1');
+    first.unmount();
+    const reopened = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => {});
+    expect(reopened.result.current.status).toBe('listening');
+    sample(60);
+    expect(reopened.result.current.angle).toBeCloseTo(-30);
+    expect(reopened.result.current.canHold).toBe(false);
+  });
+  it('leaves the activate button when Safari refuses the automatic start', async () => {
+    localStorage.setItem('alivia:inclinometer:sensor-granted', '1');
+    Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { configurable: true, value: vi.fn().mockRejectedValue(new Error('NotAllowedError')) });
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => {});
+    expect(result.current.status).toBe('idle');
+    expect(result.current.angle).toBeNull();
   });
   it('changing contact edge discards the previous zero and held result', async () => {
     const { result, rerender } = renderHook(({ edge }: { edge: 'long' | 'short' }) => useInclinometer('inclination', edge), { initialProps: { edge: 'long' } });

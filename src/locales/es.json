@@ -46,7 +46,7 @@
   "inclinometer.hold_hint": "Mantenga la posición final y toque Congelar; el toque no exige otra espera de estabilidad.",
   "inclinometer.denied": "Permiso denegado. Autorice movimiento en la configuración del navegador e inténtelo de nuevo.",
   "inclinometer.unavailable": "Sin lectura válida. Use Safari o Chrome en el móvil; desde Instagram, abra en el navegador.",
-  "inclinometer.paused": "Medición pausada al salir de la pantalla. Reactive y ponga a cero otra vez.",
+  "inclinometer.paused": "Medición pausada al salir de la pantalla. Se reanuda sola al volver; si no, toque activar.",
   "inclinometer.requesting": "Esperando permiso…",
   "inclinometer.caution": "Medición por sensor en validación. No sustituye un instrumento validado; compruebe posición y protocolo. La rotación puede sufrir deriva/interferencia.",
   "inclinometer.install_help": "iPhone: abra en Safari, toque Compartir y Añadir a la pantalla de inicio.\n\nAndroid: abra en Chrome y elija Instalar aplicación o Añadir a pantalla de inicio en el menú. Depende del navegador.\n\nEl acceso abre directamente esta herramienta. Requiere internet; no hay modo sin conexión.",
