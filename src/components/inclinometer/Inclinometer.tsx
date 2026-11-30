@@ -53,7 +53,7 @@ export default function Inclinometer({ onApply, targetLabel }: { onApply?: (degr
         <circle cx="150" cy="155" r="6" fill="currentColor" />
       </svg> : null}
       <div className={cn('font-mono font-medium tabular-nums leading-none text-foreground', display === 'digital' ? 'text-7xl sm:text-8xl' : 'text-4xl')} data-testid="angle-reading">{value == null ? '—' : value}<span className="text-primary">°</span></div>
-      <p className="mt-3 text-xs text-muted-foreground">{s('peak')}: {Math.round(sensor.peak)}°</p>
+      <p className="mt-3 text-xs text-muted-foreground">{active && !sensor.calibrated ? s('uncalibrated') : <>{s('peak')}: {Math.round(sensor.peak)}°</>}</p>
     </div>
     {!active && !usableHeld ? <div className="space-y-2">
       {sensor.status !== 'idle' && <p role="status" className="text-center text-sm text-muted-foreground">{s(sensor.status)}</p>}
@@ -62,7 +62,7 @@ export default function Inclinometer({ onApply, targetLabel }: { onApply?: (degr
       <Button type="button" variant="outline" className="h-12 gap-2" disabled={!sensor.canZero} onClick={sensor.tare}><Crosshair className="h-5 w-5" />{s('zero')}</Button>
       <Button type="button" className="h-12 gap-2" disabled={!usableHeld && !sensor.canHold} onClick={usableHeld ? sensor.resume : sensor.hold}>{usableHeld ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}{s(usableHeld ? 'resume' : 'hold')}</Button>
     </div>}
-    {active && !usableHeld && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? 'zero_hint' : 'hold_hint')}</p>}
+    {active && !usableHeld && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? mode === 'rotation' ? 'rotation_hint' : 'position_hint' : !sensor.calibrated ? 'zero_hint' : 'hold_hint')}</p>}
     {usableHeld && <div className="flex flex-wrap gap-2">
       <Button type="button" variant="outline" onClick={() => void copy()} className="flex-1 gap-2">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{s(copied ? 'copied' : 'copy')}</Button>
       {onApply && <Button type="button" className="flex-1 gap-2" onClick={() => { if (value != null) onApply(value); }}><ArrowDownToLine className="h-4 w-4" />{s('apply')}</Button>}

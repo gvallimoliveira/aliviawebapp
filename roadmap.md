@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Inclinômetro Aliv.iA
+- [x] Falha relatada no iPhone: leitura válida era ocultada até a tara. Prévia agora aparece identificada como sem zero; congelar/inserir continuam exigindo calibração estável. Permissão simulada reproduzida em teste; validação física ainda pendente.
 - [x] Página pública /inclinometro sem login, atalho próprio sem cache, inclinação por borda longa/curta, rotação horizontal experimental, mostradores digital/analógico, tara e congelamento; CTAs usam o acesso PRO existente.
 - [x] Tabela ADM compartilhada (avaliação manual/prontuário) abre janela sem navegar; confirmação para substituir valor, rejeição de campo alterado e proteção de rascunho no refocus. 15 testes aprovados e build OK. Navegador público desktop/440 px/paisagem com sensores simulados e prontuário autenticado: inserção 38° esquerda preserva direita 12 cm e movimento, sem salvar dados de teste. Avaliação manual completa e PDF ainda não exercitados; atalho físico e precisão dependem de aparelho real.
 - [ ] Referências clínicas: aguardam material autorizado e validação por protocolo; sem valores inventados.

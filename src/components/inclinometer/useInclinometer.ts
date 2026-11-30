@@ -80,7 +80,8 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
     return () => { cancelled = true; void lock?.release().catch(() => {}); };
   }, [status]);
   const fresh = reading.current != null && performance.now() - reading.current.at < 800;
-  return { status, angle: held ?? (angle != null && zero != null ? wrapDegrees(angle - zero) : null), held, peak, stable,
+  // A live preview must remain visible before tare; only calibrated readings can be held/applied.
+  return { status, angle: held ?? (angle != null ? wrapDegrees(angle - (zero ?? 0)) : null), calibrated: zero != null, held, peak, stable,
     canZero: status === 'listening' && stable && fresh && held == null,
     canHold: status === 'listening' && stable && fresh && zero != null && held == null,
     activate,

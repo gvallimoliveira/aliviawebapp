@@ -24,6 +24,34 @@ function sample(beta: number, duration = 1200) {
   });
 }
 describe('sensor lifecycle', () => {
+  it('shows the live reading after iOS permission before zeroing, without allowing an uncalibrated hold', async () => {
+    const requestPermission = vi.fn().mockResolvedValue('granted');
+    Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { configurable: true, value: requestPermission });
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    sample(60);
+    expect(result.current.status).toBe('listening');
+    expect(result.current.angle).toBeCloseTo(-30);
+    expect(result.current.canZero).toBe(true);
+    expect(result.current.canHold).toBe(false);
+    act(() => result.current.hold());
+    expect(result.current.held).toBeNull();
+    act(() => result.current.tare());
+    expect(result.current.angle).toBeCloseTo(0);
+    sample(22, 2000);
+    act(() => result.current.hold());
+    expect(Math.round(Math.abs(result.current.held ?? 0))).toBe(38);
+  });
+  it('does not fabricate a reading when permission is denied', async () => {
+    Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { configurable: true, value: vi.fn().mockResolvedValue('denied') });
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(60);
+    expect(result.current.status).toBe('denied');
+    expect(result.current.angle).toBeNull();
+    expect(result.current.canZero).toBe(false);
+  });
   it('requires a stable zero, holds a result, and invalidates calibration on backgrounding', async () => {
     const { result } = renderHook(() => useInclinometer('inclination', 'long'));
     await act(async () => { await result.current.activate(); });
