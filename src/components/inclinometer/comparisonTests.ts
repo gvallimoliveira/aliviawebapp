@@ -4,8 +4,9 @@ import type { MeasurementSide } from './temporaryMeasurements';
 // One capture per side of a side-to-side test. The method (mode, edge, reference) is stored with each side
 // so two sides taken differently are never compared as if they were the same measurement.
 export type SideCapture = { degrees: number; mode: MeasurementMode; edge: ContactEdge; reference: 'zero' | 'vertical'; at: number };
-export const TEST_LABELS = ['lunge', 'hip_ir', 'hip_er', 'shoulder_ir', 'shoulder_er', 'flexion', 'extension', 'cervical_tilt'] as const;
-export type TestLabel = typeof TEST_LABELS[number];
+export const TEST_LABELS = ['lunge', 'hip_ir', 'hip_er', 'shoulder_ir', 'shoulder_er', 'flexion', 'extension', 'cervical_rotation', 'thoracic_rotation'] as const;
+// Retain the old label only for saved measurements; never relabel a lateral tilt as rotation.
+export type TestLabel = typeof TEST_LABELS[number] | 'cervical_tilt';
 export type ComparisonTest = { id: number; label?: TestLabel; left?: SideCapture; right?: SideCapture };
 export type ComparisonState = { enabled: boolean; tests: ComparisonTest[]; active: number; side: MeasurementSide };
 export type SideComparison =
@@ -72,7 +73,7 @@ export function readComparison(storage: Pick<Storage, 'getItem'>): ComparisonSta
       if (t == null || typeof t !== 'object' || !Number.isInteger(t.id) || t.id < 1 || seen.has(t.id)) continue;
       if ((t.left !== undefined && !validCapture(t.left)) || (t.right !== undefined && !validCapture(t.right))) continue;
       seen.add(t.id);
-      const label = TEST_LABELS.includes(t.label) ? t.label as TestLabel : undefined;
+      const label = (t.label === 'cervical_tilt' || TEST_LABELS.includes(t.label)) ? t.label as TestLabel : undefined;
       tests.push({ id: t.id, ...(label ? { label } : {}), ...(t.left ? { left: t.left } : {}), ...(t.right ? { right: t.right } : {}) });
     }
     if (tests.length === 0) return emptyComparison(raw.enabled !== false);

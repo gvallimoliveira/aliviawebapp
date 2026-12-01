@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { addTest, canAddTest, compareSides, COMPARISON_KEY, emptyComparison, labelTest, MAX_COMPARISON_TESTS, readComparison, recordSide, selectSide, selectTest, type SideCapture } from '@/components/inclinometer/comparisonTests';
 const cap = (degrees: number, extra: Partial<SideCapture> = {}): SideCapture => ({ degrees, mode: 'inclination', edge: 'long', reference: 'vertical', at: 1700000000000 + degrees, ...extra });
 describe('side-to-side inclinometer tests', () => {
+  it.each(['cervical_rotation', 'thoracic_rotation'] as const)('persists %s without changing either captured side', label => {
+    const state = recordSide(recordSide(emptyComparison(), cap(38)), cap(44));
+    const labeled = labelTest(state, label);
+    expect(readComparison({ getItem: () => JSON.stringify(labeled) })).toEqual(labeled);
+    expect(labeled.tests[0]).toEqual({ ...state.tests[0], label });
+  });
+  it('keeps historical cervical lateral tilt identified without converting it to rotation', () => {
+    const state = labelTest(recordSide(emptyComparison(), cap(38)), 'cervical_tilt');
+    expect(readComparison({ getItem: () => JSON.stringify(state) }).tests[0]).toEqual(state.tests[0]);
+  });
   it('labels only the selected test and preserves captures and measurement settings', () => {
     const state = addTest(recordSide(emptyComparison(), cap(38)));
     const labeled = labelTest(state, 'hip_ir');
