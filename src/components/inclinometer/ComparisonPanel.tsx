@@ -3,18 +3,27 @@ import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 import SignedCard from './SignedCard';
-import { addTest, canAddTest, compareSides, emptyComparison, labelTest, TEST_LABELS, selectSide, selectTest, type ComparisonState } from './comparisonTests';
+import { addTest, canAddTest, compareSides, emptyComparison, labelTest, TEST_LABELS, selectSide, selectTest, type ComparisonState, type ComparisonTest } from './comparisonTests';
 import type { MeasurementSide } from './temporaryMeasurements';
 
-export default function ComparisonPanel({ state, onChange, justSaved, storageFailed }: { state: ComparisonState; onChange: (next: ComparisonState) => void; justSaved: MeasurementSide | null; storageFailed: boolean }) {
+export default function ComparisonPanel({ state, onChange, justSaved, storageFailed }: { state: ComparisonState; onChange: (next: ComparisonState) => void; justSaved: { index: number; side: MeasurementSide } | null; storageFailed: boolean }) {
   const { t } = useLanguage();
   const s = (key: string) => t(`inclinometer.${key}`);
   const test = state.tests[state.active];
   const result = compareSides(test);
+  const shortName = (item: ComparisonTest) => item.label ? s(`test_label_${item.label}`) : `${s('compare_test')} ${item.id}`;
+  // A capture can move the card to another test: name where the last one landed so it is never a guess.
+  const savedTest = justSaved ? state.tests[justSaved.index] : undefined;
+  const savedCapture = justSaved && savedTest?.[justSaved.side];
   return <section className="mt-5 border-t border-border pt-3" aria-label={s('compare_title')}>
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5" role="group" aria-label={s('compare_tests')}>
-        {state.tests.map((item, index) => <Button key={item.id} type="button" size="sm" variant={index === state.active ? 'secondary' : 'ghost'} aria-pressed={index === state.active} onClick={() => onChange(selectTest(state, index))} className="h-9 px-2.5">{item.label ? `${item.id} · ${s(`test_label_${item.label}`)}` : `${s('compare_test')} ${item.id}`}</Button>)}
+        {state.tests.map((item, index) => <Button key={item.id} type="button" size="sm" variant={index === state.active ? 'secondary' : 'ghost'} aria-pressed={index === state.active} onClick={() => onChange(selectTest(state, index))} className={cn('h-9 gap-1.5 px-2.5 transition-shadow duration-300', justSaved?.index === index && 'ring-2 ring-primary/40')}>
+          {item.label ? `${item.id} · ${s(`test_label_${item.label}`)}` : `${s('compare_test')} ${item.id}`}
+          <span className="flex gap-0.5" data-testid={`test-progress-${item.id}`}>
+            {(['left', 'right'] as const).map(side => <span key={side} className={cn('h-1.5 w-1.5 rounded-full', item[side] ? 'bg-primary' : 'bg-muted-foreground/30')}><span className="sr-only">{`${s(`compare_${side}`)}: ${item[side] ? `${item[side].degrees}°` : '—'}`}</span></span>)}
+          </span>
+        </Button>)}
         {canAddTest(state) && <Button type="button" size="icon" variant="ghost" className="h-9 w-9" aria-label={s('compare_add')} title={s('compare_add')} onClick={() => onChange(addTest(state))}><Plus className="h-4 w-4" /></Button>}
       </div>
       <Button type="button" size="icon" variant="ghost" className="shrink-0" aria-label={s('compare_clear')} title={s('compare_clear')} onClick={() => onChange(emptyComparison(true))}><Trash2 className="h-4 w-4" /></Button>
@@ -30,7 +39,7 @@ export default function ComparisonPanel({ state, onChange, justSaved, storageFai
         const capture = test[side];
         const selected = state.side === side;
         return <Button key={side} type="button" variant="ghost" aria-pressed={selected} data-testid={`compare-${side}`} onClick={() => onChange(selectSide(state, side))}
-          className={cn('block h-auto min-h-24 whitespace-normal rounded-md px-2 py-2.5 text-left transition-[background-color,box-shadow] duration-300', selected && 'bg-primary/10', justSaved === side && 'ring-2 ring-primary/40')}>
+          className={cn('block h-auto min-h-24 whitespace-normal rounded-md px-2 py-2.5 text-left transition-[background-color,box-shadow] duration-300', selected && 'bg-primary/10', justSaved?.index === state.active && justSaved.side === side && 'ring-2 ring-primary/40')}>
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className={cn('h-2 w-2 rounded-full', selected ? 'bg-primary' : 'bg-muted-foreground/30')} />{s(`compare_${side}`)}</span>
           <span className="mt-1 block font-mono text-3xl font-medium tabular-nums leading-none">{capture ? <>{capture.degrees}<span className="text-primary">°</span></> : '—'}</span>
           <span className="mt-1.5 block min-h-4 text-[11px] leading-tight text-muted-foreground">{capture ? `${s(capture.mode)} · ${s(capture.reference === 'vertical' ? 'vertical' : 'from_zero')}` : selected ? s('compare_next') : ''}</span>
@@ -38,7 +47,8 @@ export default function ComparisonPanel({ state, onChange, justSaved, storageFai
       })}
     </div>
     <p role="status" data-testid="compare-result" className="mt-3 min-h-5 text-sm font-medium">
-      {result == null ? <span className="font-normal text-muted-foreground">{s('compare_pending')}</span>
+      {savedCapture && justSaved.index !== state.active ? <span data-testid="compare-saved">{s('compare_saved')}: {shortName(savedTest)} · {s(`compare_${justSaved.side}`)} <span className="font-mono tabular-nums">{savedCapture.degrees}°</span></span>
+        : result == null ? <span className="font-normal text-muted-foreground">{s('compare_pending')}</span>
         : !result.comparable ? <span className="font-normal text-muted-foreground">{s('compare_mismatch')}</span>
         : result.smaller == null ? s('compare_equal')
         : <>{s('compare_difference')}: <span className="font-mono tabular-nums">{result.difference}°</span>{result.percent != null && <span className="font-normal text-muted-foreground"> · {s(`compare_smaller_${result.smaller}`).replace('{{percent}}', String(result.percent))}</span>}</>}

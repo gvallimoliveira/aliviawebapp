@@ -18,25 +18,33 @@ export const COMPARISON_KEY = 'alivia:inclinometer:tab-comparisons:v1';
 // Side-to-side comparison is the default view; Free is opt-in and only an explicit stored choice turns it on.
 export const emptyComparison = (enabled = true): ComparisonState => ({ enabled, tests: [{ id: 1 }], active: 0, side: 'left' });
 const other = (side: MeasurementSide): MeasurementSide => side === 'left' ? 'right' : 'left';
-const isEmpty = (test: ComparisonTest) => test.left == null && test.right == null;
 
-// Saves the capture on the selected side, then moves to the other side only while it is still empty,
-// so a left/right pair takes two captures and a repeat stays where the examiner chose.
+// Saves the capture on the selected side. A repeat stays where the examiner chose. A first capture moves down
+// the same side (next test still missing it, wrapping around) and crosses to the other side only when this one
+// is complete: in the clinic one limb is measured through every test before walking around the table.
 export function recordSide(state: ComparisonState, capture: SideCapture): ComparisonState {
+  const repeat = state.tests[state.active]?.[state.side] != null;
   const tests = state.tests.map((test, i) => i === state.active ? { ...test, [state.side]: capture } : test);
-  const next = tests[state.active][other(state.side)] == null ? other(state.side) : state.side;
-  return { ...state, tests, side: next };
+  if (repeat) return { ...state, tests };
+  const sameSide = tests.map((_, i) => (state.active + 1 + i) % tests.length).find(i => tests[i][state.side] == null);
+  if (sameSide != null) return { ...state, tests, active: sameSide };
+  const far = other(state.side);
+  const pending = tests.findIndex(test => test[far] == null);
+  return pending < 0 ? { ...state, tests } : { ...state, tests, active: pending, side: far };
 }
+// Tests can be queued empty so the whole battery is named before measuring, keeping the side in use. Only when
+// every test so far is a finished pair does the new one start on the left again.
+export const canAddTest = (state: ComparisonState) => state.tests.length < MAX_COMPARISON_TESTS;
 export function addTest(state: ComparisonState): ComparisonState {
-  if (state.tests.length >= MAX_COMPARISON_TESTS || state.tests.some(isEmpty)) return state;
+  if (!canAddTest(state)) return state;
   const id = Math.max(...state.tests.map(t => t.id)) + 1;
-  return { ...state, tests: [...state.tests, { id }], active: state.tests.length, side: 'left' };
+  const paired = state.tests.every(test => test.left != null && test.right != null);
+  return { ...state, tests: [...state.tests, { id }], active: state.tests.length, side: paired ? 'left' : state.side };
 }
-export const canAddTest = (state: ComparisonState) => state.tests.length < MAX_COMPARISON_TESTS && !state.tests.some(isEmpty);
+// Changing test never changes the side: the examiner stays on one limb, and a silent flip would file the
+// next capture under the wrong side.
 export function selectTest(state: ComparisonState, index: number): ComparisonState {
-  const test = state.tests[index];
-  if (!test) return state;
-  return { ...state, active: index, side: test.left != null && test.right == null ? 'right' : 'left' };
+  return state.tests[index] ? { ...state, active: index } : state;
 }
 export const selectSide = (state: ComparisonState, side: MeasurementSide): ComparisonState => ({ ...state, side });
 // Labels describe the examiner's test only: they never select a sensor mode or change captures.

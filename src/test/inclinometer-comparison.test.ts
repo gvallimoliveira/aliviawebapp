@@ -18,9 +18,8 @@ describe('side-to-side inclinometer tests', () => {
     expect(labeled.tests[0]).toEqual(state.tests[0]);
     expect(labeled.tests[1].label).toBe('hip_ir');
     const captured = recordSide(labeled, cap(44));
-    expect(captured.tests[1]).toMatchObject({ label: 'hip_ir', left: cap(44) });
-    expect(labelTest(captured).tests[1].label).toBeUndefined();
-    expect(captured.side).toBe('right');
+    expect(captured.tests[1]).toMatchObject({ label: 'hip_ir', right: cap(44) });
+    expect(labelTest(selectTest(captured, 1)).tests[1].label).toBeUndefined();
   });
   it('restores recognized labels and preserves legacy captures while rejecting unknown labels', () => {
     const state = labelTest(recordSide(emptyComparison(), cap(38)), 'lunge');
@@ -58,21 +57,58 @@ describe('side-to-side inclinometer tests', () => {
     expect(compareSides({ id: 1, left: cap(38, { reference: 'zero' }), right: cap(44, { mode: 'rotation', reference: 'zero' }) })).toEqual({ comparable: false });
     expect(compareSides({ id: 1, left: cap(38, { mode: 'rotation', reference: 'zero' }), right: cap(44, { mode: 'rotation', reference: 'zero', edge: 'short' }) })).toMatchObject({ comparable: true, difference: 6 });
   });
-  it('adds a new test only after the current one has a measurement, up to four', () => {
-    let state = emptyComparison(true);
-    expect(canAddTest(state)).toBe(false);
-    expect(addTest(state)).toBe(state);
-    for (let i = 0; i < 6; i++) state = addTest(recordSide(state, cap(30 + i)));
+  it('queues empty tests ahead of measuring, up to four, keeping the side in use', () => {
+    let state = selectSide(emptyComparison(true), 'right');
+    expect(canAddTest(state)).toBe(true);
+    for (let i = 0; i < 6; i++) state = addTest(state);
     expect(state.tests).toHaveLength(MAX_COMPARISON_TESTS);
     expect(state.tests.map(t => t.id)).toEqual([1, 2, 3, 4]);
-    expect(state.active).toBe(3);
+    expect(state).toMatchObject({ active: 3, side: 'right' });
+    expect(canAddTest(state)).toBe(false);
+    expect(readComparison({ getItem: () => JSON.stringify(state) })).toEqual(state);
   });
-  it('keeps each test separate and returns to the pending side of a half-done test', () => {
+  it('measures one whole side through every test before crossing to the other side', () => {
+    // External rotation, internal rotation: right shoulder first, then the left one.
+    let state = selectSide(selectTest(addTest(emptyComparison(true)), 0), 'right');
+    state = recordSide(state, cap(80));
+    expect(state).toMatchObject({ active: 1, side: 'right' });
+    state = recordSide(state, cap(60));
+    expect(state).toMatchObject({ active: 0, side: 'left' });
+    state = recordSide(state, cap(85));
+    expect(state).toMatchObject({ active: 1, side: 'left' });
+    state = recordSide(state, cap(70));
+    expect(state).toMatchObject({ active: 1, side: 'left' });
+    expect(state.tests).toMatchObject([{ left: { degrees: 85 }, right: { degrees: 80 } }, { left: { degrees: 70 }, right: { degrees: 60 } }]);
+  });
+  it('picks up a test skipped on the same side before crossing', () => {
+    let state = selectSide(selectTest(addTest(addTest(emptyComparison(true))), 1), 'right');
+    state = recordSide(state, cap(40));
+    expect(state).toMatchObject({ active: 2, side: 'right' });
+    state = recordSide(state, cap(41));
+    expect(state).toMatchObject({ active: 0, side: 'right' });
+    expect(recordSide(state, cap(42))).toMatchObject({ active: 0, side: 'left' });
+  });
+  it('repeating a measured side in a battery stays on it', () => {
+    let state = recordSide(selectSide(selectTest(addTest(emptyComparison(true)), 0), 'right'), cap(80));
+    state = recordSide(selectTest(state, 0), cap(83));
+    expect(state).toMatchObject({ active: 0, side: 'right' });
+    expect(state.tests[0].right?.degrees).toBe(83);
+    expect(state.tests[0].left).toBeUndefined();
+    expect(state.tests[1].right).toBeUndefined();
+  });
+  it('keeps each test separate and keeps the working side when changing test', () => {
     let state = addTest(recordSide(emptyComparison(true), cap(38)));
+    expect(state).toMatchObject({ active: 1, side: 'right' });
     state = recordSide(state, cap(20, { mode: 'rotation', reference: 'zero' }));
     expect(state.tests[0].right).toBeUndefined();
-    expect(state.tests[1].left?.degrees).toBe(20);
-    expect(selectTest(state, 0)).toMatchObject({ active: 0, side: 'right' });
+    expect(state.tests[1].right?.degrees).toBe(20);
+    expect(selectTest(selectSide(state, 'left'), 0)).toMatchObject({ active: 0, side: 'left' });
+    expect(selectTest(selectSide(state, 'right'), 1)).toMatchObject({ active: 1, side: 'right' });
+    expect(selectTest(state, 9)).toBe(state);
+  });
+  it('starts a new test on the left again once every test so far is a finished pair', () => {
+    const state = addTest(recordSide(recordSide(emptyComparison(true), cap(38)), cap(44)));
+    expect(state).toMatchObject({ active: 1, side: 'left' });
   });
   it('reads the same tests after a reload and falls back to one empty test for invalid storage', () => {
     const state = recordSide(recordSide(emptyComparison(true), cap(38)), cap(44));

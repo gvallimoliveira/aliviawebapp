@@ -40,7 +40,7 @@ export default function InclinometerPage() {
   const [comparison, setComparison] = useState<ComparisonState>(() => {
     try { return readComparison(window.sessionStorage); } catch { return readComparison({ getItem: () => null }); }
   });
-  const [justSaved, setJustSaved] = useState<MeasurementSide | null>(null);
+  const [justSaved, setJustSaved] = useState<{ index: number; side: MeasurementSide } | null>(null);
   const lastCapture = useRef(0);
   const storeComparison = (next: ComparisonState) => {
     setComparison(next);
@@ -49,7 +49,7 @@ export default function InclinometerPage() {
   };
   useEffect(() => {
     if (justSaved == null) return;
-    const timer = window.setTimeout(() => setJustSaved(null), 1500);
+    const timer = window.setTimeout(() => setJustSaved(null), 2500);
     return () => window.clearTimeout(timer);
   }, [justSaved, comparison]);
   const capture = (row: TemporaryMeasurement) => {
@@ -57,7 +57,7 @@ export default function InclinometerPage() {
     // The display keeps reading in this view: a double tap must not fill both sides with one position.
     if (row.at - lastCapture.current < 500) return;
     lastCapture.current = row.at;
-    setJustSaved(comparison.side);
+    setJustSaved({ index: comparison.active, side: comparison.side });
     storeComparison(recordSide(comparison, { degrees: row.degrees, mode: row.mode, edge: row.edge, reference: row.reference ?? 'zero', at: row.at }));
   };
   // Sends what the selected view shows, so tests left over in the other view never travel by surprise.
