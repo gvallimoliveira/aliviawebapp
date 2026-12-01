@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Users, CalendarDays, Brain, Stethoscope } from "lucide-react";
+import { Users, CalendarDays, Gauge, Stethoscope } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import AssessPatientPicker from "./AssessPatientPicker";
@@ -15,12 +16,12 @@ interface Props {
 }
 
 const LABELS = {
-  pt: { patients: "Pacientes", assess: "Avaliar", agenda: "Agenda", agent: "Agente" },
-  en: { patients: "Patients", assess: "Assess", agenda: "Schedule", agent: "Agent" },
-  es: { patients: "Pacientes", assess: "Evaluar", agenda: "Agenda", agent: "Agente" },
+  pt: { patients: "Pacientes", assess: "Avaliar", agenda: "Agenda", inclinometer: "Inclinômetro" },
+  en: { patients: "Patients", assess: "Assess", agenda: "Schedule", inclinometer: "Inclinometer" },
+  es: { patients: "Pacientes", assess: "Evaluar", agenda: "Agenda", inclinometer: "Inclinómetro" },
 };
 
-const ProBottomTabBar = ({ activeTab, onChangeTab, hasAgentAccess, professionalId, clinicId, isDemo }: Props) => {
+const ProBottomTabBar = ({ activeTab, onChangeTab, professionalId, clinicId, isDemo }: Props) => {
   const { language } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -30,7 +31,7 @@ const ProBottomTabBar = ({ activeTab, onChangeTab, hasAgentAccess, professionalI
 
   const isPatients = activeTab === "professional";
   const isAgenda = activeTab === "agenda";
-  const isAgent = location.pathname.startsWith("/agente");
+  const isInclinometer = location.pathname === "/inclinometro";
 
   const scrollToPatientsList = () => {
     const scroll = () => {
@@ -76,20 +77,21 @@ const ProBottomTabBar = ({ activeTab, onChangeTab, hasAgentAccess, professionalI
     label: string;
     ariaLabel: string;
   }) => (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       role="tab"
       aria-selected={active}
       aria-label={ariaLabel}
       onClick={onClick}
       className={cn(
-        "flex flex-col items-center justify-center gap-[2px] min-h-[50px] px-2 transition-colors",
+        "flex h-auto rounded-none flex-col items-center justify-center gap-[2px] min-h-[50px] px-2 transition-colors",
         active ? "text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >
       <Icon className={cn("h-[18px] w-[18px]", active && "stroke-[2.4]")} />
       <span className={cn("text-[10px] leading-none font-medium", active && "font-semibold")}>{label}</span>
-    </button>
+    </Button>
   );
 
   return (
@@ -105,8 +107,7 @@ const ProBottomTabBar = ({ activeTab, onChangeTab, hasAgentAccess, professionalI
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div
-          className="grid items-end relative"
-          style={{ gridTemplateColumns: hasAgentAccess ? "1fr 1fr 1fr 1fr" : "1fr 1fr 1fr" }}
+          className="grid grid-cols-4 items-end relative"
         >
           <TabBtn
             active={isPatients}
@@ -141,15 +142,13 @@ const ProBottomTabBar = ({ activeTab, onChangeTab, hasAgentAccess, professionalI
             label={L.agenda}
             ariaLabel={L.agenda}
           />
-          {hasAgentAccess && (
-            <TabBtn
-              active={isAgent}
-              onClick={() => navigate("/agente")}
-              icon={Brain}
-              label={L.agent}
-              ariaLabel={L.agent}
-            />
-          )}
+          <TabBtn
+            active={isInclinometer}
+            onClick={() => navigate("/inclinometro")}
+            icon={Gauge}
+            label={L.inclinometer}
+            ariaLabel={L.inclinometer}
+          />
         </div>
       </nav>
 
