@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dominantPlane, movementPlane, roundMeasurement, sensorAngle, tiltState, smoothAngle, stableWindow, verticalInclination, wrapDegrees } from '@/lib/inclinometer';
+import { dominantPlane, lockPlane, movementPlane, roundMeasurement, sensorAngle, tiltState, smoothAngle, stableWindow, verticalInclination, wrapDegrees } from '@/lib/inclinometer';
 describe('inclinometer device-frame math', () => {
   it('measures 30 degree sagittal change with the phone upright', () => {
     const neutral = sensorAngle({ alpha: 0, beta: 90, gamma: 0 }, 'inclination', 'long');
@@ -58,5 +58,13 @@ describe('inclinometer device-frame math', () => {
     expect(movementPlane(tiltState({ alpha: 0, beta: 60, gamma: 90 }, 'long')!, zero, 'depth')).toBe('screen');
     expect(movementPlane(tiltState({ alpha: 0, beta: 87, gamma: 90 }, 'long')!, zero, 'depth')).toBe('depth');
     expect(movementPlane(tiltState({ alpha: 0, beta: 60, gamma: 0 }, 'long')!, zero, 'screen')).toBe('depth');
+  });
+  it('locks the plane on the first clear movement after the zero and ignores tremor before it', () => {
+    const zero = tiltState({ alpha: 0, beta: 90, gamma: 0 }, 'long')!;
+    // 2 degrees of tremor: not enough to choose a plane.
+    expect(lockPlane(tiltState({ alpha: 0, beta: 88, gamma: 0 }, 'long')!, zero)).toBeNull();
+    // Lunge with the screen facing the examiner: the phone tips sideways.
+    expect(lockPlane(tiltState({ alpha: 0, beta: 80, gamma: 90 }, 'long')!, zero)).toBe('screen');
+    expect(lockPlane(tiltState({ alpha: 0, beta: 80, gamma: 0 }, 'long')!, zero)).toBe('depth');
   });
 });

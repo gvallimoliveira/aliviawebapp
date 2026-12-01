@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { dominantPlane, movementPlane, sensorAngle, smoothAngle, stableWindow, tiltState, verticalInclination, wrapDegrees, type ContactEdge, type MeasurementMode, type TiltPlane, type TiltState } from '@/lib/inclinometer';
+import { PLANE_LOCK_ENABLED, dominantPlane, lockPlane, movementPlane, sensorAngle, smoothAngle, stableWindow, tiltState, verticalInclination, wrapDegrees, type ContactEdge, type MeasurementMode, type PlaneMode, type TiltPlane, type TiltState } from '@/lib/inclinometer';
 
 type MotionConstructor = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
 type Status = 'idle' | 'requesting' | 'listening' | 'denied' | 'unavailable' | 'paused';
@@ -10,7 +10,9 @@ const STABLE_GRACE_MS = 1500;
 const GRANTED_KEY = 'alivia:inclinometer:sensor-granted';
 const wasGranted = () => { try { return localStorage.getItem(GRANTED_KEY) === '1'; } catch { return false; } };
 const rememberGranted = (granted: boolean) => { try { if (granted) localStorage.setItem(GRANTED_KEY, '1'); else localStorage.removeItem(GRANTED_KEY); } catch { /* storage blocked */ } };
-export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
+export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeMode: PlaneMode = 'auto') {
+  // A plane fixed by the examiner reads the projection in that plane even without a zero.
+  const forced = PLANE_LOCK_ENABLED && mode === 'inclination' && planeMode !== 'auto';
   const [status, setStatus] = useState<Status>('idle');
   const [angle, setAngle] = useState<number | null>(null);
   const [stable, setStable] = useState(false);
@@ -24,6 +26,9 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
   // Inclination follows the edge in the plane it is tilting in: through the screen or sideways within it.
   const plane = useRef<TiltPlane>('depth');
   const zeroTilt = useRef<TiltState | null>(null);
+  // Auto lock: after a zero the first clear movement picks the plane, which then stays until the next zero.
+  const locked = useRef(false);
+  const [lockedPlane, setLockedPlane] = useState<TiltPlane | null>(null);
   const latestZero = useRef(zero); latestZero.current = zero;
   const latestHeld = useRef(held); latestHeld.current = held;
   const mounted = useRef(true);
@@ -31,8 +36,8 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
   const quiet = useRef(false);
   const confirmed = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const reset = () => { plane.current = 'depth'; zeroTilt.current = null; setZero(null); setHeld(null); setHeldReference(null); setPeak(0); setAngle(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; };
-  useEffect(reset, [mode, edge]);
+  const reset = () => { plane.current = 'depth'; zeroTilt.current = null; locked.current = false; setLockedPlane(null); setZero(null); setHeld(null); setHeldReference(null); setPeak(0); setAngle(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; };
+  useEffect(reset, [mode, edge, planeMode]);
   const activate = async () => {
     reset();
     quiet.current = false;
@@ -87,7 +92,14 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
       const now = performance.now(); lastEvent = now;
       const tilt = mode === 'inclination' ? tiltState(event, edge) : null;
       if (tilt) {
-        const next = zeroTilt.current ? movementPlane(tilt, zeroTilt.current, plane.current) : dominantPlane(tilt, plane.current);
+        let next = plane.current;
+        if (!PLANE_LOCK_ENABLED) next = zeroTilt.current ? movementPlane(tilt, zeroTilt.current, plane.current) : dominantPlane(tilt, plane.current);
+        else if (planeMode !== 'auto') next = planeMode;
+        else if (!zeroTilt.current) next = dominantPlane(tilt, plane.current);
+        else if (!locked.current) {
+          const chosen = lockPlane(tilt, zeroTilt.current);
+          if (chosen) { locked.current = true; next = chosen; setLockedPlane(chosen); }
+        }
         if (next !== plane.current) {
           // The projected angle changes with the plane: restart the filter and carry the zero taken in that plane.
           plane.current = next; reading.current = null; samples.current = []; lastStable.current = null;
@@ -100,7 +112,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
       quiet.current = false;
       const prior = reading.current;
       const filtered = prior ? smoothAngle(prior.value, raw, now - prior.at) : raw;
-      const vertical = tilt == null ? null : prior?.vertical != null ? smoothAngle(prior.vertical, tilt.vertical, now - prior.at) : tilt.vertical;
+      const vertical = tilt == null || forced ? null : prior?.vertical != null ? smoothAngle(prior.vertical, tilt.vertical, now - prior.at) : tilt.vertical;
       reading.current = { value: filtered, vertical, at: now };
       // Stability uses raw sensor values, not a filter that can mask a moving phone.
       samples.current = [...samples.current.filter(s => now - s.at <= 1000), { value: raw, at: now }];
@@ -140,7 +152,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
       document.removeEventListener('freeze', pause);
       window.removeEventListener('orientationchange', onOrientation);
     };
-  }, [status, mode, edge]);
+  }, [status, mode, edge, planeMode, forced]);
   useEffect(() => {
     if (status !== 'listening') return;
     let cancelled = false;
@@ -158,13 +170,15 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
   const reference: MeasurementReference | null = zero != null ? 'zero' : mode === 'inclination' ? 'vertical' : null;
   const relative = (value: number) => zero != null ? wrapDegrees(value - zero) : mode === 'inclination' ? reading.current?.vertical ?? verticalInclination(value) : wrapDegrees(value);
   return { status, angle: held ?? (angle != null ? relative(angle) : null), calibrated: zero != null, reference: held != null ? heldReference : reference, held, peak, stable,
+    // The plane the reading is tied to: fixed by the examiner, or locked by the first movement after a zero.
+    lockedPlane: forced ? planeMode as TiltPlane : lockedPlane,
     canZero: status === 'listening' && fresh && steadyBase != null && held == null,
     canHold: status === 'listening' && fresh && reference != null && held == null,
     activate,
     tare: () => {
       const base = lastStable.current;
       if (status !== 'listening' || !fresh || base == null || performance.now() - base.at > STABLE_GRACE_MS || latestHeld.current != null) return;
-      setZero(base.value); latestZero.current = base.value; zeroTilt.current = base.tilt; setPeak(0);
+      setZero(base.value); latestZero.current = base.value; zeroTilt.current = base.tilt; locked.current = false; setLockedPlane(null); setPeak(0);
     },
     // keepLive returns the capture without freezing the display, for consecutive captures (side-to-side tests).
     hold: (keepLive = false) => {

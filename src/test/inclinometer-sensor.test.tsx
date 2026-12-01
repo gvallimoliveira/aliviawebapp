@@ -96,13 +96,17 @@ describe('sensor lifecycle', () => {
     act(() => { captured = result.current.hold(); });
     expect(captured).toEqual({ degrees: expect.closeTo(30, 1), reference: 'vertical' });
   });
-  it('measures a sideways lunge from a zero taken upright, and the forward tilt from the same zero', async () => {
+  it('measures a sideways lunge from a zero taken upright, and the forward tilt after a new zero', async () => {
     const { result } = renderHook(() => useInclinometer('inclination', 'long'));
     await act(async () => { await result.current.activate(); });
     sample(90); act(() => result.current.tare());
     sample(52, 2000, 90);
     expect(result.current.calibrated).toBe(true);
     expect(Math.round(Math.abs(result.current.angle ?? 0))).toBe(38);
+    // The plane stays locked until the next zero: a forward tilt alone no longer moves the reading.
+    sample(60, 2000, 0);
+    expect(Math.round(Math.abs(result.current.angle ?? 0))).toBe(0);
+    sample(90); act(() => result.current.tare());
     sample(60, 2000, 0);
     expect(result.current.calibrated).toBe(true);
     expect(Math.round(Math.abs(result.current.angle ?? 0))).toBe(30);
@@ -255,5 +259,33 @@ describe('sensor lifecycle', () => {
     act(() => result.current.tare()); sample(60, 2000); act(() => result.current.hold());
     expect(result.current.held).not.toBeNull(); rerender({ edge: 'short' });
     expect(result.current.held).toBeNull(); expect(result.current.angle).toBeNull(); expect(result.current.canHold).toBe(false);
+  });
+  it('keeps the plane locked after the zero when the hand drifts into the other plane', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(90); act(() => result.current.tare());
+    expect(result.current.lockedPlane).toBeNull();
+    // Sideways movement of 10 degrees chooses the plane.
+    sample(80, 1200, 90);
+    expect(result.current.lockedPlane).toBe('screen');
+    // The hand then leans mostly forward: the sideways component is only about 7 degrees and the plane must not change.
+    sample(70, 1500, 20);
+    expect(result.current.lockedPlane).toBe('screen');
+    expect(Math.abs(result.current.angle ?? 0)).toBeGreaterThan(6.5);
+    expect(Math.abs(result.current.angle ?? 0)).toBeLessThan(7.7);
+    // A new zero releases the lock.
+    act(() => result.current.tare());
+    expect(result.current.lockedPlane).toBeNull();
+  });
+  it('reads only the plane fixed by the examiner, even without a zero', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long', 'screen'));
+    await act(async () => { await result.current.activate(); });
+    // 30 degrees from the vertical in 3D, of which 26.6 degrees are sideways.
+    sample(60, 1500, 60);
+    expect(result.current.lockedPlane).toBe('screen');
+    expect(result.current.angle).toBeCloseTo(26.6, 0);
+    const captured = act(() => result.current.hold());
+    void captured;
+    expect(result.current.held).toBeCloseTo(26.6, 0);
   });
 });

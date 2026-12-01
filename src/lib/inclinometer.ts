@@ -42,6 +42,22 @@ export function movementPlane(state: TiltState, zero: TiltState, previous: TiltP
   const moved = (plane: TiltPlane) => Math.abs(sideOf(state, plane) - sideOf(zero, plane));
   return preferPlane(moved(previous), moved(other), previous, state[other] != null && zero[other] != null, state[previous] == null);
 }
+/**
+ * Plane lock (trial). Set to false to return to the previous behaviour: the plane keeps following the movement
+ * after a zero and the plane chip disappears. Nothing else depends on it.
+ */
+export const PLANE_LOCK_ENABLED = true;
+/** auto: locks on the first movement after a zero; depth/screen: the examiner fixes the plane. */
+export type PlaneMode = 'auto' | TiltPlane;
+// Gravity-component change of about 4 degrees: enough to tell the test movement from hand tremor.
+const LOCK_THRESHOLD = 0.07;
+/** After a zero: null until the edge moved about 4 degrees, then the plane that moved most, chosen once. */
+export function lockPlane(state: TiltState, zero: TiltState): TiltPlane | null {
+  const moved = (plane: TiltPlane) => state[plane] != null && zero[plane] != null ? Math.abs(sideOf(state, plane) - sideOf(zero, plane)) : -1;
+  const depth = moved('depth'), screen = moved('screen');
+  if (Math.max(depth, screen) < LOCK_THRESHOLD) return null;
+  return screen > depth ? 'screen' : 'depth';
+}
 export function sensorAngle(sample: SensorSample, mode: MeasurementMode, edge: ContactEdge, plane: TiltPlane = 'depth'): number | null {
   if (mode === 'inclination') return tiltState(sample, edge)?.[plane] ?? null;
   const { alpha } = sample, v = gravity(sample);
