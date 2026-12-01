@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { TemporaryMeasurement } from './temporaryMeasurements';
 
-export default function Inclinometer({ onApply, onCapture, targetLabel }: { onApply?: (degrees: number) => void; onCapture?: (measurement: TemporaryMeasurement) => void; targetLabel?: string }) {
+// continuous: Hold records the capture and keeps reading, so consecutive captures need no Continue tap.
+export default function Inclinometer({ onApply, onCapture, targetLabel, continuous = false }: { onApply?: (degrees: number) => void; onCapture?: (measurement: TemporaryMeasurement) => void; targetLabel?: string; continuous?: boolean }) {
   const { t } = useLanguage();
   const s = (key: string) => t(`inclinometer.${key}`);
   const [mode, setMode] = useState<MeasurementMode>('inclination');
@@ -23,7 +24,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel }: { onAp
   // Soft green outline only while a live reading is actually stable.
   const liveStable = active && !usableHeld && sensor.stable && sensor.angle != null;
   const freeze = () => {
-    const captured = sensor.hold();
+    const captured = sensor.hold(continuous);
     if (captured != null) onCapture?.({ degrees: roundMeasurement(captured.degrees), mode, edge, reference: captured.reference, at: Date.now() });
   };
   const copy = async () => {
@@ -47,7 +48,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel }: { onAp
     {mode === 'inclination' ? <div className="flex items-center justify-center gap-2" role="group" aria-label={s('edge')}>
       {(['long', 'short'] as const).map(e => <Button type="button" size="sm" key={e} variant={edge === e ? 'outline' : 'ghost'} aria-pressed={edge === e} onClick={() => setEdge(e)} className="gap-2"><Smartphone className={cn('h-4 w-4', e === 'short' && 'rotate-90')} />{s(e)}</Button>)}
     </div> : <p className="text-center text-xs text-muted-foreground">{s('rotation_hint')}</p>}
-    <div data-testid="inclinometer-face" data-stable={liveStable ? 'true' : 'false'} className={cn('inclinometer-face relative flex min-h-[230px] flex-col items-center justify-center overflow-hidden rounded-lg border bg-card py-5 transition-[border-color,box-shadow] duration-300', liveStable ? 'border-primary/70 shadow-[0_0_0_4px_hsl(var(--primary)/0.16)]' : 'border-border')} aria-live="off">
+    <div data-testid="inclinometer-face" data-stable={liveStable ? 'true' : 'false'} className={cn('inclinometer-face relative flex flex-col items-center justify-center overflow-hidden rounded-lg border bg-card py-5 transition-[border-color,box-shadow] duration-300', continuous && display === 'digital' ? 'min-h-[170px]' : 'min-h-[230px]', liveStable ? 'border-primary/70 shadow-[0_0_0_4px_hsl(var(--primary)/0.16)]' : 'border-border')} aria-live="off">
       <div className="absolute left-4 top-3 flex items-center gap-2 text-xs text-muted-foreground">
         <span className={cn('h-2 w-2 rounded-full', usableHeld ? 'bg-primary' : sensor.stable ? 'bg-primary' : 'bg-muted-foreground/40')} />
         {s(usableHeld ? 'held' : sensor.stable ? 'stable' : active ? sensor.angle == null ? 'position' : 'moving' : 'waiting')}
@@ -59,7 +60,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel }: { onAp
         {value != null && <line x1="150" y1="155" x2={150 - Math.cos(value * Math.PI / 180) * 105} y2={155 - Math.sin(value * Math.PI / 180) * 105} stroke="currentColor" strokeWidth="3" strokeLinecap="round" />}
         <circle cx="150" cy="155" r="6" fill="currentColor" />
       </svg> : null}
-      <div className={cn('font-mono font-medium tabular-nums leading-none text-foreground', display === 'digital' ? 'text-7xl sm:text-8xl' : 'text-4xl')} data-testid="angle-reading">{value == null ? '—' : value}<span className="text-primary">°</span></div>
+      <div className={cn('font-mono font-medium tabular-nums leading-none text-foreground', display === 'digital' ? continuous ? 'text-6xl sm:text-7xl' : 'text-7xl sm:text-8xl' : 'text-4xl')} data-testid="angle-reading">{value == null ? '—' : value}<span className="text-primary">°</span></div>
       <p className="mt-3 text-xs text-muted-foreground">{sensor.reference === 'vertical' ? s('vertical') : active && !sensor.calibrated ? s('uncalibrated') : <>{s('peak')}: {Math.round(sensor.peak)}°</>}</p>
     </div>
     {!active && !usableHeld ? <div className="space-y-2">
@@ -69,7 +70,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel }: { onAp
       <Button type="button" variant="outline" className="h-12 gap-2" disabled={!sensor.canZero} onClick={sensor.tare}><Crosshair className="h-5 w-5" />{s('zero')}</Button>
       <Button type="button" className="h-12 gap-2" disabled={!usableHeld && !sensor.canHold} onClick={usableHeld ? sensor.resume : freeze}>{usableHeld ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}{s(usableHeld ? 'resume' : 'hold')}</Button>
     </div>}
-    {active && !usableHeld && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? mode === 'rotation' ? 'rotation_hint' : 'position_hint' : !sensor.calibrated ? mode === 'rotation' ? 'rotation_zero_hint' : 'free_hint' : 'hold_hint')}</p>}
+    {active && !usableHeld && !(continuous && sensor.angle != null && (sensor.calibrated || mode === 'inclination')) && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? mode === 'rotation' ? 'rotation_hint' : 'position_hint' : !sensor.calibrated ? mode === 'rotation' ? 'rotation_zero_hint' : 'free_hint' : 'hold_hint')}</p>}
     {usableHeld && <div className="flex flex-wrap gap-2">
       <Button type="button" variant="outline" onClick={() => void copy()} className="flex-1 gap-2">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{s(copied ? 'copied' : 'copy')}</Button>
       {onApply && <Button type="button" className="flex-1 gap-2" onClick={() => { if (value != null) onApply(value); }}><ArrowDownToLine className="h-4 w-4" />{s('apply')}</Button>}

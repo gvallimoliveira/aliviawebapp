@@ -130,6 +130,20 @@ describe('sensor lifecycle', () => {
     act(() => result.current.tare());
     expect(result.current.calibrated).toBe(false);
   });
+  it('captures consecutive readings without freezing the display when asked to keep reading', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(60);
+    let first: ReturnType<typeof result.current.hold> = null;
+    act(() => { first = result.current.hold(true); });
+    expect(first).toEqual({ degrees: expect.closeTo(30, 1), reference: 'vertical' });
+    expect(result.current.held).toBeNull();
+    sample(50, 2000);
+    expect(result.current.canHold).toBe(true);
+    let second: ReturnType<typeof result.current.hold> = null;
+    act(() => { second = result.current.hold(true); });
+    expect(second).toEqual({ degrees: expect.closeTo(40, 1), reference: 'vertical' });
+  });
   it('rotation still requires a zero before holding, because heading has no absolute reference', async () => {
     const { result } = renderHook(() => useInclinometer('rotation', 'long'));
     await act(async () => { await result.current.activate(); });

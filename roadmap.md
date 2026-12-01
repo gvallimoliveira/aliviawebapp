@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Inclinômetro Aliv.iA
+- [x] Comparar lados na página pública: alternância Livre/Comparar lados, até 4 testes, Congelar grava no lado destacado e a leitura continua para o outro lado, diferença em graus e porcentagem relativa ao lado maior; lados medidos de formas diferentes não são comparados. Modo Livre e janela da ADM preservados. Falta conferir no iPhone real; sem nome personalizado por teste e sem gravação em prontuário.
 - [x] Correção isolada do ícone: HTML inicial de /inclinometro declara manifest e ícone Apple 180px sem depender de JavaScript, com identidade principal/Studio preservada; manifesto explicita imagens convencionais. Testes comparativos não implementados. Validação física e publicação pendentes.
 - [x] Inclinação lateral com o celular em pé (lunge com a tela voltada para o avaliador): leitura pela borda nos dois planos, sem zero e a partir do zero; inclinação para frente/trás preservada. Falta conferir no iPhone real.
 - [x] Congelar sem zero na Inclinação (ângulo em relação à vertical, 0–90°) e Zerar usando a última leitura estável antes do toque; rotação continua exigindo zero; contorno verde suave no visor quando estável; tabela temporária mostra a referência. 34 testes e navegador 440 px com sensor simulado aprovados. iPhone real pendente.

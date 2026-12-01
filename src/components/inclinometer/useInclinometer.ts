@@ -166,15 +166,15 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
       if (status !== 'listening' || !fresh || base == null || performance.now() - base.at > STABLE_GRACE_MS || latestHeld.current != null) return;
       setZero(base.value); latestZero.current = base.value; zeroTilt.current = base.tilt; setPeak(0);
     },
-    hold: () => {
+    // keepLive returns the capture without freezing the display, for consecutive captures (side-to-side tests).
+    hold: (keepLive = false) => {
       const current = reading.current;
       // A tap can move the phone: stability is mandatory at tare, not at capture.
       if (status !== 'listening' || current == null || performance.now() - current.at >= 800 || latestHeld.current != null) return null;
       const zeroNow = latestZero.current;
       if (zeroNow == null && mode !== 'inclination') return null;
       const captured = zeroNow != null ? wrapDegrees(current.value - zeroNow) : current.vertical ?? verticalInclination(current.value);
-      latestHeld.current = captured;
-      setHeld(captured); setHeldReference(zeroNow != null ? 'zero' : 'vertical');
+      if (!keepLive) { latestHeld.current = captured; setHeld(captured); setHeldReference(zeroNow != null ? 'zero' : 'vertical'); }
       return { degrees: captured, reference: (zeroNow != null ? 'zero' : 'vertical') as MeasurementReference };
     },
     resume: () => { if (status !== 'listening') { void activate(); return; } setHeld(null); setHeldReference(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; },

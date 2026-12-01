@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { addTest, canAddTest, compareSides, COMPARISON_KEY, emptyComparison, MAX_COMPARISON_TESTS, readComparison, recordSide, selectSide, selectTest, type SideCapture } from '@/components/inclinometer/comparisonTests';
+const cap = (degrees: number, extra: Partial<SideCapture> = {}): SideCapture => ({ degrees, mode: 'inclination', edge: 'long', reference: 'vertical', at: 1700000000000 + degrees, ...extra });
+describe('side-to-side inclinometer tests', () => {
+  it('saves the first capture on the left, then moves to the right by itself', () => {
+    let state = recordSide(emptyComparison(true), cap(38));
+    expect(state.tests[0].left?.degrees).toBe(38);
+    expect(state.side).toBe('right');
+    state = recordSide(state, cap(44));
+    expect(state.tests[0]).toMatchObject({ left: { degrees: 38 }, right: { degrees: 44 } });
+  });
+  it('repeats only the chosen side once both are filled', () => {
+    let state = recordSide(recordSide(emptyComparison(true), cap(38)), cap(44));
+    state = recordSide(selectSide(state, 'left'), cap(40));
+    expect(state.tests[0]).toMatchObject({ left: { degrees: 40 }, right: { degrees: 44 } });
+    expect(state.side).toBe('left');
+  });
+  it('shows the difference in degrees and the percentage relative to the larger side', () => {
+    expect(compareSides({ id: 1, left: cap(38), right: cap(44) })).toEqual({ comparable: true, difference: 6, percent: 14, smaller: 'left' });
+    expect(compareSides({ id: 1, left: cap(15), right: cap(10) })).toEqual({ comparable: true, difference: 5, percent: 33, smaller: 'right' });
+    expect(compareSides({ id: 1, left: cap(85), right: cap(80) })).toEqual({ comparable: true, difference: 5, percent: 6, smaller: 'right' });
+  });
+  it('reports equal sides without a smaller side and no percentage when both are 0', () => {
+    expect(compareSides({ id: 1, left: cap(40), right: cap(40) })).toEqual({ comparable: true, difference: 0, percent: 0, smaller: null });
+    expect(compareSides({ id: 1, left: cap(0), right: cap(0) })).toEqual({ comparable: true, difference: 0, percent: null, smaller: null });
+  });
+  it('gives no result with one side missing', () => {
+    expect(compareSides({ id: 1, left: cap(38) })).toBeNull();
+  });
+  it('does not compare sides measured with a different type, edge or reference', () => {
+    expect(compareSides({ id: 1, left: cap(38), right: cap(44, { reference: 'zero' }) })).toEqual({ comparable: false });
+    expect(compareSides({ id: 1, left: cap(38), right: cap(44, { edge: 'short' }) })).toEqual({ comparable: false });
+    expect(compareSides({ id: 1, left: cap(38, { reference: 'zero' }), right: cap(44, { mode: 'rotation', reference: 'zero' }) })).toEqual({ comparable: false });
+    expect(compareSides({ id: 1, left: cap(38, { mode: 'rotation', reference: 'zero' }), right: cap(44, { mode: 'rotation', reference: 'zero', edge: 'short' }) })).toMatchObject({ comparable: true, difference: 6 });
+  });
+  it('adds a new test only after the current one has a measurement, up to four', () => {
+    let state = emptyComparison(true);
+    expect(canAddTest(state)).toBe(false);
+    expect(addTest(state)).toBe(state);
+    for (let i = 0; i < 6; i++) state = addTest(recordSide(state, cap(30 + i)));
+    expect(state.tests).toHaveLength(MAX_COMPARISON_TESTS);
+    expect(state.tests.map(t => t.id)).toEqual([1, 2, 3, 4]);
+    expect(state.active).toBe(3);
+  });
+  it('keeps each test separate and returns to the pending side of a half-done test', () => {
+    let state = addTest(recordSide(emptyComparison(true), cap(38)));
+    state = recordSide(state, cap(20, { mode: 'rotation', reference: 'zero' }));
+    expect(state.tests[0].right).toBeUndefined();
+    expect(state.tests[1].left?.degrees).toBe(20);
+    expect(selectTest(state, 0)).toMatchObject({ active: 0, side: 'right' });
+  });
+  it('reads the same tests after a reload and falls back to one empty test for invalid storage', () => {
+    const state = recordSide(recordSide(emptyComparison(true), cap(38)), cap(44));
+    sessionStorage.setItem(COMPARISON_KEY, JSON.stringify(state));
+    expect(readComparison(sessionStorage)).toEqual(state);
+    expect(readComparison({ getItem: () => '{bad' })).toEqual(emptyComparison());
+    expect(readComparison({ getItem: () => { throw Error('blocked'); } })).toEqual(emptyComparison());
+    expect(readComparison({ getItem: () => JSON.stringify({ enabled: true, tests: [{ id: 1, left: cap(999) }], active: 5, side: 'x' }) })).toEqual(emptyComparison(true));
+    expect(readComparison({ getItem: () => JSON.stringify({ tests: [{ id: 1, left: cap(30, { mode: 'rotation' }) }] }) })).toEqual(emptyComparison());
+  });
+});

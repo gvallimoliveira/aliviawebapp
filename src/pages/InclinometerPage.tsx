@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, LockKeyhole, Save, TrendingUp, ArrowRight, Trash2 } from 'lucide-react';
 import logo from '@/assets/logo-alivia.png';
@@ -8,6 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import Inclinometer from '@/components/inclinometer/Inclinometer';
 import { setSeo } from '@/lib/seo';
+import ComparisonPanel from '@/components/inclinometer/ComparisonPanel';
+import { COMPARISON_KEY, readComparison, recordSide, type ComparisonState } from '@/components/inclinometer/comparisonTests';
+import type { MeasurementSide } from '@/components/inclinometer/temporaryMeasurements';
 import { appendMeasurement, readMeasurements, setMeasurementSide, TEMPORARY_MEASUREMENTS_KEY, type TemporaryMeasurement } from '@/components/inclinometer/temporaryMeasurements';
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -27,6 +30,29 @@ export default function InclinometerPage() {
     setMeasurements(rows);
     try { window.sessionStorage.setItem(TEMPORARY_MEASUREMENTS_KEY, JSON.stringify(rows)); setStorageFailed(false); }
     catch { setStorageFailed(true); }
+  };
+  const [comparison, setComparison] = useState<ComparisonState>(() => {
+    try { return readComparison(window.sessionStorage); } catch { return readComparison({ getItem: () => null }); }
+  });
+  const [justSaved, setJustSaved] = useState<MeasurementSide | null>(null);
+  const lastCapture = useRef(0);
+  const storeComparison = (next: ComparisonState) => {
+    setComparison(next);
+    try { window.sessionStorage.setItem(COMPARISON_KEY, JSON.stringify(next)); setStorageFailed(false); }
+    catch { setStorageFailed(true); }
+  };
+  useEffect(() => {
+    if (justSaved == null) return;
+    const timer = window.setTimeout(() => setJustSaved(null), 1500);
+    return () => window.clearTimeout(timer);
+  }, [justSaved, comparison]);
+  const capture = (row: TemporaryMeasurement) => {
+    if (!comparison.enabled) { storeMeasurements(appendMeasurement(measurements, row)); return; }
+    // The display keeps reading in this view: a double tap must not fill both sides with one position.
+    if (row.at - lastCapture.current < 500) return;
+    lastCapture.current = row.at;
+    setJustSaved(comparison.side);
+    storeComparison(recordSide(comparison, { degrees: row.degrees, mode: row.mode, edge: row.edge, reference: row.reference ?? 'zero', at: row.at }));
   };
   useEffect(() => {
     setSeo({ title: `${s('title')} | Aliv.iA`, description: s('description'), url: 'https://aliviawebapp.com.br/inclinometro' });
@@ -57,8 +83,12 @@ export default function InclinometerPage() {
         <div><p className="mb-1 text-xs font-medium text-primary">Aliv.iA · {s('free')}</p><h1 className="text-2xl font-semibold">{s('title')}</h1></div>
         <span className="text-xs text-muted-foreground">{s('no_login')}</span>
       </div>
-      <Inclinometer onCapture={row => storeMeasurements(appendMeasurement(measurements, row))} />
-      {measurements.length > 0 && <section className="mt-5 border-t border-border pt-3" aria-label={s('temporary_title')}>
+      <div className="mb-4 grid grid-cols-2 rounded-lg border border-border p-1" role="group" aria-label={s('view')}>
+        {([false, true] as const).map(enabled => <Button key={String(enabled)} type="button" size="sm" variant={comparison.enabled === enabled ? 'secondary' : 'ghost'} aria-pressed={comparison.enabled === enabled} onClick={() => storeComparison({ ...comparison, enabled })}>{s(enabled ? 'view_compare' : 'view_free')}</Button>)}
+      </div>
+      <Inclinometer onCapture={capture} continuous={comparison.enabled} />
+      {comparison.enabled && <ComparisonPanel state={comparison} onChange={storeComparison} justSaved={justSaved} storageFailed={storageFailed} />}
+      {!comparison.enabled && measurements.length > 0 && <section className="mt-5 border-t border-border pt-3" aria-label={s('temporary_title')}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">{s('temporary_title')}</h2>
           <Button type="button" size="icon" variant="ghost" aria-label={s('temporary_clear')} title={s('temporary_clear')} onClick={() => storeMeasurements([])}><Trash2 className="h-4 w-4" /></Button>
