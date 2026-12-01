@@ -81,7 +81,7 @@ export default function InclinometerPage() {
     <div className="mx-auto max-w-md px-5 pt-5">
       <div className="mb-5 flex items-end justify-between gap-2">
         <div><p className="mb-1 text-xs font-medium text-primary">Aliv.iA · {s('free')}</p><h1 className="text-2xl font-semibold">{s('title')}</h1></div>
-        <span className="text-xs text-muted-foreground">{s('no_login')}</span>
+        {!user && <span className="text-xs text-muted-foreground">{s('no_login')}</span>}
       </div>
       <div className="mb-4 grid grid-cols-2 rounded-lg border border-border p-1" role="group" aria-label={s('view')}>
         {([true, false] as const).map(enabled => <Button key={String(enabled)} type="button" size="sm" variant={comparison.enabled === enabled ? 'secondary' : 'ghost'} aria-pressed={comparison.enabled === enabled} onClick={() => storeComparison({ ...comparison, enabled })}>{s(enabled ? 'view_compare' : 'view_free')}</Button>)}
@@ -100,12 +100,12 @@ export default function InclinometerPage() {
         <p role="status" className="mt-2 text-xs text-muted-foreground">{s(storageFailed ? 'temporary_unavailable' : 'temporary_notice')}</p>
       </section>}
       <div className="mt-6 border-t border-border pt-4 space-y-2">
-        <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={() => setGate(true)}><span className="flex items-center gap-2"><Save className="h-4 w-4 shrink-0" />{s('save')}</span><LockKeyhole className="h-4 w-4 shrink-0 text-primary" /></Button>
-        <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={() => setGate(true)}><span className="flex items-center gap-2"><TrendingUp className="h-4 w-4 shrink-0" />{s('report')}</span><LockKeyhole className="h-4 w-4 shrink-0 text-primary" /></Button>
+        <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={() => setGate(true)}><span className="flex items-center gap-2"><Save className="h-4 w-4 shrink-0" />{s(user ? 'save_signed_in' : 'save')}</span>{user ? <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-primary" />}</Button>
+        <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={() => setGate(true)}><span className="flex items-center gap-2"><TrendingUp className="h-4 w-4 shrink-0" />{s(user ? 'report_signed_in' : 'report')}</span>{user ? <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-primary" />}</Button>
         <p className="pt-2 text-xs text-muted-foreground leading-relaxed">{s('caution')}</p>
       </div>
     </div>
-    <Dialog open={gate} onOpenChange={setGate}><DialogContent><DialogTitle>{s('gate_title')}</DialogTitle><DialogDescription>{s('gate_description')}</DialogDescription>
+    <Dialog open={gate} onOpenChange={setGate}><DialogContent><DialogTitle>{s(user ? 'gate_title_signed_in' : 'gate_title')}</DialogTitle><DialogDescription>{s(user ? 'gate_description_signed_in' : 'gate_description')}</DialogDescription>
       <Button asChild className="gap-2 h-auto min-h-11 whitespace-normal"><Link to={user ? '/dashboard' : '/profissionais?source=inclinometro'}>{s(user ? 'dashboard' : 'trial')}<ArrowRight className="h-4 w-4 shrink-0" /></Link></Button>
       {user && <Button asChild variant="outline"><Link to="/profissionais?source=inclinometro">{s('plans')}</Link></Button>}
     </DialogContent></Dialog>
