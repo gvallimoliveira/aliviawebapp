@@ -19,18 +19,31 @@ export const COMPARISON_KEY = 'alivia:inclinometer:tab-comparisons:v1';
 export const emptyComparison = (enabled = true): ComparisonState => ({ enabled, tests: [{ id: 1 }], active: 0, side: 'left' });
 const other = (side: MeasurementSide): MeasurementSide => side === 'left' ? 'right' : 'left';
 
-// Saves the capture on the selected side. A repeat stays where the examiner chose. A first capture moves down
-// the same side (next test still missing it, wrapping around) and crosses to the other side only when this one
-// is complete: in the clinic one limb is measured through every test before walking around the table.
+// Opposite directions about one axis of the same limb: only these are measured together before changing sides.
+const ROTATION_PAIRS: readonly (readonly TestLabel[])[] = [['shoulder_er', 'shoulder_ir'], ['hip_er', 'hip_ir']];
+// The tests finished together with this one: its rotation partners in the battery, or the test alone.
+function batteryGroup(tests: ComparisonTest[], index: number): number[] {
+  const pair = ROTATION_PAIRS.find(labels => labels.includes(tests[index]?.label));
+  return tests.map((_, i) => i).filter(i => i === index || (pair != null && pair.includes(tests[i].label)));
+}
+// Saves the capture on the selected side. A repeat stays where the examiner chose. A first capture finishes
+// the test's group before anything else: same side through the rotation partners, then the other side of the
+// group. Any other test is its own group, so it simply crosses to the other side. Only a finished group moves
+// on to the next test still missing a side, keeping the side in use when that test lacks it.
 export function recordSide(state: ComparisonState, capture: SideCapture): ComparisonState {
   const repeat = state.tests[state.active]?.[state.side] != null;
   const tests = state.tests.map((test, i) => i === state.active ? { ...test, [state.side]: capture } : test);
   if (repeat) return { ...state, tests };
-  const sameSide = tests.map((_, i) => (state.active + 1 + i) % tests.length).find(i => tests[i][state.side] == null);
+  const group = batteryGroup(tests, state.active);
+  const at = group.indexOf(state.active);
+  const sameSide = group.map((_, i) => group[(at + 1 + i) % group.length]).find(i => tests[i][state.side] == null);
   if (sameSide != null) return { ...state, tests, active: sameSide };
   const far = other(state.side);
-  const pending = tests.findIndex(test => test[far] == null);
-  return pending < 0 ? { ...state, tests } : { ...state, tests, active: pending, side: far };
+  const crossing = group.find(i => tests[i][far] == null);
+  if (crossing != null) return { ...state, tests, active: crossing, side: far };
+  const next = tests.map((_, i) => (state.active + 1 + i) % tests.length).find(i => tests[i].left == null || tests[i].right == null);
+  if (next == null) return { ...state, tests };
+  return { ...state, tests, active: next, side: tests[next][state.side] == null ? state.side : far };
 }
 // Tests can be queued empty so the whole battery is named before measuring, keeping the side in use. Only when
 // every test so far is a finished pair does the new one start on the left again.
@@ -45,6 +58,13 @@ export function addTest(state: ComparisonState): ComparisonState {
 // next capture under the wrong side.
 export function selectTest(state: ComparisonState, index: number): ComparisonState {
   return state.tests[index] ? { ...state, active: index } : state;
+}
+// The bin removes only the test on screen and renumbers the rest, so names stay 1..n; the last test left is
+// emptied instead of removed. The side in use is kept.
+export function removeTest(state: ComparisonState): ComparisonState {
+  if (state.tests.length <= 1) return { ...state, tests: [{ id: 1 }], active: 0 };
+  const tests = state.tests.filter((_, i) => i !== state.active).map((test, i) => ({ ...test, id: i + 1 }));
+  return { ...state, tests, active: Math.min(state.active, tests.length - 1) };
 }
 export const selectSide = (state: ComparisonState, side: MeasurementSide): ComparisonState => ({ ...state, side });
 // Labels describe the examiner's test only: they never select a sensor mode or change captures.

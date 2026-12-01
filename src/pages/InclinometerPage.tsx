@@ -10,7 +10,7 @@ import Inclinometer from '@/components/inclinometer/Inclinometer';
 import { setSeo } from '@/lib/seo';
 import ComparisonPanel from '@/components/inclinometer/ComparisonPanel';
 import SignedCard from '@/components/inclinometer/SignedCard';
-import { COMPARISON_KEY, readComparison, recordSide, type ComparisonState } from '@/components/inclinometer/comparisonTests';
+import { COMPARISON_KEY, readComparison, recordSide, removeTest, type ComparisonState } from '@/components/inclinometer/comparisonTests';
 import PendingRowsList from '@/components/inclinometer/PendingRowsList';
 import { PATIENT_LIST_PATH, PENDING_IMPORT_EVENT, rowsFromComparison, rowsFromMeasurements, savePending, type PendingRow } from '@/components/inclinometer/pendingImport';
 import type { MeasurementSide } from '@/components/inclinometer/temporaryMeasurements';
@@ -109,7 +109,7 @@ export default function InclinometerPage() {
         {([true, false] as const).map(enabled => <Button key={String(enabled)} type="button" size="sm" variant={comparison.enabled === enabled ? 'secondary' : 'ghost'} aria-pressed={comparison.enabled === enabled} onClick={() => storeComparison({ ...comparison, enabled })}>{s(enabled ? 'view_compare' : 'view_free')}</Button>)}
       </div>
       <Inclinometer onCapture={capture} continuous={comparison.enabled} />
-      {comparison.enabled && <ComparisonPanel state={comparison} onChange={storeComparison} justSaved={justSaved} storageFailed={storageFailed} />}
+      {comparison.enabled && <ComparisonPanel state={comparison} onChange={storeComparison} onRemove={() => { setJustSaved(null); storeComparison(removeTest(comparison)); }} justSaved={justSaved} storageFailed={storageFailed} />}
       {!comparison.enabled && measurements.length > 0 && <section className="mt-5 border-t border-border pt-3" aria-label={s('temporary_title')}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">{s('temporary_title')}</h2>

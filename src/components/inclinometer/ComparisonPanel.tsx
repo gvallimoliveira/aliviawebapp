@@ -3,10 +3,10 @@ import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 import SignedCard from './SignedCard';
-import { addTest, canAddTest, compareSides, emptyComparison, labelTest, TEST_LABELS, selectSide, selectTest, type ComparisonState, type ComparisonTest } from './comparisonTests';
+import { addTest, canAddTest, compareSides, labelTest, TEST_LABELS, selectSide, selectTest, type ComparisonState, type ComparisonTest } from './comparisonTests';
 import type { MeasurementSide } from './temporaryMeasurements';
 
-export default function ComparisonPanel({ state, onChange, justSaved, storageFailed }: { state: ComparisonState; onChange: (next: ComparisonState) => void; justSaved: { index: number; side: MeasurementSide } | null; storageFailed: boolean }) {
+export default function ComparisonPanel({ state, onChange, onRemove, justSaved, storageFailed }: { state: ComparisonState; onChange: (next: ComparisonState) => void; onRemove: () => void; justSaved: { index: number; side: MeasurementSide } | null; storageFailed: boolean }) {
   const { t } = useLanguage();
   const s = (key: string) => t(`inclinometer.${key}`);
   const test = state.tests[state.active];
@@ -26,7 +26,7 @@ export default function ComparisonPanel({ state, onChange, justSaved, storageFai
         </Button>)}
         {canAddTest(state) && <Button type="button" size="icon" variant="ghost" className="h-9 w-9" aria-label={s('compare_add')} title={s('compare_add')} onClick={() => onChange(addTest(state))}><Plus className="h-4 w-4" /></Button>}
       </div>
-      <Button type="button" size="icon" variant="ghost" className="shrink-0" aria-label={s('compare_clear')} title={s('compare_clear')} onClick={() => onChange(emptyComparison(true))}><Trash2 className="h-4 w-4" /></Button>
+      <Button type="button" size="icon" variant="ghost" className="shrink-0" aria-label={s('compare_clear')} title={s('compare_clear')} onClick={onRemove}><Trash2 className="h-4 w-4" /></Button>
     </div>
     <div className="mt-2 flex gap-1.5 overflow-x-auto pb-2" role="group" aria-label={s('test_label_choose')}>
       <Button type="button" size="sm" variant={!test.label ? 'secondary' : 'ghost'} aria-pressed={!test.label} onClick={() => onChange(labelTest(state))} className="shrink-0 text-xs">{s('test_label_general')}</Button>
