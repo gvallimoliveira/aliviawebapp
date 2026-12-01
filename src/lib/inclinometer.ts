@@ -25,6 +25,11 @@ export function smoothAngle(previous: number, next: number, elapsedMs: number): 
   const fraction = 1 - Math.exp(-Math.max(0, elapsedMs) / 100);
   return previous + wrapDegrees(next - previous) * fraction;
 }
+/** Angle between the selected edge and the vertical, 0–90°, whichever end of the phone points up. */
+export function verticalInclination(angle: number): number {
+  const a = Math.abs(wrapDegrees(angle));
+  return Math.min(a, 180 - a);
+}
 export const roundMeasurement = (value: number): number => Math.round(Math.abs(wrapDegrees(value)));
 export function stableWindow(samples: { value: number; at: number }[], now: number): boolean {
   const recent = samples.filter(s => now - s.at <= 1000);

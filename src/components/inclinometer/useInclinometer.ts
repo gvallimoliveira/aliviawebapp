@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { sensorAngle, smoothAngle, stableWindow, wrapDegrees, type ContactEdge, type MeasurementMode } from '@/lib/inclinometer';
+import { sensorAngle, smoothAngle, stableWindow, verticalInclination, wrapDegrees, type ContactEdge, type MeasurementMode } from '@/lib/inclinometer';
 
 type MotionConstructor = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
 type Status = 'idle' | 'requesting' | 'listening' | 'denied' | 'unavailable' | 'paused';
+export type MeasurementReference = 'zero' | 'vertical';
+// A tap on Zero moves the phone: the zero uses the last stable reading from just before the tap.
+const STABLE_GRACE_MS = 1500;
 // Remembers only that this device already delivered sensor readings, so the next opening can try to start without a tap.
 const GRANTED_KEY = 'alivia:inclinometer:sensor-granted';
 const wasGranted = () => { try { return localStorage.getItem(GRANTED_KEY) === '1'; } catch { return false; } };
@@ -13,9 +16,11 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
   const [stable, setStable] = useState(false);
   const [zero, setZero] = useState<number | null>(null);
   const [held, setHeld] = useState<number | null>(null);
+  const [heldReference, setHeldReference] = useState<MeasurementReference | null>(null);
   const [peak, setPeak] = useState(0);
   const reading = useRef<{ value: number; at: number } | null>(null);
   const samples = useRef<{ value: number; at: number }[]>([]);
+  const lastStable = useRef<{ value: number; at: number } | null>(null);
   const latestZero = useRef(zero); latestZero.current = zero;
   const latestHeld = useRef(held); latestHeld.current = held;
   const mounted = useRef(true);
@@ -23,7 +28,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
   const quiet = useRef(false);
   const confirmed = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const reset = () => { setZero(null); setHeld(null); setPeak(0); setAngle(null); setStable(false); reading.current = null; samples.current = []; };
+  const reset = () => { setZero(null); setHeld(null); setHeldReference(null); setPeak(0); setAngle(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; };
   useEffect(reset, [mode, edge]);
   const activate = async () => {
     reset();
@@ -78,7 +83,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
       if (latestHeld.current != null || document.visibilityState !== 'visible') return;
       const now = performance.now(); lastEvent = now;
       const raw = sensorAngle(event, mode, edge);
-      if (raw == null) { reading.current = null; samples.current = []; setAngle(null); setStable(false); return; }
+      if (raw == null) { reading.current = null; samples.current = []; lastStable.current = null; setAngle(null); setStable(false); return; }
       if (!confirmed.current) { confirmed.current = true; rememberGranted(true); }
       quiet.current = false;
       const prior = reading.current;
@@ -86,7 +91,9 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
       reading.current = { value: filtered, at: now };
       // Stability uses raw sensor values, not a filter that can mask a moving phone.
       samples.current = [...samples.current.filter(s => now - s.at <= 1000), { value: raw, at: now }];
-      setStable(stableWindow(samples.current, now));
+      const steady = stableWindow(samples.current, now);
+      if (steady) lastStable.current = { value: filtered, at: now };
+      setStable(steady);
       setAngle(filtered);
       if (latestZero.current != null) setPeak(p => Math.max(p, Math.abs(wrapDegrees(filtered - latestZero.current))));
     };
@@ -101,7 +108,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
       else if (reading.current && performance.now() - reading.current.at > 800) { setStable(false); setAngle(null); }
     }, 300);
     const pause = () => {
-      reading.current = null; samples.current = []; setAngle(null); setStable(false);
+      reading.current = null; samples.current = []; lastStable.current = null; setAngle(null); setStable(false);
       // The inclination zero is referenced to gravity and survives backgrounding; the rotation reference can
       // restart with the sensor, so that zero is discarded and must be taken again.
       if (mode === 'rotation') { setZero(null); setPeak(0); }
@@ -130,22 +137,33 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
     }).catch(() => {});
     return () => { cancelled = true; void lock?.release().catch(() => {}); };
   }, [status]);
-  const fresh = reading.current != null && performance.now() - reading.current.at < 800;
-  // A live preview must remain visible before tare; only calibrated readings can be held/applied.
-  return { status, angle: held ?? (angle != null ? wrapDegrees(angle - (zero ?? 0)) : null), calibrated: zero != null, held, peak, stable,
-    canZero: status === 'listening' && stable && fresh && held == null,
-    canHold: status === 'listening' && fresh && zero != null && held == null,
+  const now = performance.now();
+  const fresh = reading.current != null && now - reading.current.at < 800;
+  const steadyBase = lastStable.current != null && now - lastStable.current.at <= STABLE_GRACE_MS ? lastStable.current.value : null;
+  // Inclination has an absolute reference (gravity): without a zero it reads the edge against the vertical.
+  // Rotation has no absolute reference, so it needs a zero before anything can be held.
+  const reference: MeasurementReference | null = zero != null ? 'zero' : mode === 'inclination' ? 'vertical' : null;
+  const relative = (value: number) => zero != null ? wrapDegrees(value - zero) : mode === 'inclination' ? verticalInclination(value) : wrapDegrees(value);
+  return { status, angle: held ?? (angle != null ? relative(angle) : null), calibrated: zero != null, reference: held != null ? heldReference : reference, held, peak, stable,
+    canZero: status === 'listening' && fresh && steadyBase != null && held == null,
+    canHold: status === 'listening' && fresh && reference != null && held == null,
     activate,
-    tare: () => { if (!stable || !fresh || angle == null) return; setZero(angle); setPeak(0); },
+    tare: () => {
+      const base = lastStable.current;
+      if (status !== 'listening' || !fresh || base == null || performance.now() - base.at > STABLE_GRACE_MS || latestHeld.current != null) return;
+      setZero(base.value); latestZero.current = base.value; setPeak(0);
+    },
     hold: () => {
       const current = reading.current;
       // A tap can move the phone: stability is mandatory at tare, not at capture.
-      if (status !== 'listening' || current == null || performance.now() - current.at >= 800 || latestZero.current == null || latestHeld.current != null) return null;
-      const captured = wrapDegrees(current.value - latestZero.current);
+      if (status !== 'listening' || current == null || performance.now() - current.at >= 800 || latestHeld.current != null) return null;
+      const zeroNow = latestZero.current;
+      if (zeroNow == null && mode !== 'inclination') return null;
+      const captured = zeroNow != null ? wrapDegrees(current.value - zeroNow) : verticalInclination(current.value);
       latestHeld.current = captured;
-      setHeld(captured);
-      return captured;
+      setHeld(captured); setHeldReference(zeroNow != null ? 'zero' : 'vertical');
+      return { degrees: captured, reference: (zeroNow != null ? 'zero' : 'vertical') as MeasurementReference };
     },
-    resume: () => { if (status !== 'listening') { void activate(); return; } setHeld(null); setStable(false); reading.current = null; samples.current = []; },
+    resume: () => { if (status !== 'listening') { void activate(); return; } setHeld(null); setHeldReference(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; },
   };
 }

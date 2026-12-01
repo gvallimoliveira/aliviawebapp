@@ -18,4 +18,9 @@ describe('temporary inclinometer captures', () => {
     expect(readMeasurements({ getItem: () => '{bad' })).toEqual([]);
     expect(readMeasurements({ getItem: () => { throw Error('blocked'); } })).toEqual([]);
   });
+  it('keeps the measurement reference and rejects a vertical reference for rotation', () => {
+    const vertical = { ...row(30), reference: 'vertical' as const };
+    const rotation = { ...row(25), mode: 'rotation' as const, reference: 'vertical' };
+    expect(readMeasurements({ getItem: () => JSON.stringify([vertical, rotation, { ...row(12), reference: 'bad' }]) })).toEqual([vertical]);
+  });
 });

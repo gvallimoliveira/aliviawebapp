@@ -65,7 +65,7 @@ export default function InclinometerPage() {
         </div>
         <table className="w-full text-sm">
           <thead><tr className="border-b border-border text-left text-xs text-muted-foreground"><th className="py-2 font-medium">{s('temporary_time')}</th><th className="py-2 font-medium">{s('mode')}</th><th className="py-2 text-right font-medium">{s('temporary_value')}</th></tr></thead>
-          <tbody>{measurements.map((row, index) => <tr key={`${row.at}-${index}`} className="border-b border-border"><td className="py-2 tabular-nums">{new Date(row.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</td><td className="py-2">{s(row.mode)}{row.mode === 'inclination' && <span className="block text-xs text-muted-foreground">{s(row.edge)}</span>}</td><td className="py-2 text-right font-mono font-medium tabular-nums">{row.degrees}°</td></tr>)}</tbody>
+          <tbody>{measurements.map((row, index) => <tr key={`${row.at}-${index}`} className="border-b border-border"><td className="py-2 tabular-nums">{new Date(row.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</td><td className="py-2">{s(row.mode)}{row.mode === 'inclination' && <span className="block text-xs text-muted-foreground">{s(row.edge)} · {s(row.reference === 'vertical' ? 'vertical' : 'from_zero')}</span>}</td><td className="py-2 text-right font-mono font-medium tabular-nums">{row.degrees}°</td></tr>)}</tbody>
         </table>
         <p role="status" className="mt-2 text-xs text-muted-foreground">{s(storageFailed ? 'temporary_unavailable' : 'temporary_notice')}</p>
       </section>}

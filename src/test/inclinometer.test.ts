@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roundMeasurement, sensorAngle, smoothAngle, stableWindow, wrapDegrees } from '@/lib/inclinometer';
+import { roundMeasurement, sensorAngle, smoothAngle, stableWindow, verticalInclination, wrapDegrees } from '@/lib/inclinometer';
 describe('inclinometer device-frame math', () => {
   it('measures 30 degree sagittal change with the phone upright', () => {
     const neutral = sensorAngle({ alpha: 0, beta: 90, gamma: 0 }, 'inclination', 'long');
@@ -28,5 +28,11 @@ describe('inclinometer device-frame math', () => {
   it('smooths across circular boundaries without jumping through zero', () => {
     expect(smoothAngle(179, -179, 100)).toBeGreaterThan(179);
     expect(roundMeasurement(-38.3)).toBe(38);
+  });
+  it('folds an uncalibrated inclination to the 0-90 degree angle from the vertical', () => {
+    expect(verticalInclination(-30)).toBeCloseTo(30);
+    expect(verticalInclination(180)).toBeCloseTo(0);
+    expect(verticalInclination(-90)).toBeCloseTo(90);
+    expect(verticalInclination(140)).toBeCloseTo(40);
   });
 });

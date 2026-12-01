@@ -1,7 +1,7 @@
 # Inclinometer
 - Use the shared device-frame sensor math for the public tool and RomTable overlay; reject stale/singular readings and require stable tare, never navigate away from clinical forms.
-- Show valid live readings before tare, clearly marked uncalibrated; hold/apply still require a stable zero, so permission granted never looks like a dead display.
+- Without a zero, inclination reads and holds the edge angle against the vertical (0–90°, gravity is an absolute reference) and is labelled so; rotation has no absolute reference, so it shows the raw heading as uncalibrated and holds only after a zero. Users expect Hold to work as soon as the reading is stable.
 - Use manifest-only home-screen support, never add workers or cache around auth. Select the tool manifest synchronously in the head without changing existing app/Studio identities.
-- Hold captures a fresh calibrated reading without a second stability gate: the capture tap itself can introduce motion; stable tare remains mandatory.
+- Hold captures a fresh reading without a second stability gate, and Zero uses the last stable reading from the 1.5 s before the tap: the tap itself moves the phone, and a button that disables mid-press swallows the tap.
 - Public captures keep only three anonymous measurements in tab-scoped sessionStorage with an in-memory fallback; clinical overlays never write this temporary history.
 - Sensor permission is asked by tap once; returning from the background restarts listening by itself and a device that already delivered readings tries a silent start on reopening, falling back to the activate button. Backgrounding keeps the gravity-referenced inclination zero and held result but discards the rotation zero, whose reference can restart.

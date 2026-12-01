@@ -61,7 +61,7 @@ describe('sensor lifecycle', () => {
     act(() => result.current.hold());
     expect(result.current.held).toBeNull();
   });
-  it('shows the live reading after iOS permission before zeroing, without allowing an uncalibrated hold', async () => {
+  it('holds the inclination against the vertical right after iOS permission, without requiring a zero', async () => {
     const requestPermission = vi.fn().mockResolvedValue('granted');
     Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { configurable: true, value: requestPermission });
     const { result } = renderHook(() => useInclinometer('inclination', 'long'));
@@ -69,16 +69,55 @@ describe('sensor lifecycle', () => {
     expect(requestPermission).toHaveBeenCalledTimes(1);
     sample(60);
     expect(result.current.status).toBe('listening');
-    expect(result.current.angle).toBeCloseTo(-30);
+    expect(result.current.calibrated).toBe(false);
+    expect(result.current.reference).toBe('vertical');
+    expect(result.current.angle).toBeCloseTo(30);
     expect(result.current.canZero).toBe(true);
-    expect(result.current.canHold).toBe(false);
-    act(() => result.current.hold());
-    expect(result.current.held).toBeNull();
+    expect(result.current.canHold).toBe(true);
+    let captured: ReturnType<typeof result.current.hold> = null;
+    act(() => { captured = result.current.hold(); });
+    expect(captured).toEqual({ degrees: expect.closeTo(30, 1), reference: 'vertical' });
+    expect(result.current.held).toBeCloseTo(30);
+    expect(result.current.reference).toBe('vertical');
+  });
+  it('reads the same vertical angle whichever end of the phone points up', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(-60);
+    expect(result.current.angle).toBeCloseTo(30);
+  });
+  it('measures change from a zero taken just before the tap moved the phone', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(90); expect(result.current.stable).toBe(true);
+    sample(84, 150); // the finger pressing the button
+    expect(result.current.stable).toBe(false);
+    expect(result.current.canZero).toBe(true);
     act(() => result.current.tare());
-    expect(result.current.angle).toBeCloseTo(0);
-    sample(22, 2000);
+    expect(result.current.reference).toBe('zero');
+    sample(52, 2000);
     act(() => result.current.hold());
     expect(Math.round(Math.abs(result.current.held ?? 0))).toBe(38);
+  });
+  it('refuses a zero when the phone has not been stable recently', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    act(() => { for (let i = 0; i < 50; i++) { now += 50; window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 40 + (i % 2) * 6, gamma: 0 })); } });
+    expect(result.current.canZero).toBe(false);
+    act(() => result.current.tare());
+    expect(result.current.calibrated).toBe(false);
+  });
+  it('rotation still requires a zero before holding, because heading has no absolute reference', async () => {
+    const { result } = renderHook(() => useInclinometer('rotation', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(0);
+    expect(result.current.reference).toBeNull();
+    expect(result.current.canHold).toBe(false);
+    let captured: ReturnType<typeof result.current.hold> = { degrees: 1, reference: 'zero' };
+    act(() => { captured = result.current.hold(); });
+    expect(captured).toBeNull(); expect(result.current.held).toBeNull();
+    act(() => result.current.tare());
+    expect(result.current.canHold).toBe(true);
   });
   it('does not fabricate a reading when permission is denied', async () => {
     Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { configurable: true, value: vi.fn().mockResolvedValue('denied') });
@@ -162,8 +201,8 @@ describe('sensor lifecycle', () => {
     await act(async () => {});
     expect(reopened.result.current.status).toBe('listening');
     sample(60);
-    expect(reopened.result.current.angle).toBeCloseTo(-30);
-    expect(reopened.result.current.canHold).toBe(false);
+    expect(reopened.result.current.angle).toBeCloseTo(30);
+    expect(reopened.result.current.calibrated).toBe(false);
   });
   it('leaves the activate button when Safari refuses the automatic start', async () => {
     localStorage.setItem('alivia:inclinometer:sensor-granted', '1');
