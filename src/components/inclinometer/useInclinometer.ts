@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { sensorAngle, smoothAngle, stableWindow, verticalInclination, wrapDegrees, type ContactEdge, type MeasurementMode } from '@/lib/inclinometer';
+import { dominantPlane, movementPlane, sensorAngle, smoothAngle, stableWindow, tiltState, verticalInclination, wrapDegrees, type ContactEdge, type MeasurementMode, type TiltPlane, type TiltState } from '@/lib/inclinometer';
 
 type MotionConstructor = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
 type Status = 'idle' | 'requesting' | 'listening' | 'denied' | 'unavailable' | 'paused';
@@ -18,9 +18,12 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
   const [held, setHeld] = useState<number | null>(null);
   const [heldReference, setHeldReference] = useState<MeasurementReference | null>(null);
   const [peak, setPeak] = useState(0);
-  const reading = useRef<{ value: number; at: number } | null>(null);
+  const reading = useRef<{ value: number; vertical: number | null; at: number } | null>(null);
   const samples = useRef<{ value: number; at: number }[]>([]);
-  const lastStable = useRef<{ value: number; at: number } | null>(null);
+  const lastStable = useRef<{ value: number; at: number; tilt: TiltState | null } | null>(null);
+  // Inclination follows the edge in the plane it is tilting in: through the screen or sideways within it.
+  const plane = useRef<TiltPlane>('depth');
+  const zeroTilt = useRef<TiltState | null>(null);
   const latestZero = useRef(zero); latestZero.current = zero;
   const latestHeld = useRef(held); latestHeld.current = held;
   const mounted = useRef(true);
@@ -28,7 +31,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
   const quiet = useRef(false);
   const confirmed = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const reset = () => { setZero(null); setHeld(null); setHeldReference(null); setPeak(0); setAngle(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; };
+  const reset = () => { plane.current = 'depth'; zeroTilt.current = null; setZero(null); setHeld(null); setHeldReference(null); setPeak(0); setAngle(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; };
   useEffect(reset, [mode, edge]);
   const activate = async () => {
     reset();
@@ -82,17 +85,27 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
     const receive = (event: DeviceOrientationEvent) => {
       if (latestHeld.current != null || document.visibilityState !== 'visible') return;
       const now = performance.now(); lastEvent = now;
-      const raw = sensorAngle(event, mode, edge);
+      const tilt = mode === 'inclination' ? tiltState(event, edge) : null;
+      if (tilt) {
+        const next = zeroTilt.current ? movementPlane(tilt, zeroTilt.current, plane.current) : dominantPlane(tilt, plane.current);
+        if (next !== plane.current) {
+          // The projected angle changes with the plane: restart the filter and carry the zero taken in that plane.
+          plane.current = next; reading.current = null; samples.current = []; lastStable.current = null;
+          if (zeroTilt.current) { latestZero.current = zeroTilt.current[next]; setZero(zeroTilt.current[next]); }
+        }
+      }
+      const raw = mode === 'inclination' ? tilt?.[plane.current] ?? null : sensorAngle(event, mode, edge);
       if (raw == null) { reading.current = null; samples.current = []; lastStable.current = null; setAngle(null); setStable(false); return; }
       if (!confirmed.current) { confirmed.current = true; rememberGranted(true); }
       quiet.current = false;
       const prior = reading.current;
       const filtered = prior ? smoothAngle(prior.value, raw, now - prior.at) : raw;
-      reading.current = { value: filtered, at: now };
+      const vertical = tilt == null ? null : prior?.vertical != null ? smoothAngle(prior.vertical, tilt.vertical, now - prior.at) : tilt.vertical;
+      reading.current = { value: filtered, vertical, at: now };
       // Stability uses raw sensor values, not a filter that can mask a moving phone.
       samples.current = [...samples.current.filter(s => now - s.at <= 1000), { value: raw, at: now }];
       const steady = stableWindow(samples.current, now);
-      if (steady) lastStable.current = { value: filtered, at: now };
+      if (steady) lastStable.current = { value: filtered, at: now, tilt: tilt ? { ...tilt, [plane.current]: filtered } : null };
       setStable(steady);
       setAngle(filtered);
       if (latestZero.current != null) setPeak(p => Math.max(p, Math.abs(wrapDegrees(filtered - latestZero.current))));
@@ -143,7 +156,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
   // Inclination has an absolute reference (gravity): without a zero it reads the edge against the vertical.
   // Rotation has no absolute reference, so it needs a zero before anything can be held.
   const reference: MeasurementReference | null = zero != null ? 'zero' : mode === 'inclination' ? 'vertical' : null;
-  const relative = (value: number) => zero != null ? wrapDegrees(value - zero) : mode === 'inclination' ? verticalInclination(value) : wrapDegrees(value);
+  const relative = (value: number) => zero != null ? wrapDegrees(value - zero) : mode === 'inclination' ? reading.current?.vertical ?? verticalInclination(value) : wrapDegrees(value);
   return { status, angle: held ?? (angle != null ? relative(angle) : null), calibrated: zero != null, reference: held != null ? heldReference : reference, held, peak, stable,
     canZero: status === 'listening' && fresh && steadyBase != null && held == null,
     canHold: status === 'listening' && fresh && reference != null && held == null,
@@ -151,7 +164,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
     tare: () => {
       const base = lastStable.current;
       if (status !== 'listening' || !fresh || base == null || performance.now() - base.at > STABLE_GRACE_MS || latestHeld.current != null) return;
-      setZero(base.value); latestZero.current = base.value; setPeak(0);
+      setZero(base.value); latestZero.current = base.value; zeroTilt.current = base.tilt; setPeak(0);
     },
     hold: () => {
       const current = reading.current;
@@ -159,7 +172,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge) {
       if (status !== 'listening' || current == null || performance.now() - current.at >= 800 || latestHeld.current != null) return null;
       const zeroNow = latestZero.current;
       if (zeroNow == null && mode !== 'inclination') return null;
-      const captured = zeroNow != null ? wrapDegrees(current.value - zeroNow) : verticalInclination(current.value);
+      const captured = zeroNow != null ? wrapDegrees(current.value - zeroNow) : current.vertical ?? verticalInclination(current.value);
       latestHeld.current = captured;
       setHeld(captured); setHeldReference(zeroNow != null ? 'zero' : 'vertical');
       return { degrees: captured, reference: (zeroNow != null ? 'zero' : 'vertical') as MeasurementReference };

@@ -31,11 +31,11 @@ function foreground() {
     window.dispatchEvent(new Event('focus'));
   });
 }
-function sample(beta: number, duration = 1200) {
+function sample(beta: number, duration = 1200, gamma = 0) {
   act(() => {
     for (let i = 0; i < duration / 50; i++) {
       now += 50;
-      window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta, gamma: 0 }));
+      window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta, gamma }));
     }
   });
 }
@@ -85,6 +85,29 @@ describe('sensor lifecycle', () => {
     await act(async () => { await result.current.activate(); });
     sample(-60);
     expect(result.current.angle).toBeCloseTo(30);
+  });
+  it('reads and holds a sideways tilt of the upright phone against the vertical', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(60, 1200, 90);
+    expect(result.current.angle).toBeCloseTo(30);
+    expect(result.current.stable).toBe(true);
+    let captured: ReturnType<typeof result.current.hold> = null;
+    act(() => { captured = result.current.hold(); });
+    expect(captured).toEqual({ degrees: expect.closeTo(30, 1), reference: 'vertical' });
+  });
+  it('measures a sideways lunge from a zero taken upright, and the forward tilt from the same zero', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(90); act(() => result.current.tare());
+    sample(52, 2000, 90);
+    expect(result.current.calibrated).toBe(true);
+    expect(Math.round(Math.abs(result.current.angle ?? 0))).toBe(38);
+    sample(60, 2000, 0);
+    expect(result.current.calibrated).toBe(true);
+    expect(Math.round(Math.abs(result.current.angle ?? 0))).toBe(30);
+    act(() => result.current.hold());
+    expect(Math.round(Math.abs(result.current.held ?? 0))).toBe(30);
   });
   it('measures change from a zero taken just before the tap moved the phone', async () => {
     const { result } = renderHook(() => useInclinometer('inclination', 'long'));

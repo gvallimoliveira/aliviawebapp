@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roundMeasurement, sensorAngle, smoothAngle, stableWindow, verticalInclination, wrapDegrees } from '@/lib/inclinometer';
+import { dominantPlane, movementPlane, roundMeasurement, sensorAngle, tiltState, smoothAngle, stableWindow, verticalInclination, wrapDegrees } from '@/lib/inclinometer';
 describe('inclinometer device-frame math', () => {
   it('measures 30 degree sagittal change with the phone upright', () => {
     const neutral = sensorAngle({ alpha: 0, beta: 90, gamma: 0 }, 'inclination', 'long');
@@ -34,5 +34,29 @@ describe('inclinometer device-frame math', () => {
     expect(verticalInclination(180)).toBeCloseTo(0);
     expect(verticalInclination(-90)).toBeCloseTo(90);
     expect(verticalInclination(140)).toBeCloseTo(40);
+  });
+  it('reads a sideways tilt of the upright phone (lunge with the screen facing the examiner)', () => {
+    // Upright phone tilted 30 degrees within its own screen plane: beta 60, gamma 90.
+    const side = tiltState({ alpha: 0, beta: 60, gamma: 90 }, 'long');
+    expect(side?.vertical).toBeCloseTo(30);
+    expect(Math.abs(side?.screen ?? 0)).toBeCloseTo(30);
+    expect(side?.depth).toBeCloseTo(0);
+    expect(dominantPlane(side!, 'depth')).toBe('screen');
+    expect(Math.abs(sensorAngle({ alpha: 0, beta: 60, gamma: 90 }, 'inclination', 'long', 'screen') ?? 0)).toBeCloseTo(30);
+  });
+  it('keeps the forward/backward reading and plane unchanged', () => {
+    const forward = tiltState({ alpha: 0, beta: 60, gamma: 0 }, 'long');
+    expect(forward?.vertical).toBeCloseTo(30); expect(forward?.depth).toBeCloseTo(-30);
+    expect(dominantPlane(forward!, 'depth')).toBe('depth');
+    // Past the horizontal the sideways projection flips, which must not look like sideways movement.
+    const zero = tiltState({ alpha: 0, beta: 90, gamma: 0 }, 'long')!;
+    const overhead = tiltState({ alpha: 0, beta: -80, gamma: 0 }, 'long')!;
+    expect(movementPlane(overhead, zero, 'depth')).toBe('depth');
+  });
+  it('follows the plane that moved since the zero, ignoring a constant lean in the other plane', () => {
+    const zero = tiltState({ alpha: 0, beta: 90, gamma: 0 }, 'long')!;
+    expect(movementPlane(tiltState({ alpha: 0, beta: 60, gamma: 90 }, 'long')!, zero, 'depth')).toBe('screen');
+    expect(movementPlane(tiltState({ alpha: 0, beta: 87, gamma: 90 }, 'long')!, zero, 'depth')).toBe('depth');
+    expect(movementPlane(tiltState({ alpha: 0, beta: 60, gamma: 0 }, 'long')!, zero, 'screen')).toBe('depth');
   });
 });
