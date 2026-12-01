@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 import SignedCard from './SignedCard';
@@ -26,7 +27,20 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
         </Button>)}
         {canAddTest(state) && <Button type="button" size="icon" variant="ghost" className="h-9 w-9" aria-label={s('compare_add')} title={s('compare_add')} onClick={() => onChange(addTest(state))}><Plus className="h-4 w-4" /></Button>}
       </div>
-      <Button type="button" size="icon" variant="ghost" className="shrink-0" aria-label={s('compare_clear')} title={s('compare_clear')} onClick={onRemove}><Trash2 className="h-4 w-4" /></Button>
+      {/* The bin sits next to the test chips: a slip of the thumb must not erase a measured pair. */}
+      <AlertDialog>
+        <AlertDialogTrigger asChild><Button type="button" size="icon" variant="ghost" className="shrink-0" aria-label={s('compare_clear')} title={s('compare_clear')}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+        <AlertDialogContent className="max-w-[calc(100vw-2rem)] rounded-lg sm:max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{s('compare_remove_title').replace('{{name}}', test.label ? `${s(`test_full_${test.label}`)} (${s('compare_test')} ${test.id})` : `${s('compare_test')} ${test.id}`)}</AlertDialogTitle>
+            <AlertDialogDescription>{s(test.left || test.right ? 'compare_remove_desc' : 'compare_remove_desc_empty')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{s('cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={onRemove} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{s('compare_remove_confirm')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
     <div className="mt-2 flex gap-1.5 overflow-x-auto pb-2" role="group" aria-label={s('test_label_choose')}>
       <Button type="button" size="sm" variant={!test.label ? 'secondary' : 'ghost'} aria-pressed={!test.label} onClick={() => onChange(labelTest(state))} className="shrink-0 text-xs">{s('test_label_general')}</Button>
