@@ -10,6 +10,7 @@ import ptLocale from "@/locales/pt.json";
 import enLocale from "@/locales/en.json";
 import esLocale from "@/locales/es.json";
 import { formatHealthConditions, formatContinuousMedication } from "@/lib/healthHistory";
+import { formatRomDifference, romSideDifference } from "@/lib/romAsymmetry";
 import { normalizeMovementKey, pickMovementLabel, parseMeasurementValue } from "@/lib/movementNormalize";
 import { registerInterFonts } from "./fonts/registerInterFonts";
 import { emptyStar, evaluateSpine, hasSpineContent, type MaigneAxis, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
@@ -1201,11 +1202,20 @@ function renderRomTableSection(
   }
 
   // Column widths within SECTION_TEXT_W (158mm)
-  const valueColW = 28;
-  const jointColW = SECTION_TEXT_W - valueColW * 2;
+  // The difference column exists only when some row has two comparable numbers, so tables of text
+  // or single-side values keep their previous layout.
+  const diffs = cleaned.map((r) => {
+    const d = romSideDifference(r);
+    return d ? `${formatRomDifference(d, language)}${d.percent != null && d.smaller ? ` (${d.percent}%)` : ""}` : "";
+  });
+  const diffColW = diffs.some(Boolean) ? 30 : 0;
+  const colDiff = language === "es" ? "Diferencia" : isPt ? "Diferença" : "Difference";
+  const valueColW = diffColW ? 24 : 28;
+  const jointColW = SECTION_TEXT_W - valueColW * 2 - diffColW;
   const xJoint = SECTION_X;
   const xLeft = SECTION_X + jointColW;
   const xRight = SECTION_X + jointColW + valueColW;
+  const xDiff = xRight + valueColW;
   const headerH = 7;
 
   // Header row
@@ -1216,10 +1226,8 @@ function renderRomTableSection(
   doc.text(colJoint, xJoint, y + 4.8);
   doc.text(colLeft, xLeft + valueColW / 2, y + 4.8, { align: "center" });
   doc.text(colRight, xRight + valueColW / 2, y + 4.8, { align: "center" });
+  if (diffColW) doc.text(colDiff, xDiff + diffColW / 2, y + 4.8, { align: "center" });
   y += headerH;
-
-
-
 
   doc.setFont("Inter", "normal");
   doc.setFontSize(9);
@@ -1250,6 +1258,12 @@ function renderRomTableSection(
     doc.setTextColor(...COLORS.primary);
     doc.text(r.leftValue || "—", xLeft + valueColW / 2, y + 4.5, { align: "center" });
     doc.text(r.rightValue || "—", xRight + valueColW / 2, y + 4.5, { align: "center" });
+    if (diffColW) {
+      doc.setFont("Inter", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(...COLORS.muted);
+      doc.text(diffs[i] || "—", xDiff + diffColW / 2, y + 4.5, { align: "center" });
+    }
 
     y += rowH + 0.5;
   });

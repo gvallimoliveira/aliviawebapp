@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import PendingRowsList from "@/components/inclinometer/PendingRowsList";
 import { mergePendingIntoRom, type PendingRow } from "@/components/inclinometer/pendingImport";
 import { usePendingImport } from "@/components/inclinometer/usePendingImport";
+import { formatRomDifference, romSideDifference } from "@/lib/romAsymmetry";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 export type RomRow = {
@@ -71,6 +72,12 @@ const STR: Record<string, Record<string, string>> = {
     sAdduction: "Adução",
     sIntRot: "Rotação interna",
     sExtRot: "Rotação externa",
+    diff: "Diferença",
+    diffNone: "sem diferença entre os lados",
+    diffLeft: "esquerdo {p}% menor",
+    diffRight: "direito {p}% menor",
+    diffLeftPlain: "esquerdo menor",
+    diffRightPlain: "direito menor",
   },
   en: {
     title: "Joint mobility and flexibility",
@@ -103,6 +110,12 @@ const STR: Record<string, Record<string, string>> = {
     sAdduction: "Adduction",
     sIntRot: "Internal rotation",
     sExtRot: "External rotation",
+    diff: "Difference",
+    diffNone: "no difference between sides",
+    diffLeft: "left {p}% smaller",
+    diffRight: "right {p}% smaller",
+    diffLeftPlain: "left smaller",
+    diffRightPlain: "right smaller",
   },
   es: {
     title: "Movilidad articular y flexibilidad",
@@ -135,11 +148,27 @@ const STR: Record<string, Record<string, string>> = {
     sAdduction: "Aducción",
     sIntRot: "Rotación interna",
     sExtRot: "Rotación externa",
+    diff: "Diferencia",
+    diffNone: "sin diferencia entre los lados",
+    diffLeft: "izquierdo {p}% menor",
+    diffRight: "derecho {p}% menor",
+    diffLeftPlain: "izquierdo menor",
+    diffRightPlain: "derecho menor",
   },
 };
 
 function s(lang: Lang, key: string): string {
   return STR[lang]?.[key] ?? STR.pt[key] ?? key;
+}
+
+/** Left/right difference of a row, shown only when both sides are plain numbers in the same unit. */
+export function romDifferenceText(row: RomRow, lang: Lang): string | null {
+  const d = romSideDifference(row);
+  if (!d) return null;
+  const head = `${s(lang, "diff")} ${formatRomDifference(d, lang)}`;
+  if (!d.smaller) return `${head} · ${s(lang, "diffNone")}`;
+  const side = d.smaller === "left" ? "diffLeft" : "diffRight";
+  return `${head} · ${d.percent == null ? s(lang, `${side}Plain`) : s(lang, side).replace("{p}", String(d.percent))}`;
 }
 
 interface RomTableProps {
@@ -310,7 +339,12 @@ export default function RomTable({
                     i % 2 === 1 && "bg-muted/20",
                   )}
                 >
-                  <td className="px-3 py-2 text-foreground">{r.joint || "—"}</td>
+                  <td className="px-3 py-2 text-foreground">
+                    {r.joint || "—"}
+                    {romDifferenceText(r, lang) && (
+                      <span data-testid="rom-difference" className="block text-[11px] leading-snug text-muted-foreground">{romDifferenceText(r, lang)}</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-center">
                     {r.leftValue ? (
                       <Badge variant="secondary" className="font-mono">
@@ -461,6 +495,9 @@ export default function RomTable({
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
+              {romDifferenceText(row, lang) && (
+                <p data-testid="rom-difference" className="px-1 text-[11px] leading-snug text-muted-foreground">{romDifferenceText(row, lang)}</p>
+              )}
             </div>
 
             {/* Desktop: single row */}
@@ -497,6 +534,9 @@ export default function RomTable({
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
+            {romDifferenceText(row, lang) && (
+              <p data-testid="rom-difference" className="hidden sm:block pr-11 pt-0.5 text-right text-[11px] leading-snug text-muted-foreground">{romDifferenceText(row, lang)}</p>
+            )}
           </div>
         ))}
       </div>
