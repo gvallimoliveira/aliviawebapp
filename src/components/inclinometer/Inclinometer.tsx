@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Crosshair, Pause, Play, Copy, Gauge, Hash, Smartphone, RotateCw, Info, Check, ArrowDownToLine } from 'lucide-react';
+import { Crosshair, Pause, Play, Copy, Gauge, Hash, Smartphone, RotateCw, Info, Check, ArrowDownToLine, ArrowLeftRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useInclinometer } from './useInclinometer';
@@ -45,14 +45,15 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
         <Button type="button" size="icon" variant="ghost" title={s('help')} aria-label={s('help')} onClick={() => setHelp(true)}><Info className="h-5 w-5" /></Button>
       </div>
     </div>
-    {mode === 'inclination' ? <div className="flex items-center justify-center gap-2" role="group" aria-label={s('edge')}>
-      {(['long', 'short'] as const).map(e => <Button type="button" size="sm" key={e} variant={edge === e ? 'outline' : 'ghost'} aria-pressed={edge === e} onClick={() => setEdge(e)} className="gap-2"><Smartphone className={cn('h-4 w-4', e === 'short' && 'rotate-90')} />{s(e)}</Button>)}
-    </div> : <p className="text-center text-xs text-muted-foreground">{s('rotation_hint')}</p>}
+    {mode === 'rotation' && <p className="text-center text-xs text-muted-foreground">{s('rotation_hint')}</p>}
     <div data-testid="inclinometer-face" data-stable={liveStable ? 'true' : 'false'} className={cn('inclinometer-face relative flex flex-col items-center justify-center overflow-hidden rounded-lg border bg-card py-5 transition-[border-color,box-shadow] duration-300', continuous && display === 'digital' ? 'min-h-[170px]' : 'min-h-[230px]', liveStable ? 'border-primary/70 shadow-[0_0_0_4px_hsl(var(--primary)/0.16)]' : 'border-border')} aria-live="off">
       <div className="absolute left-4 top-3 flex items-center gap-2 text-xs text-muted-foreground">
         <span className={cn('h-2 w-2 rounded-full', usableHeld ? 'bg-primary' : sensor.stable ? 'bg-primary' : 'bg-muted-foreground/40')} />
         {s(usableHeld ? 'held' : sensor.stable ? 'stable' : active ? sensor.angle == null ? 'position' : 'moving' : 'waiting')}
       </div>
+      {mode === 'inclination' && <button type="button" data-testid="edge-toggle" aria-label={`${s('edge')}: ${s(edge)}. ${s('edge_switch')}`} title={s('edge_switch')} onClick={() => setEdge(edge === 'long' ? 'short' : 'long')} className="absolute right-2 top-1.5 flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Smartphone className={cn('h-3.5 w-3.5 transition-transform', edge === 'short' && 'rotate-90')} />{s(edge)}<ArrowLeftRight className="h-3 w-3 text-muted-foreground" />
+      </button>}
       {display === 'analog' ? <svg viewBox="0 0 300 190" className="h-[175px] w-[280px] max-w-full text-primary" role="img" aria-label={s('analog')}>
         <path d="M 30 155 A 120 120 0 0 1 270 155" fill="none" stroke="hsl(var(--border))" strokeWidth="9" />
         {Array.from({ length: 19 }, (_, i) => { const a = Math.PI - i * Math.PI / 18; return <line key={i} x1={150 + Math.cos(a) * 110} y1={155 - Math.sin(a) * 110} x2={150 + Math.cos(a) * (i % 3 === 0 ? 96 : 103)} y2={155 - Math.sin(a) * (i % 3 === 0 ? 96 : 103)} stroke="currentColor" strokeWidth={i % 3 === 0 ? 2 : 1} />; })}
