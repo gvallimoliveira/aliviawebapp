@@ -84,7 +84,7 @@ export default function InclinometerPage() {
         <span className="text-xs text-muted-foreground">{s('no_login')}</span>
       </div>
       <div className="mb-4 grid grid-cols-2 rounded-lg border border-border p-1" role="group" aria-label={s('view')}>
-        {([false, true] as const).map(enabled => <Button key={String(enabled)} type="button" size="sm" variant={comparison.enabled === enabled ? 'secondary' : 'ghost'} aria-pressed={comparison.enabled === enabled} onClick={() => storeComparison({ ...comparison, enabled })}>{s(enabled ? 'view_compare' : 'view_free')}</Button>)}
+        {([true, false] as const).map(enabled => <Button key={String(enabled)} type="button" size="sm" variant={comparison.enabled === enabled ? 'secondary' : 'ghost'} aria-pressed={comparison.enabled === enabled} onClick={() => storeComparison({ ...comparison, enabled })}>{s(enabled ? 'view_compare' : 'view_free')}</Button>)}
       </div>
       <Inclinometer onCapture={capture} continuous={comparison.enabled} />
       {comparison.enabled && <ComparisonPanel state={comparison} onChange={storeComparison} justSaved={justSaved} storageFailed={storageFailed} />}

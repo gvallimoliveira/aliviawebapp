@@ -12,7 +12,8 @@ export type SideComparison =
 
 export const MAX_COMPARISON_TESTS = 4;
 export const COMPARISON_KEY = 'alivia:inclinometer:tab-comparisons:v1';
-export const emptyComparison = (enabled = false): ComparisonState => ({ enabled, tests: [{ id: 1 }], active: 0, side: 'left' });
+// Side-to-side comparison is the default view; Free is opt-in and only an explicit stored choice turns it on.
+export const emptyComparison = (enabled = true): ComparisonState => ({ enabled, tests: [{ id: 1 }], active: 0, side: 'left' });
 const other = (side: MeasurementSide): MeasurementSide => side === 'left' ? 'right' : 'left';
 const isEmpty = (test: ComparisonTest) => test.left == null && test.right == null;
 
@@ -67,8 +68,8 @@ export function readComparison(storage: Pick<Storage, 'getItem'>): ComparisonSta
       seen.add(t.id);
       tests.push({ id: t.id, ...(t.left ? { left: t.left } : {}), ...(t.right ? { right: t.right } : {}) });
     }
-    if (tests.length === 0) return emptyComparison(raw.enabled === true);
+    if (tests.length === 0) return emptyComparison(raw.enabled !== false);
     const active = Number.isInteger(raw.active) && raw.active >= 0 && raw.active < tests.length ? raw.active : 0;
-    return { enabled: raw.enabled === true, tests, active, side: raw.side === 'right' ? 'right' : 'left' };
+    return { enabled: raw.enabled !== false, tests, active, side: raw.side === 'right' ? 'right' : 'left' };
   } catch { return emptyComparison(); }
 }

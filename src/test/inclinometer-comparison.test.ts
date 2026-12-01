@@ -58,4 +58,11 @@ describe('side-to-side inclinometer tests', () => {
     expect(readComparison({ getItem: () => JSON.stringify({ enabled: true, tests: [{ id: 1, left: cap(999) }], active: 5, side: 'x' }) })).toEqual(emptyComparison(true));
     expect(readComparison({ getItem: () => JSON.stringify({ tests: [{ id: 1, left: cap(30, { mode: 'rotation' }) }] }) })).toEqual(emptyComparison());
   });
+  it('opens on side-to-side comparison and keeps Free only when the user chose it', () => {
+    expect(emptyComparison().enabled).toBe(true);
+    expect(readComparison({ getItem: () => null }).enabled).toBe(true);
+    expect(readComparison({ getItem: () => JSON.stringify({ tests: [{ id: 1, left: cap(38) }] }) }).enabled).toBe(true);
+    expect(readComparison({ getItem: () => JSON.stringify({ enabled: false, tests: [{ id: 1, left: cap(38) }] }) }).enabled).toBe(false);
+    expect(readComparison({ getItem: () => JSON.stringify({ enabled: false, tests: [] }) }).enabled).toBe(false);
+  });
 });
