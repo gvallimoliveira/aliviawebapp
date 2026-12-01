@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearPending, mergePendingIntoRom, PENDING_IMPORT_KEY, PENDING_IMPORT_TTL_MS, readPending, rowsFromComparison, rowsFromMeasurements, savePending } from '@/components/inclinometer/pendingImport';
+import { clearPending, mergePendingIntoRom, PENDING_IMPORT_KEY, PENDING_IMPORT_TTL_MS, readPending, ROM_GUIDE_WINDOW_MS, shouldGuideToRom, rowsFromComparison, rowsFromMeasurements, savePending } from '@/components/inclinometer/pendingImport';
 import type { ComparisonState, SideCapture } from '@/components/inclinometer/comparisonTests';
 
 const memory = () => { const data = new Map<string, string>(); return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); }, removeItem: (k: string) => { data.delete(k); } }; };
@@ -56,5 +56,11 @@ describe('inclinometer measurements sent to the patient record', () => {
       { joint: '', leftValue: '12°', rightValue: '' },
     ]);
     expect(rows[0].rightValue).toBe('');
+  });
+  it('opens a record on the mobility table only within 30 minutes of the send', () => {
+    expect(shouldGuideToRom({ savedAt: NOW }, NOW + 1000)).toBe(true);
+    expect(shouldGuideToRom({ savedAt: NOW }, NOW + ROM_GUIDE_WINDOW_MS)).toBe(true);
+    expect(shouldGuideToRom({ savedAt: NOW }, NOW + ROM_GUIDE_WINDOW_MS + 1)).toBe(false);
+    expect(shouldGuideToRom(null, NOW)).toBe(false);
   });
 });

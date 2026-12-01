@@ -12,7 +12,9 @@ import MovementEvolutionChart from "./MovementEvolutionChart";
 import { normalizeMovementKey, parseMeasurementValue, pickMovementLabel } from "@/lib/movementNormalize";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { anchorScroll } from "@/hooks/useScrollAnchor";
+import { anchorScroll, scrollToAndHold } from "@/hooks/useScrollAnchor";
+import { usePendingImport } from "@/components/inclinometer/usePendingImport";
+import { shouldGuideToRom } from "@/components/inclinometer/pendingImport";
 import SpineBiomechanicsSummary from "@/components/assessment/SpineBiomechanicsSummary";
 import { savedSpineExams } from "@/lib/spinePresentation";
 
@@ -21,6 +23,9 @@ interface Props {
   readOnly?: boolean;
   isDemo?: boolean;
 }
+
+// One automatic move per sent package and patient: a reload that remounts the record never repeats it.
+const guidedToRom = new Set<string>();
 
 const fmtDate = (d: string) =>
   new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "2-digit" });
@@ -68,6 +73,27 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
     setRows(current => previous.id !== next.id || JSON.stringify(sanitizeRomRows(current)) === previous.rows ? initialRows : current);
     baselineRef.current = next;
   }, [target?.id, initialRows]);
+
+  // Measurements just sent from the inclinometer page: open the record on this table, where the pull
+  // button is. Only while the record is opening, so a package arriving later never moves the reader.
+  const patientKey = String(patient?.email || patient?.groupKey || target?.id || "");
+  const openedAt = React.useMemo(() => Date.now(), [patientKey]);
+  const { pending } = usePendingImport(!readOnly && !isDemo && !!target);
+  const pendingSavedAt = pending?.savedAt;
+  React.useEffect(() => {
+    if (pendingSavedAt == null || !patientKey) return;
+    const now = Date.now();
+    if (now - openedAt > 5000 || !shouldGuideToRom({ savedAt: pendingSavedAt }, now)) return;
+    const key = `${pendingSavedAt}:${patientKey}`;
+    if (guidedToRom.has(key)) return;
+    let stop = () => {};
+    // Starts after the record's own move to its top, which would otherwise win.
+    const timer = window.setTimeout(() => {
+      guidedToRom.add(key);
+      stop = scrollToAndHold(() => document.getElementById("sec-adm"));
+    }, 600);
+    return () => { window.clearTimeout(timer); stop(); };
+  }, [pendingSavedAt, patientKey, openedAt]);
 
   if (!target) return null;
 

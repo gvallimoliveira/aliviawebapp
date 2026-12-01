@@ -148,7 +148,7 @@ function buildOnboardingSteps(
 const Dashboard = () => {
   const { user, signOut, loading: authLoading, ready: authReady } = useAuth();
   const { t, toggleLanguage, language } = useLanguage();
-  const { memberships, activeClinic, isClinicMode, needsContextSelection, activeContext, setActiveContext, setHasProfessionalProfile, hasProfessionalProfile, availableContextsCount, canManageClinic, isClinicSecretary, isClinicOwner, setPendingProfessionalSignup, setIsStudentProfessional, refetch: refetchClinics } = useClinic();
+  const { memberships, activeClinic, isClinicMode, needsContextSelection, activeContext, setActiveContext, setHasProfessionalProfile, hasProfessionalProfile, availableContextsCount, canManageClinic, isClinicSecretary, isClinicOwner, setPendingProfessionalSignup, setIsStudentProfessional, refetch: refetchClinics, loading: clinicContextLoading } = useClinic();
   const navigate = useNavigate();
   const { hasAccess: hasAgentAccess } = useClinicalAgentAccess();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -632,6 +632,25 @@ const Dashboard = () => {
       setActiveTab(inClinicMode ? "agenda" : inProMode ? "professional" : resolvePatientTab(activeTab, patientCare.linked));
     }
   }, [activeTab, activeContext, activeClinic, professional, isClinicMode, patientCare.loading, patientCare.linked]);
+
+  // Arriving with inclinometer measurements to place (?goto=patients): open the patient list of the
+  // practice context that ends up active, even when it is chosen after landing. Declared after the
+  // tab effects above so this choice wins in the same commit; the intent is used once.
+  const patientListIntent = searchParams.get("goto") === "patients";
+  useEffect(() => {
+    if (!patientListIntent || clinicContextLoading || needsContextSelection || dashboardLoading) return;
+    const inClinicMode = isClinicMode && !!activeClinic;
+    const inProMode = !inClinicMode && ((activeContext === "professional" && !!professional) || activeContext === "professional_demo");
+    if (!inClinicMode && !inProMode && activeContext !== "personal") return; // practice data still arriving
+    const target = inClinicMode ? "patients" : inProMode ? "professional" : null;
+    if (target) setActiveTab(target);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("goto");
+      if (target) next.set("tab", target);
+      return next;
+    }, { replace: true });
+  }, [patientListIntent, clinicContextLoading, needsContextSelection, dashboardLoading, isClinicMode, activeClinic, activeContext, professional, setSearchParams]);
 
 
   // Sync professional profile flag.

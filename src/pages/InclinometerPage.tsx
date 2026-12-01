@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, LockKeyhole, Save, TrendingUp, ArrowRight, Trash2 } from 'lucide-react';
+import { Download, LockKeyhole, Save, TrendingUp, ArrowRight, Trash2, LogIn, CircleCheck } from 'lucide-react';
 import logo from '@/assets/logo-alivia.png';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -11,14 +11,16 @@ import { setSeo } from '@/lib/seo';
 import ComparisonPanel from '@/components/inclinometer/ComparisonPanel';
 import { COMPARISON_KEY, readComparison, recordSide, type ComparisonState } from '@/components/inclinometer/comparisonTests';
 import PendingRowsList from '@/components/inclinometer/PendingRowsList';
-import { PENDING_IMPORT_EVENT, rowsFromComparison, rowsFromMeasurements, savePending, type PendingRow } from '@/components/inclinometer/pendingImport';
+import { PATIENT_LIST_PATH, PENDING_IMPORT_EVENT, rowsFromComparison, rowsFromMeasurements, savePending, type PendingRow } from '@/components/inclinometer/pendingImport';
 import type { MeasurementSide } from '@/components/inclinometer/temporaryMeasurements';
 import { appendMeasurement, readMeasurements, setMeasurementSide, TEMPORARY_MEASUREMENTS_KEY, type TemporaryMeasurement } from '@/components/inclinometer/temporaryMeasurements';
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 export default function InclinometerPage() {
   const { t } = useLanguage();
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
+  // Sign-in returns here; measurements stay in this tab meanwhile.
+  const signInPath = '/auth?redirect=/inclinometro';
   const s = (key: string) => t(`inclinometer.${key}`);
   const [gate, setGate] = useState(false);
   const [installHelp, setInstallHelp] = useState(false);
@@ -94,8 +96,10 @@ export default function InclinometerPage() {
     </header>
     <div className="mx-auto max-w-md px-5 pt-5">
       <div className="mb-5 flex items-end justify-between gap-2">
-        <div><p className="mb-1 text-xs font-medium text-primary">Aliv.iA · {s('free')}</p><h1 className="text-2xl font-semibold">{s('title')}</h1></div>
-        {!user && <span className="text-xs text-muted-foreground">{s('no_login')}</span>}
+        <div><p className="mb-1 text-xs font-medium text-primary">Aliv.iA · {s('free')}{ready && !user ? ` · ${s('no_login')}` : ''}</p><h1 className="text-2xl font-semibold">{s('title')}</h1></div>
+        {ready && (user
+          ? <span className="flex items-center gap-1 pb-1 text-xs text-muted-foreground"><CircleCheck className="h-3.5 w-3.5 text-primary" />{s('signed_in')}</span>
+          : <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5"><Link to={signInPath} title={s('sign_in_hint')}><LogIn className="h-4 w-4" />{s('sign_in')}</Link></Button>)}
       </div>
       <div className="mb-4 grid grid-cols-2 rounded-lg border border-border p-1" role="group" aria-label={s('view')}>
         {([true, false] as const).map(enabled => <Button key={String(enabled)} type="button" size="sm" variant={comparison.enabled === enabled ? 'secondary' : 'ghost'} aria-pressed={comparison.enabled === enabled} onClick={() => storeComparison({ ...comparison, enabled })}>{s(enabled ? 'view_compare' : 'view_free')}</Button>)}
@@ -121,7 +125,9 @@ export default function InclinometerPage() {
     </div>
     <Dialog open={gate} onOpenChange={setGate}><DialogContent><DialogTitle>{s(user ? 'gate_title_signed_in' : 'gate_title')}</DialogTitle><DialogDescription>{s(user ? 'gate_description_signed_in' : 'gate_description')}</DialogDescription>
       <Button asChild className="gap-2 h-auto min-h-11 whitespace-normal"><Link to={user ? '/dashboard' : '/profissionais?source=inclinometro'}>{s(user ? 'dashboard' : 'trial')}<ArrowRight className="h-4 w-4 shrink-0" /></Link></Button>
-      {user && <Button asChild variant="outline"><Link to="/profissionais?source=inclinometro">{s('plans')}</Link></Button>}
+      {user
+        ? <Button asChild variant="outline"><Link to="/profissionais?source=inclinometro">{s('plans')}</Link></Button>
+        : <Button asChild variant="outline" className="gap-2 h-auto min-h-11 whitespace-normal"><Link to={signInPath}><LogIn className="h-4 w-4 shrink-0" />{s('gate_sign_in')}</Link></Button>}
     </DialogContent></Dialog>
     <Dialog open={sendResult != null} onOpenChange={(open) => { if (!open) setSendResult(null); }}><DialogContent>
       <DialogTitle>{s(sendResult?.status === 'ready' ? 'send_ready_title' : sendResult?.status === 'failed' ? 'send_failed_title' : 'send_empty_title')}</DialogTitle>
@@ -129,7 +135,7 @@ export default function InclinometerPage() {
       {sendResult?.status === 'ready' && <>
         <PendingRowsList rows={sendResult.rows} nameOf={row => row.label ? s(`test_full_${row.label}`) : s('pull_unnamed')} leftShort={s('temporary_side_left_short')} rightShort={s('temporary_side_right_short')} />
         {sendResult.unassigned > 0 && <p className="text-xs text-muted-foreground">{s('send_unassigned').replace('{{count}}', String(sendResult.unassigned))}</p>}
-        <Button asChild className="gap-2 h-auto min-h-11 whitespace-normal"><Link to="/dashboard">{s('dashboard')}<ArrowRight className="h-4 w-4 shrink-0" /></Link></Button>
+        <Button asChild className="gap-2 h-auto min-h-11 whitespace-normal"><Link to={PATIENT_LIST_PATH}>{s('patients')}<ArrowRight className="h-4 w-4 shrink-0" /></Link></Button>
       </>}
       <Button type="button" variant="outline" onClick={() => setSendResult(null)}>{s('send_continue')}</Button>
     </DialogContent></Dialog>

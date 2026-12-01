@@ -13,6 +13,14 @@ export const PENDING_IMPORT_KEY = 'alivia:inclinometer:pending-import:v1';
 export const PENDING_IMPORT_EVENT = 'alivia:inclinometer:pending-import';
 export const PENDING_IMPORT_TTL_MS = 12 * 60 * 60 * 1000;
 export const MAX_PENDING_ROWS = 4;
+// After sending, the dashboard opens on the patient list of the active practice context (clinic or
+// solo); the dashboard resolves the tab itself, because the context may be chosen only after landing.
+export const PATIENT_LIST_PATH = '/dashboard?goto=patients';
+// A record opened shortly after a send goes straight to its mobility table. Later the package is still
+// offered there, but opening a record no longer moves the page.
+export const ROM_GUIDE_WINDOW_MS = 30 * 60 * 1000;
+export const shouldGuideToRom = (pending: Pick<PendingImport, 'savedAt'> | null | undefined, now: number): boolean =>
+  pending != null && now - pending.savedAt >= -60_000 && now - pending.savedAt <= ROM_GUIDE_WINDOW_MS;
 
 const validDegrees = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 180;
 const validLabel = (v: unknown): v is TestLabel => v === 'cervical_tilt' || (TEST_LABELS as readonly unknown[]).includes(v);

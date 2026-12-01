@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { consumePostLoginRedirect, DEFAULT_POST_LOGIN_PATH } from "@/lib/postLoginRedirect";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ const labels = {
 
 const AuthCallback = () => {
   const navigate = useNavigate();
+  const returnPath = useRef<string>(DEFAULT_POST_LOGIN_PATH);
   const [searchParams] = useSearchParams();
   const { language } = useLanguage();
   const [status, setStatus] = useState<Status>("processing");
@@ -121,9 +123,11 @@ const AuthCallback = () => {
 
           // Clean any leftover hash/query so refresh doesn't re-trigger
           window.history.replaceState({}, document.title, "/auth/callback");
+          // Volta à página que pediu o login (ex.: inclinômetro); sem pedido válido, painel.
+          try { returnPath.current = consumePostLoginRedirect(window.localStorage, Date.now()) || DEFAULT_POST_LOGIN_PATH; } catch { /* painel */ }
           setStatus("success");
           setTimeout(() => {
-            if (!cancelled) navigate("/dashboard", { replace: true });
+            if (!cancelled) navigate(returnPath.current, { replace: true });
           }, 1200);
         } else {
           setStatus("error");
@@ -177,7 +181,7 @@ const AuthCallback = () => {
           {status !== "processing" && (
             <CardContent className="space-y-2">
               {status === "success" ? (
-                <Button onClick={() => navigate("/dashboard", { replace: true })} className="w-full">
+                <Button onClick={() => navigate(returnPath.current, { replace: true })} className="w-full">
                   {l.goToDashboard}
                 </Button>
               ) : (

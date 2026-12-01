@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { rememberPostLoginRedirect } from "@/lib/postLoginRedirect";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -277,6 +278,9 @@ const Auth = () => {
         ? `${base}/auth/callback?signup_origin=${encodeURIComponent(originParam)}`
         : `${base}/auth/callback`;
 
+
+      // O retorno do Google passa por /auth/callback, que não enxerga o destino pedido aqui.
+      try { rememberPostLoginRedirect(window.localStorage, redirectTo, Date.now()); } catch { /* cai no painel */ }
 
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: redirectUri,
