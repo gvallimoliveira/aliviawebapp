@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Inclinômetro Aliv.iA
+- [x] Rótulos clínicos rápidos por teste, nome completo no cartão, mão translúcida e assinatura Aliv.iA; seleção preserva medidas e modo do sensor, dados antigos continuam abrindo. Ajuda pt/en/es compartilhada atualizada. 26 testes e captura 38°/44° → diferença 6°/14% → recarga → outro teste conferidos em 390px e desktop, sem erros/overflow. Falta publicar e validar no aparelho físico.
 - [x] Página pública abre em Comparar lados; Livre passa a ser a segunda aba e só fica selecionada se a pessoa escolher. Modo offline adiado a pedido. Falta conferir no iPhone real.
 - [x] Comparar lados na página pública: alternância Livre/Comparar lados, até 4 testes, Congelar grava no lado destacado e a leitura continua para o outro lado, diferença em graus e porcentagem relativa ao lado maior; lados medidos de formas diferentes não são comparados. Modo Livre e janela da ADM preservados. Falta conferir no iPhone real; sem nome personalizado por teste e sem gravação em prontuário.
 - [x] Correção isolada do ícone: HTML inicial de /inclinometro declara manifest e ícone Apple 180px sem depender de JavaScript, com identidade principal/Studio preservada; manifesto explicita imagens convencionais. Testes comparativos não implementados. Validação física e publicação pendentes.

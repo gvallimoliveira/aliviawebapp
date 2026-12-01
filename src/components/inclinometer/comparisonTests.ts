@@ -4,7 +4,9 @@ import type { MeasurementSide } from './temporaryMeasurements';
 // One capture per side of a side-to-side test. The method (mode, edge, reference) is stored with each side
 // so two sides taken differently are never compared as if they were the same measurement.
 export type SideCapture = { degrees: number; mode: MeasurementMode; edge: ContactEdge; reference: 'zero' | 'vertical'; at: number };
-export type ComparisonTest = { id: number; left?: SideCapture; right?: SideCapture };
+export const TEST_LABELS = ['lunge', 'hip_ir', 'hip_er', 'shoulder_ir', 'shoulder_er', 'flexion', 'extension', 'cervical_tilt'] as const;
+export type TestLabel = typeof TEST_LABELS[number];
+export type ComparisonTest = { id: number; label?: TestLabel; left?: SideCapture; right?: SideCapture };
 export type ComparisonState = { enabled: boolean; tests: ComparisonTest[]; active: number; side: MeasurementSide };
 export type SideComparison =
   | { comparable: false }
@@ -36,6 +38,10 @@ export function selectTest(state: ComparisonState, index: number): ComparisonSta
   return { ...state, active: index, side: test.left != null && test.right == null ? 'right' : 'left' };
 }
 export const selectSide = (state: ComparisonState, side: MeasurementSide): ComparisonState => ({ ...state, side });
+// Labels describe the examiner's test only: they never select a sensor mode or change captures.
+export const labelTest = (state: ComparisonState, label?: TestLabel): ComparisonState => ({ ...state,
+  tests: state.tests.map((test, i) => i === state.active ? { ...test, label } : test),
+});
 
 // Difference in degrees is the primary result; the percentage is relative to the larger side and is
 // omitted when both are 0. Sides taken with a different method are not comparable.
@@ -66,7 +72,8 @@ export function readComparison(storage: Pick<Storage, 'getItem'>): ComparisonSta
       if (t == null || typeof t !== 'object' || !Number.isInteger(t.id) || t.id < 1 || seen.has(t.id)) continue;
       if ((t.left !== undefined && !validCapture(t.left)) || (t.right !== undefined && !validCapture(t.right))) continue;
       seen.add(t.id);
-      tests.push({ id: t.id, ...(t.left ? { left: t.left } : {}), ...(t.right ? { right: t.right } : {}) });
+      const label = TEST_LABELS.includes(t.label) ? t.label as TestLabel : undefined;
+      tests.push({ id: t.id, ...(label ? { label } : {}), ...(t.left ? { left: t.left } : {}), ...(t.right ? { right: t.right } : {}) });
     }
     if (tests.length === 0) return emptyComparison(raw.enabled !== false);
     const active = Number.isInteger(raw.active) && raw.active >= 0 && raw.active < tests.length ? raw.active : 0;

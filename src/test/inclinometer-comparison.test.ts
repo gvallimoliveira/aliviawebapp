@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { addTest, canAddTest, compareSides, COMPARISON_KEY, emptyComparison, MAX_COMPARISON_TESTS, readComparison, recordSide, selectSide, selectTest, type SideCapture } from '@/components/inclinometer/comparisonTests';
+import { addTest, canAddTest, compareSides, COMPARISON_KEY, emptyComparison, labelTest, MAX_COMPARISON_TESTS, readComparison, recordSide, selectSide, selectTest, type SideCapture } from '@/components/inclinometer/comparisonTests';
 const cap = (degrees: number, extra: Partial<SideCapture> = {}): SideCapture => ({ degrees, mode: 'inclination', edge: 'long', reference: 'vertical', at: 1700000000000 + degrees, ...extra });
 describe('side-to-side inclinometer tests', () => {
+  it('labels only the selected test and preserves captures and measurement settings', () => {
+    const state = addTest(recordSide(emptyComparison(), cap(38)));
+    const labeled = labelTest(state, 'hip_ir');
+    expect(labeled.tests[0]).toEqual(state.tests[0]);
+    expect(labeled.tests[1].label).toBe('hip_ir');
+    const captured = recordSide(labeled, cap(44));
+    expect(captured.tests[1]).toMatchObject({ label: 'hip_ir', left: cap(44) });
+    expect(labelTest(captured).tests[1].label).toBeUndefined();
+    expect(captured.side).toBe('right');
+  });
+  it('restores recognized labels and preserves legacy captures while rejecting unknown labels', () => {
+    const state = labelTest(recordSide(emptyComparison(), cap(38)), 'lunge');
+    expect(readComparison({ getItem: () => JSON.stringify(state) })).toEqual(state);
+    expect(readComparison({ getItem: () => JSON.stringify({ ...state, tests: [{ ...state.tests[0], label: 'unknown' }] }) }).tests[0]).toEqual({ id: 1, left: cap(38) });
+  });
   it('saves the first capture on the left, then moves to the right by itself', () => {
     let state = recordSide(emptyComparison(true), cap(38));
     expect(state.tests[0].left?.degrees).toBe(38);
