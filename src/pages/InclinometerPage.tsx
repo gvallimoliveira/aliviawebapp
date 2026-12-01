@@ -10,6 +10,8 @@ import Inclinometer from '@/components/inclinometer/Inclinometer';
 import { setSeo } from '@/lib/seo';
 import ComparisonPanel from '@/components/inclinometer/ComparisonPanel';
 import { COMPARISON_KEY, readComparison, recordSide, type ComparisonState } from '@/components/inclinometer/comparisonTests';
+import PendingRowsList from '@/components/inclinometer/PendingRowsList';
+import { PENDING_IMPORT_EVENT, rowsFromComparison, rowsFromMeasurements, savePending, type PendingRow } from '@/components/inclinometer/pendingImport';
 import type { MeasurementSide } from '@/components/inclinometer/temporaryMeasurements';
 import { appendMeasurement, readMeasurements, setMeasurementSide, TEMPORARY_MEASUREMENTS_KEY, type TemporaryMeasurement } from '@/components/inclinometer/temporaryMeasurements';
 
@@ -20,6 +22,7 @@ export default function InclinometerPage() {
   const s = (key: string) => t(`inclinometer.${key}`);
   const [gate, setGate] = useState(false);
   const [installHelp, setInstallHelp] = useState(false);
+  const [sendResult, setSendResult] = useState<{ status: 'ready'; rows: PendingRow[]; unassigned: number } | { status: 'empty' | 'failed' } | null>(null);
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [standalone, setStandalone] = useState(false);
   const [measurements, setMeasurements] = useState<TemporaryMeasurement[]>(() => {
@@ -53,6 +56,17 @@ export default function InclinometerPage() {
     lastCapture.current = row.at;
     setJustSaved(comparison.side);
     storeComparison(recordSide(comparison, { degrees: row.degrees, mode: row.mode, edge: row.edge, reference: row.reference ?? 'zero', at: row.at }));
+  };
+  // Sends what the selected view shows, so tests left over in the other view never travel by surprise.
+  const send = () => {
+    if (!user) { setGate(true); return; }
+    const rows = comparison.enabled ? rowsFromComparison(comparison) : rowsFromMeasurements(measurements);
+    if (rows.length === 0) { setSendResult({ status: 'empty' }); return; }
+    let saved = false;
+    try { saved = savePending(window.localStorage, user.id, rows, Date.now()); } catch { saved = false; }
+    if (!saved) { setSendResult({ status: 'failed' }); return; }
+    window.dispatchEvent(new Event(PENDING_IMPORT_EVENT));
+    setSendResult({ status: 'ready', rows, unassigned: comparison.enabled ? 0 : measurements.filter(row => !row.side).length });
   };
   useEffect(() => {
     setSeo({ title: `${s('title')} | Aliv.iA`, description: s('description'), url: 'https://aliviawebapp.com.br/inclinometro' });
@@ -100,7 +114,7 @@ export default function InclinometerPage() {
         <p role="status" className="mt-2 text-xs text-muted-foreground">{s(storageFailed ? 'temporary_unavailable' : 'temporary_notice')}</p>
       </section>}
       <div className="mt-6 border-t border-border pt-4 space-y-2">
-        <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={() => setGate(true)}><span className="flex items-center gap-2"><Save className="h-4 w-4 shrink-0" />{s(user ? 'save_signed_in' : 'save')}</span>{user ? <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-primary" />}</Button>
+        <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={send}><span className="flex items-center gap-2"><Save className="h-4 w-4 shrink-0" />{s(user ? 'send_signed_in' : 'save')}</span>{user ? <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-primary" />}</Button>
         <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={() => setGate(true)}><span className="flex items-center gap-2"><TrendingUp className="h-4 w-4 shrink-0" />{s(user ? 'report_signed_in' : 'report')}</span>{user ? <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-primary" />}</Button>
         <p className="pt-2 text-xs text-muted-foreground leading-relaxed">{s('caution')}</p>
       </div>
@@ -108,6 +122,16 @@ export default function InclinometerPage() {
     <Dialog open={gate} onOpenChange={setGate}><DialogContent><DialogTitle>{s(user ? 'gate_title_signed_in' : 'gate_title')}</DialogTitle><DialogDescription>{s(user ? 'gate_description_signed_in' : 'gate_description')}</DialogDescription>
       <Button asChild className="gap-2 h-auto min-h-11 whitespace-normal"><Link to={user ? '/dashboard' : '/profissionais?source=inclinometro'}>{s(user ? 'dashboard' : 'trial')}<ArrowRight className="h-4 w-4 shrink-0" /></Link></Button>
       {user && <Button asChild variant="outline"><Link to="/profissionais?source=inclinometro">{s('plans')}</Link></Button>}
+    </DialogContent></Dialog>
+    <Dialog open={sendResult != null} onOpenChange={(open) => { if (!open) setSendResult(null); }}><DialogContent>
+      <DialogTitle>{s(sendResult?.status === 'ready' ? 'send_ready_title' : sendResult?.status === 'failed' ? 'send_failed_title' : 'send_empty_title')}</DialogTitle>
+      <DialogDescription className="leading-relaxed">{s(sendResult?.status === 'ready' ? 'send_ready_description' : sendResult?.status === 'failed' ? 'send_failed' : comparison.enabled ? 'send_empty_compare' : 'send_empty_free')}</DialogDescription>
+      {sendResult?.status === 'ready' && <>
+        <PendingRowsList rows={sendResult.rows} nameOf={row => row.label ? s(`test_full_${row.label}`) : s('pull_unnamed')} leftShort={s('temporary_side_left_short')} rightShort={s('temporary_side_right_short')} />
+        {sendResult.unassigned > 0 && <p className="text-xs text-muted-foreground">{s('send_unassigned').replace('{{count}}', String(sendResult.unassigned))}</p>}
+        <Button asChild className="gap-2 h-auto min-h-11 whitespace-normal"><Link to="/dashboard">{s('dashboard')}<ArrowRight className="h-4 w-4 shrink-0" /></Link></Button>
+      </>}
+      <Button type="button" variant="outline" onClick={() => setSendResult(null)}>{s('send_continue')}</Button>
     </DialogContent></Dialog>
     <Dialog open={installHelp} onOpenChange={setInstallHelp}><DialogContent><DialogTitle>{s('shortcut')}</DialogTitle><DialogDescription className="whitespace-pre-line leading-relaxed">{s('install_help')}</DialogDescription></DialogContent></Dialog>
   </main>;

@@ -8,6 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import InclinometerDialog from "@/components/inclinometer/InclinometerDialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import PendingRowsList from "@/components/inclinometer/PendingRowsList";
+import { mergePendingIntoRom, type PendingRow } from "@/components/inclinometer/pendingImport";
+import { usePendingImport } from "@/components/inclinometer/usePendingImport";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 export type RomRow = {
@@ -146,6 +150,8 @@ interface RomTableProps {
   /** Hide outer card chrome (used when embedded inside another section). */
   bare?: boolean;
   disableImport?: boolean;
+  /** Demo screens cannot save, so they must not consume measurements sent from the inclinometer page. */
+  disableInclinometerImport?: boolean;
 }
 
 function fileToBase64(file: File): Promise<string> {
@@ -164,6 +170,7 @@ export default function RomTable({
   lang = "pt",
   bare = false,
   disableImport = false,
+  disableInclinometerImport = false,
 }: RomTableProps) {
   const rows = Array.isArray(value) ? value : [];
   const { toast } = useToast();
@@ -174,6 +181,17 @@ export default function RomTable({
   const [replacement, setReplacement] = React.useState<number | null>(null);
   const latestRows = React.useRef(rows); latestRows.current = rows;
   const latestChange = React.useRef(onChange); latestChange.current = onChange;
+  const { pending, discard: discardPending } = usePendingImport(!readOnly && !!onChange && !disableInclinometerImport);
+  const [pullOpen, setPullOpen] = React.useState(false);
+  React.useEffect(() => { if (!pending) setPullOpen(false); }, [pending]);
+  // The lunge keeps the table's own label so it joins the same evolution series as typed records.
+  const pendingName = (row: PendingRow) => !row.label ? "" : row.label === "lunge" ? s(lang, "fLunge") : t(`inclinometer.test_full_${row.label}`);
+  const applyPending = () => {
+    if (!pending || !latestChange.current || readOnly) return;
+    latestChange.current(mergePendingIntoRom(latestRows.current, pending.rows.map(row => ({ joint: pendingName(row), left: row.left, right: row.right }))));
+    discardPending(); setPullOpen(false);
+    toast({ title: t("inclinometer.pull_done") });
+  };
   const beginMeasurement = (index: number, side: "leftValue" | "rightValue") => {
     const row = rows[index];
     if (!row || !onChange) return;
@@ -358,6 +376,15 @@ export default function RomTable({
         </div>
       )}
 
+      {pending && (
+        <div className="mb-3">
+          <Button type="button" size="sm" className="h-auto min-h-9 gap-1.5 whitespace-normal py-2 text-left" onClick={() => setPullOpen(true)}>
+            <Gauge className="h-3.5 w-3.5 shrink-0" />
+            {t("inclinometer.pull_button").replace("{{count}}", String(pending.rows.length))}
+          </Button>
+        </div>
+      )}
+
       {/* Suggestion chips */}
       <div className="flex flex-wrap items-center gap-1.5 mb-3">
         <span className="text-[11px] text-muted-foreground mr-1">
@@ -477,6 +504,18 @@ export default function RomTable({
       <InclinometerDialog open={measurementTarget != null} onOpenChange={(open) => { if (!open) { setMeasurementTarget(null); setReplacement(null); } }}
         targetLabel={measurementTarget ? `${measurementTarget.joint || s(lang, "colJoint")} · ${s(lang, measurementTarget.side === "leftValue" ? "colLeft" : "colRight")}` : ""}
         onApply={applyMeasurement} />
+      <Dialog open={pullOpen && pending != null} onOpenChange={setPullOpen}>
+        <DialogContent>
+          <DialogTitle>{t("inclinometer.pull_title")}</DialogTitle>
+          <DialogDescription>{t("inclinometer.pull_description").replace("{{time}}", pending ? new Date(pending.savedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "")}</DialogDescription>
+          {pending && <PendingRowsList rows={pending.rows} nameOf={(row) => pendingName(row) || t("inclinometer.pull_unnamed")} leftShort={t("inclinometer.temporary_side_left_short")} rightShort={t("inclinometer.temporary_side_right_short")} />}
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => { discardPending(); setPullOpen(false); }}>{t("inclinometer.pull_discard")}</Button>
+            <Button type="button" variant="outline" onClick={() => setPullOpen(false)}>{t("inclinometer.cancel")}</Button>
+            <Button type="button" onClick={applyPending}>{t("inclinometer.pull_apply")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <AlertDialog open={replacement != null} onOpenChange={(open) => { if (!open) setReplacement(null); }}>
         <AlertDialogContent>
           <AlertDialogTitle>{t("inclinometer.replace_title")}</AlertDialogTitle>

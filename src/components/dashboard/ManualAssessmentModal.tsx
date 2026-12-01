@@ -2921,6 +2921,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                     value={romTable}
                     onChange={setRomTable}
                     lang={isPt ? "pt" : "en"}
+                    disableInclinometerImport={demoMode}
                   />
                 </DemoShield>
                 {(() => {

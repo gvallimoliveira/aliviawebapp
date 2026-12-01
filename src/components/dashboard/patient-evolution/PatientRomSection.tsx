@@ -149,6 +149,7 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
           bare
           lang="pt"
           disableImport={isDemo}
+          disableInclinometerImport={isDemo}
         />
         {!readOnly && (
           <div className="flex flex-wrap items-center justify-between gap-2">
