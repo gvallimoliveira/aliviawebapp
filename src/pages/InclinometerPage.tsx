@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, LockKeyhole, Save, TrendingUp, ArrowRight, Trash2, LogIn, CircleCheck } from 'lucide-react';
+import { Download, LockKeyhole, Save, TrendingUp, ArrowLeft, ArrowRight, Trash2, LogIn, CircleCheck } from 'lucide-react';
 import logo from '@/assets/logo-alivia.png';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -90,9 +90,12 @@ export default function InclinometerPage() {
     await prompt.prompt(); await prompt.userChoice; setPrompt(null);
   };
   return <main className="min-h-[100dvh] bg-background text-foreground pb-8">
-    <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 border-b border-border px-5 py-3">
+    <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
       <Link to="/" aria-label="Aliv.iA"><img src={logo} alt="Aliv.iA" className="h-9 w-auto" /></Link>
-      {!standalone && <Button type="button" variant="ghost" size="sm" onClick={() => void install()} className="gap-2"><Download className="h-4 w-4" />{s('shortcut')}</Button>}
+      <div className="flex flex-wrap items-center justify-end gap-1">
+        {ready && user && <Button asChild variant="ghost" size="sm" className="gap-2"><Link to="/dashboard"><ArrowLeft className="h-4 w-4 shrink-0" />{t('diagnosis.back_to_dashboard')}</Link></Button>}
+        {!standalone && <Button type="button" variant="ghost" size="sm" onClick={() => void install()} className="gap-2"><Download className="h-4 w-4" />{s('shortcut')}</Button>}
+      </div>
     </header>
     <div className="mx-auto max-w-md px-5 pt-5">
       <div className="mb-5 flex items-end justify-between gap-2">
