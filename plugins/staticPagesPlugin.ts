@@ -27,12 +27,38 @@ export function renderStaticPage(html: string, s: Snapshot): string {
   return html.replace(/<body([^>]*)>/, `<body$1>\n<noscript><main><h1>${esc(s.title)}</h1>\n${body}</main></noscript>`);
 }
 
+/** iOS shortcut discovery must not depend on executing the application. */
+export function renderInclinometerHead(html: string): string {
+  const page = renderStaticPage(html, {
+    path: "/inclinometro",
+    title: "Inclinômetro | Aliv.iA",
+    description: "Medição angular com os sensores do celular.",
+    text: "",
+  });
+  return page
+    .replace(/<script\b[^>]*id="app-shortcut-head"[^>]*>[\s\S]*?<\/script>/, "")
+    .replace("</head>", `    <link rel="manifest" href="/inclinometer-manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/inclinometer-icon-v2-180.png" />
+    <link rel="apple-touch-icon-precomposed" sizes="180x180" href="/icons/inclinometer-icon-v2-180.png" />
+    <meta name="apple-mobile-web-app-title" content="Inclinômetro" />
+    <meta name="theme-color" content="#3a9e8e" />
+  </head>`);
+}
+
 export function staticPagesPlugin(): Plugin {
   let outDir = "dist";
   return {
     name: "alivia-static-pages",
-    apply: "build",
     configResolved(c) { outDir = path.resolve(c.root, c.build.outDir); },
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        const route = (ctx.originalUrl ?? ctx.path).split("?")[0].replace(/\/$/, "");
+        return ctx.server && route === "/inclinometro"
+          ? renderInclinometerHead(html)
+          : html;
+      },
+    },
     closeBundle() {
       const indexPath = path.join(outDir, "index.html");
       const file = path.resolve(__dirname, "../seo/page-snapshots.json");
@@ -43,6 +69,9 @@ export function staticPagesPlugin(): Plugin {
         fs.mkdirSync(path.dirname(target), { recursive: true });
         fs.writeFileSync(target, renderStaticPage(base, s));
       }
+      const toolDir = path.join(outDir, "inclinometro");
+      fs.mkdirSync(toolDir, { recursive: true });
+      fs.writeFileSync(path.join(toolDir, "index.html"), renderInclinometerHead(base));
     },
   };
 }

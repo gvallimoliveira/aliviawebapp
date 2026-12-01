@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Inclinômetro Aliv.iA
+- [x] Correção isolada do ícone: HTML inicial de /inclinometro declara manifest e ícone Apple 180px sem depender de JavaScript, com identidade principal/Studio preservada; manifesto explicita imagens convencionais. Testes comparativos não implementados. Validação física e publicação pendentes.
 - [x] Inclinação lateral com o celular em pé (lunge com a tela voltada para o avaliador): leitura pela borda nos dois planos, sem zero e a partir do zero; inclinação para frente/trás preservada. Falta conferir no iPhone real.
 - [x] Congelar sem zero na Inclinação (ângulo em relação à vertical, 0–90°) e Zerar usando a última leitura estável antes do toque; rotação continua exigindo zero; contorno verde suave no visor quando estável; tabela temporária mostra a referência. 34 testes e navegador 440 px com sensor simulado aprovados. iPhone real pendente.
 - [x] Sensor ao trocar de app: religa sozinho ao voltar (sem novo toque), mantém zero de inclinação e valor congelado, descarta o zero de rotação; aparelho que já entregou leitura tenta iniciar sem toque ao reabrir e cai no botão de ativar se o navegador recusar. 28 testes e navegador 440×667 com sensores e segundo plano simulados aprovados. Comportamento real do iPhone ao voltar e ao reabrir ainda não exercitado; publicação pendente.

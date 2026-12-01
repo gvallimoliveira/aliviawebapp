@@ -51,10 +51,10 @@
       já com o manifest correto para a rota. O caminho do Aliv.iA principal
       recebe exatamente o que recebia antes.
     -->
-    <script>
+    <script id="app-shortcut-head">
       (function () {
         var studio = location.pathname.indexOf("/studio-pro") === 0;
-        var inclinometer = location.pathname === "/inclinometro";
+        var inclinometer = location.pathname.replace(/\/$/, "") === "/inclinometro";
         // Trava: se o atalho do Studio cair em outra rota, volta para o Studio.
         if (!studio && location.search.indexOf("source=studio-pwa") !== -1) {
           location.replace("/studio-pro?source=studio-pwa");
@@ -73,6 +73,7 @@
         });
         set("link", {
           rel: "apple-touch-icon",
+          sizes: inclinometer ? "180x180" : studio ? "180x180" : "192x192",
           href: inclinometer ? "/icons/inclinometer-icon-v2-180.png" : studio ? "/icons/studio-icon-180.png" : "/pwa-icon-192.png",
         });
         set("meta", { name: "theme-color", content: studio ? "#1D6B5C" : "#3a9e8e" });
