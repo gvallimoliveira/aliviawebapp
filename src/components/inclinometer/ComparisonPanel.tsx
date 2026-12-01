@@ -2,7 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
-import logoAlivia from '@/assets/logo-alivia.png';
+import SignedCard from './SignedCard';
 import { addTest, canAddTest, compareSides, emptyComparison, labelTest, TEST_LABELS, selectSide, selectTest, type ComparisonState } from './comparisonTests';
 import type { MeasurementSide } from './temporaryMeasurements';
 
@@ -23,9 +23,7 @@ export default function ComparisonPanel({ state, onChange, justSaved, storageFai
       <Button type="button" size="sm" variant={!test.label ? 'secondary' : 'ghost'} aria-pressed={!test.label} onClick={() => onChange(labelTest(state))} className="shrink-0 text-xs">{s('test_label_general')}</Button>
       {TEST_LABELS.map(label => <Button key={label} type="button" size="sm" variant={test.label === label ? 'secondary' : 'outline'} aria-pressed={test.label === label} title={s(`test_full_${label}`)} aria-label={s(`test_full_${label}`)} onClick={() => onChange(labelTest(state, label))} className="shrink-0 text-xs">{s(`test_label_${label}`)}</Button>)}
     </div>
-    <div data-testid="comparison-card" className="relative mt-1 overflow-hidden rounded-lg border border-border bg-card p-3">
-    <img src={logoAlivia} alt="" aria-hidden draggable={false} className="pointer-events-none absolute -right-5 bottom-0 h-40 w-auto select-none object-contain opacity-[0.07]" />
-    <div className="relative">
+    <SignedCard testId="comparison-card">
     <h2 className="mb-2 text-sm font-semibold">{test.label ? `${s(`test_full_${test.label}`)} · ${s('compare_test')} ${test.id}` : `${s('compare_test')} ${test.id}`}</h2>
     <div className="grid grid-cols-2 gap-3">
       {(['left', 'right'] as const).map(side => {
@@ -45,9 +43,7 @@ export default function ComparisonPanel({ state, onChange, justSaved, storageFai
         : result.smaller == null ? s('compare_equal')
         : <>{s('compare_difference')}: <span className="font-mono tabular-nums">{result.difference}°</span>{result.percent != null && <span className="font-normal text-muted-foreground"> · {s(`compare_smaller_${result.smaller}`).replace('{{percent}}', String(result.percent))}</span>}</>}
     </p>
-    <p className="mt-3 border-t border-border pt-2 text-[11px] text-muted-foreground">{s('measured_via')} <span className="font-medium text-primary">Aliv.iA</span> · aliviawebapp.com.br</p>
-    </div>
-    </div>
+    </SignedCard>
     <p className="mt-1 text-xs text-muted-foreground">{s(storageFailed ? 'temporary_unavailable' : 'compare_notice')}</p>
   </section>;
 }

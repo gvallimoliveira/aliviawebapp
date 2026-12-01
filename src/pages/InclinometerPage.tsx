@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import Inclinometer from '@/components/inclinometer/Inclinometer';
 import { setSeo } from '@/lib/seo';
 import ComparisonPanel from '@/components/inclinometer/ComparisonPanel';
+import SignedCard from '@/components/inclinometer/SignedCard';
 import { COMPARISON_KEY, readComparison, recordSide, type ComparisonState } from '@/components/inclinometer/comparisonTests';
 import PendingRowsList from '@/components/inclinometer/PendingRowsList';
 import { PATIENT_LIST_PATH, PENDING_IMPORT_EVENT, rowsFromComparison, rowsFromMeasurements, savePending, type PendingRow } from '@/components/inclinometer/pendingImport';
@@ -112,13 +113,15 @@ export default function InclinometerPage() {
       {!comparison.enabled && measurements.length > 0 && <section className="mt-5 border-t border-border pt-3" aria-label={s('temporary_title')}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">{s('temporary_title')}</h2>
-          <Button type="button" size="icon" variant="ghost" aria-label={s('temporary_clear')} title={s('temporary_clear')} onClick={() => storeMeasurements([])}><Trash2 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" className="shrink-0" aria-label={s('temporary_clear')} title={s('temporary_clear')} onClick={() => storeMeasurements([])}><Trash2 className="h-4 w-4" /></Button>
         </div>
+        <SignedCard testId="free-card">
         <table className="w-full text-sm">
           <thead><tr className="border-b border-border text-left text-xs text-muted-foreground"><th className="py-2 font-medium">{s('temporary_time')}</th><th className="py-2 font-medium">{s('mode')}</th><th className="py-2 text-center font-medium">{s('temporary_side')}</th><th className="py-2 text-right font-medium">{s('temporary_value')}</th></tr></thead>
-          <tbody>{measurements.map((row, index) => <tr key={`${row.at}-${index}`} className="border-b border-border"><td className="py-2 tabular-nums">{new Date(row.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</td><td className="py-2">{s(row.mode)}{row.mode === 'inclination' && <span className="block text-xs text-muted-foreground">{s(row.edge)} · {s(row.reference === 'vertical' ? 'vertical' : 'from_zero')}</span>}</td><td className="py-1 text-center"><div role="group" aria-label={s('temporary_side')} className="inline-flex overflow-hidden rounded-md border border-border">{(['left', 'right'] as const).map(side => <button key={side} type="button" aria-pressed={row.side === side} aria-label={s(`temporary_side_${side}`)} title={s(`temporary_side_${side}`)} onClick={() => storeMeasurements(setMeasurementSide(measurements, index, side))} className={`h-9 w-9 text-xs font-semibold transition-colors ${row.side === side ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}>{s(`temporary_side_${side}_short`)}</button>)}</div></td><td className="py-2 text-right font-mono font-medium tabular-nums">{row.degrees}°</td></tr>)}</tbody>
+          <tbody>{measurements.map((row, index) => <tr key={`${row.at}-${index}`} className="border-b border-border last:border-b-0"><td className="py-2 tabular-nums">{new Date(row.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</td><td className="py-2">{s(row.mode)}{row.mode === 'inclination' && <span className="block text-xs text-muted-foreground">{s(row.edge)} · {s(row.reference === 'vertical' ? 'vertical' : 'from_zero')}</span>}</td><td className="py-1 text-center"><div role="group" aria-label={s('temporary_side')} className="inline-flex overflow-hidden rounded-md border border-border">{(['left', 'right'] as const).map(side => <button key={side} type="button" aria-pressed={row.side === side} aria-label={s(`temporary_side_${side}`)} title={s(`temporary_side_${side}`)} onClick={() => storeMeasurements(setMeasurementSide(measurements, index, side))} className={`h-9 w-9 text-xs font-semibold transition-colors ${row.side === side ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}>{s(`temporary_side_${side}_short`)}</button>)}</div></td><td className="py-2 text-right font-mono font-medium tabular-nums">{row.degrees}<span className="text-primary">°</span></td></tr>)}</tbody>
         </table>
-        <p role="status" className="mt-2 text-xs text-muted-foreground">{s(storageFailed ? 'temporary_unavailable' : 'temporary_notice')}</p>
+        </SignedCard>
+        <p role="status" className="mt-1 text-xs text-muted-foreground">{s(storageFailed ? 'temporary_unavailable' : 'temporary_notice')}</p>
       </section>}
       <div className="mt-6 border-t border-border pt-4 space-y-2">
         <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={send}><span className="flex items-center gap-2"><Save className="h-4 w-4 shrink-0" />{s(user ? 'send_signed_in' : 'save')}</span>{user ? <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-primary" />}</Button>
