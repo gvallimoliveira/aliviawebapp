@@ -8,7 +8,7 @@
 - [x] 5: irritabilidade alta determinística (2 perguntas novas + dor noturna); validador veta impacto/salto/corrida/carga axial alta/fim de amplitude no curto prazo e regenera só o item (se a troca falhar, o item sai).
 - [x] 1: prova real no domínio público com conta de teste nova e cupom 100% restrito a ela, em iPhone e Android simulados: (a) Básica até a hipótese; (b) sinal de alerta bloqueia na Básica e antes do pagamento; (c) compra zerada, dados da Básica aproveitados, questionários, testes, hipótese, plano gravado e painel recarregado; (d) falha forçada, aviso, geração pelo painel, recarga, sem sobrescrever; (e) 6 gerações simultâneas com 200. Achado corrigido e publicado: a tela antiga da avaliação sobrescrevia um plano já gravado.
 - [ ] Não exercitado: aparelhos físicos (iPhone/Safari e Android/Chrome reais), leitura do QR em papel, regeneração de item rejeitado contra a IA real (nenhum item foi rejeitado nas gerações da prova), telas EN/ES. Veto de impacto/corrida/carga vale só para a fase 1; fases seguintes seguem condicionais.
-- [ ] Sobras da prova em produção: conta de teste, 2 avaliações Premium completas, 1 Básica, 1 bloqueada por sinal de alerta e 3 compras não concluídas; cupom de teste desativado. Apagar só a pedido.
+- [ ] Sobras da prova em produção: conta de teste, 2 avaliações Premium completas, 1 Básica, 1 bloqueada por sinal de alerta e 3 compras não concluídas; cupom de teste preso à conta de teste (1 de 3 usos, expira em cerca de 2 dias; não consegui desativar daqui). Apagar só a pedido.
 
 ## Ajustes da autoavaliação (4 lotes)
 - [x] Lote 1: sexo/idade logo após o motivo da avaliação em todos os fluxos (autoavaliação, link PRO, link clínica, preventivo); título "Sobre você".
