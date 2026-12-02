@@ -75,6 +75,7 @@ import {
 } from "@/components/assessment/PainMechanismScreening";
 import { classifyMechanism, toStoredMechanism, parseStoredMechanism, getSubtypeLabel } from "@/lib/painMechanism";
 import { computePainExtent, suggestDistribution } from "@/lib/painExtent";
+import { aggregatePainScore, generalScoreOnLoad, syncSingleRegionScore } from "@/lib/regionPainScores";
 import SpineBiomechanicsSection from "@/components/assessment/SpineBiomechanicsSection";
 import { emptySpineData, spinePayload, spineRegionsFrom, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
 import {
@@ -694,6 +695,12 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setPainScoresPerRegion((m) => ({ ...m, [id]: v }));
   };
 
+  // Uma única região: a intensidade geral É a nota dela (não se pergunta duas
+  // vezes). Mantém o registro por região alinhado para o histórico regional.
+  useEffect(() => {
+    setPainScoresPerRegion((m) => syncSingleRegionScore(painRegions, painScore, m));
+  }, [painRegions, painScore]);
+
   const setRegionPainType = (id: string, v: string) => {
     setPainTypesPerRegion((m) => ({ ...m, [id]: v }));
   };
@@ -894,7 +901,11 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setWorkDemand(an.workDemand || "");
     setParticipationGoal(an.participationGoal || "");
     setComplementaryExams(an.complementaryExams || "");
-    setPainScore(typeof a.pain_score === "number" ? a.pain_score : 5);
+    setPainScore(generalScoreOnLoad(
+      a.pain_score,
+      Array.isArray(a.pain_regions) ? a.pain_regions.filter((id: string) => !SIMPLIFIED_EXCLUDED_IDS.has(id)) : [],
+      an.painScoresPerRegion ?? an.pain_scores_per_region,
+    ));
     setPainTypes(
       Array.isArray(an.painTypes) && an.painTypes.length > 0
         ? (an.painTypes as string[])
@@ -1009,7 +1020,11 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setWorkDemand(an.workDemand || "");
     setParticipationGoal(an.participationGoal || "");
     setComplementaryExams(an.complementaryExams || "");
-    setPainScore(typeof a.pain_score === "number" ? a.pain_score : 5);
+    setPainScore(generalScoreOnLoad(
+      a.pain_score,
+      Array.isArray(a.pain_regions) ? a.pain_regions.filter((id: string) => !SIMPLIFIED_EXCLUDED_IDS.has(id)) : [],
+      an.painScoresPerRegion ?? an.pain_scores_per_region,
+    ));
     setPainTypes(
       Array.isArray((an as any).painTypes) && (an as any).painTypes.length > 0
         ? ((an as any).painTypes as string[])
@@ -1285,7 +1300,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     painTypes: effectivePainTypes,
     // Per-region pain scores e tipos (usados pela Comparação de Dor por Região
     // e pelo prompt da IA quando há múltiplas regiões marcadas).
-    painScoresPerRegion,
+    painScoresPerRegion: syncSingleRegionScore(painRegions, painScore, painScoresPerRegion),
     painTypesPerRegion,
     // Refinamento anatômico por região (medial/lateral, ant/post, prox/distal
     // em membros; lado D/E/central nas regiões axiais). Anexado ao label das
@@ -1687,12 +1702,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
         pain_regions: preventive ? [] : painRegions,
         // Aggregate pain_score = highest per-region score (clinically the most
         // representative) when per-region values exist; otherwise the slider value.
-        pain_score: preventive ? null : (() => {
-          const vals = painRegions
-            .map((r) => painScoresPerRegion[r])
-            .filter((v): v is number => typeof v === "number");
-          return vals.length > 0 ? Math.max(...vals) : painScore;
-        })(),
+        pain_score: preventive ? null : aggregatePainScore(painRegions, painScore, painScoresPerRegion),
         red_flags: redFlagsChecked.length > 0 ? { detected: redFlagsChecked } : null,
         // Passo B1/D1 — mecanismo de dor: prioriza o refinamento da IA (que já
         // vem validado com fallback determinístico na edge function) e cai no
@@ -2619,13 +2629,12 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                   </div>
                 )}
 
-                {/* Per-region pain sliders — appear only after the user marks regions */}
-                {painRegions.length > 0 && (
+                {/* Per-region pain sliders — only with 2+ regions; a single region
+                    uses the general intensity above, so it is not asked twice */}
+                {painRegions.length > 1 && (
                   <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
                     <Label className="text-xs font-semibold text-foreground">
-                      {painRegions.length > 1
-                        ? (isPt ? "Nota de dor por região (0-10)" : "Pain score per region (0-10)")
-                        : (isPt ? "Confirme a nota da região marcada (0-10)" : "Confirm the marked region score (0-10)")}
+                      {isPt ? "Nota de dor por região (0-10)" : "Pain score per region (0-10)"}
                     </Label>
                     <p className="text-[11px] text-muted-foreground -mt-1">
                       {isPt

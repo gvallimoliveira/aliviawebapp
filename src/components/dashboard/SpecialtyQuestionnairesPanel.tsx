@@ -4,6 +4,7 @@
 // (pending row + optional patient link). Psychosocial instruments (FABQ) are
 // not tied to a body region, so they can also be applied manually at any time.
 
+import { pickPsychosocialOffer } from "@/lib/psychosocialOffer";
 import { isPreventiveAssessment } from "@/lib/assessmentPurpose";
 import { manualQuestionnaireSelection } from "@/lib/manualQuestionnaireSelection";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -234,9 +235,13 @@ const SpecialtyQuestionnairesPanel = forwardRef<SpecialtyPanelHandle, Props>(
     const visibleSuggestions = preventive ? [] : suggestions.filter((s) => !isApplied(s.id));
 
     // Psychosocial instruments (yellow flags) are profile-based, not region-based:
-    // always offer them manually, even when the AI didn't flag anything.
-    const manualPsychosocial: Suggestion[] = PSYCHOSOCIAL_QUESTIONNAIRES
-      .filter((q) => !isApplied(q.id) && !suggestions.some((s) => s.id === q.id))
+    // always offer one manually, even when the AI didn't flag anything — never
+    // two overlapping versions, nor a second one beside a suggested/applied one.
+    const manualPsychosocial: Suggestion[] = pickPsychosocialOffer(
+      PSYCHOSOCIAL_QUESTIONNAIRES,
+      applied.map((a) => a.questionnaireId),
+      suggestions.map((s) => s.id),
+    )
       .map((q) => ({
         id: q.id,
         domain: q.domain,
