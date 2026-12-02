@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { exerciseVideoLinks, isGuidanceItem } from "@/lib/exerciseVideoLinks";
+import { exerciseVideoLinks, isGuidanceItem, patientExerciseVideoLink } from "@/lib/exerciseVideoLinks";
+import { patientStopRule, patientStopRuleTitle, videoSearchNotice } from "@/constants/patientPlanTexts";
+import { PLATFORM_TECHNICAL_RESPONSIBLE } from "@/constants/technicalResponsible";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -86,6 +88,9 @@ interface TreatmentPlanProps {
   testResults?: any;
   professionalLogoUrl?: string;
   mode?: string;
+  /** Autoavaliação pura do paciente (sem profissional nem clínica): regra de
+   *  parada fixa, um link de vídeo por exercício e aviso de busca. */
+  selfAssessment?: boolean;
   patientName?: string;
   onBack: () => void;
   onNewAssessment: () => void;
@@ -107,7 +112,7 @@ const phaseConfig: Record<string, { colorClass: string; bgClass: string }> = {
   long_term: { colorClass: "text-green-600", bgClass: "bg-green-50 border-green-200" },
 };
 
-const TreatmentPlan = ({ plan, diagnosis, assessmentId, anamnesisData, painRegions, testResults, professionalLogoUrl, mode, patientName, onBack, onNewAssessment }: TreatmentPlanProps) => {
+const TreatmentPlan = ({ plan, diagnosis, assessmentId, anamnesisData, painRegions, testResults, professionalLogoUrl, mode, selfAssessment, patientName, onBack, onNewAssessment }: TreatmentPlanProps) => {
   const { t, language } = useLanguage();
   const { toast } = useToast();
   const { user } = useAuth();
@@ -126,7 +131,11 @@ const TreatmentPlan = ({ plan, diagnosis, assessmentId, anamnesisData, painRegio
   // already saved (PRO/clinic flows). For pure-patient flows assessmentId is
   // absent and we fall back to the bare professionalLogoUrl prop.
   const resolveBranding = async () => {
-    if (!assessmentId) return { professionalLogoUrl };
+    if (!assessmentId) {
+      return selfAssessment
+        ? { professionalLogoUrl, responsibleProfessional: { ...PLATFORM_TECHNICAL_RESPONSIBLE, platformResponsible: true } }
+        : { professionalLogoUrl };
+    }
     try {
       const { supabase } = await import("@/integrations/supabase/client");
       const { data: a } = await supabase
@@ -311,6 +320,16 @@ const TreatmentPlan = ({ plan, diagnosis, assessmentId, anamnesisData, painRegio
         </Card>
       )}
 
+      {selfAssessment && (
+        <div className="flex items-start gap-3 p-4 rounded-xl border border-primary/30 bg-primary/5" data-testid="patient-stop-rule">
+          <AlertTriangle className="h-5 w-5 text-primary mt-0.5 shrink-0" />
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">{patientStopRuleTitle(language)}</p>
+            <p className="text-sm text-foreground/90 leading-relaxed">{patientStopRule(language)}</p>
+          </div>
+        </div>
+      )}
+
       {/* Phases */}
       {(plan.phases || []).map((phase, index) => {
         const config = phaseConfig[phase.id] || phaseConfig.short_term;
@@ -422,6 +441,18 @@ const TreatmentPlan = ({ plan, diagnosis, assessmentId, anamnesisData, painRegio
                         </div>
                         {(() => {
                           // Mesma regra do PDF (exerciseVideoLinks): todo movimento tem ao menos um link; orientações, nenhum.
+                          if (selfAssessment) {
+                            // Paciente: um destino só, sem nome de canal.
+                            const link = patientExerciseVideoLink(exercise, language);
+                            if (!link) return null;
+                            return (
+                              <a href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline mt-1">
+                                <Play className="h-3 w-3" />
+                                {link.kind === "search" ? t("treatment.search_video") : t("treatment.watch_video")}
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            );
+                          }
                           const links = exerciseVideoLinks(exercise);
                           if (links.length === 0) return null;
                           const direct = links.filter((l) => l.kind === "direct");
@@ -451,6 +482,9 @@ const TreatmentPlan = ({ plan, diagnosis, assessmentId, anamnesisData, painRegio
                       </div>
                     );
                   })}
+                  {selfAssessment && phase.exercises.some((ex) => patientExerciseVideoLink(ex, language)?.kind === "search") && (
+                    <p className="text-[11px] italic text-muted-foreground leading-snug">{videoSearchNotice(language)}</p>
+                  )}
                 </div>
               </CardContent>
             )}

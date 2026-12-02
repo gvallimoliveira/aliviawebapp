@@ -1,5 +1,5 @@
 /** Rules for unsupervised patient plans; no extra model call or clinical writes. */
-export const PATIENT_PRESCRIPTION_VERSION = "patient-conservative-evidence-v1";
+export const PATIENT_PRESCRIPTION_VERSION = "patient-conservative-evidence-v2";
 
 export const PATIENT_SAFETY_POLICY = `
 PLANO DO PACIENTE SEM SUPERVISÃO — PRIORIDADE SOBRE COTAS E EXEMPLOS:
@@ -45,6 +45,74 @@ export function isPremiumSelfAssessment(mode: unknown, assessment?: { type?: unk
   return mode === "premium";
 }
 
+// ── Dose cautelosa determinística (sem IA) ──────────────────────────────────
+export interface IrritabilitySignals { nightWaking: boolean; slowToSettle: boolean; easilyProvoked: boolean; answered: boolean; high: boolean }
+
+/** Irritabilidade alta = qualquer um dos três sinais, independentemente da EVA. */
+export function irritabilitySignals(anamnesis: unknown): IrritabilitySignals {
+  const a = (anamnesis && typeof anamnesis === "object" ? anamnesis : {}) as Record<string, unknown>;
+  const night = String(a.painNightWaking ?? "");
+  const settle = String(a.painSettleTime ?? "");
+  const easy = String(a.painEasilyProvoked ?? "");
+  const nightWaking = night === "anamnesis.night_waking.sometimes" || night === "anamnesis.night_waking.frequent";
+  const slowToSettle = settle === "anamnesis.settle_time.over_1h";
+  const easilyProvoked = easy === "anamnesis.easily_provoked.yes";
+  return { nightWaking, slowToSettle, easilyProvoked, answered: !!night && !!settle && !!easy, high: nightWaking || slowToSettle || easilyProvoked };
+}
+
+/** Cautela vale com irritabilidade alta, resposta faltando (avaliação antiga), EVA ausente ou >= 6. */
+export function isCautiousDose(anamnesis: unknown): boolean {
+  const signals = irritabilitySignals(anamnesis);
+  const score = (anamnesis as { painScore?: unknown } | null)?.painScore;
+  return signals.high || !signals.answered || typeof score !== "number" || score >= 6;
+}
+
+const flat = (v: unknown) => (typeof v === "string" ? v : "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
+// "sem saltos", "evite correr", "baixo impacto": a frase proíbe, não prescreve.
+// "no" fica fora da lista geral: em português é "em o" ("no fim da amplitude").
+const NEGATED = /\b(sem|evite|evitar|evitando|nao|nunca|without|avoid|avoiding|not|never|sin|evita|baixo|low|bajo)\b[^.;:!?()]{0,60}|\bno (jump\w*|hop\w*|running|jogging|impact|heavy)\b/g;
+export type CautiousCategory = "impact" | "jump" | "running" | "high_axial_load" | "end_range_load";
+const CAUTIOUS_RULES: [CautiousCategory, RegExp][] = [
+  ["jump", /\b(salt(o|os|ar|ando|itos?)|pul(o|os|ar|ando)|pliometr\w*|plyometr\w*|jump\w*|hop(s|ping)?|bound(s|ing)|skipping|burpees?|polichinelos?|jumping jacks?|drop landing|aterrissage\w*)\b/],
+  ["running", /\b(corrida|correr|correndo|trote|trotar|sprints?|tiros?|running|run|jog(ging)?|carrera|trotando)\b/],
+  ["impact", /\b(impacto|impact|alto impacto|high[- ]impact)\b/],
+  ["high_axial_load", /\b(barra|barbell)\b[^.;]{0,40}\b(agach\w*|squat\w*|terra|deadlift\w*|desenvolvimento|overhead|press)\b|\b(agach\w*|squat\w*|terra|deadlift\w*|desenvolvimento|overhead press)\b[^.;]{0,40}\b(barra|barbell)\b|\b(carga|peso|load|weight)s? (alt[ao]s?|pesad[ao]s?|maxim[ao]s?|elevad[ao]s?|heavy|high|maximal?)\b|\b(heavy|pesad[ao])\b|\b1 ?rm\b|\b(back|front) squat\b|\blevantamento terra\b|\bgood ?morning\b|\bfarmer'?s? (walk|carry)\b/],
+  ["end_range_load", /\b(fim|final|limite|extremo) d[ae] amplitude\b|\bend[- ]range\b|\bamplitude (maxima|total|completa)\b[^.;]{0,30}\b(carga|peso|resist\w*)\b|\bfull range\b[^.;]{0,30}\b(load\w*|weight\w*)\b|\b(agachamento profundo|deep squat|ass to grass)\b|\b(along\w*|stretch\w*|estiramiento) (forcad[ao]|agressiv[ao]|balistic[ao]|maxim[ao]|forced|aggressive|ballistic)\b|\bhiperextens\w*\b|\bhyperextens\w*\b/],
+];
+
+/** Categoria vetada na dose cautelosa, lida do nome e do texto do exercício; null quando nenhuma. */
+export function cautiousViolation(exercise: unknown): CautiousCategory | null {
+  if (!exercise || typeof exercise !== "object") return null;
+  const e = exercise as Record<string, unknown>;
+  const name = flat(e.name);
+  const body = flat([e.description, e.reps, e.frequency, e.observations].filter((v) => typeof v === "string").join(". ")).replace(NEGATED, " ");
+  for (const [category, re] of CAUTIOUS_RULES) if (re.test(name) || re.test(body)) return category;
+  return null;
+}
+
+const evidenceSupported = (evidence: Record<string, unknown>, p: unknown) =>
+  typeof p === "string" && (Object.prototype.hasOwnProperty.call(evidence, p) || Object.keys(evidence).some(key => key.startsWith(`${p}.`)));
+
+/** Motivo de rejeição de UM exercício inicial, ou null. Usado no plano e no item regenerado. */
+export function exerciseRejection(rawExercise: unknown, evidence: Record<string, unknown> | null, cautious: boolean): string | null {
+  if (!rawExercise || typeof rawExercise !== "object") return "Exercício inválido.";
+  const e = rawExercise as { category?: unknown; sets?: unknown; effortRpe?: unknown; regression?: unknown; monitoring24h?: unknown; evidencePaths?: unknown };
+  if (cautious) {
+    if (cautiousViolation(e)) return "Exercício fora da dose cautelosa; gere novamente.";
+    if (e.category === "strengthening" || e.category === "stability") {
+      if (typeof e.effortRpe !== "number" || e.effortRpe < 3 || e.effortRpe > 5 || !/^[12]$/.test(String(e.sets))) return "Esforço ou volume inicial não conservador; gere novamente.";
+    }
+    if (typeof e.regression !== "string" || !e.regression.trim() || typeof e.monitoring24h !== "string" || !e.monitoring24h.trim()) return "Plano sem regressão e monitoramento em 24h; gere novamente.";
+  }
+  if (evidence) {
+    const paths = e.evidencePaths;
+    if (!Array.isArray(paths) || paths.length < 1 || paths.length > 8 || paths.every(p => typeof p === "string" && p.startsWith("preliminaryHypothesis.")) || paths.some(p => !evidenceSupported(evidence, p))) {
+      return "Plano sem vínculo verificável com os achados; gere novamente.";
+    }
+  }
+  return null;
+}
+
 /** Reject unsupported provenance/volume, never silently invent substitute exercises. */
 export function validatePatientPlan(plan: unknown, evidence: Record<string, unknown> | null, cautiousDose = false): void {
   if (!plan || typeof plan !== "object" || !Array.isArray((plan as { phases?: unknown }).phases)) throw new Error("Plano inválido; gere novamente.");
@@ -55,20 +123,11 @@ export function validatePatientPlan(plan: unknown, evidence: Record<string, unkn
     const phase = raw as { id?: unknown; exercises?: unknown };
     if (!Array.isArray(phase.exercises)) throw new Error("Exercícios inválidos.");
     if (phase.id === "short_term" && phase.exercises.length > 3) throw new Error("Dose inicial excedeu o limite conservador; gere novamente.");
-    if (phase.id === "short_term" && cautiousDose) for (const rawExercise of phase.exercises) {
-      if (!rawExercise || typeof rawExercise !== "object") throw new Error("Exercício inválido.");
-      const e = rawExercise as { category?: unknown; sets?: unknown; effortRpe?: unknown; regression?: unknown; monitoring24h?: unknown };
-      if (e.category === "strengthening" || e.category === "stability") {
-        if (typeof e.effortRpe !== "number" || e.effortRpe < 3 || e.effortRpe > 5 || !/^[12]$/.test(String(e.sets))) throw new Error("Esforço ou volume inicial não conservador; gere novamente.");
-      }
-      if (typeof e.regression !== "string" || !e.regression.trim() || typeof e.monitoring24h !== "string" || !e.monitoring24h.trim()) throw new Error("Plano sem regressão e monitoramento em 24h; gere novamente.");
-    }
-    if (evidence) for (const rawExercise of phase.exercises) {
-      const paths = rawExercise && typeof rawExercise === "object" ? (rawExercise as { evidencePaths?: unknown }).evidencePaths : null;
-      const supported = (p: unknown) => typeof p === "string" && (Object.prototype.hasOwnProperty.call(evidence, p) || Object.keys(evidence).some(key => key.startsWith(`${p}.`)));
-      if (!Array.isArray(paths) || paths.length < 1 || paths.length > 8 || paths.every(p => typeof p === "string" && p.startsWith("preliminaryHypothesis.")) || paths.some(p => !supported(p))) {
-        console.warn("[patient-plan] invalid evidence references", Array.isArray(paths) ? paths.length : "missing");
-        throw new Error("Plano sem vínculo verificável com os achados; gere novamente.");
+    for (const rawExercise of phase.exercises) {
+      const reason = exerciseRejection(rawExercise, evidence, cautiousDose && phase.id === "short_term");
+      if (reason) {
+        if (reason.includes("vínculo")) console.warn("[patient-plan] invalid evidence references");
+        throw new Error(reason);
       }
     }
   }

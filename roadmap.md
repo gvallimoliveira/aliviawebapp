@@ -1,5 +1,14 @@
 # Roadmap
 
+## Pacote pré-divulgação (ordem: 6, 4, 2, 3, 5, 1)
+- [x] 6: frase fixa de autoavaliação sem exame presencial abaixo do responsável técnico no PDF (básico continua em 1 página).
+- [x] 4: regra de parada fixa da plataforma no plano do paciente (tela e PDF), pt/en/es; vale para planos já gravados.
+- [x] 2: vídeo do paciente: endereço direto curado > busca em português pelo nome, sem canal; nunca "physiotutors"; aviso fixo por fase. Fluxo PRO inalterado.
+- [x] 3: endereço curto /v/<id> no link e no QR, com contagem de acessos; PDF de teste salvo em Arquivos. Só abre no domínio público depois de publicar.
+- [x] 5: irritabilidade alta determinística (2 perguntas novas + dor noturna); validador veta impacto/salto/corrida/carga axial alta/fim de amplitude no curto prazo e regenera só o item (se a troca falhar, o item sai).
+- [ ] 1: prova real em produção com cupom 100% restrito a e-mail de teste, depois de publicar.
+- [ ] Não exercitado: regeneração de item contra a IA real; regra de parada na tela do plano; etapa nova em 440 px no navegador (coberta por teste de componente).
+
 ## Ajustes da autoavaliação (4 lotes)
 - [x] Lote 1: sexo/idade logo após o motivo da avaliação em todos os fluxos (autoavaliação, link PRO, link clínica, preventivo); título "Sobre você".
 - [x] Lote 2: plano Premium pago que ficou por gerar pode ser gerado depois: aviso no painel do paciente e cartão na avaliação; não sobrescreve plano existente; ajuda pt/en/es.

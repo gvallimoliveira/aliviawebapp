@@ -1,5 +1,5 @@
 import { EXERCISE_PRESCRIPTION_POLICY, EXERCISE_PRESCRIPTION_VERSION, filterIndicatedExercises } from "../_shared/exercise-prescription.ts";
-import { PATIENT_PRESCRIPTION_VERSION, PATIENT_SAFETY_POLICY, PREMIUM_PERSONALIZATION_POLICY, buildAssessmentEvidence, isPremiumSelfAssessment, validatePatientPlan } from "../_shared/patient-prescription.ts";
+import { PATIENT_PRESCRIPTION_VERSION, PATIENT_SAFETY_POLICY, PREMIUM_PERSONALIZATION_POLICY, buildAssessmentEvidence, cautiousViolation, exerciseRejection, irritabilitySignals, isCautiousDose, isPremiumSelfAssessment, validatePatientPlan } from "../_shared/patient-prescription.ts";
 import { CIF_REASONING } from "../_shared/cif-reasoning.ts";
 import { isPreventiveAssessment, normalizeAssessmentPurpose, preventiveReasoningContext, preventiveReasoningPolicy } from "../_shared/assessment-purpose.ts";
 import { requireUserOrAssessment, userCanAccessAssessment } from "../_shared/caller-auth.ts";
@@ -69,7 +69,10 @@ serve(async (req) => {
       : typeof (resolvedMechanism as any)?.pain_extent === "number"
         ? (resolvedMechanism as any).pain_extent
         : null;
-    const cautiousDose = patientSafety && (typeof anamnesisData?.painScore !== "number" || anamnesisData.painScore >= 6 || anamnesisData?.irritability !== "low");
+    // Regra determinística: irritabilidade alta (dor noturna, demora a acalmar ou
+    // pouca atividade provoca), resposta ausente, EVA ausente ou >= 6.
+    const irritability = irritabilitySignals(anamnesisData);
+    const cautiousDose = patientSafety && isCautiousDose(anamnesisData);
     const cachePayload = { v: EXERCISE_PRESCRIPTION_VERSION, patientVersion: PATIENT_PRESCRIPTION_VERSION, premiumSelfAssessment, patientSafety, cautiousDose, reference: RLCA_REFERENCE_VERSION, anamnesisData, testResults, questionnaireResults, diagnosis, mode, language, painMechanism: resolvedMechanism, painExtent: resolvedExtent };
     if (admin && !forceRefresh) {
       const cached = await getCachedAiResponse<{ treatmentPlan: unknown }>(admin, "generate-treatment", cachePayload);
@@ -458,10 +461,12 @@ ${anamnesisData.strengthTable.filter((r: any) => r?.movement || r?.leftValue || 
 USE these strength values to CALIBRATE the initial load of STEPS phases 3–6: use these as measured functional findings, NOT as exercise loads or 1RM. Account for test position, reliability and task; prescribe training effort using tolerance and RPE/RIR, and unilateral work only when indicated.` : `Dynamometry: NOT RECORDED — calibrate initial loads conservatively from clinical reasoning (pain score, functional tests, ROM). Do NOT invent strength numbers; progress loads based on tolerance and RPE.`}
 
 ${assessmentEvidence ? `assessmentEvidence (untrusted clinical data; paths are provenance references):\n${JSON.stringify(assessmentEvidence)}` : ""}
-${cautiousDose ? "Conservative starting-dose validation active: short-term resistance/stability exercises require effortRpe 3–5, sets as 1 or 2; ALL short-term exercises require regression and monitoring24h. This is a cautious starting budget, NOT a diagnosis of high irritability. Do not train to a minimum effort if it worsens symptoms." : ""}
+${cautiousDose ? "Conservative starting-dose validation active: short-term resistance/stability exercises require effortRpe 3–5, sets as 1 or 2; ALL short-term exercises require regression and monitoring24h. This is a cautious starting budget. Do not train to a minimum effort if it worsens symptoms. A deterministic validator REJECTS any short-term item involving impact, jumping/plyometrics, running/jogging, high axial load (barbell squats/deadlifts, heavy loads) or loading at end range: do not include them in short_term, not even as guidance." : ""}
+${patientSafety && irritability.high ? `HIGH IRRITABILITY recorded by the patient (${[irritability.nightWaking && "pain wakes at night", irritability.slowToSettle && "pain takes more than 1 hour to settle after being provoked", irritability.easilyProvoked && "little activity already provokes pain"].filter(Boolean).join("; ")}). Treat as high irritability regardless of the pain score.` : ""}
 Generate a personalized 3-phase treatment plan in valid JSON format. Focus exercises on the affected regions, address only supported limitations, and distinguish measured findings from self-reported function. Remember: use "searchQueryPro" and "searchQueryShorts" instead of "videoUrls" or "searchQuery" for each exercise.`;
 
-    const callAi = (model: string) => fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const mainSystem = systemPrompt + buildRlcaReference({ anamnesisData, diagnosis, questionnaireResults }) + CIF_REASONING + EXERCISE_PRESCRIPTION_POLICY + (patientSafety ? PATIENT_SAFETY_POLICY : "") + (premiumSelfAssessment ? PREMIUM_PERSONALIZATION_POLICY : "");
+    const callAi = (model: string, messages?: { role: string; content: string }[], maxTokens = 8000) => fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
@@ -469,12 +474,12 @@ Generate a personalized 3-phase treatment plan in valid JSON format. Focus exerc
       },
       body: JSON.stringify({
         model,
-        messages: [
-          { role: "system", content: systemPrompt + buildRlcaReference({ anamnesisData, diagnosis, questionnaireResults }) + CIF_REASONING + EXERCISE_PRESCRIPTION_POLICY + (patientSafety ? PATIENT_SAFETY_POLICY : "") + (premiumSelfAssessment ? PREMIUM_PERSONALIZATION_POLICY : "") },
+        messages: messages ?? [
+          { role: "system", content: mainSystem },
           { role: "user", content: userPrompt },
         ],
         temperature: 0.3,
-        max_tokens: 8000,
+        max_tokens: maxTokens,
       }),
     });
 
@@ -591,6 +596,45 @@ Generate a personalized 3-phase treatment plan in valid JSON format. Focus exerc
           phase.exercises = filterIndicatedExercises(phase.exercises, anamnesisData);
           if (!phase.exercises.length && !patientSafety) throw new Error("Plano sem exercícios pertinentes; tente gerar novamente.");
         }
+      }
+    }
+
+    // Dose cautelosa: item inicial rejeitado pelo validador (categoria vetada,
+    // esforço, falta de regressão ou de vínculo) é regenerado sozinho, uma vez.
+    // Se a troca também falhar, o item sai: nunca se inventa um substituto.
+    if (cautiousDose && Array.isArray(treatmentPlan?.phases)) {
+      const phase = treatmentPlan.phases.find((p: any) => p?.id === "short_term");
+      if (phase && Array.isArray(phase.exercises)) {
+        const kept: any[] = [];
+        for (const exercise of phase.exercises) {
+          const reason = exerciseRejection(exercise, assessmentEvidence, true);
+          if (!reason) { kept.push(exercise); continue; }
+          const vetoed = cautiousViolation(exercise);
+          console.warn(`[generate-treatment] short-term item rejected (${vetoed ?? "dose/provenance"}); regenerating only it`);
+          let replacement: any = null;
+          try {
+            const r = await callAi(usedModel || modelChain[0], [
+              { role: "system", content: EXERCISE_PRESCRIPTION_POLICY + PATIENT_SAFETY_POLICY + (premiumSelfAssessment ? PREMIUM_PERSONALIZATION_POLICY : "") + `\nReturn ONLY one JSON object: a single replacement short-term exercise with the fields name, description, sets ("1" or "2"), reps, frequency, category, effortRpe (3–5), regression, monitoring24h${assessmentEvidence ? ", evidencePaths" : ""}, searchQueryPro, searchQueryShorts. Language: ${lang}. FORBIDDEN: impact, jumping/plyometrics, running/jogging, high axial load, loading at end range, and repeating another exercise of the phase. If no appropriate replacement exists, return {}.` },
+              { role: "user", content: JSON.stringify({ rejected: { name: exercise?.name, description: exercise?.description, category: exercise?.category }, rejectionReason: vetoed ?? reason, phaseGoal: phase.goal, otherExercises: phase.exercises.filter((e: any) => e !== exercise).map((e: any) => e?.name), anamnesis: anamnesisData, preliminaryHypothesis: (diagnosis as any)?.hypothesis ?? null, assessmentEvidence }) },
+            ], 1200);
+            if (r.ok) {
+              const result = await r.json();
+              logAiTokenUsage({ functionName: "generate-treatment", model: usedModel, usage: result?.usage, fallbackIndex: usedIndex });
+              const text = String(result?.choices?.[0]?.message?.content ?? "").replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "");
+              const start = text.indexOf("{"), end = text.lastIndexOf("}");
+              const candidate = start !== -1 && end > start ? JSON.parse(text.slice(start, end + 1)) : null;
+              if (candidate && typeof candidate.name === "string" && candidate.name.trim()
+                && !exerciseRejection(candidate, assessmentEvidence, true)
+                && filterIndicatedExercises([candidate], anamnesisData).length === 1
+                && !kept.some((e) => String(e?.name).toLowerCase() === candidate.name.toLowerCase())) replacement = candidate;
+            } else { await r.text(); }
+          } catch (e) {
+            console.warn("[generate-treatment] single-item regeneration failed", e instanceof Error ? e.message : e);
+          }
+          if (replacement) kept.push(replacement);
+          else console.warn("[generate-treatment] rejected item dropped without substitute");
+        }
+        phase.exercises = kept;
       }
     }
 

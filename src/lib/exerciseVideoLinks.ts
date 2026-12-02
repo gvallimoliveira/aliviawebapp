@@ -73,3 +73,26 @@ export function exerciseVideoLinks(exercise: ExerciseVideoSource | null | undefi
 export function primaryExerciseVideoLink(exercise: ExerciseVideoSource | null | undefined): string | null {
   return exerciseVideoLinks(exercise)[0]?.url ?? null;
 }
+
+// ── Fluxo do paciente (autoavaliação) ──────────────────────────────────────
+// Um único destino por exercício: endereço direto curado > busca no YouTube no
+// idioma do paciente, sem nome de canal > nada. O fluxo do profissional segue
+// com exerciseVideoLinks acima.
+export type PatientVideoLink = { kind: "direct" | "search"; url: string; /** endereço direto ou texto da busca */ target: string };
+
+const SEARCH_SUFFIX: Record<string, string> = { pt: "exercício fisioterapia", es: "ejercicio fisioterapia", en: "physiotherapy exercise" };
+const stripChannels = (v: string) => clean(v.replace(/physio\s*tutors?/gi, " ").replace(/\bshorts\b/gi, " "));
+
+export function patientExerciseVideoLink(exercise: ExerciseVideoSource | null | undefined, language = "pt"): PatientVideoLink | null {
+  if (!exercise || isGuidanceItem(exercise)) return null;
+  const direct = [...(Array.isArray(exercise.videoUrls) ? exercise.videoUrls : []), exercise.videoUrl].map(clean).find(isWebUrl);
+  if (direct) return { kind: "direct", url: direct, target: direct };
+  const suffix = SEARCH_SUFFIX[language] || SEARCH_SUFFIX.pt;
+  const name = stripChannels(clean(exercise.name));
+  // Plano sem nome utilizável: aproveita o termo de busca gravado, sem o canal.
+  const fallback = stripChannels(clean(exercise.searchQueryShorts) || clean(exercise.searchQuery) || clean(exercise.searchQueryPro));
+  const base = name || fallback;
+  if (!base) return null;
+  const query = name ? `${name} ${suffix}` : base;
+  return { kind: "search", url: searchUrl(query), target: query };
+}

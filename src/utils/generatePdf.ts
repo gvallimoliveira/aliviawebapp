@@ -3,7 +3,9 @@ import { isPreventiveAssessment, type PurposeData } from "@/lib/assessmentPurpos
 import { preventionGoalLabels } from "@/components/assessment/AssessmentPurposeFields";
 import jsPDF from "jspdf";
 import { applyPdfBranding, pdfBrandPalette } from "@/lib/pdfBranding";
-import { isGuidanceItem, primaryExerciseVideoLink } from "@/lib/exerciseVideoLinks";
+import { isGuidanceItem, patientExerciseVideoLink, primaryExerciseVideoLink } from "@/lib/exerciseVideoLinks";
+import { shortenVideoLinks } from "@/lib/videoShortLinks";
+import { patientStopRule, patientStopRuleTitle, selfReportNote, videoSearchNotice } from "@/constants/patientPlanTexts";
 import { qrModules } from "@/lib/qrMatrix";
 import { regionsByView, type View, type ClickableRegion } from "@/components/assessment/painMapData";
 import { questionnaires, getApplicableQuestionnaires } from "@/data/questionnaireData";
@@ -123,6 +125,8 @@ interface AnamnesisData extends PurposeData {
   painPattern?: string;
   painWeeklyFrequency?: string;
   painNightWaking?: string;
+  painSettleTime?: string;
+  painEasilyProvoked?: string;
   hasPhotophobia?: string;
   hasVisualAura?: string;
   hasNausea?: string;
@@ -219,16 +223,19 @@ async function drawResponsibleBlock(
   compact = false
 ): Promise<number> {
   if (prof.platformResponsible && compact) {
-    if (y + 6 > 282) { doc.addPage(); y = MARGIN; } else { y += 5; }
+    if (y + 8.5 > 283) { doc.addPage(); y = MARGIN; } else { y += 4; }
     doc.setFont("Inter", "normal");
     doc.setFontSize(7);
     doc.setTextColor(...COLORS.muted);
     const label = isPt ? "Responsável técnico da plataforma Aliv.iA" : "Technical lead of the Aliv.iA platform";
     doc.text(truncateToWidth(doc, `${label}: ${prof.name}${prof.crefito ? ` · CREFITO ${prof.crefito}` : ""}`, CONTENT_WIDTH - 4), PAGE_WIDTH / 2, y, { align: "center" });
+    y += 3.2;
+    doc.setFontSize(6.5);
+    doc.text(truncateToWidth(doc, selfReportNote(isPt ? "pt" : "en"), CONTENT_WIDTH - 4), PAGE_WIDTH / 2, y, { align: "center" });
     return y + 3;
   }
   if (prof.platformResponsible) {
-    if (y + 22 > 276) { doc.addPage(); y = MARGIN; } else { y += 8; }
+    if (y + 30 > 276) { doc.addPage(); y = MARGIN; } else { y += 8; }
     doc.setFont("Inter", "normal");
     doc.setFontSize(7);
     doc.setTextColor(...COLORS.muted);
@@ -245,7 +252,12 @@ async function drawResponsibleBlock(
     if (prof.crefito) { doc.text(`CREFITO: ${prof.crefito}`, PAGE_WIDTH / 2, y, { align: "center" }); y += 4; }
     const issued = new Date().toLocaleDateString(isPt ? "pt-BR" : "en-US");
     doc.text(isPt ? `Relatório emitido em ${issued}` : `Report issued on ${issued}`, PAGE_WIDTH / 2, y, { align: "center" });
-    return y + 4;
+    y += 5;
+    // Texto fixo: ninguém examinou a pessoa nem a acompanha.
+    doc.setFontSize(7.5);
+    const noteLines = doc.splitTextToSize(selfReportNote(isPt ? "pt" : "en"), CONTENT_WIDTH - 20);
+    doc.text(noteLines, PAGE_WIDTH / 2, y, { align: "center" });
+    return y + noteLines.length * 3.5 + 1;
   }
   const signature = prof.signatureImageDataUrl;
   const hasSignature = !!signature;
@@ -880,6 +892,11 @@ function translateKey(key: string, isPt: boolean): string {
     "anamnesis.night_waking.frequent": ["Sim, frequentemente", "Yes, frequently"],
     "anamnesis.night_waking.sometimes": ["Às vezes", "Sometimes"],
     "anamnesis.night_waking.no": ["Não", "No"],
+    "anamnesis.settle_time.minutes": ["Alguns minutos", "A few minutes"],
+    "anamnesis.settle_time.up_to_1h": ["Até 1 hora", "Up to 1 hour"],
+    "anamnesis.settle_time.over_1h": ["Mais de 1 hora", "More than 1 hour"],
+    "anamnesis.easily_provoked.no": ["Não", "No"],
+    "anamnesis.easily_provoked.yes": ["Sim", "Yes"],
     "anamnesis.migraine_freq.daily": ["Diariamente", "Daily"],
     "anamnesis.migraine_freq.weekly": ["Semanalmente", "Weekly"],
     "anamnesis.migraine_freq.monthly": ["Mensalmente", "Monthly"],
@@ -1052,6 +1069,12 @@ function renderAnamnesisSection(doc: jsPDF, y: number, anamnesis: AnamnesisData,
   }
   if (anamnesis.painNightWaking) {
     fields.push({ label: isPt ? "Dor Noturna (Acorda)" : "Night Pain (Waking)", value: translateKey(anamnesis.painNightWaking, isPt) });
+  }
+  if (anamnesis.painSettleTime) {
+    fields.push({ label: isPt ? "Tempo para a dor acalmar" : "Time for pain to settle", value: translateKey(anamnesis.painSettleTime, isPt) });
+  }
+  if (anamnesis.painEasilyProvoked) {
+    fields.push({ label: isPt ? "Pouca atividade provoca" : "Provoked by light activity", value: translateKey(anamnesis.painEasilyProvoked, isPt) });
   }
   if (anamnesis.hasPhotophobia) {
     fields.push({ label: isPt ? "Fotofobia" : "Photophobia", value: translateKey(anamnesis.hasPhotophobia, isPt) });
@@ -2916,6 +2939,28 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
     y += 8;
     y = renderSectionTitle(doc, y, isPt ? "Plano de Tratamento" : "Treatment Plan", COLORS.primary);
 
+    // Autoavaliação do paciente: regra de parada fixa da plataforma e um único
+    // destino de vídeo por exercício, no endereço curto próprio. O fluxo do
+    // profissional/clínica segue como estava.
+    const patientSelf = !!responsibleProfessional?.platformResponsible;
+    const patientVideo = new Map<object, { url: string; search: boolean }>();
+    if (patientSelf) {
+      const allExercises = treatmentPlan.phases.flatMap((p) => p.exercises || []);
+      const targets = allExercises.map((ex) => patientExerciseVideoLink(ex, language));
+      const urls = await shortenVideoLinks(targets);
+      allExercises.forEach((ex, i) => { if (urls[i]) patientVideo.set(ex, { url: urls[i]!, search: targets[i]!.kind === "search" }); });
+      y = drawTextCard(doc, y, patientStopRule(language), {
+        fill: [255, 248, 230],
+        stroke: COLORS.yellow,
+        padX: 6,
+        padY: 5,
+        label: { text: patientStopRuleTitle(language).toUpperCase(), color: COLORS.foreground, size: 8 },
+        body: { font: "Inter", weight: "normal", size: 8, lineHeight: 3.9, textColor: COLORS.foreground },
+        bottomSafety: 1,
+      });
+      y += 5;
+    }
+
     const phaseConfig: Record<string, {
       label: Record<string, string>;
       color: [number, number, number];
@@ -2995,7 +3040,8 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
         // O link clicável e o QR code saem da MESMA variável (videoUrl), então
         // quem imprime chega ao mesmo destino de quem toca. Orientações
         // (retorno à corrida etc.) não têm vídeo: sem link e sem QR.
-        const videoUrl = primaryExerciseVideoLink(ex);
+        const videoUrl = patientSelf ? (patientVideo.get(ex)?.url ?? null) : primaryExerciseVideoLink(ex);
+        const videoIsSearch = patientSelf && !!patientVideo.get(ex)?.search;
         const QR_SIZE = 18;
         const qrGap = videoUrl ? QR_SIZE + 6 : 0;
         const nameLines = doc.splitTextToSize(exNameFull, LIST_TEXT_W - qrGap);
@@ -3061,7 +3107,9 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
         // Link clicável para a demonstração (mesma regra da tela). Sem ele, quem
         // só tem o PDF fica sem ver o movimento.
         if (videoUrl) {
-          const videoLabel = language === "pt" ? "Ver demonstração em vídeo (YouTube)"
+          const videoLabel = videoIsSearch
+            ? (language === "pt" ? "Buscar demonstração no YouTube" : language === "es" ? "Buscar demostración en YouTube" : "Search for a demonstration on YouTube")
+            : language === "pt" ? "Ver demonstração em vídeo (YouTube)"
             : language === "es" ? "Ver demostración en video (YouTube)"
             : "Watch video demonstration (YouTube)";
           doc.setFont("Inter", "bold");
@@ -3075,6 +3123,19 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
           y += 4;
         }
         y = Math.max(y, blockTop + blockH - 3) + 3;
+      }
+
+      // Perto dos QRs da fase: o destino é uma busca, não um vídeo revisado.
+      if (patientSelf && phase.exercises.some((ex) => patientVideo.get(ex)?.search)) {
+        doc.setFont("Inter", "italic");
+        doc.setFontSize(7);
+        const noticeLines = doc.splitTextToSize(videoSearchNotice(language), LIST_TEXT_W);
+        y = checkPage(doc, y, noticeLines.length * 3.3 + 2);
+        doc.setFont("Inter", "italic");
+        doc.setFontSize(7);
+        doc.setTextColor(...COLORS.muted);
+        doc.text(noticeLines, LIST_X, y);
+        y += noticeLines.length * 3.3 + 1;
       }
 
       y += 4;

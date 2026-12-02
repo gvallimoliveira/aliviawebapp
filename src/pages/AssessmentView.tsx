@@ -1,3 +1,4 @@
+import { isSelfAssessment } from "@/lib/resolveAssessmentBranding";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { mockPatientAssessments } from "@/data/mockPatientData";
@@ -527,6 +528,7 @@ const AssessmentView = () => {
                         anamnesisData={anamnesis}
                         painRegions={painRegions}
                         testResults={assessment.test_results}
+                        selfAssessment={isSelfAssessment(assessment) && assessment.type !== "professional"}
                         patientName={assessment.patient_name || undefined}
                         onBack={goBack}
                         onNewAssessment={() => navigate("/assessment/premium")}
@@ -1285,6 +1287,7 @@ const AssessmentView = () => {
                       painRegions={painRegions}
                       testResults={assessment.test_results}
                       mode={assessment.type === "professional" ? "professional" : undefined}
+                      selfAssessment={isSelfAssessment(assessment) && assessment.type !== "professional"}
                       patientName={assessment.patient_name || undefined}
                       onBack={() => {
                         document.getElementById("treatment-plan-section")?.scrollIntoView({ behavior: "smooth", block: "start" });

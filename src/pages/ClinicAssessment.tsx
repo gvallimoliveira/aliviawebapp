@@ -288,6 +288,8 @@ const ClinicAssessment = () => {
             painPattern: anam?.painPattern,
             painWeeklyFrequency: anam?.painWeeklyFrequency,
             painNightWaking: anam?.painNightWaking,
+            painSettleTime: anam?.painSettleTime,
+            painEasilyProvoked: anam?.painEasilyProvoked,
             evolution: anam?.evolution,
             aggravatingFactors: anam?.aggravatingFactors,
             relievingFactors: anam?.relievingFactors,

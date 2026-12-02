@@ -1403,6 +1403,7 @@ const Assessment = () => {
             assessmentId={assessmentId || undefined}
             anamnesisData={anamnesisData || undefined}
             painRegions={anamnesisData?.painRegions}
+            selfAssessment
             testResults={[...questionnaireResults, ...testResults].length > 0 ? [...questionnaireResults, ...testResults] : undefined}
             onBack={() => setStep("result")}
             onNewAssessment={() => { clearDraft(); navigate("/"); }}

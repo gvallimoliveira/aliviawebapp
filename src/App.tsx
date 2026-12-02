@@ -32,6 +32,7 @@ import { supabase } from "@/integrations/supabase/client";
 const InclinometerPage = lazy(() => import("./pages/InclinometerPage"));
 const Gateway = lazy(() => import("./pages/Gateway"));
 const LinksBio = lazy(() => import("./pages/links/LinksBio"));
+const VideoRedirect = lazy(() => import("./pages/VideoRedirect"));
 const Auth = lazy(() => import("./pages/Auth"));
 const CardioTestSheet = lazy(() => import("./pages/CardioTestSheet"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -151,6 +152,7 @@ const App = () => {
                 <Routes>
                   <Route path="/" element={<Gateway />} />
                   <Route path="/links" element={<LinksBio />} />
+                  <Route path="/v/:id" element={<VideoRedirect />} />
                   <Route path="/inclinometro" element={<InclinometerPage />} />
                   <Route path="/para-pacientes" element={<PatientLanding />} />
                   <Route path="/para-pacientes/demo" element={<PatientDemo />} />

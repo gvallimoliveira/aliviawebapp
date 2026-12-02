@@ -61,6 +61,9 @@ export interface AnamnesisData extends PurposeData {
   painPattern?: string;
   painWeeklyFrequency?: string;
   painNightWaking?: string;
+  /** Sinais de irritabilidade usados na dose cautelosa do plano. */
+  painSettleTime?: string;
+  painEasilyProvoked?: string;
   // Per-region pain scores
   painScoreMode?: "general" | "per_region";
   painScoresPerRegion?: Record<string, number>;
@@ -163,6 +166,8 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
     painPattern: "",
     painWeeklyFrequency: "",
     painNightWaking: "",
+    painSettleTime: "",
+    painEasilyProvoked: "",
     painScoreMode: "general",
     painScoresPerRegion: {},
     cpf: "",
@@ -242,7 +247,7 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
       evolution: ["evolution"],
       factors: ["aggravatingFactors", "relievingFactors", "activityLevel"],
       duration: ["painDuration"],
-      pain_frequency: ["painPattern", "painWeeklyFrequency", "painNightWaking"],
+      pain_frequency: ["painPattern", "painWeeklyFrequency", "painNightWaking", "painSettleTime", "painEasilyProvoked"],
       gym: ["hasGymAccess"],
     };
     return (keysByStep[id] || []).some((k) => prefilledKeys.has(k));
@@ -1165,6 +1170,28 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
                 ))}
               </div>
             </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">{t("anamnesis.settle_time_label")}</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {["anamnesis.settle_time.minutes", "anamnesis.settle_time.up_to_1h", "anamnesis.settle_time.over_1h"].map((opt) => (
+                  <Button key={opt} type="button" size="sm" variant={data.painSettleTime === opt ? "default" : "outline"} aria-pressed={data.painSettleTime === opt} className={chip} onClick={() => setData({ ...data, painSettleTime: opt })}>
+                    {t(opt)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">{t("anamnesis.easily_provoked_label")}</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {["anamnesis.easily_provoked.no", "anamnesis.easily_provoked.yes"].map((opt) => (
+                  <Button key={opt} type="button" size="sm" variant={data.painEasilyProvoked === opt ? "default" : "outline"} aria-pressed={data.painEasilyProvoked === opt} className={chip} onClick={() => setData({ ...data, painEasilyProvoked: opt })}>
+                    {t(opt)}
+                  </Button>
+                ))}
+              </div>
+            </div>
           </div>
         );
       }
@@ -1397,7 +1424,7 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
       case "evolution": return data.evolution !== "";
       case "factors": return data.activityLevel !== "";
       case "duration": return data.painDuration !== "";
-      case "pain_frequency": return !!data.painPattern && !!data.painNightWaking && (data.painPattern !== "anamnesis.pain_pattern.intermittent" || !!data.painWeeklyFrequency);
+      case "pain_frequency": return !!data.painPattern && !!data.painNightWaking && !!data.painSettleTime && !!data.painEasilyProvoked && (data.painPattern !== "anamnesis.pain_pattern.intermittent" || !!data.painWeeklyFrequency);
       case "gym": return data.hasGymAccess !== "";
       case "painscore": return true;
     }

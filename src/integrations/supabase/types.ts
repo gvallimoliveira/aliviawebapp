@@ -5887,6 +5887,34 @@ export type Database = {
           },
         ]
       }
+      video_short_links: {
+        Row: {
+          clicks: number
+          created_at: string
+          kind: string
+          last_click_at: string | null
+          slug: string
+          target: string
+        }
+        ComputedFields: never
+        Insert: {
+          clicks?: number
+          created_at?: string
+          kind: string
+          last_click_at?: string | null
+          slug: string
+          target: string
+        }
+        Update: {
+          clicks?: number
+          created_at?: string
+          kind?: string
+          last_click_at?: string | null
+          slug?: string
+          target?: string
+        }
+        Relationships: []
+      }
       vip_users: {
         Row: {
           created_at: string
@@ -6846,6 +6874,7 @@ export type Database = {
         Returns: boolean
       }
       referral_code_exists: { Args: { _code: string }; Returns: boolean }
+      register_video_links: { Args: { _items: Json }; Returns: Json }
       renew_clinic_invitation: {
         Args: { _invitation_id: string }
         Returns: string
@@ -6861,6 +6890,13 @@ export type Database = {
       reset_chat_addon_period_if_needed: {
         Args: { _user_id: string }
         Returns: undefined
+      }
+      resolve_video_link: {
+        Args: { _slug: string }
+        Returns: {
+          kind: string
+          target: string
+        }[]
       }
       revert_assessment_red_flags_dismissal: {
         Args: { _assessment_id: string }
