@@ -79,8 +79,8 @@ const ClinicLandingCinematic = () => {
 
   useEffect(() => {
     setSeo({
-      title: "Sistema para Clínica de Fisioterapia: Agenda e Prontuário | Aliv.iA",
-      description: "Software de gestão para clínicas de fisioterapia: agenda integrada, prontuário da equipe, pré-avaliação online, NPS e relatórios com sua marca. Teste 15 dias.",
+      title: "Sistema para Clínicas de Fisioterapia | Aliv.iA",
+      description: "Gestão para clínicas de fisioterapia: agenda integrada, prontuário compartilhado pela equipe e relatórios com a sua marca. Teste de 15 dias sem cartão.",
       url: "https://aliviawebapp.com.br/clinica",
       type: "website",
     });

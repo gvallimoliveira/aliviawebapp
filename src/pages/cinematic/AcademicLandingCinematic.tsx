@@ -261,9 +261,9 @@ const AcademicLandingCinematic = () => {
 
   useEffect(() => {
     setSeo({
-      title: "Plataforma para Estudantes de Fisioterapia | Aliv.iA Acadêmico",
+      title: "Raciocínio Clínico para Estudantes de Fisioterapia | Aliv.iA",
       description:
-        "Casos clínicos simulados, agente de raciocínio clínico e questionários padrão-ouro para estudantes e recém-formados em fisioterapia. Da teoria ao consultório.",
+        "Casos clínicos simulados, questionários validados e agente de IA para estudantes e recém-formados treinarem a prática baseada em evidências.",
       url: `${window.location.origin}/academico`,
       type: "website",
     });

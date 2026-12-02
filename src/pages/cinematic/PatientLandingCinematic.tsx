@@ -81,8 +81,8 @@ const PatientLandingCinematic = () => {
 
   useEffect(() => {
     setSeo({
-      title: "Avaliação de Dor e Fisioterapia Online: Lombar, Ciático, Joelho | Aliv.iA",
-      description: "Dor na lombar, ciático, pescoço, joelho, ombro ou quadril? Faça uma autoavaliação guiada de fisioterapia em 15 minutos, com sinais de alerta e próximos passos.",
+      title: "Autoavaliação de Dor Online e Triagem | Aliv.iA",
+      description: "Sente dor nas costas, ciático, ombro ou joelho? Faça uma triagem guiada, com identificação de sinais de alerta e orientação sobre os próximos passos.",
       url: "https://aliviawebapp.com.br/para-pacientes",
       type: "website",
     });

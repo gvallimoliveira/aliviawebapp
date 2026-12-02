@@ -32,7 +32,7 @@ Sistema de raciocínio clínico com alma de fisioterapeuta. Reúne pré-avaliaç
 
 ## Para pacientes — /para-pacientes
 
-Autoavaliação de dor guiada por fisioterapia, em cerca de 15 minutos, para quem sente dor e quer entender o que está acontecendo antes ou durante o tratamento. Versão básica gratuita; avaliação completa paga com relatório detalhado.
+Autoavaliação de dor guiada por fisioterapia para quem sente dor e quer entender o que está acontecendo antes ou durante o tratamento. Versão básica gratuita; avaliação completa paga com relatório detalhado.
 
 Queixas cobertas (as mais buscadas no Brasil):
 1. Dor lombar / lombalgia / coluna travada
@@ -56,6 +56,24 @@ Não substitui consulta, diagnóstico médico nem fisioterapeuta.
 ## Para estudantes — /academico
 
 - Treino de raciocínio clínico com casos e modo mentor.
+
+## Inclinômetro digital gratuito — /inclinometro
+
+- Mede amplitude de movimento (ADM) com os sensores do celular, direto no navegador; funciona na maioria dos celulares com sensor de movimento, sem login e sem baixar app.
+- Comparar lados: esquerdo e direito do mesmo teste, com a diferença entre os lados em graus e em porcentagem; testes prontos (lunge, rotações de ombro e quadril, rotação cervical e torácica, flexão e extensão).
+- Zerar e congelar a leitura; visor digital ou analógico.
+- Medição por sensor em validação: não substitui instrumento validado. Rotação em modo experimental.
+
+## Perguntas frequentes
+
+- O Aliv.iA dá diagnóstico médico? Não. Organiza hipóteses clínicas preliminares e triagens musculoesqueléticas com as metodologias STEPS e D.I.F.I., sempre com rastreio de sinais de alerta (Red Flags). Conduta e diagnóstico são responsabilidade do profissional de saúde.
+- Como funciona o teste do plano PRO? São 7 dias grátis, com cartão informado no início, com acesso a prontuário eletrônico, questionários validados e controle de carga. Depois, R$ 97/mês ou R$ 804/ano.
+- Clínicas precisam cadastrar cartão para testar? Não. O Aliv.iA Clinic tem 15 dias de teste grátis, sem cartão.
+- O inclinômetro é gratuito? Sim. Funciona na maioria dos celulares com sensor de movimento, direto no navegador, e mostra a diferença entre os lados, em graus e em porcentagem.
+
+## Quem faz
+
+Fundador: Guilherme Vallim, fisioterapeuta, Rio de Janeiro. Instagram: @alivia.fisioapp.
 
 ## Privacidade
 

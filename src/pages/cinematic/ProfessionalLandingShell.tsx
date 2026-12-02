@@ -19,8 +19,8 @@ const ProfessionalLandingShell = () => {
 
   useEffect(() => {
     setSeo({
-      title: "Software para Fisioterapeutas: Prontuário e Avaliação | Aliv.iA",
-      description: "Prontuário eletrônico para fisioterapeutas autônomos. Anamnese prévia, questionários validados (Oswestry, LEFS, DASH), escalas de dor e conduta clínica rápida.",
+      title: "Software para Fisioterapeutas: Prontuário e IA | Aliv.iA",
+      description: "Prontuário eletrônico, questionários validados (KOOS, Oswestry, DASH) e controle de carga para fisioterapeutas. 7 dias grátis no plano PRO.",
       url: "https://aliviawebapp.com.br/profissionais",
       type: "website",
     });

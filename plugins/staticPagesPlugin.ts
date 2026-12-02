@@ -8,34 +8,71 @@ import type { Plugin } from "vite";
  * (WhatsApp, LinkedIn, AI readers) see the right title and content.
  * The React app still boots identically from the same bundle.
  */
-interface Snapshot { path: string; title: string; description: string; text: string }
+export interface Snapshot {
+  path: string;
+  title: string;
+  description: string;
+  text: string;
+  /** Visible heading of the page; defaults to the title. */
+  h1?: string;
+  /** Private or duplicate page: robots noindex, no canonical. */
+  noindex?: boolean;
+  /** Keep the pinch-zoom lock (measurement tools, app shell). */
+  keepZoomLock?: boolean;
+  /** Listed in sitemap.xml unless false or noindex. */
+  sitemap?: boolean;
+  /** Page-specific date of the last content change (articles only). */
+  lastmod?: string;
+  jsonLd?: unknown[];
+}
+export interface BlogRow {
+  slug: string; title_pt: string; excerpt_pt: string | null; content_pt: string; author_name: string;
+  cover_image_url: string | null; published_at: string | null; updated_at: string | null; tags: string[] | null;
+}
+
 const SITE = "https://aliviawebapp.com.br";
+const SITE_NAME = "Aliv.iA";
+const BLOG_API = "https://vjrtsqgnoeehviypkqrf.supabase.co/rest/v1/blog_posts?select=slug,title_pt,excerpt_pt,content_pt,author_name,cover_image_url,published_at,updated_at,tags&published=eq.true&order=published_at.desc";
+const BLOG_KEY = "sb_publishable_DdacR4BQerr_RCZsaeIY5Q_WUUZr5tZ";
+const SNAPSHOTS = path.resolve(__dirname, "../seo/page-snapshots.json");
+const BLOG_FALLBACK = path.resolve(__dirname, "../seo/blog-posts.json");
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const FALLBACK_SCRIPT = /\s*<script\b[^>]*id="fallback-robots"[^>]*>[\s\S]*?<\/script>/;
 
 export function renderStaticPage(html: string, s: Snapshot): string {
   const url = `${SITE}${s.path === "/" ? "" : s.path}`;
   const set = (re: RegExp, tag: string) => (re.test(html) ? (html = html.replace(re, tag)) : (html = html.replace("</head>", `    ${tag}\n  </head>`)));
   set(/<title>[\s\S]*?<\/title>/, `<title>${esc(s.title)}</title>`);
   set(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(s.description)}">`);
-  set(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${url}" />`);
-  set(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" />`);
   set(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(s.title)}" />`);
   set(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(s.description)}" />`);
   set(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${esc(s.title)}" />`);
   set(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${esc(s.description)}" />`);
+  if (s.noindex) {
+    html = html.replace(/\s*<link rel="canonical"[^>]*>/, "").replace(/\s*<meta property="og:url"[^>]*>/, "");
+    set(/<meta name="robots"[^>]*>/, `<meta name="robots" content="noindex, follow" />`);
+  } else {
+    set(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${url}" />`);
+    set(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" />`);
+    // Content pages may be zoomed; the home file doubles as the app shell and keeps the lock.
+    if (!s.keepZoomLock && s.path !== "/") html = html.replace(/(<meta name="viewport" content="[^"]*?),\s*maximum-scale=[\d.]+/, "$1");
+  }
+  // The fallback guard only belongs to the file served for unknown and private routes.
+  if (s.path !== "/") html = html.replace(FALLBACK_SCRIPT, "");
+  for (const data of s.jsonLd ?? []) {
+    html = html.replace("</head>", `    <script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n  </head>`);
+  }
+  if (!s.text.trim()) return html;
   const body = s.text.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("\n");
-  return html.replace(/<body([^>]*)>/, `<body$1>\n<noscript><main><h1>${esc(s.title)}</h1>\n${body}</main></noscript>`);
+  return html.replace(/<body([^>]*)>/, `<body$1>\n<noscript><main><h1>${esc(s.h1 ?? s.title)}</h1>\n${body}</main></noscript>`);
 }
 
+const INCLINOMETER: Snapshot = { path: "/inclinometro", title: "Inclinômetro | Aliv.iA", description: "Medição angular com os sensores do celular.", text: "", keepZoomLock: true };
+
 /** iOS shortcut discovery must not depend on executing the application. */
-export function renderInclinometerHead(html: string): string {
-  const page = renderStaticPage(html, {
-    path: "/inclinometro",
-    title: "Inclinômetro | Aliv.iA",
-    description: "Medição angular com os sensores do celular.",
-    text: "",
-  });
-  return page
+export function renderInclinometerHead(html: string, snapshot: Snapshot = INCLINOMETER): string {
+  return renderStaticPage(html, { ...snapshot, path: "/inclinometro", keepZoomLock: true })
     .replace(/<script\b[^>]*id="app-shortcut-head"[^>]*>[\s\S]*?<\/script>/, "")
     .replace("</head>", `    <link rel="manifest" href="/inclinometer-manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/inclinometer-icon-v2-180.png" />
@@ -43,6 +80,81 @@ export function renderInclinometerHead(html: string): string {
     <meta name="apple-mobile-web-app-title" content="Inclinômetro" />
     <meta name="theme-color" content="#3a9e8e" />
   </head>`);
+}
+
+/** Article text without markup, keeping paragraph breaks. */
+export function plainText(htmlOrMarkdown: string): string {
+  return htmlOrMarkdown
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "")
+    .replace(/<\/(p|h[1-6]|li|ul|ol|blockquote|tr|table|div)>/gi, "\n\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** One static page per published article; the stored author is kept as is. */
+export function blogSnapshots(posts: BlogRow[]): Snapshot[] {
+  return posts.map((p) => {
+    const url = `${SITE}/blog/${p.slug}`;
+    const description = p.excerpt_pt || p.title_pt;
+    const institutional = !p.author_name || p.author_name === SITE_NAME;
+    return {
+      path: `/blog/${p.slug}`,
+      title: `${p.title_pt} | Aliv.iA Blog`,
+      h1: p.title_pt,
+      description,
+      text: plainText(p.content_pt),
+      lastmod: (p.updated_at || p.published_at || "").slice(0, 10) || undefined,
+      jsonLd: [{
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "@id": `${url}#article`,
+        headline: p.title_pt,
+        description,
+        url,
+        image: p.cover_image_url || undefined,
+        datePublished: p.published_at || undefined,
+        inLanguage: "pt-BR",
+        keywords: p.tags?.join(", ") || undefined,
+        author: institutional ? { "@id": `${SITE}/#organization` } : { "@type": "Person", name: p.author_name },
+        publisher: { "@id": `${SITE}/#organization` },
+        mainEntityOfPage: { "@type": "WebPage", "@id": url },
+      }],
+    };
+  });
+}
+
+export function buildSitemap(pages: Snapshot[]): string {
+  const rows = pages.filter((s) => !s.noindex && s.sitemap !== false).map((s) =>
+    `  <url><loc>${SITE}${s.path === "/" ? "/" : s.path}</loc>${s.lastmod ? `<lastmod>${s.lastmod}</lastmod>` : ""}</url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</urlset>\n`;
+}
+
+const readJson = <T,>(file: string, fallback: T): T => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) as T : fallback);
+
+/** Published articles from the live blog; the committed copy covers an offline build. */
+export async function loadBlogPosts(): Promise<BlogRow[]> {
+  try {
+    const res = await fetch(BLOG_API, { headers: { apikey: BLOG_KEY }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`blog ${res.status}`);
+    const rows = (await res.json()) as BlogRow[];
+    if (Array.isArray(rows) && rows.length > 0) return rows;
+  } catch { /* offline build: use the committed copy */ }
+  return readJson<BlogRow[]>(BLOG_FALLBACK, []);
+}
+
+export async function allSnapshots(): Promise<Snapshot[]> {
+  return [...readJson<Snapshot[]>(SNAPSHOTS, []), ...blogSnapshots(await loadBlogPosts())];
+}
+
+/** Refreshes the committed blog copy and public/sitemap.xml (run: bun scripts/refresh-seo.ts). */
+export async function refreshSeoFiles(): Promise<number> {
+  const posts = await loadBlogPosts();
+  fs.writeFileSync(BLOG_FALLBACK, JSON.stringify(posts, null, 1) + "\n");
+  const pages = [...readJson<Snapshot[]>(SNAPSHOTS, []), ...blogSnapshots(posts)];
+  fs.writeFileSync(path.resolve(__dirname, "../public/sitemap.xml"), buildSitemap(pages));
+  return pages.length;
 }
 
 export function staticPagesPlugin(): Plugin {
@@ -54,24 +166,23 @@ export function staticPagesPlugin(): Plugin {
       order: "post",
       handler(html, ctx) {
         const route = (ctx.originalUrl ?? ctx.path).split("?")[0].replace(/\/$/, "");
-        return ctx.server && route === "/inclinometro"
-          ? renderInclinometerHead(html)
-          : html;
+        if (!ctx.server || route !== "/inclinometro") return html;
+        return renderInclinometerHead(html, readJson<Snapshot[]>(SNAPSHOTS, []).find((s) => s.path === "/inclinometro"));
       },
     },
-    closeBundle() {
+    async closeBundle() {
       const indexPath = path.join(outDir, "index.html");
-      const file = path.resolve(__dirname, "../seo/page-snapshots.json");
-      if (!fs.existsSync(indexPath) || !fs.existsSync(file)) return;
-      const base = fs.readFileSync(indexPath, "utf8");
-      for (const s of JSON.parse(fs.readFileSync(file, "utf8")) as Snapshot[]) {
+      if (!fs.existsSync(indexPath) || !fs.existsSync(SNAPSHOTS)) return;
+      const pages = await allSnapshots();
+      // Routes with a file of their own are never treated as unknown by the fallback guard.
+      const base = fs.readFileSync(indexPath, "utf8").replace("/*__PUBLIC_PATHS__*/", pages.map((s) => JSON.stringify(s.path)).join(","));
+      for (const s of pages) {
         const target = s.path === "/" ? indexPath : path.join(outDir, s.path, "index.html");
         fs.mkdirSync(path.dirname(target), { recursive: true });
-        fs.writeFileSync(target, renderStaticPage(base, s));
+        fs.writeFileSync(target, s.path === "/inclinometro" ? renderInclinometerHead(base, s) : renderStaticPage(base, s));
       }
-      const toolDir = path.join(outDir, "inclinometro");
-      fs.mkdirSync(toolDir, { recursive: true });
-      fs.writeFileSync(path.join(toolDir, "index.html"), renderInclinometerHead(base));
+      if (!pages.some((s) => s.path === "/")) fs.writeFileSync(indexPath, base);
+      fs.writeFileSync(path.join(outDir, "sitemap.xml"), buildSitemap(pages));
     },
   };
 }

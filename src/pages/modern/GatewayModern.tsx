@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { setSeo, setLandingJsonLd, setOrganizationJsonLd } from "@/lib/seo";
+import { setSeo, setOrganizationJsonLd } from "@/lib/seo";
 import LgpdBadge from "@/components/LgpdBadge";
 import logoAlivia from "@/assets/logo-alivia.png";
 import guilhermePhoto from "@/assets/guilherme-founder.jpeg";
@@ -66,12 +66,11 @@ const GatewayModern = () => {
 
   useEffect(() => {
     setSeo({
-      title: "Fisioterapia com IA: triagem de dor e prontuário | Aliv.iA",
-      description: "Sente dor? Faça uma triagem online com sinais de alerta. É fisioterapeuta ou clínica? Prontuário eletrônico, questionários validados e agenda em um só lugar.",
+      title: "Fisioterapia com IA: Prontuário e Triagem | Aliv.iA",
+      description: "Prontuário eletrônico para fisioterapeutas, software para clínicas e autoavaliação guiada com triagem de sinais de alerta. Teste grátis.",
       url: "https://aliviawebapp.com.br",
       type: "website",
     });
-    setLandingJsonLd();
     setOrganizationJsonLd();
   }, []);
 

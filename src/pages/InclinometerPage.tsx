@@ -72,7 +72,7 @@ export default function InclinometerPage() {
     setSendResult({ status: 'ready', rows, unassigned: comparison.enabled ? 0 : measurements.filter(row => !row.side).length });
   };
   useEffect(() => {
-    setSeo({ title: `${s('title')} | Aliv.iA`, description: s('description'), url: 'https://aliviawebapp.com.br/inclinometro' });
+    setSeo({ title: s('seo_title'), description: s('description'), url: 'https://aliviawebapp.com.br/inclinometro' });
     const manifest = document.querySelector('link[rel="manifest"]');
     const prior = manifest?.getAttribute('href');
     manifest?.setAttribute('href', '/inclinometer-manifest.webmanifest');

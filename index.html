@@ -12,8 +12,8 @@
          usamos apenas armazenamento estritamente necessário). -->
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-    <title>Fisioterapia com IA: triagem de dor e prontuário | Aliv.iA</title>
-    <meta name="description" content="Sente dor? Faça uma triagem online com sinais de alerta. É fisioterapeuta ou clínica? Prontuário eletrônico, questionários validados e agenda em um só lugar.">
+    <title>Fisioterapia com IA: Prontuário e Triagem | Aliv.iA</title>
+    <meta name="description" content="Prontuário eletrônico para fisioterapeutas, software para clínicas e autoavaliação guiada com triagem de sinais de alerta. Teste grátis.">
     <meta name="author" content="Aliv.iA" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
     <link rel="canonical" href="https://aliviawebapp.com.br" />
@@ -40,6 +40,28 @@
 
     <!-- Robots -->
     <meta name="robots" content="index, follow" />
+
+    <!-- Dados estruturados no HTML inicial: lidos por robôs que não executam JavaScript. -->
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://aliviawebapp.com.br/#organization", "name": "Aliv.iA", "url": "https://aliviawebapp.com.br", "logo": "https://aliviawebapp.com.br/favicon.png", "sameAs": ["https://www.instagram.com/alivia.fisioapp"], "founder": {"@type": "Person", "name": "Guilherme Vallim", "jobTitle": "Fisioterapeuta", "sameAs": ["https://www.instagram.com/gvallim.fisioterapia"]}}, {"@type": "SoftwareApplication", "@id": "https://aliviawebapp.com.br/#software", "name": "Aliv.iA", "url": "https://aliviawebapp.com.br", "description": "Sistema de raciocínio clínico com IA especializada em fisioterapia: pré-avaliação, prontuário eletrônico, questionários validados, controle de carga e gestão de clínicas.", "applicationCategory": "HealthApplication", "operatingSystem": "Web", "inLanguage": ["pt-BR", "en", "es"], "publisher": {"@id": "https://aliviawebapp.com.br/#organization"}, "offers": [{"@type": "Offer", "name": "Plano PRO mensal", "price": "97.00", "priceCurrency": "BRL", "url": "https://aliviawebapp.com.br/profissionais", "description": "Para fisioterapeutas autônomos. Teste grátis de 7 dias com cartão."}, {"@type": "Offer", "name": "Avaliação Premium avulsa", "price": "109.00", "priceCurrency": "BRL", "url": "https://aliviawebapp.com.br/para-pacientes", "description": "Autoavaliação completa para pacientes, com relatório em PDF."}, {"@type": "Offer", "name": "Triagem básica", "price": "0", "priceCurrency": "BRL", "url": "https://aliviawebapp.com.br/para-pacientes", "description": "Autoavaliação básica gratuita com triagem de sinais de alerta."}]}]}</script>
+
+    <!--
+      Este arquivo também responde a rotas privadas e inexistentes (o servidor devolve 200).
+      Fora da página inicial e das páginas públicas com arquivo próprio, marca noindex e
+      remove a canonical, para que nenhuma delas seja lida como cópia da página inicial.
+    -->
+    <script id="fallback-robots">
+      (function () {
+        var path = location.pathname.replace(/\/+$/, "") || "/";
+        var pub = [/*__PUBLIC_PATHS__*/];
+        if (path === "/" || pub.indexOf(path) !== -1) return;
+        var robots = document.querySelector('meta[name="robots"]');
+        if (robots) robots.setAttribute("content", "noindex, follow");
+        var canonical = document.querySelector('link[rel="canonical"]');
+        if (canonical) canonical.parentNode.removeChild(canonical);
+        var ogUrl = document.querySelector('meta[property="og:url"]');
+        if (ogUrl) ogUrl.parentNode.removeChild(ogUrl);
+      })();
+    </script>
 
     <!-- PWA -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -87,10 +109,10 @@
 
 
 
-    <meta property="og:title" content="Fisioterapia com IA: triagem de dor e prontuário | Aliv.iA">
-  <meta name="twitter:title" content="Fisioterapia com IA: triagem de dor e prontuário | Aliv.iA">
-  <meta property="og:description" content="Sente dor? Faça uma triagem online com sinais de alerta. É fisioterapeuta ou clínica? Prontuário eletrônico, questionários validados e agenda em um só lugar.">
-  <meta name="twitter:description" content="Sente dor? Faça uma triagem online com sinais de alerta. É fisioterapeuta ou clínica? Prontuário eletrônico, questionários validados e agenda em um só lugar.">
+    <meta property="og:title" content="Fisioterapia com IA: Prontuário e Triagem | Aliv.iA">
+  <meta name="twitter:title" content="Fisioterapia com IA: Prontuário e Triagem | Aliv.iA">
+  <meta property="og:description" content="Prontuário eletrônico para fisioterapeutas, software para clínicas e autoavaliação guiada com triagem de sinais de alerta. Teste grátis.">
+  <meta name="twitter:description" content="Prontuário eletrônico para fisioterapeutas, software para clínicas e autoavaliação guiada com triagem de sinais de alerta. Teste grátis.">
 </head>
 
   <body>
