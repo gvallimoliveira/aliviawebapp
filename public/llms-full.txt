@@ -28,7 +28,7 @@ Sistema de raciocínio clínico com alma de fisioterapeuta. Reúne pré-avaliaç
 - Permissões por função (dono, administrador, secretaria, fisioterapeuta).
 - Assinatura digital e registro profissional (CREFITO/CREF) de cada colaborador nos relatórios.
 - Indicadores de retenção, conversão, ocupação e financeiro; pesquisa NPS.
-- Relatórios com a marca da clínica. Teste de 15 dias, sem cartão. Planos a partir de R$197/mês.
+- Relatórios com a marca da clínica. Teste de 15 dias, sem cartão. Plano Clínica Essencial (até 3 membros): R$ 197/mês no plano mensal ou R$ 112/mês no plano anual.
 
 ## Para pacientes — /para-pacientes
 
@@ -68,7 +68,7 @@ Não substitui consulta, diagnóstico médico nem fisioterapeuta.
 
 - O Aliv.iA dá diagnóstico médico? Não. Organiza hipóteses clínicas preliminares e triagens musculoesqueléticas com as metodologias STEPS e D.I.F.I., sempre com rastreio de sinais de alerta (Red Flags). Conduta e diagnóstico são responsabilidade do profissional de saúde.
 - Como funciona o teste do plano PRO? São 7 dias grátis, com cartão informado no início, com acesso a prontuário eletrônico, questionários validados e controle de carga. Depois, R$ 97/mês ou R$ 804/ano.
-- Clínicas precisam cadastrar cartão para testar? Não. O Aliv.iA Clinic tem 15 dias de teste grátis, sem cartão.
+- Clínicas precisam cadastrar cartão para testar? Não. O Aliv.iA Clinic tem 15 dias de teste grátis, sem cartão. Depois, o plano Clínica Essencial (até 3 membros) custa R$ 197/mês no plano mensal ou R$ 112/mês no plano anual.
 - O inclinômetro é gratuito? Sim. Funciona na maioria dos celulares com sensor de movimento, direto no navegador, e mostra a diferença entre os lados, em graus e em porcentagem.
 
 ## Quem faz

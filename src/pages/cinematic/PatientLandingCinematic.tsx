@@ -82,7 +82,7 @@ const PatientLandingCinematic = () => {
   useEffect(() => {
     setSeo({
       title: "Autoavaliação de Dor Online e Triagem | Aliv.iA",
-      description: "Sente dor nas costas, ciático, ombro ou joelho? Faça uma triagem guiada, com identificação de sinais de alerta e orientação sobre os próximos passos.",
+      description: "Sente dor nas costas, ciático, ombro ou joelho? Faça uma triagem guiada em cerca de 15 minutos, com identificação de sinais de alerta e orientações.",
       url: "https://aliviawebapp.com.br/para-pacientes",
       type: "website",
     });

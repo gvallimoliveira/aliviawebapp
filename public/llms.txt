@@ -16,7 +16,7 @@ Versão detalhada para assistentes de IA: [llms-full.txt](/llms-full.txt)
 ## Planos
 
 - [Para Fisioterapeutas Autônomos (PRO)](/profissionais): R$ 97/mês, ou R$ 804/ano (equivale a R$ 67/mês), com 7 dias de teste grátis (com cartão). Prontuário eletrônico, questionários validados (Oswestry, LEFS, DASH, KOOS, IKDC, VISA), controle de carga aguda:crônica (ACWR) e relatórios em PDF.
-- [Para Clínicas de Fisioterapia](/clinica): Agenda da equipe, prontuário compartilhado, indicadores, NPS e relatórios com a marca da clínica. Teste de 15 dias grátis, sem cartão.
+- [Para Clínicas de Fisioterapia](/clinica): Agenda da equipe, prontuário compartilhado, indicadores, NPS e relatórios com a marca da clínica. Teste de 15 dias grátis, sem cartão. Plano Clínica Essencial (até 3 membros): R$ 197/mês no plano mensal ou R$ 112/mês no plano anual.
 - [Aliv.iA Acadêmico](/academico): Treino de raciocínio clínico com casos simulados para estudantes e recém-formados em fisioterapia.
 
 ## Conteúdo e ajuda

@@ -614,7 +614,9 @@ const ClinicLandingCinematic = () => {
                         </div>
                         {billingAnnual && "total" in pricing && (
                           <p className="text-xs text-muted-foreground mb-4">
-                            R$ {(pricing as any).total.toLocaleString("pt-BR")}/ano
+                            {language === "en" ? "Monthly equivalent on the annual plan" : language === "es" ? "Valor mensual en el plan anual" : "Valor mensal no plano anual"} · R$ {(pricing as any).total.toLocaleString("pt-BR")}/{language === "en" ? "year" : language === "es" ? "año" : "ano"}
+                            <br />
+                            {language === "en" ? "On the monthly plan" : language === "es" ? "En el plan mensual" : "No plano mensal"}: R$ {tier.data.monthly.price}/{language === "en" ? "mo" : language === "es" ? "mes" : "mês"}
                           </p>
                         )}
                         <Badge variant="outline" className="w-fit mb-4 text-xs">{tier.members}</Badge>
