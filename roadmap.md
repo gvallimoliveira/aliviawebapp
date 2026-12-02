@@ -1,5 +1,10 @@
 # Roadmap
 
+## Testes de ombro na avaliação manual
+- [x] Queixa no ombro (mapa de dor ou texto) mostra, sem IA, o cluster de Michener (Hawkins-Kennedy, Neer, arco doloroso, Jobe, rotação lateral resistida) com a regra de 3 ou mais positivos (LR+ 2,93 / LR− 0,34, Michener 2009) e o SSMP como teste de conduta. Testes de suspeita labral (compressão passiva, distração passiva, uppercut, Yergason) entram por sinal na história (estalido, tração, arremesso, instabilidade, bíceps) ou por um toque; sem regra de combinação e sem percentuais até fonte conferida. A IA recebe aviso para não repetir esses testes. Ajuda PRO/clínica pt/en/es atualizada. Modo sem dor não exibe.
+- [ ] Percentuais de sensibilidade/especificidade dos testes labrais: aguardam decisão do usuário e conferência nos artigos originais.
+- [ ] O'Brien e Biceps Load II fora do conjunto fixo (não estavam no material enviado); hoje só como complemento sugerido à IA.
+
 ## Inclinômetro Aliv.iA
 - [x] Levar medidas ao prontuário (conectado): "Enviar medidas ao prontuário" guarda só ângulos da forma de uso selecionada, ligados à conta, por 12 h no mesmo aparelho/navegador; a tabela de mobilidade editável (avaliação manual e prontuário) mostra "Puxar medidas do inclinômetro", com revisão, preenchimento sem substituir valores existentes e descarte. Nada é gravado antes de salvar; demonstração e tabela somente leitura não exibem nem consomem. Textos e ajuda pt/en/es. 10 testes novos (66 no conjunto) e percurso em 440 px e computador: envio vazio, envio, prontuário, preencher, recarregar sem gravação, reenviar e descartar. Não exercitado: avaliação manual aberta, salvar de fato, iPhone físico e atalho da tela de início (armazenamento separado do Safari). Outro aparelho fica fora por decisão.
 - [x] Mensagens para conectados: ações sem cadeado orientam à medição na avaliação/prontuário e evolução no painel; janela explicita que medidas temporárias não são transferidas e mantém os acessos existentes. Textos pt/en/es; validação nesta entrega registrada no fechamento.

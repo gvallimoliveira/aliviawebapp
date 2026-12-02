@@ -212,7 +212,7 @@ const categories: ToolCategory[] = [
         key: "ai_test_suggestions",
         icon: Lightbulb,
         title: "Sugestões de testes na avaliação manual (IA)",
-        desc: "Durante a avaliação manual, a IA analisa a anamnese, regiões de dor e questionários preenchidos nas etapas anteriores e sugere 2 a 6 testes clínicos adicionais (ortopédicos, de mobilidade, neurodinâmicos ou funcionais). Clicando em uma sugestão, o teste é inserido automaticamente no campo de testes funcionais como inspiração para o profissional.",
+        desc: "Durante a avaliação manual, a IA analisa a anamnese, regiões de dor e questionários preenchidos nas etapas anteriores e sugere 2 a 6 testes clínicos adicionais (ortopédicos, de mobilidade, neurodinâmicos ou funcionais). Clicando em uma sugestão, o teste é inserido automaticamente no campo de testes funcionais como inspiração para o profissional. Com queixa no ombro, o cluster de Michener (Hawkins-Kennedy, Neer, arco doloroso, Jobe e rotação lateral resistida) e o procedimento de modificação de sintomas (SSMP) aparecem sem gerar pela IA; os testes para suspeita de lesão labral (compressão passiva, distração passiva, uppercut e Yergason) entram quando a história traz estalido, tração, arremesso ou instabilidade, ou por um toque. São apoio ao raciocínio: o resultado segue como hipótese clínica preliminar.",
       },
       {
         key: "clinical_impression",

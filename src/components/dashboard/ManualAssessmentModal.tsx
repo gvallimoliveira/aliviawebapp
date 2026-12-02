@@ -46,6 +46,14 @@ import {
   sacroiliacClusterHint,
   type TestSuggestion,
 } from "@/lib/sacroiliacCluster";
+import {
+  detectShoulderClusters,
+  mergeShoulderClusters,
+  shoulderClusterLabel,
+  shoulderClusterContext,
+  shoulderClusterHint,
+  labralOfferLabel,
+} from "@/lib/shoulderClusters";
 import { MOCK_MANUAL_CASE } from "@/data/mockManualAssessmentCase";
 import SpecialtyQuestionnairesPanel, { type SpecialtyAppliedResult, type SpecialtyPanelHandle } from "./SpecialtyQuestionnairesPanel";
 import RomTable, { createInitialRomRows, sanitizeRomRows, type RomRow } from "@/components/assessment/RomTable";
@@ -401,6 +409,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   const [spineBiomechanics, setSpineBiomechanics] = useState<SpineBiomechanicsData>(emptySpineData());
   const [strengthTable, setStrengthTable] = useState<StrengthRow[]>(createInitialStrengthRows(1));
   const [testSuggestions, setTestSuggestions] = useState<Array<{ name: string; category: string; rationale: string }>>([]);
+  const [labralRequested, setLabralRequested] = useState(false);
   const [suggestingTests, setSuggestingTests] = useState(false);
   const [addedSuggestions, setAddedSuggestions] = useState<Set<string>>(new Set());
 
@@ -1449,9 +1458,37 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     [preventive, painRegions, painRegionRefinements, chiefComplaint, history, aggravating, relieving, painType],
   );
 
+  // ===== Ombro: dor subacromial (Michener + SSMP) e suspeita labral (SLAP) =====
+  // Mesma lógica do Laslett: regra local, sem IA; os testes labrais entram por
+  // sinal na história ou a pedido do profissional.
+  const shoulderClusters = useMemo(
+    () =>
+      preventive
+        ? { impingement: false, labral: false, labralAvailable: false }
+        : detectShoulderClusters({
+            painRegionIds: painRegions,
+            texts: [
+              chiefComplaint,
+              additionalComplaint,
+              history,
+              aggravating,
+              relieving,
+              painType,
+              ...painRegions.flatMap((id) => painRegionRefinements[id] || []),
+            ],
+            labralRequested,
+          }),
+    [preventive, painRegions, painRegionRefinements, chiefComplaint, additionalComplaint, history, aggravating, relieving, painType, labralRequested],
+  );
+
   const displayedSuggestions: TestSuggestion[] = useMemo(
-    () => mergeSacroiliacCluster(testSuggestions, sacroiliacDetected, sijLang),
-    [testSuggestions, sacroiliacDetected, sijLang],
+    () =>
+      mergeShoulderClusters(
+        mergeSacroiliacCluster(testSuggestions, sacroiliacDetected, sijLang),
+        shoulderClusters,
+        sijLang,
+      ),
+    [testSuggestions, sacroiliacDetected, shoulderClusters, sijLang],
   );
 
   const generateTestSuggestions = async () => {
@@ -1496,6 +1533,9 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
           })),
           currentTestsText: functionalTests,
           sacroiliacSuspected: sacroiliacDetected,
+          // Só segue quando verdadeiro, para o cache das demais regiões não mudar.
+          shoulderImpingementSuggested: shoulderClusters.impingement || undefined,
+          shoulderLabralSuggested: shoulderClusters.labral || undefined,
           language,
         },
       });
@@ -3000,6 +3040,43 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                     </div>
                   )}
 
+                  {shoulderClusters.impingement && (
+                    <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2 space-y-1" data-testid="shoulder-impingement-cluster">
+                      <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-semibold text-foreground">
+                        <Badge variant="outline" className="text-[9px] py-0 px-1.5 border-amber-500/50">
+                          {shoulderClusterLabel("impingement", sijLang)}
+                        </Badge>
+                        {shoulderClusterContext("impingement", sijLang)}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        {shoulderClusterHint("impingement", sijLang)}
+                      </p>
+                      {shoulderClusters.labralAvailable && (
+                        <button
+                          type="button"
+                          onClick={() => setLabralRequested((v) => !v)}
+                          className="text-[11px] font-medium text-primary underline underline-offset-2 text-left"
+                        >
+                          {labralOfferLabel(labralRequested, sijLang)}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {shoulderClusters.labral && (
+                    <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2 space-y-1" data-testid="shoulder-labral-cluster">
+                      <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-semibold text-foreground">
+                        <Badge variant="outline" className="text-[9px] py-0 px-1.5 border-amber-500/50">
+                          {shoulderClusterLabel("labral", sijLang)}
+                        </Badge>
+                        {!shoulderClusters.labralAvailable && shoulderClusterContext("labral", sijLang)}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        {shoulderClusterHint("labral", sijLang)}
+                      </p>
+                    </div>
+                  )}
+
                   {displayedSuggestions.length === 0 && !suggestingTests && (
                     <p className="text-[11px] text-muted-foreground leading-relaxed">
                       {isPt
@@ -3041,7 +3118,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                                   </Badge>
                                   {(s as TestSuggestion).cluster && (
                                     <Badge variant="outline" className="text-[9px] py-0 px-1.5 border-amber-500/50 text-amber-700 dark:text-amber-400">
-                                      {isPt ? "Laslett" : "Laslett"}
+                                      {(s as { clusterTag?: string }).clusterTag || "Laslett"}
                                     </Badge>
                                   )}
                                 </div>

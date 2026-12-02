@@ -31,6 +31,8 @@ serve(async (req) => {
       questionnaireResults,
       currentTestsText,    // what the professional has already written
       sacroiliacSuspected, // Laslett cluster already suggested deterministically in the UI
+      shoulderImpingementSuggested, // Michener cluster + SSMP already suggested in the UI
+      shoulderLabralSuggested,      // SLAP tests already suggested in the UI
       language,
       forceRefresh,
     } = await req.json();
@@ -39,7 +41,11 @@ serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const admin = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY) : null;
-    const cachePayload = { anamnesis, painScore, painType, painRegions, redFlags, questionnaireResults, currentTestsText, sacroiliacSuspected, language };
+    const cachePayload = { anamnesis, painScore, painType, painRegions, redFlags, questionnaireResults, currentTestsText, sacroiliacSuspected, language,
+      // Only present when true, so cached answers for other regions stay valid.
+      ...(shoulderImpingementSuggested === true ? { shoulderImpingementSuggested: true } : {}),
+      ...(shoulderLabralSuggested === true ? { shoulderLabralSuggested: true } : {}),
+    };
     if (admin && !forceRefresh) {
       const cached = await getCachedAiResponse<{ suggestions: unknown[] }>(admin, "suggest-functional-tests", cachePayload);
       if (cached) {
@@ -70,6 +76,8 @@ Rules:
 - Mix categories when useful (orthopedic special test, mobility, motor control, neurodynamic).
 - Order by clinical priority (most informative first).
 ${sacroiliacSuspected ? `- SACROILIAC CONTEXT: the pain is in the sacroiliac/gluteal/low-lumbar region and the Laslett provocation cluster (distraction, thigh thrust, pelvic compression, sacral thrust, Gaenslen) is ALREADY being suggested to the therapist. Do NOT repeat those five tests. Suggest complementary tests that help differentiate SIJ pain from lumbar, hip or neural sources (e.g. active straight leg raise, FABER/FADIR, lumbar extension-rotation, neurodynamic testing, hip abductor control).` : ""}
+${shoulderImpingementSuggested === true ? `- SHOULDER CONTEXT: the Michener cluster (Hawkins-Kennedy, Neer, painful arc, Jobe/empty can, resisted external rotation) and the Shoulder Symptom Modification Procedure (SSMP) are ALREADY being suggested to the therapist. Do NOT repeat them. Suggest complementary tests that differentiate rotator cuff related shoulder pain from other sources (e.g. cervical screening, scapular dyskinesis, passive range of motion and capsular pattern, rotation range deficit, external/internal rotation strength, acromioclavicular provocation).` : ""}
+${shoulderLabralSuggested === true ? `- LABRAL CONTEXT: the passive compression test, passive distraction test, uppercut test and Yergason test are ALREADY being suggested for a suspected superior labral (SLAP) lesion. Do NOT repeat them. Complementary options include active compression (O'Brien), biceps load II, and instability tests (apprehension/relocation) when the history supports them.` : ""}
 - Respond in ${langLabel}.
 - Use the tool to return the structured output. Minimum 2, maximum 6 suggestions.`;
 
