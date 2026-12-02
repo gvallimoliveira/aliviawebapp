@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import DiagnosisResult from "@/components/assessment/DiagnosisResult";
 import TreatmentPlan from "@/components/assessment/TreatmentPlan";
+import { canGeneratePendingPremiumPlan, generatePendingPremiumPlan, isOwnPremiumSelfAssessment } from "@/lib/pendingPremiumPlan";
 import VoiceNoteCard from "@/components/dashboard/VoiceNoteCard";
 import FinalHypothesisEditor from "@/components/dashboard/FinalHypothesisEditor";
 import { getDisplayHypothesis, useCanEditFinalHypothesis } from "@/lib/finalHypothesis";
@@ -145,6 +146,23 @@ const AssessmentView = () => {
   const canEditFinalHypothesis = useCanEditFinalHypothesis(assessment);
   const [showTreatment, setShowTreatment] = useState(false);
   const [unlockLoading, setUnlockLoading] = useState(false);
+  const [pendingPlanLoading, setPendingPlanLoading] = useState(false);
+  // Autoavaliação Premium paga cujo plano não foi gerado no fim do fluxo.
+  const handleGeneratePendingPlan = async () => {
+    if (!assessment?.id || pendingPlanLoading) return;
+    setPendingPlanLoading(true);
+    try {
+      const plan = await generatePendingPremiumPlan(assessment, language);
+      setAssessment((prev: any) => (prev ? { ...prev, treatment_plan: plan, status: "completed" } : prev));
+      setShowTreatment(true);
+      setTimeout(() => document.getElementById("treatment-plan-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    } catch (err) {
+      console.error("Pending premium plan error:", err);
+      toast({ title: t("treatment.error_title"), description: t("treatment.error_desc"), variant: "destructive" });
+    } finally {
+      setPendingPlanLoading(false);
+    }
+  };
   const [pdfLoading, setPdfLoading] = useState(false);
   const [whatsappLoading, setWhatsappLoading] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -459,6 +477,60 @@ const AssessmentView = () => {
               <span className="text-xs font-medium text-amber-700">
                 {isPt ? "🎓 Modo Demonstração — dados simulados" : "🎓 Demo Mode — simulated data"}
               </span>
+            </div>
+          )}
+          {/* Autoavaliação Premium do próprio paciente: gerar o plano que ficou
+              pendente e abrir o plano completo (o resumo abaixo só lista as fases). */}
+          {canGeneratePendingPremiumPlan(assessment, user?.id) && (
+            <Card className="border-primary/40 bg-primary/5 mb-4" data-testid="pending-premium-plan">
+              <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex-1 min-w-0 space-y-1">
+                  <p className="text-sm font-semibold flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary shrink-0" />
+                    {t("treatment.pending.title")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {pendingPlanLoading ? t("treatment.pending.generating") : t("treatment.pending.desc")}
+                  </p>
+                </div>
+                <Button type="button" onClick={handleGeneratePendingPlan} disabled={pendingPlanLoading} className="rounded-xl shrink-0">
+                  {pendingPlanLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  {t("treatment.pending.cta")}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+          {isOwnPremiumSelfAssessment(assessment, user?.id) && assessment.treatment_plan?.phases?.length > 0 && (
+            <div id="treatment-plan-section" className="mb-4">
+              <Card>
+                <CardContent className="py-3">
+                  <CollapsibleSection
+                    key={showTreatment ? "open" : "saved"}
+                    storageKey={`assessment:${assessment.id}:treatment${showTreatment ? ":new" : ""}`}
+                    defaultOpen={showTreatment}
+                    header={
+                      <div className="text-base font-semibold flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-primary" />
+                        {t("treatment.pending.full_plan")}
+                      </div>
+                    }
+                  >
+                    <div className="pt-3">
+                      <TreatmentPlan
+                        plan={assessment.treatment_plan}
+                        diagnosis={assessment.diagnosis}
+                        assessmentId={assessment.id}
+                        anamnesisData={anamnesis}
+                        painRegions={painRegions}
+                        testResults={assessment.test_results}
+                        patientName={assessment.patient_name || undefined}
+                        onBack={goBack}
+                        onNewAssessment={() => navigate("/assessment/premium")}
+                      />
+                    </div>
+                  </CollapsibleSection>
+                </CardContent>
+              </Card>
             </div>
           )}
           <AssessmentSummaryView
@@ -851,6 +923,26 @@ const AssessmentView = () => {
             isPt={isPt}
             isDemo={isDemo}
           />
+        )}
+
+        {canGeneratePendingPremiumPlan(assessment, user?.id) && (
+          <Card className="border-primary/40 bg-primary/5" data-testid="pending-premium-plan">
+            <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex-1 min-w-0 space-y-1">
+                <p className="text-sm font-semibold flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary shrink-0" />
+                  {t("treatment.pending.title")}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {pendingPlanLoading ? t("treatment.pending.generating") : t("treatment.pending.desc")}
+                </p>
+              </div>
+              <Button type="button" onClick={handleGeneratePendingPlan} disabled={pendingPlanLoading} className="rounded-xl shrink-0">
+                {pendingPlanLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {t("treatment.pending.cta")}
+              </Button>
+            </CardContent>
+          </Card>
         )}
 
         <Separator className="opacity-40" />

@@ -3,6 +3,7 @@ import { isPreventiveAssessment, type PurposeData } from "@/lib/assessmentPurpos
 import { preventionGoalLabels } from "@/components/assessment/AssessmentPurposeFields";
 import jsPDF from "jspdf";
 import { applyPdfBranding, pdfBrandPalette } from "@/lib/pdfBranding";
+import { primaryExerciseVideoLink } from "@/lib/exerciseVideoLinks";
 import { regionsByView, type View, type ClickableRegion } from "@/components/assessment/painMapData";
 import { questionnaires, getApplicableQuestionnaires } from "@/data/questionnaireData";
 import { functionalTests } from "@/data/functionalTestsData";
@@ -57,6 +58,11 @@ interface Exercise {
   reps: string;
   frequency: string;
   category: string;
+  videoUrl?: string;
+  videoUrls?: string[];
+  searchQuery?: string;
+  searchQueryPro?: string;
+  searchQueryShorts?: string;
 }
 
 interface Phase {
@@ -2948,7 +2954,8 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
         doc.setFont("Inter", "normal");
         doc.setFontSize(7.5);
         const descLines = doc.splitTextToSize(ex.description, LIST_TEXT_W - 4);
-        const blockH = nameLines.length * 3.8 + 4 + descLines.length * 3.5 + 6;
+        const videoUrl = primaryExerciseVideoLink(ex);
+        const blockH = nameLines.length * 3.8 + 4 + descLines.length * 3.5 + 6 + (videoUrl ? 4 : 0);
         y = checkPage(doc, y, blockH);
 
         // Exercise name — always on its own line(s); category badge BELOW name to avoid overlap
@@ -2980,7 +2987,25 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
         const setsRepsText = `${ex.sets} x ${ex.reps}  |  ${ex.frequency}`;
         const srLines = doc.splitTextToSize(setsRepsText, LIST_TEXT_W - 4);
         doc.text(srLines, LIST_X + 4, y);
-        y += srLines.length * 3.5 + 3;
+        y += srLines.length * 3.5;
+
+        // Link clicável para a demonstração (mesma regra da tela). Sem ele, quem
+        // só tem o PDF fica sem ver o movimento.
+        if (videoUrl) {
+          const videoLabel = language === "pt" ? "Ver demonstração em vídeo (YouTube)"
+            : language === "es" ? "Ver demostración en video (YouTube)"
+            : "Watch video demonstration (YouTube)";
+          doc.setFont("Inter", "bold");
+          doc.setFontSize(7);
+          doc.setTextColor(...COLORS.primary);
+          doc.textWithLink(videoLabel, LIST_X + 4, y + 0.5, { url: videoUrl });
+          const w = doc.getTextWidth(videoLabel);
+          doc.setDrawColor(...COLORS.primary);
+          doc.setLineWidth(0.15);
+          doc.line(LIST_X + 4, y + 1.3, LIST_X + 4 + w, y + 1.3);
+          y += 4;
+        }
+        y += 3;
       }
 
       y += 4;

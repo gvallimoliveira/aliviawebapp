@@ -1,5 +1,12 @@
 # Roadmap
 
+## Ajustes da autoavaliação (4 lotes)
+- [x] Lote 1: sexo/idade logo após o motivo da avaliação em todos os fluxos (autoavaliação, link PRO, link clínica, preventivo); título "Sobre você".
+- [x] Lote 2: plano Premium pago que ficou por gerar pode ser gerado depois: aviso no painel do paciente e cartão na avaliação; não sobrescreve plano existente; ajuda pt/en/es.
+- [x] Lote 3: etapa de padrão da dor em uma tela (chips), mesmas chaves gravadas.
+- [x] Lote 4: link de demonstração em vídeo por exercício no PDF (mesma regra da tela) e textos de venda dizendo "link para demonstração".
+- [ ] Não exercitado: geração real pelo painel contra o servidor (conferida com respostas simuladas, sem gravação; nenhuma conta está hoje com plano pendente), links PRO/clínica na tela, EN/ES na tela. Dois testes do Studio (studio-subniche-content, "autoavaliação" x "avaliação") falham sem relação com este lote.
+
 ## Conservadorismo e individualização Premium
 - [x] Política por irritabilidade/resposta e limite inicial conservador; acervo clínico com vínculo verificável exclusivo do Premium paciente, sem nova chamada de IA.
 - [x] 25 regressões, compilação e geração autenticada sem gravação clínica: caso quadril com 2 exercícios e caso dorsiflexão com 3, esforço inicial 3–4, regressão e monitoramento exibidos; tela desktop/440 px sem overflow. Primeiras respostas longas do caso quadril foram rejeitadas por referências ausentes (truncamento); resposta compacta validada. Segurança semântica universal, percurso de compra e PDF não comprovados; histórico não regenerado.

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { exerciseVideoLinks } from "@/lib/exerciseVideoLinks";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -418,54 +419,27 @@ const TreatmentPlan = ({ plan, diagnosis, assessmentId, anamnesisData, painRegio
                           <span className="px-2 py-0.5 rounded bg-muted">{exercise.frequency}</span>
                         </div>
                         {(() => {
-                          const proQuery = exercise.searchQueryPro || (exercise.searchQuery ? `${exercise.searchQuery} physiotutors` : null);
-                          const shortsQuery = exercise.searchQueryShorts || (exercise.searchQuery ? `${exercise.searchQuery} shorts` : null);
-
-                          if (proQuery || shortsQuery) {
-                            return (
-                              <div className="flex flex-wrap gap-3 mt-1">
-                                {proQuery && (
-                                  <a
-                                    href={`https://www.youtube.com/results?search_query=${encodeURIComponent(proQuery)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
-                                  >
-                                    <Play className="h-3 w-3" />
-                                    PhysioTutors
-                                    <ExternalLink className="h-3 w-3" />
-                                  </a>
-                                )}
-                                {shortsQuery && (
-                                  <a
-                                    href={`https://www.youtube.com/results?search_query=${encodeURIComponent(shortsQuery)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
-                                  >
-                                    <Play className="h-3 w-3" />
-                                    Shorts
-                                    <ExternalLink className="h-3 w-3" />
-                                  </a>
-                                )}
-                              </div>
-                            );
-                          }
-
-                          const urls = exercise.videoUrls || (exercise.videoUrl ? [exercise.videoUrl] : []);
-                          if (urls.length === 0) return null;
+                          // Mesma regra do PDF (exerciseVideoLinks): todo exercício tem ao menos um link.
+                          const links = exerciseVideoLinks(exercise);
+                          if (links.length === 0) return null;
+                          const direct = links.filter((l) => l.kind === "direct");
+                          const label = (l: (typeof links)[number]) =>
+                            l.kind === "pro" ? "PhysioTutors"
+                              : l.kind === "shorts" ? "Shorts"
+                              : l.kind === "search" ? t("treatment.search_video")
+                              : `${t("treatment.watch_video")}${direct.length > 1 ? ` (${direct.indexOf(l) + 1})` : ""}`;
                           return (
-                            <div className="flex flex-col gap-1 mt-1">
-                              {urls.map((url, vIdx) => (
+                            <div className="flex flex-wrap gap-3 mt-1">
+                              {links.map((l) => (
                                 <a
-                                  key={vIdx}
-                                  href={url}
+                                  key={l.url}
+                                  href={l.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
                                 >
                                   <Play className="h-3 w-3" />
-                                  {t("treatment.watch_video")} {urls.length > 1 ? `(${vIdx + 1})` : ""}
+                                  {label(l)}
                                   <ExternalLink className="h-3 w-3" />
                                 </a>
                               ))}

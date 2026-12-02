@@ -482,16 +482,17 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
     };
 
     if (isPreventiveAssessment(data)) {
-      return ["purpose", "surgery", "health_history", "painmap", "sex_age", "preventive_activity", "gym"];
+      return ["purpose", "sex_age", "surgery", "health_history", "painmap", "preventive_activity", "gym"];
     }
-    const base: StepId[] = ["purpose", "complaint", "onset", "surgery", "health_history", "painmap"];
+    // Quem é a pessoa vem antes da queixa: perguntar sexo e idade no meio da
+    // caracterização da dor interrompia o raciocínio.
+    const base: StepId[] = ["purpose", "sex_age", "complaint", "onset", "surgery", "health_history", "painmap"];
     if (needsRegionDetail()) {
       base.push("region_detail");
     }
     if (needsMigraineScreening()) {
       base.push("migraine_screening");
     }
-    base.push("sex_age");
     base.push("paintype");
     // Passos B2/B3 — triagem leiga de mecanismo de dor logo após o tipo de dor.
     if (ENABLE_PAIN_MECHANISM) base.push("pain_mechanism");
@@ -1120,53 +1121,53 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
             </div>
           </div>
         );
-      case "pain_frequency":
+      case "pain_frequency": {
+        // Etapa compacta: três perguntas em chips, sem cartões empilhados, para
+        // caber numa tela de celular. Chaves e valores gravados não mudam.
+        const chip = "rounded-xl h-auto min-h-10 py-2 px-2 whitespace-normal text-xs sm:text-sm leading-tight";
+        const intermittent = data.painPattern === "anamnesis.pain_pattern.intermittent";
         return (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <h3 className="text-lg font-semibold">{t("anamnesis.pain_frequency_title")}{stepHasPrefill("pain_frequency") && <PrefilledBadge />}</h3>
-            <p className="text-sm text-muted-foreground">{t("anamnesis.pain_frequency_subtitle")}</p>
 
-            <div className="space-y-3">
+            <div className="space-y-2">
               <Label className="text-sm font-medium">{t("anamnesis.pain_pattern_label")}</Label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2">
                 {["anamnesis.pain_pattern.continuous", "anamnesis.pain_pattern.intermittent"].map((opt) => (
-                  <Card key={opt} className={`cursor-pointer transition-all ${data.painPattern === opt ? "border-primary bg-primary/5" : "border-border/50 hover:border-primary/30"}`} onClick={() => setData({ ...data, painPattern: opt, ...(opt.includes("continuous") ? { painWeeklyFrequency: "" } : {}) })}>
-                    <CardContent className="py-4 px-4 text-center">
-                      <span className="text-2xl block mb-1">{opt.includes("continuous") ? "🔄" : "⚡"}</span>
-                      <span className="text-sm font-medium">{t(opt)}</span>
-                      <p className="text-xs text-muted-foreground mt-1">{t(`${opt}_desc`)}</p>
-                    </CardContent>
-                  </Card>
+                  <Button key={opt} type="button" size="sm" variant={data.painPattern === opt ? "default" : "outline"} aria-pressed={data.painPattern === opt} className={chip} onClick={() => setData({ ...data, painPattern: opt, ...(opt.includes("continuous") ? { painWeeklyFrequency: "" } : {}) })}>
+                    {t(opt)}
+                  </Button>
                 ))}
               </div>
+              {data.painPattern && <p className="text-xs text-muted-foreground">{t(`${data.painPattern}_desc`)}</p>}
             </div>
 
-            {data.painPattern === "anamnesis.pain_pattern.intermittent" && (
-              <div className="space-y-3 p-4 bg-muted/50 rounded-xl">
+            {intermittent && (
+              <div className="space-y-2">
                 <Label className="text-sm font-medium">{t("anamnesis.weekly_frequency_label")}</Label>
-                <div className="grid gap-2">
-                  {["anamnesis.weekly_freq.daily", "anamnesis.weekly_freq.4_6", "anamnesis.weekly_freq.2_3", "anamnesis.weekly_freq.1_or_less"].map((opt) => (
-                    <Card key={opt} className={`cursor-pointer transition-all ${data.painWeeklyFrequency === opt ? "border-primary bg-primary/5" : "border-border/50 hover:border-primary/30"}`} onClick={() => setData({ ...data, painWeeklyFrequency: opt })}>
-                      <CardContent className="py-3 px-4"><span className="text-sm font-medium">{t(opt)}</span></CardContent>
-                    </Card>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {["anamnesis.weekly_freq.1_or_less", "anamnesis.weekly_freq.2_3", "anamnesis.weekly_freq.4_6", "anamnesis.weekly_freq.daily"].map((opt) => (
+                    <Button key={opt} type="button" size="sm" variant={data.painWeeklyFrequency === opt ? "default" : "outline"} aria-pressed={data.painWeeklyFrequency === opt} className={chip} onClick={() => setData({ ...data, painWeeklyFrequency: opt })}>
+                      {t(opt)}
+                    </Button>
                   ))}
                 </div>
               </div>
             )}
 
-            <div className="space-y-3 p-4 bg-muted/50 rounded-xl">
+            <div className="space-y-2">
               <Label className="text-sm font-medium">{t("anamnesis.night_waking_label")}</Label>
-              <p className="text-xs text-muted-foreground">{t("anamnesis.night_waking_subtitle")}</p>
-              <div className="grid gap-2">
-                {["anamnesis.night_waking.frequent", "anamnesis.night_waking.sometimes", "anamnesis.night_waking.no"].map((opt) => (
-                  <Card key={opt} className={`cursor-pointer transition-all ${data.painNightWaking === opt ? "border-primary bg-primary/5" : "border-border/50 hover:border-primary/30"}`} onClick={() => setData({ ...data, painNightWaking: opt })}>
-                    <CardContent className="py-3 px-4"><span className="text-sm font-medium">{t(opt)}</span></CardContent>
-                  </Card>
+              <div className="grid grid-cols-3 gap-2">
+                {["anamnesis.night_waking.no", "anamnesis.night_waking.sometimes", "anamnesis.night_waking.frequent"].map((opt) => (
+                  <Button key={opt} type="button" size="sm" variant={data.painNightWaking === opt ? "default" : "outline"} aria-pressed={data.painNightWaking === opt} className={chip} onClick={() => setData({ ...data, painNightWaking: opt })}>
+                    {t(opt)}
+                  </Button>
                 ))}
               </div>
             </div>
           </div>
         );
+      }
       case "gym":
         return (
           <div className="space-y-4">

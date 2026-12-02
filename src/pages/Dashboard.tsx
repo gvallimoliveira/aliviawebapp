@@ -74,6 +74,7 @@ import { hasRealCrefito, isPlaceholderCrefito } from "@/lib/crefito";
 import { usePatientCare } from "@/hooks/usePatientCare";
 import { OfficialAssessmentButton, IndependentSelfAssessmentPill } from "@/components/dashboard/LinkedPatientAssessment";
 import { resolvePatientTab } from "@/lib/patientNavigation";
+import { findPendingPremiumPlan } from "@/lib/pendingPremiumPlan";
 import { markGettingStartedLinkCopied } from "@/lib/gettingStarted";
 
 
@@ -797,8 +798,20 @@ const Dashboard = () => {
     </>
   );
 
+  const pendingPremiumPlan = findPendingPremiumPlan(assessments, user?.id);
+
   const renderClientContent = () => (
     <>
+      {pendingPremiumPlan && (
+        <Card className="border-primary/40 bg-primary/5" data-testid="pending-premium-plan-banner">
+          <CardContent className="py-3 flex items-center gap-3">
+            <p className="flex-1 min-w-0 text-sm font-medium">{t("treatment.pending.banner")}</p>
+            <Button type="button" size="sm" className="rounded-xl shrink-0" onClick={() => navigate(`/assessment/view/${pendingPremiumPlan.id}`)}>
+              {t("treatment.pending.open")}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
       {!patientCare.linked && <UpgradeBanner premiumAccess={premiumAccess} premiumLoading={premiumLoading} professional={professional} />}
 
       {/* Minhas condições — um acompanhamento por região/diagnóstico */}
