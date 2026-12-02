@@ -5,8 +5,36 @@ import type { MeasurementSide } from './temporaryMeasurements';
 // so two sides taken differently are never compared as if they were the same measurement.
 export type SideCapture = { degrees: number; mode: MeasurementMode; edge: ContactEdge; reference: 'zero' | 'vertical'; at: number };
 export const TEST_LABELS = ['lunge', 'hip_ir', 'hip_er', 'shoulder_ir', 'shoulder_er', 'flexion', 'extension', 'cervical_rotation', 'thoracic_rotation'] as const;
+// Flexion and extension can optionally name their joint. The chip row keeps the two generic chips; the joint is
+// a second, optional tap, so an unnamed flexion still measures and older saved tests keep their generic label.
+export const JOINT_MOVEMENTS = ['flexion', 'extension'] as const;
+export const JOINTS = ['shoulder', 'hip', 'knee'] as const;
+export type JointMovement = typeof JOINT_MOVEMENTS[number];
+export type Joint = typeof JOINTS[number];
+export type JointLabel = `${Joint}_${JointMovement}`;
 // Retain the old label only for saved measurements; never relabel a lateral tilt as rotation.
-export type TestLabel = typeof TEST_LABELS[number] | 'cervical_tilt';
+export type TestLabel = typeof TEST_LABELS[number] | JointLabel | 'cervical_tilt';
+export const jointLabel = (movement: JointMovement, joint: Joint): JointLabel => `${joint}_${movement}`;
+export function movementOf(label?: TestLabel): JointMovement | undefined {
+  return JOINT_MOVEMENTS.find(movement => label === movement || JOINTS.some(joint => label === jointLabel(movement, joint)));
+}
+export function jointOf(label?: TestLabel): Joint | undefined {
+  return JOINTS.find(joint => JOINT_MOVEMENTS.some(movement => label === jointLabel(movement, joint)));
+}
+// Tapping the movement chip keeps a joint already chosen (flexion → extension of the same joint); tapping the
+// joint in use again goes back to the generic movement.
+export function withMovement(current: TestLabel | undefined, movement: JointMovement): TestLabel {
+  const joint = jointOf(current);
+  return joint ? jointLabel(movement, joint) : movement;
+}
+export function withJoint(current: TestLabel | undefined, joint: Joint): TestLabel | undefined {
+  const movement = movementOf(current);
+  if (!movement) return current;
+  return jointOf(current) === joint ? movement : jointLabel(movement, joint);
+}
+export const isTestLabel = (value: unknown): value is TestLabel => value === 'cervical_tilt' ||
+  (TEST_LABELS as readonly unknown[]).includes(value) ||
+  JOINTS.some(joint => JOINT_MOVEMENTS.some(movement => value === jointLabel(movement, joint)));
 export type ComparisonTest = { id: number; label?: TestLabel; left?: SideCapture; right?: SideCapture };
 export type ComparisonState = { enabled: boolean; tests: ComparisonTest[]; active: number; side: MeasurementSide };
 export type SideComparison =
@@ -101,7 +129,7 @@ export function readComparison(storage: Pick<Storage, 'getItem'>): ComparisonSta
       if (t == null || typeof t !== 'object' || !Number.isInteger(t.id) || t.id < 1 || seen.has(t.id)) continue;
       if ((t.left !== undefined && !validCapture(t.left)) || (t.right !== undefined && !validCapture(t.right))) continue;
       seen.add(t.id);
-      const label = (t.label === 'cervical_tilt' || TEST_LABELS.includes(t.label)) ? t.label as TestLabel : undefined;
+      const label = isTestLabel(t.label) ? t.label : undefined;
       tests.push({ id: t.id, ...(label ? { label } : {}), ...(t.left ? { left: t.left } : {}), ...(t.right ? { right: t.right } : {}) });
     }
     if (tests.length === 0) return emptyComparison(raw.enabled !== false);

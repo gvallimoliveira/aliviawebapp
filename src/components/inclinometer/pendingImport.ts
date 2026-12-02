@@ -1,5 +1,5 @@
 import { normalizeMovementKey } from '@/lib/movementNormalize';
-import { TEST_LABELS, type ComparisonState, type TestLabel } from './comparisonTests';
+import { isTestLabel, type ComparisonState, type TestLabel } from './comparisonTests';
 import type { TemporaryMeasurement } from './temporaryMeasurements';
 
 // Bridge from the public tool to the ROM table of whichever patient the professional opens next.
@@ -23,7 +23,7 @@ export const shouldGuideToRom = (pending: Pick<PendingImport, 'savedAt'> | null 
   pending != null && now - pending.savedAt >= -60_000 && now - pending.savedAt <= ROM_GUIDE_WINDOW_MS;
 
 const validDegrees = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 180;
-const validLabel = (v: unknown): v is TestLabel => v === 'cervical_tilt' || (TEST_LABELS as readonly unknown[]).includes(v);
+const validLabel = isTestLabel;
 
 // One row per test that has at least one side; an unmeasured side stays empty instead of becoming 0°.
 export function rowsFromComparison(state: ComparisonState): PendingRow[] {

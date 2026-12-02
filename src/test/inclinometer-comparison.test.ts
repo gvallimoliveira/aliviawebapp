@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTest, removeTest, canAddTest, compareSides, COMPARISON_KEY, emptyComparison, labelTest, MAX_COMPARISON_TESTS, readComparison, recordSide, selectSide, selectTest, type SideCapture } from '@/components/inclinometer/comparisonTests';
+import { jointOf, movementOf, withJoint, withMovement, addTest, removeTest, canAddTest, compareSides, COMPARISON_KEY, emptyComparison, labelTest, MAX_COMPARISON_TESTS, readComparison, recordSide, selectSide, selectTest, type SideCapture } from '@/components/inclinometer/comparisonTests';
 const cap = (degrees: number, extra: Partial<SideCapture> = {}): SideCapture => ({ degrees, mode: 'inclination', edge: 'long', reference: 'vertical', at: 1700000000000 + degrees, ...extra });
 describe('side-to-side inclinometer tests', () => {
   it.each(['cervical_rotation', 'thoracic_rotation'] as const)('persists %s without changing either captured side', label => {
@@ -153,5 +153,29 @@ describe('side-to-side inclinometer tests', () => {
     expect(readComparison({ getItem: () => JSON.stringify({ tests: [{ id: 1, left: cap(38) }] }) }).enabled).toBe(true);
     expect(readComparison({ getItem: () => JSON.stringify({ enabled: false, tests: [{ id: 1, left: cap(38) }] }) }).enabled).toBe(false);
     expect(readComparison({ getItem: () => JSON.stringify({ enabled: false, tests: [] }) }).enabled).toBe(false);
+  });
+  it('names the joint of a flexion or extension as an optional second step', () => {
+    expect(withJoint('flexion', 'shoulder')).toBe('shoulder_flexion');
+    expect(withJoint('extension', 'knee')).toBe('knee_extension');
+    // Tapping the joint in use goes back to the generic movement; another joint replaces it.
+    expect(withJoint('shoulder_flexion', 'shoulder')).toBe('flexion');
+    expect(withJoint('shoulder_flexion', 'hip')).toBe('hip_flexion');
+    // Changing the movement keeps the joint; a test that is not flexion/extension never gains a joint.
+    expect(withMovement('hip_flexion', 'extension')).toBe('hip_extension');
+    expect(withMovement('lunge', 'flexion')).toBe('flexion');
+    expect(withJoint('lunge', 'knee')).toBe('lunge');
+    expect(withJoint(undefined, 'knee')).toBeUndefined();
+    expect([movementOf('knee_extension'), jointOf('knee_extension'), movementOf('flexion'), jointOf('flexion'), movementOf('hip_ir')]).toEqual(['extension', 'knee', 'flexion', undefined, undefined]);
+  });
+  it('keeps a joint-named flexion through reload with its captures, and still crosses sides like any single test', () => {
+    let state = labelTest(emptyComparison(), 'shoulder_flexion');
+    state = recordSide(state, cap(150));
+    expect(state).toMatchObject({ active: 0, side: 'right' });
+    state = recordSide(state, cap(165));
+    expect(readComparison({ getItem: () => JSON.stringify(state) })).toEqual(state);
+    expect(state.tests[0]).toMatchObject({ label: 'shoulder_flexion', left: cap(150), right: cap(165) });
+    // Older tabs saved the generic label: it must keep opening unchanged.
+    const legacy = labelTest(recordSide(emptyComparison(), cap(38)), 'flexion');
+    expect(readComparison({ getItem: () => JSON.stringify(legacy) }).tests[0].label).toBe('flexion');
   });
 });

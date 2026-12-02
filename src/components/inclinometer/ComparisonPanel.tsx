@@ -4,7 +4,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 import SignedCard from './SignedCard';
-import { addTest, canAddTest, compareSides, labelTest, TEST_LABELS, selectSide, selectTest, type ComparisonState, type ComparisonTest } from './comparisonTests';
+import { addTest, canAddTest, compareSides, jointOf, JOINTS, labelTest, movementOf, TEST_LABELS, selectSide, selectTest, withJoint, withMovement, type ComparisonState, type ComparisonTest, type JointMovement } from './comparisonTests';
 import type { MeasurementSide } from './temporaryMeasurements';
 
 export default function ComparisonPanel({ state, onChange, onRemove, justSaved, storageFailed }: { state: ComparisonState; onChange: (next: ComparisonState) => void; onRemove: () => void; justSaved: { index: number; side: MeasurementSide } | null; storageFailed: boolean }) {
@@ -12,6 +12,8 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
   const s = (key: string) => t(`inclinometer.${key}`);
   const test = state.tests[state.active];
   const result = compareSides(test);
+  const movement = movementOf(test.label);
+  const isMovement = (label: string): label is JointMovement => label === 'flexion' || label === 'extension';
   const shortName = (item: ComparisonTest) => item.label ? s(`test_label_${item.label}`) : `${s('compare_test')} ${item.id}`;
   // A capture can move the card to another test: name where the last one landed so it is never a guess.
   const savedTest = justSaved ? state.tests[justSaved.index] : undefined;
@@ -44,8 +46,18 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
     </div>
     <div className="mt-2 flex gap-1.5 overflow-x-auto pb-2" role="group" aria-label={s('test_label_choose')}>
       <Button type="button" size="sm" variant={!test.label ? 'secondary' : 'ghost'} aria-pressed={!test.label} onClick={() => onChange(labelTest(state))} className="shrink-0 text-xs">{s('test_label_general')}</Button>
-      {TEST_LABELS.map(label => <Button key={label} type="button" size="sm" variant={test.label === label ? 'secondary' : 'outline'} aria-pressed={test.label === label} title={s(`test_full_${label}`)} aria-label={s(`test_full_${label}`)} onClick={() => onChange(labelTest(state, label))} className="shrink-0 text-xs">{s(`test_label_${label}`)}</Button>)}
+      {TEST_LABELS.map(label => {
+        // Flexion/extension stay selected while a joint is named; the chip then shows the joint's short name.
+        const active = isMovement(label) ? movement === label : test.label === label;
+        const shown = active && test.label ? test.label : label;
+        return <Button key={label} type="button" size="sm" variant={active ? 'secondary' : 'outline'} aria-pressed={active} title={s(`test_full_${shown}`)} aria-label={s(`test_full_${shown}`)} onClick={() => { if (!active) onChange(labelTest(state, isMovement(label) ? withMovement(test.label, label) : label)); }} className="shrink-0 text-xs">{s(`test_label_${shown}`)}</Button>;
+      })}
     </div>
+    {/* Optional second tap, shown only for flexion/extension: names the joint without adding a step to the rest. */}
+    {movement && <div className="-mt-1 mb-1 flex items-center gap-1.5" role="group" aria-label={s('joint_choose')} data-testid="joint-choice">
+      <span className="text-[11px] text-muted-foreground">{s('joint_choose')}</span>
+      {JOINTS.map(joint => { const on = jointOf(test.label) === joint; return <button key={joint} type="button" aria-pressed={on} onClick={() => onChange(labelTest(state, withJoint(test.label, joint)))} className={cn('h-7 rounded-full border px-2.5 text-[11px] transition-colors', on ? 'border-primary/50 bg-primary/10 font-medium text-primary' : 'border-border text-muted-foreground hover:text-foreground')}>{s(`joint_${joint}`)}</button>; })}
+    </div>}
     <SignedCard testId="comparison-card">
     <h2 className="mb-2 text-sm font-semibold">{test.label ? `${s(`test_full_${test.label}`)} · ${s('compare_test')} ${test.id}` : `${s('compare_test')} ${test.id}`}</h2>
     <div className="grid grid-cols-2 gap-3">
