@@ -758,6 +758,7 @@
   "treatment.cat.breathing": "Breathing",
   "treatment.cat.stability": "Stability",
   "treatment.cat.pain_management": "Pain Management",
+  "treatment.cat.guidance": "Guidance",
   "stats.basic": "Basic assessments completed",
   "stats.premium": "Premium assessments completed",
   "stats.total": "People helped",

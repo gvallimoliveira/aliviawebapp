@@ -1,6 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ResponsibleProfessional } from "@/utils/generatePdf";
 import { resolveResponsibleProfessional } from "./getResponsibleProfessional";
+import { PLATFORM_TECHNICAL_RESPONSIBLE } from "@/constants/technicalResponsible";
+
+/** Autoavaliação pura: o paciente respondeu sozinho, sem profissional nem clínica. */
+export const isSelfAssessment = (a: { clinic_id?: string | null; professional_id?: string | null } | null | undefined) =>
+  !!a && !a.clinic_id && !a.professional_id;
 
 export interface AssessmentBranding {
   clinicLogoUrl?: string;
@@ -23,8 +28,17 @@ export async function resolveAssessmentBranding(opts: {
   professionalId?: string | null;
   /** Currently authenticated user (used as last-resort lookup). */
   userId?: string | null;
+  /** Relatório de autoavaliação do paciente (ver isSelfAssessment). */
+  selfAssessment?: boolean;
 }): Promise<AssessmentBranding> {
   const out: AssessmentBranding = {};
+
+  // Ninguém examinou a pessoa: o relatório leva só o responsável técnico da
+  // plataforma, em texto, mesmo quando quem baixa é um profissional com
+  // assinatura salva (a conta dele não é a emissora desse documento).
+  if (opts.selfAssessment && !opts.clinicId && !opts.professionalId) {
+    return { responsibleProfessional: { ...PLATFORM_TECHNICAL_RESPONSIBLE, platformResponsible: true } };
+  }
 
   // ── Clinic branding (logo + name) ──
   if (opts.clinicId) {

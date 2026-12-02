@@ -91,6 +91,7 @@ const DiagnosisResult = ({ diagnosis, mode, onBack, onNewAssessment, onGenerateT
         clinicId: (a as any).clinic_id || null,
         professionalId: (a as any).professional_id || null,
         userId: user?.id || null,
+        selfAssessment: !(a as any).clinic_id && !(a as any).professional_id,
       });
       return {
         professionalLogoUrl: branding.professionalLogoUrl,

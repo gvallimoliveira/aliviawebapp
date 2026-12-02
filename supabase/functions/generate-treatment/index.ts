@@ -280,6 +280,7 @@ CRITICAL RULE FOR YOUTUBE VIDEOS:
   - "searchQueryPro": the exercise keywords translated to ENGLISH + " physiotutors" (reference channel for professionals). ALWAYS in English regardless of the response language.
   - "searchQueryShorts": the exercise keywords in the SAME language as the response + " shorts" (short-form videos)
 - Example: "searchQueryPro": "shoulder external rotation exercise physiotutors", "searchQueryShorts": "exercício rotação externa ombro shorts"
+- GUIDANCE ITEMS: when an item is a conduct or dosing protocol rather than a single movement to demonstrate (return-to-running or walk/jog progression, graded walking, load management, education, sleep or activity pacing), set "category": "guidance" and OMIT both search query fields. No video shows that protocol; never invent a search for it. Write the full dosing and progression/stop criteria in "description".
 
 Response format (JSON):
 {
@@ -299,7 +300,7 @@ Response format (JSON):
           "frequency": "Daily",
           "searchQueryPro": "exercise keywords physiotutors",
           "searchQueryShorts": "exercise keywords shorts",
-          "category": "stretching" | "strengthening" | "mobility" | "breathing" | "stability" | "pain_management"
+          "category": "stretching" | "strengthening" | "mobility" | "breathing" | "stability" | "pain_management" | "guidance"
           ${premiumSelfAssessment ? ', "evidencePaths": ["exact existing clinical source path — required on EVERY exercise in ALL THREE phases"]' : ""}
           ${patientSafety ? ', "effortRpe": 3, "regression": "How to reduce or stop", "monitoring24h": "How to check next-day symptoms"' : ""}
         }
@@ -365,7 +366,7 @@ EXERCISE GUIDELINES (UNIVERSAL — applies to all cases):
 - Short-term: usually 3-5 relevant exercises, including tolerated activation/loading when safe; do not add exercises solely to reach a quota.
 - Medium-term: 4-6 exercises adding strengthening and functional movements (individualize count, without mandatory cardio/geri quotas)
 - Long-term: 4-6 exercises for return to full activity and prevention (individualize count, without mandatory cardio/geri quotas)
-- Each exercise MUST have "searchQueryPro" and "searchQueryShorts" fields (NOT videoUrls or searchQuery)
+- Each movement exercise MUST have "searchQueryPro" and "searchQueryShorts" fields (NOT videoUrls or searchQuery); "guidance" items have neither
 - Adapt exercises based on equipment availability: ${hasGym ? "gym equipment available" : "bodyweight and resistance bands only"}
 - Adapt intensity based on activity level: ${anamnesisData?.activityLevel || "not specified"}
 - Include references from the knowledge base sources listed above

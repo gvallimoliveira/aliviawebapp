@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { exerciseVideoLinks } from "@/lib/exerciseVideoLinks";
+import { exerciseVideoLinks, isGuidanceItem } from "@/lib/exerciseVideoLinks";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -98,6 +98,7 @@ const categoryIcons: Record<string, typeof Dumbbell> = {
   breathing: Wind,
   stability: Shield,
   pain_management: Target,
+  guidance: ListChecks,
 };
 
 const phaseConfig: Record<string, { colorClass: string; bgClass: string }> = {
@@ -140,6 +141,7 @@ const TreatmentPlan = ({ plan, diagnosis, assessmentId, anamnesisData, painRegio
         clinicId: (a as any).clinic_id || null,
         professionalId: (a as any).professional_id || null,
         userId: user?.id || null,
+        selfAssessment: !(a as any).clinic_id && !(a as any).professional_id,
       });
       return {
         professionalLogoUrl: branding.professionalLogoUrl ?? professionalLogoUrl,
@@ -410,7 +412,7 @@ const TreatmentPlan = ({ plan, diagnosis, assessmentId, anamnesisData, painRegio
                             <span className="text-sm font-medium text-foreground">{exercise.name}</span>
                           </div>
                           <Badge variant="secondary" className="text-[10px] shrink-0">
-                            {t(`treatment.cat.${exercise.category}`) || exercise.category}
+                            {isGuidanceItem(exercise) ? t("treatment.cat.guidance") : t(`treatment.cat.${exercise.category}`) || exercise.category}
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground leading-relaxed">{exercise.description}</p>
@@ -419,7 +421,7 @@ const TreatmentPlan = ({ plan, diagnosis, assessmentId, anamnesisData, painRegio
                           <span className="px-2 py-0.5 rounded bg-muted">{exercise.frequency}</span>
                         </div>
                         {(() => {
-                          // Mesma regra do PDF (exerciseVideoLinks): todo exercício tem ao menos um link.
+                          // Mesma regra do PDF (exerciseVideoLinks): todo movimento tem ao menos um link; orientações, nenhum.
                           const links = exerciseVideoLinks(exercise);
                           if (links.length === 0) return null;
                           const direct = links.filter((l) => l.kind === "direct");

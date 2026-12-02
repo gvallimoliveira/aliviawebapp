@@ -211,6 +211,7 @@ const AssessmentView = () => {
         clinicId: (assessment as any).clinic_id || null,
         professionalId: (assessment as any).professional_id || null,
         userId: user?.id || null,
+        selfAssessment: !(assessment as any).clinic_id && !(assessment as any).professional_id,
       });
       if (assessment.type === "basic") {
         const pdfBlob = await generateBasicReportPdfBlob({
@@ -232,6 +233,7 @@ const AssessmentView = () => {
           clinicName: branding.clinicName,
         brandColor: branding.brandColor,
           professionalLogoUrl: branding.professionalLogoUrl,
+          responsibleProfessional: branding.responsibleProfessional?.platformResponsible ? branding.responsibleProfessional : undefined,
         });
         const url = URL.createObjectURL(pdfBlob);
         const a = document.createElement("a");
@@ -281,6 +283,7 @@ const AssessmentView = () => {
         clinicId: (assessment as any).clinic_id || null,
         professionalId: (assessment as any).professional_id || null,
         userId: user?.id || null,
+        selfAssessment: !(assessment as any).clinic_id && !(assessment as any).professional_id,
       });
       let pdfBlob: Blob;
       if (assessment.type === "basic") {
@@ -303,6 +306,7 @@ const AssessmentView = () => {
           clinicName: branding.clinicName,
         brandColor: branding.brandColor,
           professionalLogoUrl: branding.professionalLogoUrl,
+          responsibleProfessional: branding.responsibleProfessional?.platformResponsible ? branding.responsibleProfessional : undefined,
         });
       } else {
         pdfBlob = await generateAssessmentPdfBlob({

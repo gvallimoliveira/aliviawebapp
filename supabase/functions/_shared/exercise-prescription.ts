@@ -1,5 +1,5 @@
 // Shared clinical direction; the same version invalidates both generation caches.
-export const EXERCISE_PRESCRIPTION_VERSION = "functional-prescription-v3";
+export const EXERCISE_PRESCRIPTION_VERSION = "functional-prescription-v4";
 
 const RESPIRATORY = /\b(dpoc|copd|dispneia|dyspnea|disnea|asma|asthma|enfisema|emphysema|reabilitacao pulmonar|pulmonary rehabilitation|rehabilitacion pulmonar|fraqueza inspiratoria|inspiratory weakness)\b|falta de ar|shortness of breath|cirurgia torac|thoracic surgery|cirurgia abdominal|abdominal surgery/;
 const EXPLICIT_BREATHING = /respira.*(diafrag|relaxa|controle|treino)|diaphragmatic breathing|breathing.*(relaxation|training)|respiracion.*(diafrag|relaja)/;

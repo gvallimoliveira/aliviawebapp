@@ -3,7 +3,8 @@ import { isPreventiveAssessment, type PurposeData } from "@/lib/assessmentPurpos
 import { preventionGoalLabels } from "@/components/assessment/AssessmentPurposeFields";
 import jsPDF from "jspdf";
 import { applyPdfBranding, pdfBrandPalette } from "@/lib/pdfBranding";
-import { primaryExerciseVideoLink } from "@/lib/exerciseVideoLinks";
+import { isGuidanceItem, primaryExerciseVideoLink } from "@/lib/exerciseVideoLinks";
+import { qrModules } from "@/lib/qrMatrix";
 import { regionsByView, type View, type ClickableRegion } from "@/components/assessment/painMapData";
 import { questionnaires, getApplicableQuestionnaires } from "@/data/questionnaireData";
 import { functionalTests } from "@/data/functionalTestsData";
@@ -162,6 +163,9 @@ export interface ResponsibleProfessional {
   /** Optional signature image as data URL (PNG with transparent bg).
    *  When present, rendered above the signature line. */
   signatureImageDataUrl?: string;
+  /** Responsável técnico da plataforma em relatório de autoavaliação do
+   *  paciente: só texto, sem imagem nem linha de assinatura. */
+  platformResponsible?: boolean;
   /** Student access flag. When true, PDF shows "Aliv.iA Acadêmico" disclaimer
    *  instead of CREFITO and adds a top banner identifying the academic report. */
   isStudent?: boolean;
@@ -209,8 +213,40 @@ async function drawResponsibleBlock(
   doc: jsPDF,
   y: number,
   isPt: boolean,
-  prof: ResponsibleProfessional
+  prof: ResponsibleProfessional,
+  /** Uma linha só (relatório básico de página única): não empurra o bloco
+   *  sozinho para uma página nova. */
+  compact = false
 ): Promise<number> {
+  if (prof.platformResponsible && compact) {
+    if (y + 6 > 282) { doc.addPage(); y = MARGIN; } else { y += 5; }
+    doc.setFont("Inter", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(...COLORS.muted);
+    const label = isPt ? "Responsável técnico da plataforma Aliv.iA" : "Technical lead of the Aliv.iA platform";
+    doc.text(truncateToWidth(doc, `${label}: ${prof.name}${prof.crefito ? ` · CREFITO ${prof.crefito}` : ""}`, CONTENT_WIDTH - 4), PAGE_WIDTH / 2, y, { align: "center" });
+    return y + 3;
+  }
+  if (prof.platformResponsible) {
+    if (y + 22 > 276) { doc.addPage(); y = MARGIN; } else { y += 8; }
+    doc.setFont("Inter", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(...COLORS.muted);
+    doc.text(isPt ? "Responsável técnico da plataforma Aliv.iA" : "Technical lead of the Aliv.iA platform", PAGE_WIDTH / 2, y, { align: "center" });
+    y += 4.5;
+    doc.setFont("Inter", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(...COLORS.foreground);
+    doc.text(prof.name, PAGE_WIDTH / 2, y, { align: "center" });
+    y += 4;
+    doc.setFont("Inter", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(...COLORS.muted);
+    if (prof.crefito) { doc.text(`CREFITO: ${prof.crefito}`, PAGE_WIDTH / 2, y, { align: "center" }); y += 4; }
+    const issued = new Date().toLocaleDateString(isPt ? "pt-BR" : "en-US");
+    doc.text(isPt ? `Relatório emitido em ${issued}` : `Report issued on ${issued}`, PAGE_WIDTH / 2, y, { align: "center" });
+    return y + 4;
+  }
   const signature = prof.signatureImageDataUrl;
   const hasSignature = !!signature;
   // Measure signature once so we know how much vertical room to reserve
@@ -2297,6 +2333,8 @@ interface BasicReportOptions {
   /** Clinic name, shown as the report header title when clinic-branded. */
   clinicName?: string;
   brandColor?: string;
+  /** Só o responsável técnico da plataforma (autoavaliação pura). */
+  responsibleProfessional?: ResponsibleProfessional;
 }
 
 export async function generateBasicReportPdfBlob(options: BasicReportOptions): Promise<Blob> {
@@ -2527,6 +2565,10 @@ export async function generateBasicReportPdfBlob(options: BasicReportOptions): P
     body: { font: "Inter", weight: "normal", size: 7, lineHeight: 3.6, textColor: [100, 80, 80] },
     bottomSafety: 1,
   });
+
+  if (options.responsibleProfessional) {
+    y = await drawResponsibleBlock(doc, y, isPt, options.responsibleProfessional, true);
+  }
 
   // Footer with logo
   const totalPages = doc.getNumberOfPages();
@@ -2950,13 +2992,40 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
         doc.setFont("Inter", "bold");
         doc.setFontSize(8);
         const exNameFull = `- ${ex.name}`;
-        const nameLines = doc.splitTextToSize(exNameFull, LIST_TEXT_W);
+        // O link clicável e o QR code saem da MESMA variável (videoUrl), então
+        // quem imprime chega ao mesmo destino de quem toca. Orientações
+        // (retorno à corrida etc.) não têm vídeo: sem link e sem QR.
+        const videoUrl = primaryExerciseVideoLink(ex);
+        const QR_SIZE = 18;
+        const qrGap = videoUrl ? QR_SIZE + 6 : 0;
+        const nameLines = doc.splitTextToSize(exNameFull, LIST_TEXT_W - qrGap);
         doc.setFont("Inter", "normal");
         doc.setFontSize(7.5);
-        const descLines = doc.splitTextToSize(ex.description, LIST_TEXT_W - 4);
-        const videoUrl = primaryExerciseVideoLink(ex);
-        const blockH = nameLines.length * 3.8 + 4 + descLines.length * 3.5 + 6 + (videoUrl ? 4 : 0);
+        const descLines = doc.splitTextToSize(ex.description, LIST_TEXT_W - 4 - qrGap);
+        doc.setFontSize(7);
+        const srLines = doc.splitTextToSize(`${ex.sets} x ${ex.reps}  |  ${ex.frequency}`, LIST_TEXT_W - 4 - qrGap);
+        const textH = nameLines.length * 3.8 + 3.5 + descLines.length * 3.5 + 2 + srLines.length * 3.5 + (videoUrl ? 4 : 0);
+        const blockH = Math.max(textH, videoUrl ? QR_SIZE + 4 : 0) + 3;
         y = checkPage(doc, y, blockH);
+        const blockTop = y;
+        if (videoUrl) {
+          const modules = qrModules(videoUrl);
+          const cell = QR_SIZE / modules.length;
+          const qrX = LIST_X + LIST_TEXT_W - QR_SIZE;
+          const qrY = blockTop - 2.5;
+          doc.setFillColor(255, 255, 255);
+          doc.rect(qrX - 1.5, qrY - 1.5, QR_SIZE + 3, QR_SIZE + 3, "F");
+          doc.setFillColor(0, 0, 0);
+          modules.forEach((row, r) => row.forEach((dark, c) => {
+            // leve sobreposição evita frestas brancas entre módulos na impressão
+            if (dark) doc.rect(qrX + c * cell, qrY + r * cell, cell + 0.02, cell + 0.02, "F");
+          }));
+          doc.link(qrX, qrY, QR_SIZE, QR_SIZE, { url: videoUrl });
+          doc.setFont("Inter", "normal");
+          doc.setFontSize(5);
+          doc.setTextColor(...COLORS.muted);
+          doc.text(language === "pt" ? "Aponte a câmera" : language === "es" ? "Apunta la cámara" : "Scan with camera", qrX + QR_SIZE / 2, qrY + QR_SIZE + 2.6, { align: "center" });
+        }
 
         // Exercise name — always on its own line(s); category badge BELOW name to avoid overlap
         doc.setFont("Inter", "bold");
@@ -2966,7 +3035,9 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
         y += nameLines.length * 3.8;
 
         // Category badge on its own line, indented (small, muted, no measurement overlap risk)
-        const catLabel = ex.category.replace(/_/g, " ");
+        const catLabel = isGuidanceItem(ex)
+          ? (language === "pt" ? "orientação" : language === "es" ? "orientación" : "guidance")
+          : String(ex.category || "").replace(/_/g, " ");
         const catBadgeText = `[${catLabel}]`;
         doc.setFont("Inter", "italic");
         doc.setFontSize(6);
@@ -2984,8 +3055,6 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
         // Sets / Reps / Frequency
         doc.setFontSize(7);
         doc.setTextColor(...COLORS.foreground);
-        const setsRepsText = `${ex.sets} x ${ex.reps}  |  ${ex.frequency}`;
-        const srLines = doc.splitTextToSize(setsRepsText, LIST_TEXT_W - 4);
         doc.text(srLines, LIST_X + 4, y);
         y += srLines.length * 3.5;
 
@@ -3005,7 +3074,7 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
           doc.line(LIST_X + 4, y + 1.3, LIST_X + 4 + w, y + 1.3);
           y += 4;
         }
-        y += 3;
+        y = Math.max(y, blockTop + blockH - 3) + 3;
       }
 
       y += 4;
