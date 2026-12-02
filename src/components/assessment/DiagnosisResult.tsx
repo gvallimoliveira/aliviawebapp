@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PREMIUM_PRICE_FORMATTED, PREMIUM_SINGLE_PRICE_FORMATTED } from "@/constants/pricing";
 import EmergencyBanner from "@/components/EmergencyBanner";
 import PainMechanismBadge from "@/components/assessment/PainMechanismBadge";
+import { formatClinicalDisclaimer } from "@/lib/clinicalDisclaimer";
 
 
 
@@ -526,7 +527,7 @@ const DiagnosisResult = ({ diagnosis, mode, onBack, onNewAssessment, onGenerateT
       {/* Disclaimer */}
       <div className="flex items-start gap-2 p-4 rounded-xl bg-muted/50 border border-border/50">
         <AlertTriangle className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-        <p className="text-xs text-muted-foreground">{diagnosis.disclaimer}</p>
+        <p className="text-xs text-muted-foreground">{formatClinicalDisclaimer(diagnosis.disclaimer)}</p>
       </div>
 
       {/* Emergency banner — always visible on patient-facing result */}

@@ -1,5 +1,6 @@
 import PreventiveAssessmentSummary from "./PreventiveAssessmentSummary";
 import { isPreventiveAssessment } from "@/lib/assessmentPurpose";
+import { formatClinicalDisclaimer } from "@/lib/clinicalDisclaimer";
 import { useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Badge } from "@/components/ui/badge";
@@ -544,7 +545,7 @@ const AssessmentSummaryView = ({
       {diagnosis.disclaimer && (
         <div className="rounded-xl border border-amber-300/40 bg-amber-50/40 p-3 flex items-start gap-2">
           <Info className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-          <p className="text-[11px] text-amber-900/80 leading-relaxed">{diagnosis.disclaimer}</p>
+          <p className="text-[11px] text-amber-900/80 leading-relaxed">{formatClinicalDisclaimer(diagnosis.disclaimer)}</p>
         </div>
       )}
 

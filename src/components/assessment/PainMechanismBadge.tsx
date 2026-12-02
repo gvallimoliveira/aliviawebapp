@@ -3,7 +3,7 @@
  *
  * Só renderiza quando existe triagem registrada (jsonb de
  * `assessments.pain_mechanism` ou `diagnosis.pain_mechanism`). NUNCA substitui
- * a hipótese diagnóstica: é informação complementar.
+ * a hipótese clínica preliminar: é informação complementar.
  */
 import * as React from "react";
 import { Activity, Info } from "lucide-react";
@@ -53,9 +53,9 @@ const T = {
   rules: { pt: "regras clínicas", en: "clinical rules", es: "reglas clínicas" },
   ai: { pt: "refinado pela IA", en: "AI-refined", es: "refinado por IA" },
   note: {
-    pt: "Complementa a hipótese diagnóstica — não a substitui.",
-    en: "Complements the diagnostic hypothesis — does not replace it.",
-    es: "Complementa la hipótesis diagnóstica — no la sustituye.",
+    pt: "Complementa a hipótese clínica preliminar — não a substitui.",
+    en: "Complements the preliminary clinical hypothesis — does not replace it.",
+    es: "Complementa la hipótesis clínica preliminar — no la sustituye.",
   },
 } as const;
 
