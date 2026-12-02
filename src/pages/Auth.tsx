@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import PasskeyUnlockButton from "@/components/auth/PasskeyUnlockButton";
 import { INVITE_PARAM } from "@/lib/clinicInvite";
 import { CLINIC_TRIAL_ENTRY, readPendingClinicTrial } from "@/lib/clinicTrialEntry";
+import { isExistingAccountError } from "@/lib/authErrors";
 
 const INVITE_ROLE_LABELS: Record<string, Record<"pt" | "en" | "es", string>> = {
   owner: { pt: "Proprietário", en: "Owner", es: "Propietario" },
@@ -43,6 +44,8 @@ const Auth = () => {
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // Cadastro recusado porque o e-mail já tem conta: a tela passa para Entrar com o e-mail mantido.
+  const [existingAccount, setExistingAccount] = useState(false);
   const { user, signIn, signUp, resetPassword } = useAuth();
   const { t, toggleLanguage, language } = useLanguage();
   const navigate = useNavigate();
@@ -215,7 +218,13 @@ const Auth = () => {
             .eq("user_id", uid);
         } catch {}
       };
-      if (error) {
+      if (error && isExistingAccountError(error)) {
+        // Nada foi criado: a pessoa só precisa entrar. O destino (ex.: ativação do teste da clínica) é mantido.
+        setEmail(normalizedEmail);
+        setIsLogin(true);
+        setExistingAccount(true);
+        setLoading(false);
+      } else if (error) {
         toast({ title: t("auth.error"), description: error.message, variant: "destructive" });
         setLoading(false);
       } else if (session) {
@@ -511,6 +520,15 @@ const Auth = () => {
                   </div>
                 </div>
               )}
+              {existingAccount && isLogin && !isForgotPassword && (
+                <div role="status" className="flex gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <p>
+                    <span className="font-medium">{t("auth.existing_account_title")}</span>{" "}
+                    {t(trialEntry ? "auth.existing_account_trial" : "auth.existing_account_desc")}
+                  </p>
+                </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="email">{t("auth.email")}</Label>
                 <div className="relative">
@@ -676,6 +694,7 @@ const Auth = () => {
                   onClick={() => {
                     const next = !isLogin;
                     setIsLogin(next);
+                    setExistingAccount(false);
                     // Ao entrar no modo cadastro, volta sempre para o seletor
                     // de perfil (Pessoal / Profissional / Clínica).
                     if (!next) setSignupProfile(trialEntry ? "clinic" : null);
