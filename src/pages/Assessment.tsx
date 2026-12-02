@@ -804,15 +804,38 @@ const Assessment = () => {
     }
     setStep("loading_treatment");
     try {
+      // Plano já gravado (gerado pelo painel ou por outra aba enquanto esta tela
+      // ficou aberta): mostra o gravado, sem gerar de novo nem sobrescrever.
+      const readSavedPlan = async () => {
+        if (!assessmentId) return null;
+        const { data } = await supabase.from("assessments").select("treatment_plan").eq("id", assessmentId).setHeader("x-assessment-id", assessmentId).maybeSingle();
+        return (data as any)?.treatment_plan ?? null;
+      };
+      const existingPlan = await readSavedPlan();
+      if (existingPlan) {
+        setPendingAIAction(null);
+        setTreatmentPlan(existingPlan);
+        setStep("treatment");
+        return;
+      }
       const { data: result, error } = await supabase.functions.invoke("generate-treatment", {
         body: { anamnesisData, testResults, questionnaireResults, diagnosis, mode, language, assessmentId },
       });
       if (error) throw error;
       setPendingAIAction(null);
-      setTreatmentPlan(result.treatmentPlan);
+      let planToShow = result.treatmentPlan;
       if (assessmentId) {
-        await updateAssessment(assessmentId, { treatment_plan: result.treatmentPlan as any, status: "completed" });
+        const { data: savedRows } = await supabase
+          .from("assessments")
+          .update({ treatment_plan: result.treatmentPlan as any, status: "completed" })
+          .eq("id", assessmentId)
+          .is("treatment_plan", null)
+          .setHeader("x-assessment-id", assessmentId)
+          .select("id");
+        // Outra geração gravou primeiro: vale a que já está gravada.
+        if (!savedRows?.length) planToShow = (await readSavedPlan()) ?? result.treatmentPlan;
       }
+      setTreatmentPlan(planToShow);
       setStep("treatment");
     } catch (err: any) {
       console.error("Treatment plan error:", err);
