@@ -1005,6 +1005,50 @@ serve(async (req) => {
       });
     }
 
+    // Activate a pending VIP: the e-mail was listed before the person had an account. Binding stays an explicit
+    // admin step (never automatic at sign-up) because creating an account does not prove e-mail ownership.
+    if (action === "activate_vip") {
+      const { id, confirm } = body;
+      if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) {
+        return new Response(JSON.stringify({ error: "ID is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: row, error: rowError } = await supabaseClient
+        .from("vip_users").select("id, email, user_id").eq("id", id).maybeSingle();
+      if (rowError) throw rowError;
+      if (!row) {
+        return new Response(JSON.stringify({ error: "Not found" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (row.user_id) {
+        return new Response(JSON.stringify({ status: "active" }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const account = await findAuthUserByEmail(supabaseClient, String(row.email).toLowerCase().trim());
+      if (!account) {
+        return new Response(JSON.stringify({ status: "no_account" }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (confirm !== true) {
+        return new Response(JSON.stringify({ status: "account_found", account_created_at: account.created_at }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { error: bindError } = await supabaseClient
+        .from("vip_users").update({ user_id: account.id }).eq("id", id).is("user_id", null);
+      if (bindError) throw bindError;
+      log("VIP activated", { id });
+      return new Response(JSON.stringify({ status: "active" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Delete VIP user
     if (action === "delete_vip") {
       const { id } = body;

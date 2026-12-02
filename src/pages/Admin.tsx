@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trash2, Plus, ShieldCheck, Loader2, LayoutDashboard, Users, UserCheck, FileText, MessageSquare, Mail, Brain, Zap, ShieldAlert, HeartPulse, Video } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import AdminDashboard from "@/components/admin/AdminDashboard";
 import ProfessionalManagement from "@/components/admin/ProfessionalManagement";
 import PartnerManagement from "@/components/admin/PartnerManagement";
@@ -32,6 +33,8 @@ interface VipUser {
   email: string;
   notes: string | null;
   created_at: string;
+  // Null while the listed e-mail has no account bound: the person has no admin access yet.
+  user_id: string | null;
 }
 
 const Admin = () => {
@@ -47,6 +50,9 @@ const Admin = () => {
   const [newNotes, setNewNotes] = useState("");
   const [adding, setAdding] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [activatingId, setActivatingId] = useState<string | null>(null);
+  // Account found for a pending e-mail, waiting for the admin to confirm the activation.
+  const [activation, setActivation] = useState<{ vip: VipUser; accountCreatedAt: string | null } | null>(null);
   const [activeTab, setActiveTabState] = useState(() => searchParams.get("tab") || sessionStorage.getItem("alivia:admin-tab") || "dashboard");
   const setActiveTab = (tab: string) => {
     setActiveTabState(tab);
@@ -74,6 +80,14 @@ const Admin = () => {
     access_denied: "Acesso restrito a administradores.",
     already_exists: "Este e-mail já está na lista VIP.",
     added_at: "Adicionado em",
+    active: "Ativo",
+    pending: "Aguardando conta",
+    activate: "Ativar",
+    no_account: "Esta pessoa ainda não criou a conta no Aliv.iA com este e-mail. Peça que ela se cadastre e tente de novo.",
+    activated: "Acesso de administrador ativado.",
+    confirm_title: "Ativar acesso de administrador?",
+    confirm_desc: "Existe uma conta com este e-mail, criada em {date}. Confirme com a pessoa que foi ela quem criou essa conta antes de ativar: o acesso de administrador vale para quem estiver nessa conta.",
+    cancel: "Cancelar",
   } : {
     title: "Administration",
     desc: "System control panel",
@@ -88,6 +102,14 @@ const Admin = () => {
     access_denied: "Access restricted to administrators.",
     already_exists: "This email is already in the VIP list.",
     added_at: "Added on",
+    active: "Active",
+    pending: "Waiting for account",
+    activate: "Activate",
+    no_account: "This person has not created an Aliv.iA account with this email yet. Ask them to sign up and try again.",
+    activated: "Administrator access activated.",
+    confirm_title: "Activate administrator access?",
+    confirm_desc: "There is an account with this email, created on {date}. Confirm with the person that they created it before activating: administrator access applies to whoever holds that account.",
+    cancel: "Cancel",
   };
 
   useEffect(() => {
@@ -196,6 +218,32 @@ const Admin = () => {
       toast({ title: t.error, description: err.message, variant: "destructive" });
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  // Pending e-mails are bound to an account only here, by an administrator, never automatically at sign-up.
+  const handleActivate = async (vip: VipUser, confirm: boolean) => {
+    setActivatingId(vip.id);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-vip-users", {
+        body: { action: "activate_vip", id: vip.id, confirm },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (data?.status === "no_account") {
+        setActivation(null);
+        toast({ description: t.no_account });
+      } else if (data?.status === "account_found") {
+        setActivation({ vip, accountCreatedAt: data.account_created_at ?? null });
+      } else {
+        setActivation(null);
+        toast({ description: t.activated });
+        fetchVipUsers();
+      }
+    } catch (err: any) {
+      toast({ title: t.error, description: err.message, variant: "destructive" });
+    } finally {
+      setActivatingId(null);
     }
   };
 
@@ -357,7 +405,22 @@ const Admin = () => {
                     <TableBody>
                       {vipUsers.map((vip) => (
                         <TableRow key={vip.id}>
-                          <TableCell className="font-medium">{vip.email}</TableCell>
+                          <TableCell className="font-medium">
+                            <div className="flex flex-col items-start gap-1">
+                              <span className="break-all">{vip.email}</span>
+                              {vip.user_id ? (
+                                <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">{t.active}</Badge>
+                              ) : (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Badge variant="outline" className="whitespace-nowrap border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400">{t.pending}</Badge>
+                                  <Button size="sm" variant="outline" className="h-7" disabled={activatingId === vip.id} onClick={() => handleActivate(vip, false)}>
+                                    {activatingId === vip.id && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                                    {t.activate}
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell className="text-muted-foreground">{vip.notes || "—"}</TableCell>
                           <TableCell className="text-muted-foreground text-sm">
                             {new Date(vip.created_at).toLocaleDateString(isPt ? "pt-BR" : "en-US")}
@@ -384,6 +447,23 @@ const Admin = () => {
                 )}
               </CardContent>
             </Card>
+            <AlertDialog open={!!activation} onOpenChange={(open) => { if (!open) setActivation(null); }}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t.confirm_title}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    <span className="mb-2 block break-all font-medium text-foreground">{activation?.vip.email}</span>
+                    {t.confirm_desc.replace("{date}", activation?.accountCreatedAt ? new Date(activation.accountCreatedAt).toLocaleDateString(isPt ? "pt-BR" : "en-US") : "—")}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel disabled={!!activatingId}>{t.cancel}</AlertDialogCancel>
+                  <AlertDialogAction disabled={!!activatingId} onClick={(e) => { e.preventDefault(); if (activation) handleActivate(activation.vip, true); }}>
+                    {t.activate}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </TabsContent>
 
           <TabsContent value="professionals">
