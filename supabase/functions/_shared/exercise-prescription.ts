@@ -1,5 +1,5 @@
 // Shared clinical direction; the same version invalidates both generation caches.
-export const EXERCISE_PRESCRIPTION_VERSION = "functional-prescription-v2";
+export const EXERCISE_PRESCRIPTION_VERSION = "functional-prescription-v3";
 
 const RESPIRATORY = /\b(dpoc|copd|dispneia|dyspnea|disnea|asma|asthma|enfisema|emphysema|reabilitacao pulmonar|pulmonary rehabilitation|rehabilitacion pulmonar|fraqueza inspiratoria|inspiratory weakness)\b|falta de ar|shortness of breath|cirurgia torac|thoracic surgery|cirurgia abdominal|abdominal surgery/;
 const EXPLICIT_BREATHING = /respira.*(diafrag|relaxa|controle|treino)|diaphragmatic breathing|breathing.*(relaxation|training)|respiracion.*(diafrag|relaja)/;
@@ -44,6 +44,7 @@ CALIBRAÇÃO CLÍNICA DE EXERCÍCIOS — regra prioritária sobre exemplos gené
 - Em CADA exercício de resistência, escreva descanso e esforço alvo na description (plano) ou observations (HEP), além de séries, repetições OU duração e frequência compatíveis com capacidade, irritabilidade, equipamento e rotina. Para resistência, use RPE de esforço 0–10 OU RIR explicado (repetições que ainda conseguiria fazer), sem tratar as escalas como idênticas. Cadência lenta é opção quando pertinente, não obrigação universal. Não transforme dinamometria isométrica em carga de treino ou 1RM por porcentagem direta.
 - Dor alta isolada NÃO proíbe ativação/fortalecimento nem determina isometria a 70% da CVM por 30–45 s. Avalie irritabilidade, trauma, edema, restrições, resposta durante e depois e capacidade basal; ofereça movimento/carga tolerados quando seguros. Isometrias são opção, com efeito analgésico variável, nunca garantia nem protocolo universal.
 - Progressão depende de resposta à sessão e nas 24 h seguintes, execução, função e tolerância; ajuste uma variável por vez (amplitude, repetições, carga, velocidade ou complexidade) e ofereça regressão. Tempos STEPS são estimativas, não transições automáticas nem liberação esportiva. Restrições pós-operatórias e sinais de alarme têm prioridade. Em sensibilização, priorize consistência/exposição gradual sem ignorar sintomas novos ou piora sustentada.
+- Irritabilidade não se resume à EVA: considere provocação, tempo para acalmar, repouso/noite e tolerância. Componentes STEPS/D.I.F.I precisam de suporte na avaliação, não inferência automática. Alta irritabilidade exige reduzir volume/carga; protocolos padronizados do Agente nunca anulam restrições ou achados do paciente.
 - MDT exige preferência direcional observada: irradiação NÃO determina extensão; HSR exige indicação tendínea e tolerância, não apenas data ou EVA. Recursos passivos são adjuvantes pertinentes, nunca composição obrigatória por dor alta.
 - Paciente: instruções simples, como ajustar/parar e procurar atendimento; profissional: justificativa clínica concisa. Respeite as estruturas e idiomas existentes; não invente medidas, referências, percentuais de sucesso ou aval médico.
 `;

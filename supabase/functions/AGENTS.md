@@ -15,4 +15,4 @@
 - Link-opened alerts are claimed once on the server (`clinic_feedback_surveys.notified_at`, unique `push_delivery_log` row per assessment and kind); notification links are same-site paths only.
 - `s` redirects only to owned origins and streams shared files itself after re-checking the sharer's access; it never hands out a signed storage link. Server-side page fetches (`studio-brand-interpret`) pass `isPublicWebUrl` on every hop.
 
-- Treatment, Agent chat and HEP share `_shared/exercise-prescription.ts`; both generation caches include its version, and HEP cache includes conversation and findings so changed clinical decisions never reuse stale prescriptions.
+- Treatment, Agent chat and HEP share `_shared/exercise-prescription.ts`; caches include its version and HEP includes conversation/findings. Patient treatment additionally uses `_shared/patient-prescription.ts` for conservative initial-dose and provenance validation; expanded evidence is Premium self-assessment only, after the existing paid gate, without another model call.

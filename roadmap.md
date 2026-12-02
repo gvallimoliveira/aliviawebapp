@@ -1,5 +1,9 @@
 # Roadmap
 
+## Conservadorismo e individualização Premium
+- [x] Política por irritabilidade/resposta e limite inicial conservador; acervo clínico com vínculo verificável exclusivo do Premium paciente, sem nova chamada de IA.
+- [x] 25 regressões, compilação e geração autenticada sem gravação clínica: caso quadril com 2 exercícios e caso dorsiflexão com 3, esforço inicial 3–4, regressão e monitoramento exibidos; tela desktop/440 px sem overflow. Primeiras respostas longas do caso quadril foram rejeitadas por referências ausentes (truncamento); resposta compacta validada. Segurança semântica universal, percurso de compra e PDF não comprovados; histórico não regenerado.
+
 ## Testes de ombro na avaliação manual
 - [x] Queixa no ombro (mapa de dor ou texto) mostra, sem IA, o cluster de Michener (Hawkins-Kennedy, Neer, arco doloroso, Jobe, rotação lateral resistida) com a regra de 3 ou mais positivos (LR+ 2,93 / LR− 0,34, Michener 2009) e o SSMP como teste de conduta. Testes de suspeita labral (compressão passiva, distração passiva, uppercut, Yergason) entram por sinal na história (estalido, tração, arremesso, instabilidade, bíceps) ou por um toque; sem regra de combinação e sem percentuais até fonte conferida. A IA recebe aviso para não repetir esses testes. Ajuda PRO/clínica pt/en/es atualizada. Modo sem dor não exibe.
 - [ ] Percentuais de sensibilidade/especificidade dos testes labrais: aguardam decisão do usuário e conferência nos artigos originais.

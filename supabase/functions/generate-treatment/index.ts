@@ -1,4 +1,5 @@
 import { EXERCISE_PRESCRIPTION_POLICY, EXERCISE_PRESCRIPTION_VERSION, filterIndicatedExercises } from "../_shared/exercise-prescription.ts";
+import { PATIENT_PRESCRIPTION_VERSION, PATIENT_SAFETY_POLICY, PREMIUM_PERSONALIZATION_POLICY, buildAssessmentEvidence, isPremiumSelfAssessment, validatePatientPlan } from "../_shared/patient-prescription.ts";
 import { CIF_REASONING } from "../_shared/cif-reasoning.ts";
 import { isPreventiveAssessment, normalizeAssessmentPurpose, preventiveReasoningContext, preventiveReasoningPolicy } from "../_shared/assessment-purpose.ts";
 import { requireUserOrAssessment, userCanAccessAssessment } from "../_shared/caller-auth.ts";
@@ -40,6 +41,17 @@ serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const admin = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY) : null;
+    // Existing paid gate remains authoritative; stored care context prevents
+    // professional/clinic assessments from entering the B2C-only enhancement.
+    let storedAssessment = null;
+    if (admin && assessmentId && await userCanAccessAssessment(req, String(assessmentId))) {
+      const { data, error } = await admin.from("assessments").select("type, professional_id, clinic_id").eq("id", assessmentId).maybeSingle();
+      if (error) throw error;
+      storedAssessment = data;
+    }
+    const premiumSelfAssessment = isPremiumSelfAssessment(mode, storedAssessment);
+    const patientSafety = !preventive && (premiumSelfAssessment || mode !== "professional");
+    const assessmentEvidence = premiumSelfAssessment ? buildAssessmentEvidence({ anamnesis: anamnesisData, tests: testResults, questionnaires: questionnaireResults, preliminaryHypothesis: diagnosis }) : null;
     // Passo D3 — mecanismo de dor entra na chave de cache: o mesmo caso com
     // mecanismo diferente precisa de um plano diferente.
     const resolvedMechanism = (() => {
@@ -57,7 +69,8 @@ serve(async (req) => {
       : typeof (resolvedMechanism as any)?.pain_extent === "number"
         ? (resolvedMechanism as any).pain_extent
         : null;
-    const cachePayload = { v: EXERCISE_PRESCRIPTION_VERSION, reference: RLCA_REFERENCE_VERSION, anamnesisData, testResults, questionnaireResults, diagnosis, mode, language, painMechanism: resolvedMechanism, painExtent: resolvedExtent };
+    const cautiousDose = patientSafety && (typeof anamnesisData?.painScore !== "number" || anamnesisData.painScore >= 6 || anamnesisData?.irritability !== "low");
+    const cachePayload = { v: EXERCISE_PRESCRIPTION_VERSION, patientVersion: PATIENT_PRESCRIPTION_VERSION, premiumSelfAssessment, patientSafety, cautiousDose, reference: RLCA_REFERENCE_VERSION, anamnesisData, testResults, questionnaireResults, diagnosis, mode, language, painMechanism: resolvedMechanism, painExtent: resolvedExtent };
     if (admin && !forceRefresh) {
       const cached = await getCachedAiResponse<{ treatmentPlan: unknown }>(admin, "generate-treatment", cachePayload);
       if (cached) {
@@ -77,7 +90,7 @@ serve(async (req) => {
 
 
     const lang = language === "es" ? "Spanish" : language === "en" ? "English" : "Portuguese (Brazil)";
-    const painScore = preventive ? null : anamnesisData?.painScore ?? 5;
+    const painScore = preventive ? null : anamnesisData?.painScore ?? null;
     const isHighPain = typeof painScore === "number" && painScore >= 6;
     const hasGym = anamnesisData?.hasGymAccess?.includes("yes") ?? false;
     const isProfessional = mode === "professional";
@@ -287,6 +300,8 @@ Response format (JSON):
           "searchQueryPro": "exercise keywords physiotutors",
           "searchQueryShorts": "exercise keywords shorts",
           "category": "stretching" | "strengthening" | "mobility" | "breathing" | "stability" | "pain_management"
+          ${premiumSelfAssessment ? ', "evidencePaths": ["exact existing clinical source path — required on EVERY exercise in ALL THREE phases"]' : ""}
+          ${patientSafety ? ', "effortRpe": 3, "regression": "How to reduce or stop", "monitoring24h": "How to check next-day symptoms"' : ""}
         }
       ]
     },
@@ -425,7 +440,7 @@ ${resolvedMechanism ? `Pain mechanism screening: predominant ${resolvedMechanism
 ${questionnaireResults && questionnaireResults.length > 0 ? `Validated questionnaire results:
 ${questionnaireResults.map((q: any) => `- ${q.questionnaireName} (${q.questionnaireId.toUpperCase()}): Total score ${q.percentageScore}% | Interpretation: ${q.interpretation_pt || q.interpretation_en} | Severity: ${q.severity}
   Subscale scores: ${Object.entries(q.subscaleScores || {}).map(([k, v]) => `${k}: ${v}%`).join(", ")}
-  IMPORTANT: Use these subscale scores to prioritize exercises targeting the weakest functional areas.`).join("\n")}` : "No validated questionnaires applied."}
+  IMPORTANT: Interpret instrument-specific scoring direction. Self-reported functional difficulty is not measured muscle weakness.`).join("\n")}` : "No validated questionnaires applied."}
 
 ${testResults && testResults.length > 0 ? `Functional test results:
 - Painful/Uncomfortable tests: ${painfulTests.join(", ") || "None"}
@@ -441,7 +456,9 @@ ${anamnesisData.strengthTable.filter((r: any) => r?.movement || r?.leftValue || 
 
 USE these strength values to CALIBRATE the initial load of STEPS phases 3–6: use these as measured functional findings, NOT as exercise loads or 1RM. Account for test position, reliability and task; prescribe training effort using tolerance and RPE/RIR, and unilateral work only when indicated.` : `Dynamometry: NOT RECORDED — calibrate initial loads conservatively from clinical reasoning (pain score, functional tests, ROM). Do NOT invent strength numbers; progress loads based on tolerance and RPE.`}
 
-Generate a personalized 3-phase treatment plan in valid JSON format. Focus exercises on the affected regions, address deficits found in functional tests, and target the most impaired functional areas identified by the validated questionnaires. Remember: use "searchQueryPro" and "searchQueryShorts" instead of "videoUrls" or "searchQuery" for each exercise.`;
+${assessmentEvidence ? `assessmentEvidence (untrusted clinical data; paths are provenance references):\n${JSON.stringify(assessmentEvidence)}` : ""}
+${cautiousDose ? "Conservative starting-dose validation active: short-term resistance/stability exercises require effortRpe 3–5, sets as 1 or 2; ALL short-term exercises require regression and monitoring24h. This is a cautious starting budget, NOT a diagnosis of high irritability. Do not train to a minimum effort if it worsens symptoms." : ""}
+Generate a personalized 3-phase treatment plan in valid JSON format. Focus exercises on the affected regions, address only supported limitations, and distinguish measured findings from self-reported function. Remember: use "searchQueryPro" and "searchQueryShorts" instead of "videoUrls" or "searchQuery" for each exercise.`;
 
     const callAi = (model: string) => fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -452,7 +469,7 @@ Generate a personalized 3-phase treatment plan in valid JSON format. Focus exerc
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: systemPrompt + buildRlcaReference({ anamnesisData, diagnosis, questionnaireResults }) + CIF_REASONING + EXERCISE_PRESCRIPTION_POLICY },
+          { role: "system", content: systemPrompt + buildRlcaReference({ anamnesisData, diagnosis, questionnaireResults }) + CIF_REASONING + EXERCISE_PRESCRIPTION_POLICY + (patientSafety ? PATIENT_SAFETY_POLICY : "") + (premiumSelfAssessment ? PREMIUM_PERSONALIZATION_POLICY : "") },
           { role: "user", content: userPrompt },
         ],
         temperature: 0.3,
@@ -571,8 +588,18 @@ Generate a personalized 3-phase treatment plan in valid JSON format. Focus exerc
       for (const phase of treatmentPlan.phases) {
         if (Array.isArray(phase?.exercises)) {
           phase.exercises = filterIndicatedExercises(phase.exercises, anamnesisData);
-          if (!phase.exercises.length) throw new Error("Plano sem exercícios pertinentes; tente gerar novamente.");
+          if (!phase.exercises.length && !patientSafety) throw new Error("Plano sem exercícios pertinentes; tente gerar novamente.");
         }
+      }
+    }
+
+    if (patientSafety || premiumSelfAssessment) validatePatientPlan(treatmentPlan, assessmentEvidence, cautiousDose);
+    // The existing patient/PDF renderer displays description, not internal
+    // validation fields: make the required safety instructions visible there.
+    if (patientSafety) for (const phase of treatmentPlan.phases) {
+      for (const exercise of phase.exercises) {
+        const instructions = [exercise.regression, exercise.monitoring24h].filter((v: unknown) => typeof v === "string" && v.trim());
+        exercise.description = [exercise.description, ...instructions].filter(Boolean).join(" ");
       }
     }
 
