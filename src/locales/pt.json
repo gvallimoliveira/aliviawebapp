@@ -1971,5 +1971,9 @@
   "support.patient.tool.theme.title": "Tema claro e escuro",
   "support.patient.tool.theme.desc": "Em Minha conta, ative ou desative Tema escuro. A escolha fica salva neste navegador; o tema claro continua como padrão.",
   "support.pro.tool.theme.title": "Tema claro e escuro",
-  "support.pro.tool.theme.desc": "Em Minha conta, ative ou desative Tema escuro. A escolha fica salva neste navegador; o tema claro continua como padrão."
+  "support.pro.tool.theme.desc": "Em Minha conta, ative ou desative Tema escuro. A escolha fica salva neste navegador; o tema claro continua como padrão.",
+  "support.pro.faq.exercise_prescription.q": "Como são escolhidos os exercícios sugeridos?",
+  "support.pro.faq.exercise_prescription.a": "Os planos novos da autoavaliação e do Agente priorizam a queixa, os achados registrados, os objetivos e a tolerância. Padrões como agachar, empurrar e puxar orientam a seleção quando pertinentes, sem excluir exercícios locais. Respiração não é incluída por padrão: requer indicação específica registrada. Dor alta não determina repouso nem uma dose fixa de isometria. Progressão considera função e resposta durante e no dia seguinte; o fisioterapeuta revisa a sugestão. Planos já salvos não são alterados automaticamente.",
+  "support.patient.faq.exercise_prescription.q": "Como são escolhidos os exercícios sugeridos?",
+  "support.patient.faq.exercise_prescription.a": "Os planos novos da autoavaliação e do Agente priorizam a queixa, os achados registrados, os objetivos e a tolerância. Padrões como agachar, empurrar e puxar orientam a seleção quando pertinentes, sem excluir exercícios locais. Respiração não é incluída por padrão: requer indicação específica registrada. Dor alta não determina repouso nem uma dose fixa de isometria. Progressão considera função e resposta durante e no dia seguinte; o fisioterapeuta revisa a sugestão. Planos já salvos não são alterados automaticamente."
 }

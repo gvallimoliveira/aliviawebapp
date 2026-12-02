@@ -14,3 +14,5 @@
 - Request-supplied text (goals, red flags, keywords, captions) goes in the user message through `_shared/prompt-data.ts` / `preventiveReasoningContext`; the system role gets only fixed rules (`preventiveReasoningPolicy`).
 - Link-opened alerts are claimed once on the server (`clinic_feedback_surveys.notified_at`, unique `push_delivery_log` row per assessment and kind); notification links are same-site paths only.
 - `s` redirects only to owned origins and streams shared files itself after re-checking the sharer's access; it never hands out a signed storage link. Server-side page fetches (`studio-brand-interpret`) pass `isPublicWebUrl` on every hop.
+
+- Treatment, Agent chat and HEP share `_shared/exercise-prescription.ts`; both generation caches include its version, and HEP cache includes conversation and findings so changed clinical decisions never reuse stale prescriptions.

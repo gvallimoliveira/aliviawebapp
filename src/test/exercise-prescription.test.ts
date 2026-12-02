@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { filterIndicatedExercises, hasBreathingIndication } from "../../supabase/functions/_shared/exercise-prescription";
+
+const exercises = [
+  { name: "Respiração diafragmática", category: "breathing" },
+  { name: "Agachamento até cadeira", category: "strengthening" },
+  { name: "Remada com elástico", category: "strengthening" },
+];
+
+describe("prescrição respiratória por indicação, não por preenchimento", () => {
+  it("queixa isolada no joelho com EVA 8 mantém força e exclui respiração", () => {
+    expect(filterIndicatedExercises(exercises, { chiefComplaint: "Dor no joelho ao agachar", painScore: 8 })).toEqual(exercises.slice(1));
+  });
+  it("mecanismo nociplástico sozinho não indica respiração", () => {
+    expect(hasBreathingIndication({ painMechanismResolved: { mechanism: "nociplastic" }, painScore: 7 })).toBe(false);
+  });
+  it("idade, queda e fadiga inespecífica não indicam respiração", () => {
+    expect(hasBreathingIndication({ ageRange: "anamnesis.age.over_55", chiefComplaints: ["Quedas", "Fadiga", "Fraqueza"] })).toBe(false);
+  });
+  it("dispneia documentada permite avaliação de exercícios respiratórios", () => {
+    expect(filterIndicatedExercises(exercises, { chiefComplaints: ["Dispneia aos esforços"] })).toEqual(exercises);
+  });
+  it("DPOC documentada permite, sem obrigar a acrescentar exercício", () => {
+    expect(filterIndicatedExercises(exercises.slice(1), { conditions: ["DPOC"] })).toEqual(exercises.slice(1));
+  });
+  it("a preposição portuguesa no não nega uma indicação documentada", () => {
+    expect(hasBreathingIndication({ notes: "Treino no pós-operatório de cirurgia torácica" })).toBe(true);
+  });
+  it("reconhece treino inspiratório mesmo sem categoria respiratória", () => {
+    expect(filterIndicatedExercises([{ name: "Treinamento muscular inspiratório", category: "strengthening" }], {})).toEqual([]);
+  });
+  it("negação de sintoma não vira indicação", () => {
+    expect(hasBreathingIndication({ notes: "Sem dispneia. Nega asma." })).toBe(false);
+  });
+  it("negativo separado não apaga condição positiva", () => {
+    expect(hasBreathingIndication({ notes: "Sem dispneia; DPOC em acompanhamento" })).toBe(true);
+  });
+  it("relaxamento respiratório explicitamente registrado pode ser pertinente", () => {
+    expect(hasBreathingIndication({ observations: "Controle respiratório: respiração diafragmática para relaxamento na crise" })).toBe(true);
+  });
+  it("ansiedade isolada não indica exercício respiratório", () => {
+    expect(hasBreathingIndication({ conditions: ["Ansiedade"] })).toBe(false);
+  });
+  it.each(["No dyspnea", "Sin disnea", "Denies asthma"])("respeita negativo em idiomas existentes: %s", notes => {
+    expect(hasBreathingIndication({ notes })).toBe(false);
+  });
+  it("não altera os exercícios originais ou históricos", () => {
+    const original = structuredClone(exercises);
+    filterIndicatedExercises(exercises, {});
+    expect(exercises).toEqual(original);
+  });
+});

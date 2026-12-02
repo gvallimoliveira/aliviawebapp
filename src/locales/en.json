@@ -1971,5 +1971,9 @@
   "support.patient.tool.theme.title": "Light and dark theme",
   "support.patient.tool.theme.desc": "In My Account, turn Dark theme on or off. Your choice is saved in this browser; light remains the default.",
   "support.pro.tool.theme.title": "Light and dark theme",
-  "support.pro.tool.theme.desc": "In My Account, turn Dark theme on or off. Your choice is saved in this browser; light remains the default."
+  "support.pro.tool.theme.desc": "In My Account, turn Dark theme on or off. Your choice is saved in this browser; light remains the default.",
+  "support.pro.faq.exercise_prescription.q": "How are suggested exercises selected?",
+  "support.pro.faq.exercise_prescription.a": "New self-assessment and Agent plans prioritize the complaint, recorded findings, goals and tolerance. Patterns such as squatting, pushing and pulling guide selection when relevant, without excluding local exercises. Breathing is not included by default: it requires a specific recorded indication. High pain does not automatically mean rest or a fixed isometric dose. Progression considers function and response during exercise and the next day; the physiotherapist reviews the suggestion. Saved plans are not automatically changed.",
+  "support.patient.faq.exercise_prescription.q": "How are suggested exercises selected?",
+  "support.patient.faq.exercise_prescription.a": "New self-assessment and Agent plans prioritize the complaint, recorded findings, goals and tolerance. Patterns such as squatting, pushing and pulling guide selection when relevant, without excluding local exercises. Breathing is not included by default: it requires a specific recorded indication. High pain does not automatically mean rest or a fixed isometric dose. Progression considers function and response during exercise and the next day; the physiotherapist reviews the suggestion. Saved plans are not automatically changed."
 }

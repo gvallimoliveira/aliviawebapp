@@ -406,3 +406,8 @@
 - Resultado de questionário enviado pelo paciente não é recalculado no servidor; conclusão de módulo acadêmico é autodeclarada. Definir regra antes de mexer.
 - Relatório PhysioTech abre por link temporário de 5 minutos; trocar por entrega direta exige publicar o app junto.
 
+
+## Calibração dos programas de exercícios
+- [x] Diretriz compartilhada: indicação respiratória, padrões funcionais pertinentes, dose individual e progressão por resposta; preservar planos salvos e acessos.
+- [x] 46 testes aprovados; duas gerações autenticadas com caso sintético de joelho, sem salvar avaliação/prontuário: final sem respiração/saltos, com esforço, descanso e regressão; D.I.F.I distingue déficit não medido. Ajuda pt/en/es e janela de FAQ conferida em desktop/440 px sem overflow/erros. Três funções implantadas.
+- Limites: não criado HEP clínico real nem concluída conversa clínica real para teste; a calibração ainda requer revisão profissional dos programas, sem promessa de precisão universal da IA. Planos históricos não foram regenerados.

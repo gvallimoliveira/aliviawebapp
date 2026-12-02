@@ -1971,5 +1971,9 @@
   "support.patient.tool.theme.title": "Tema claro y oscuro",
   "support.patient.tool.theme.desc": "En Mi Cuenta, activa o desactiva Tema oscuro. La elección se guarda en este navegador; el tema claro sigue como predeterminado.",
   "support.pro.tool.theme.title": "Tema claro y oscuro",
-  "support.pro.tool.theme.desc": "En Mi Cuenta, activa o desactiva Tema oscuro. La elección se guarda en este navegador; el tema claro sigue como predeterminado."
+  "support.pro.tool.theme.desc": "En Mi Cuenta, activa o desactiva Tema oscuro. La elección se guarda en este navegador; el tema claro sigue como predeterminado.",
+  "support.pro.faq.exercise_prescription.q": "¿Cómo se eligen los ejercicios sugeridos?",
+  "support.pro.faq.exercise_prescription.a": "Los planes nuevos de autoevaluación y del Agente priorizan la queja, los hallazgos registrados, los objetivos y la tolerancia. Patrones como agacharse, empujar y tirar orientan la selección cuando son pertinentes, sin excluir ejercicios locales. La respiración no se incluye por defecto: requiere una indicación específica registrada. El dolor alto no determina reposo ni una dosis fija de isometría. La progresión considera la función y la respuesta durante el ejercicio y al día siguiente; el fisioterapeuta revisa la sugerencia. Los planes guardados no cambian automáticamente.",
+  "support.patient.faq.exercise_prescription.q": "¿Cómo se eligen los ejercicios sugeridos?",
+  "support.patient.faq.exercise_prescription.a": "Los planes nuevos de autoevaluación y del Agente priorizan la queja, los hallazgos registrados, los objetivos y la tolerancia. Patrones como agacharse, empujar y tirar orientan la selección cuando son pertinentes, sin excluir ejercicios locales. La respiración no se incluye por defecto: requiere una indicación específica registrada. El dolor alto no determina reposo ni una dosis fija de isometría. La progresión considera la función y la respuesta durante el ejercicio y al día siguiente; el fisioterapeuta revisa la sugerencia. Los planes guardados no cambian automáticamente."
 }

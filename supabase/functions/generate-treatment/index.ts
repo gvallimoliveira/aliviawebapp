@@ -1,3 +1,4 @@
+import { EXERCISE_PRESCRIPTION_POLICY, EXERCISE_PRESCRIPTION_VERSION, filterIndicatedExercises } from "../_shared/exercise-prescription.ts";
 import { CIF_REASONING } from "../_shared/cif-reasoning.ts";
 import { isPreventiveAssessment, normalizeAssessmentPurpose, preventiveReasoningContext, preventiveReasoningPolicy } from "../_shared/assessment-purpose.ts";
 import { requireUserOrAssessment, userCanAccessAssessment } from "../_shared/caller-auth.ts";
@@ -56,7 +57,7 @@ serve(async (req) => {
       : typeof (resolvedMechanism as any)?.pain_extent === "number"
         ? (resolvedMechanism as any).pain_extent
         : null;
-    const cachePayload = { v: "treatment-purpose-v2", reference: RLCA_REFERENCE_VERSION, anamnesisData, testResults, questionnaireResults, diagnosis, mode, language, painMechanism: resolvedMechanism, painExtent: resolvedExtent };
+    const cachePayload = { v: EXERCISE_PRESCRIPTION_VERSION, reference: RLCA_REFERENCE_VERSION, anamnesisData, testResults, questionnaireResults, diagnosis, mode, language, painMechanism: resolvedMechanism, painExtent: resolvedExtent };
     if (admin && !forceRefresh) {
       const cached = await getCachedAiResponse<{ treatmentPlan: unknown }>(admin, "generate-treatment", cachePayload);
       if (cached) {
@@ -92,37 +93,9 @@ serve(async (req) => {
 
     const cardioGeriProtocol = includePedro ? `
 
-PROTOCOL — INTEGRATED CARDIORESPIRATORY + GERIATRIC + ORTHOPEDIC EXERCISE PRESCRIPTION (MANDATORY when this block is present):
-This case shows cardiorespiratory and/or geriatric signals (e.g., dyspnea, deconditioning post-hospitalization, frailty, fall risk, older adult). You MUST build a MULTICOMPONENT exercise plan that EXPLICITLY combines the 3 domains in EVERY phase. NEVER return phases with only goals/focus and an empty exercises array — exercises are MANDATORY.
-
-Required composition per phase (always include exercises from EACH of the 4 axes below):
-  A) BREATHING / CARDIO RECONDITIONING (cardiorespiratory axis):
-     - Diaphragmatic breathing, pursed-lip breathing, thoracic expansion exercises
-     - Inspiratory Muscle Training (IMT) at 30–50% MIP when applicable (Powerbreathe/Threshold IMT) — 30 reps, 2x/day
-     - Aerobic reconditioning: seated/standing marching, stationary cycling, short walking bouts (start 5–10 min, Borg CR-10 target 3–4 short-term; 4–6 medium; 5–7 long-term); HR reserve 40–60% short, 60–70% medium, 70–80% long
-     - Monitor: SpO2 ≥ 90%, Borg dyspnea ≤ 5, HR within reserve. Stop if SpO2 < 88%, chest pain, syncope.
-  B) GERIATRIC FUNCTIONAL TRAINING (balance + gait + falls prevention):
-     - Static balance: tandem stance, single-leg stance (progress eyes open → closed, firm → foam)
-     - Dynamic balance: tandem walking, sidesteps, multidirectional weight shifts, Otago-style routines
-     - Gait training: marching with arm swing, obstacle stepping, dual-task (walk + count backwards)
-     - Sit-to-stand power (chair rise) — key against sarcopenia
-  C) ORTHOPEDIC / MUSCULOSKELETAL STRENGTHENING (large muscle groups, sarcopenia prevention):
-     - Lower limb: chair squats, mini-squats, step-ups, hip abduction (clamshell, side-lying), calf raises, glute bridges
-     - Upper limb: scapular retraction, shoulder external rotation with band, wall push-ups, biceps/triceps with light dumbbells or bands
-     - Core: bird-dog, dead bug, modified plank — for trunk stability and ADL transfers
-     - Dosage: progressive resistance 2–3x/week, RPE 5–7 (short), 7–8 (medium/long), 8–12 reps, 2–3 sets
-  D) ADL / FUNCTIONAL TRANSFER TRAINING:
-     - Sit-to-stand from progressively lower chairs, bed mobility, stair climbing simulation (step-ups), reaching tasks, carrying light loads
-     - Tie each ADL exercise to the patient's reported limitations (e.g., "dificuldade em movimentação de AVDs após internação")
-
-PHASE-SPECIFIC EXERCISE COUNT (cardio/geri integrated plan — OVERRIDES generic ranges):
-  - short_term (1–2 weeks): 6–8 exercises = 2 breathing + 1–2 balance + 2 strengthening (low load) + 1–2 ADL/aerobic warm-up
-  - medium_term (3–6 weeks): 7–9 exercises = 1–2 breathing/IMT + 2 balance/gait + 3 strengthening (progressive) + 1–2 aerobic + 1 ADL
-  - long_term (7–12 weeks): 7–9 exercises = 1 IMT maintenance + 2 advanced balance/dual-task + 3–4 strengthening (RPE 7–8) + 1–2 aerobic continuous/HIIT-light + functional integration
-
-Each exercise MUST include practical dosage (sets, reps OR duration, frequency) AND mention monitoring parameters (Borg/SpO2/HR) in the description when on the cardio axis.
-
-ABSOLUTE RULE: If this protocol block is present, the "exercises" array in EVERY phase MUST contain at least 6 concrete exercises mixing the 4 axes above. A plan with empty or near-empty exercise lists is invalid.
+PROTOCOL — CONDITION-SPECIFIC MULTICOMPONENT PRESCRIPTION:
+Cardiorespiratory OR geriatric signals do not require BOTH domains. Select strength, balance/gait, aerobic work and functional tasks only for the actual deficits and objectives. Respiratory exercises/IMT require their own documented indication; falls, age or general weakness alone never mandate breathing or IMT.
+Provide concrete exercises appropriate to the case, without quotas per axis. Individualize intensity and duration by baseline capacity, symptoms and available monitoring. Do not invent measured MIP, HR reserve or clearance. For relevant cardiorespiratory conditions retain monitoring: stop for chest pain, syncope or SpO2 < 88%; use the clinician's individual limits and refer if safety/tolerance is unknown.
 ` : "";
 
     // -------------------------------------------------------------------
@@ -160,7 +133,7 @@ B) NEUROPATHIC (nerve involved):
 
 C) NOCIPLASTIC (sensitized system, central axis):
    - Lead with PAIN NEUROSCIENCE EDUCATION + graded exposure and time-contingent (not pain-contingent) dosing.
-   - Start clearly BELOW the tolerance threshold, use aerobic/global movement, breathing and pacing; accept a mild transient increase in symptoms without dropping the plan.
+   - Start clearly BELOW the tolerance threshold, use aerobic/global movement and pacing; breathing is optional only with a separately documented indication; accept a mild transient increase in symptoms without dropping the plan.
    - Prioritize sleep, stress and activity regularity as explicit plan items (they are treatment, not advice).
    - AVOID: passive-only, high-intensity provocative testing, and load jumps. Do NOT chase a structural culprit — reinforce that hurt does not equal harm.
    - Progression on function and consistency (adherence, minutes, ADL milestones), never on pain reduction alone.
@@ -197,17 +170,8 @@ Each phase MUST include a "stepsMapping" field indicating which Steps it covers.
 
 PROPRIETARY MODEL — D.I.F.I. (Pain Feedback Cycle):
 D.I.F.I. stands for: Dor (Pain) → Inibição (Inhibition) → Fraqueza (Weakness) → Incapacidade (Disability) → back to more Pain.
-This is a vicious feedback cycle that perpetuates chronic musculoskeletal conditions:
-1. Pain causes reflexive muscle inhibition (the body "shuts down" muscles to protect the area)
-2. Inhibition leads to progressive weakness (disuse atrophy, motor control deficits)
-3. Weakness creates functional disability (inability to perform daily tasks, sports)
-4. Disability generates more pain (compensatory patterns, overload of adjacent structures)
-
-WHEN TO USE D.I.F.I.: If the patient has chronic pain (evolution = worsening or stable for >3 months) OR pain score (EVA) ≥ 5, you MUST:
-- Reference the D.I.F.I. cycle in the generalGuidelines, explaining that the rehabilitation plan is designed to BREAK this cycle
-- In the explanation, identify WHERE in the cycle the patient currently is (e.g., "You are likely in the Inhibition→Weakness phase")
-- Add a "difiContext" field in the JSON response with a brief patient-facing explanation of the cycle and how the plan addresses it
-- Frame the treatment as: "Each phase targets a specific point in the D.I.F.I. cycle to break the chain"
+D.I.F.I. is an explanatory model of POSSIBLE interactions, not a measured diagnosis or a universal sequence. Pain intensity/chronicity alone never proves inhibition, weakness or disability.
+When pertinent, include difiContext as a conditional plain-language explanation linked ONLY to recorded findings. If strength/inhibition were not assessed, state that they are not established; NEVER locate the patient in an Inhibition→Weakness stage without supporting findings. Keep observed limitations separate from inferred mechanisms.
 
 KNOWLEDGE BASE (use as clinical reference):
 - Sociedade Brasileira de Ortopedia e Traumatologia (SBOT) publications and guidelines
@@ -266,16 +230,16 @@ PROTOCOL — McKenzie Method (MDT — Mechanical Diagnosis and Therapy):
   3. Prone press-up (active extension with arms, 10 reps every 2-3h)
   4. Standing extension (standing with hands on lower back)
 - Flexion protocol (for spinal stenosis, facet joint pain): supine knee-to-chest, seated flexion, standing flexion
-- Clinical rule: if patient reports radiating leg pain (sciatica), test extension first; if pain CENTRALIZES (improves in leg, concentrates in lumbar) = continue extension; if it PERIPHERALIZES = stop and test flexion
+- Clinical rule: use only an assessed directional preference with a favorable symptom response. Radiation alone never selects extension or flexion; stop and seek reassessment if symptoms peripheralize or neurological signs worsen.
 - Dosage: 10 repetitions every 2-3 hours in acute phase; reduce to 3-4x/day as improves
 - ACTIVITY LEVEL ADAPTATION: Sedentary patients benefit from more sustained positions (prone lying) before progressing to active movements. Active patients can progress faster to press-ups and standing extension.
 - Indications: lumbar disc herniation/protrusion, sciatica with centralization, mechanical low back pain (Steps 1-3)
 - References: McKenzie & May (2003) "The Lumbar Spine: Mechanical Diagnosis and Therapy"; Lam et al. (Phys Ther 2018)
 
 CONDITIONAL PROTOCOL SELECTION RULES:
-- If TENDINOPATHY + pain score ≥ 6 (high pain): Use HIMA in SHORT-TERM phase for isometric analgesia (Steps 1-2). Do NOT prescribe HSR until pain is controlled.
-- If TENDINOPATHY + medium/long-term phases: Prescribe HSR with progressive loading (Steps 3-5). Transition from HIMA → HSR as pain decreases below 4/10.
-- If LUMBAR PAIN with RADIATING pain to lower limbs (sciatica/radiculopathy): Include McKenzie extension protocol in SHORT-TERM phase. Monitor for centralization response.
+- If TENDINOPATHY is supported: consider tolerated isometrics when irritable; analgesia is variable. Select initial loading by tissue/position tolerance, not EVA alone.
+- Consider HSR for appropriate tendinopathies when load is tolerated. Progress by function, irritability and session/next-day response, not an automatic phase or EVA cutoff.
+- For radiating lumbar pain, assess neurological safety and observed directional preference; never prescribe extension solely because pain radiates. Stop directions that peripheralize.
 - If lumbar pain WITHOUT radiation: McKenzie may still be useful but is less critical; consider based on mechanical pain pattern.
 - ALWAYS consider activity level (${anamnesisData?.activityLevel || "not specified"}) and gym access (${hasGym ? "YES" : "NO"}) when selecting exercise difficulty and equipment.
 
@@ -291,7 +255,7 @@ IMPORTANT RULES:
 - Include therapeutic goals derived from questionnaire findings (e.g., "Improve stair climbing ability based on KOOS ADL score of 45%").
 - Adapt the plan based on pain score (${painScore}/10):
   ${isHighPain
-    ? "- Pain score is HIGH (≥6): Short-term phase should focus ONLY on conservative/analgesic approaches (rest, ice/heat, gentle stretching, breathing). NO muscle activation or strengthening in short-term."
+    ? "- Pain score is HIGH (≥6): assess irritability, trauma, restrictions and function. Use relative protection and tolerated movement/activation/loading when safe, with regression and next-day monitoring. Do not automatically prescribe breathing, rest-only care or a fixed isometric dose."
     : "- Pain score is MODERATE/LOW (<6): Short-term can include gentle muscle activation and mobility exercises alongside pain management."
   }
 
@@ -316,7 +280,7 @@ Response format (JSON):
       "exercises": [
         {
           "name": "Exercise name",
-          "description": "Clear instruction for performing the exercise",
+          "description": "Clear instruction, case-specific purpose, target effort, rest between sets and how to regress/stop",
           "sets": "3",
           "reps": "10-12",
           "frequency": "Daily",
@@ -345,7 +309,7 @@ Response format (JSON):
   ],
   "generalGuidelines": ["guideline 1", "guideline 2", "guideline 3"],
   "progressionCriteria": "When to progress to the next phase",
-  "difiContext": "Patient-facing explanation of the D.I.F.I. cycle and how this plan breaks it (ONLY if applicable — chronic pain or EVA ≥ 5). If not applicable, omit this field.",
+  "difiContext": "Conditional patient-facing D.I.F.I. explanation using recorded findings only; never assume unmeasured weakness/inhibition. Omit if not pertinent.",
   "disclaimer": "Medical disclaimer",
   "references": ["Reference 1", "Reference 2"]${mode === "professional" ? `,
   "professionalGuidelines": [
@@ -383,9 +347,9 @@ THERMOTHERAPY AND INJURY PROTOCOL GUIDELINES:
 
 EXERCISE GUIDELINES (UNIVERSAL — applies to all cases):
 - Every phase MUST contain a non-empty "exercises" array with concrete, prescribable exercises. NEVER return a phase with only goal/focus and no exercises.
-- Short-term: 3-5 exercises focused on pain relief and gentle mobility (or 6-8 if cardio/geri protocol is active)
-- Medium-term: 4-6 exercises adding strengthening and functional movements (or 7-9 if cardio/geri)
-- Long-term: 4-6 exercises for return to full activity and prevention (or 7-9 if cardio/geri)
+- Short-term: usually 3-5 relevant exercises, including tolerated activation/loading when safe; do not add exercises solely to reach a quota.
+- Medium-term: 4-6 exercises adding strengthening and functional movements (individualize count, without mandatory cardio/geri quotas)
+- Long-term: 4-6 exercises for return to full activity and prevention (individualize count, without mandatory cardio/geri quotas)
 - Each exercise MUST have "searchQueryPro" and "searchQueryShorts" fields (NOT videoUrls or searchQuery)
 - Adapt exercises based on equipment availability: ${hasGym ? "gym equipment available" : "bodyweight and resistance bands only"}
 - Adapt intensity based on activity level: ${anamnesisData?.activityLevel || "not specified"}
@@ -475,7 +439,7 @@ ${anamnesisData.strengthTable.filter((r: any) => r?.movement || r?.leftValue || 
   return `- ${r.movement || "?"}: L ${r.leftValue || "—"} kgf | R ${r.rightValue || "—"} kgf | Asymmetry ${asym}`;
 }).join("\n")}
 
-USE these strength values to CALIBRATE the initial load of STEPS phases 3–6: start at ~50–60% of the WEAKER side's measured value for the targeted movement; on movements with asymmetry > 20%, prioritize unilateral work on the weaker side before bilateral loading.` : `Dynamometry: NOT RECORDED — calibrate initial loads conservatively from clinical reasoning (pain score, functional tests, ROM). Do NOT invent strength numbers; progress loads based on tolerance and RPE.`}
+USE these strength values to CALIBRATE the initial load of STEPS phases 3–6: use these as measured functional findings, NOT as exercise loads or 1RM. Account for test position, reliability and task; prescribe training effort using tolerance and RPE/RIR, and unilateral work only when indicated.` : `Dynamometry: NOT RECORDED — calibrate initial loads conservatively from clinical reasoning (pain score, functional tests, ROM). Do NOT invent strength numbers; progress loads based on tolerance and RPE.`}
 
 Generate a personalized 3-phase treatment plan in valid JSON format. Focus exercises on the affected regions, address deficits found in functional tests, and target the most impaired functional areas identified by the validated questionnaires. Remember: use "searchQueryPro" and "searchQueryShorts" instead of "videoUrls" or "searchQuery" for each exercise.`;
 
@@ -488,7 +452,7 @@ Generate a personalized 3-phase treatment plan in valid JSON format. Focus exerc
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: systemPrompt + buildRlcaReference({ anamnesisData, diagnosis, questionnaireResults }) + CIF_REASONING },
+          { role: "system", content: systemPrompt + buildRlcaReference({ anamnesisData, diagnosis, questionnaireResults }) + CIF_REASONING + EXERCISE_PRESCRIPTION_POLICY },
           { role: "user", content: userPrompt },
         ],
         temperature: 0.3,
@@ -602,6 +566,15 @@ Generate a personalized 3-phase treatment plan in valid JSON format. Focus exerc
       }
     }
 
+
+    if (Array.isArray(treatmentPlan?.phases)) {
+      for (const phase of treatmentPlan.phases) {
+        if (Array.isArray(phase?.exercises)) {
+          phase.exercises = filterIndicatedExercises(phase.exercises, anamnesisData);
+          if (!phase.exercises.length) throw new Error("Plano sem exercícios pertinentes; tente gerar novamente.");
+        }
+      }
+    }
 
     if (admin && treatmentPlan && typeof treatmentPlan === "object") {
       await setCachedAiResponse(admin, "generate-treatment", cachePayload, { treatmentPlan }, AI_CACHE_TTL_30D);
