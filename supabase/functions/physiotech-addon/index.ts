@@ -6,6 +6,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { safeOrigin } from "../_shared/caller-auth.ts";
 import { getPhysioTechEntitlement, PHYSIOTECH_PRICES } from "../_shared/physiotechEntitlement.ts";
+import { listOwnedCustomers } from "../_shared/stripeOwnership.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
     const price = PHYSIOTECH_PRICES[ent.base][tier];
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
-    const customerId = (await stripe.customers.list({ email: user.email, limit: 1 })).data[0]?.id;
+    const customerId = (await listOwnedCustomers(stripe, user)).data[0]?.id;
     const origin = safeOrigin(String(body.return_origin || req.headers.get("origin") || ""));
     const meta = { type: "physiotech_addon", user_id: user.id, tier, billing: ent.base };
     const session = await stripe.checkout.sessions.create({

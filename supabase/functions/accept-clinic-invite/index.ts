@@ -37,7 +37,7 @@ serve(async (req) => {
     if (userError) throw new Error(`Auth error: ${userError.message}`);
     const user = userData.user;
     if (!user?.email) throw new Error("User not authenticated");
-    logStep("User authenticated", { email: user.email });
+    logStep("User authenticated", { userId: user.id });
 
     const body = await req.json();
     const { invite_token } = body;

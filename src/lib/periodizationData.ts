@@ -332,12 +332,14 @@ export async function fetchSessions(planId: string, fromDate?: string, toDate?: 
 }
 
 export async function saveSession(session: Partial<PeriodizationSession> & { plan_id: string; session_date: string }): Promise<void> {
-  if (session.id) {
-    const { error } = await supabase.from("periodization_sessions").update(session).eq("id", session.id);
+  // planned_target_load is computed by the database (duration × RPE) and cannot be written.
+  const { planned_target_load: _computed, ...row } = session;
+  if (row.id) {
+    const { error } = await supabase.from("periodization_sessions").update(row).eq("id", row.id);
     if (error) throw error;
     return;
   }
-  const { error } = await supabase.from("periodization_sessions").insert(session);
+  const { error } = await supabase.from("periodization_sessions").insert(row);
   if (error) throw error;
 }
 

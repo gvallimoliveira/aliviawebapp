@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { resolveStripeContext } from "../_shared/stripeSubs.ts";
+import { safeOrigin } from "../_shared/caller-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,12 +17,6 @@ const json = (body: unknown, status = 200) =>
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
-
-const ALLOWED_ORIGINS = [
-  "https://aliviawebapp.com.br",
-  "https://www.aliviawebapp.com.br",
-  "https://aliviawebapp.lovable.app",
-];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -65,10 +60,9 @@ serve(async (req) => {
     }
 
     const reqOrigin = req.headers.get("origin") || "";
-    const origin = ALLOWED_ORIGINS.includes(reqOrigin) || reqOrigin.startsWith("http://localhost")
-      ? reqOrigin
-      : ALLOWED_ORIGINS[0];
-    const returnPath = requestedPath.startsWith("/") ? requestedPath : "/conta";
+    // Only origins we own; anything else returns to the main site.
+    const origin = safeOrigin(reqOrigin);
+    const returnPath = /^\/(?![\/\\])/.test(requestedPath) ? requestedPath : "/conta";
 
     let portalSession;
     try {

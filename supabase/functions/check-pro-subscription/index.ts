@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { listOwnedCustomers } from "../_shared/stripeOwnership.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,12 +38,13 @@ serve(async (req) => {
     if (userError) throw new Error(`Auth error: ${userError.message}`);
     const user = userData.user;
     if (!user?.email) throw new Error("User not authenticated");
-    logStep("User authenticated", { email: user.email });
+    logStep("User authenticated", { userId: user.id });
 
     // VIP/Admin fallback: hardcoded owner emails always have full PRO access.
     // Mantém o app funcionando mesmo se vip_users falhar por RLS/timing.
-    const VIP_EMAILS = ["gvallimoliveira@gmail.com", "gvallim.fisio@gmail.com"];
-    if (VIP_EMAILS.includes((user.email || "").trim().toLowerCase())) {
+    // Decided by the account id (is_admin), never by the e-mail on the session.
+    const { data: isAdminAccount } = await supabaseClient.rpc("is_admin", { _user_id: user.id });
+    if (isAdminAccount === true) {
       logStep("VIP admin email — granting full access");
       await supabaseClient
         .from("professionals")
@@ -145,7 +147,7 @@ serve(async (req) => {
       return { graceUntil: existingGrace && stillInGrace ? existingGrace.toISOString() : null };
     };
 
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
+    const customers = await listOwnedCustomers(stripe, user);
     if (customers.data.length === 0) {
       logStep("No Stripe customer found");
       const { graceUntil } = await applyGraceIfNeeded(proData);

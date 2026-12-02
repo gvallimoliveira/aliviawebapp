@@ -1,6 +1,7 @@
 import { CIF_REASONING } from "../_shared/cif-reasoning.ts";
-import { isPreventiveAssessment, normalizeAssessmentPurpose, preventiveReasoningContext } from "../_shared/assessment-purpose.ts";
+import { isPreventiveAssessment, normalizeAssessmentPurpose, preventiveReasoningContext, preventiveReasoningPolicy } from "../_shared/assessment-purpose.ts";
 import { requireUserOrAssessment, userCanAccessAssessment } from "../_shared/caller-auth.ts";
+import { anonGenerationsUsedUp, paidAiDenied } from "../_shared/paidAiAccess.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -26,6 +27,13 @@ serve(async (req) => {
     // Signed-in user, or an anonymous patient on a recent assessment link.
     const __gate = await requireUserOrAssessment(req, corsHeaders, assessmentId);
     if (__gate instanceof Response) return __gate;
+    // The detailed (non-basic) hypothesis is a paid deliverable: the caller
+    // needs a plan or a covered assessment; link patients get a fixed number
+    // of generations per assessment.
+    if (mode !== "basic") {
+      const __paid = await paidAiDenied(req, corsHeaders, __gate, assessmentId, "generate-diagnosis");
+      if (__paid) return __paid;
+    }
     const __canPersist = mode === "professional" && !!assessmentId && (__gate.anonAssessment || await userCanAccessAssessment(req, String(assessmentId)));
     const anamnesisData = normalizeAssessmentPurpose(rawAnamnesisData || {});
     const preventive = isPreventiveAssessment(anamnesisData);
@@ -52,6 +60,12 @@ serve(async (req) => {
       if (!authorized || !reservation) return new Response(JSON.stringify({ error: "basic_assessment_required" }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+      // A visitor without login gets a fixed number of generations per assessment.
+      if (__gate.anonAssessment && admin && await anonGenerationsUsedUp(admin, "generate-diagnosis", String(assessmentId)).catch(() => false)) {
+        return new Response(JSON.stringify({ error: "ai_rate_limit" }), {
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     // Persist the finished assessment server-side so completion never depends
@@ -486,7 +500,7 @@ CLINICAL DECISION:
     const { PEDRO_KNOWLEDGE_BASE, shouldIncludePedroKnowledge } = await import("../_shared/pedro-knowledge.ts");
     const includePedro = shouldIncludePedroKnowledge(anamnesisData, additionalInfo);
     const systemPrompt = `You are an experienced musculoskeletal physiotherapist AI assistant. Based on the patient's anamnesis data and validated questionnaire results, generate a diagnostic hypothesis.
-${preventiveReasoningContext(anamnesisData)}
+${preventiveReasoningPolicy(anamnesisData)}
 ${preventive ? "For this preventive assessment D.I.F.I must NOT imply existing pain, inhibition or disability; the pain-cycle instructions below apply ONLY to symptomatic cases. Use current functional findings and safety screening, not a presumed pain generator." : ""}
 ${includePedro ? PEDRO_KNOWLEDGE_BASE : ""}
 

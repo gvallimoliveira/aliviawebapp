@@ -271,22 +271,67 @@ const stripToText = (html: string, limit: number) =>
     .trim()
     .slice(0, limit);
 
+const PRIVATE_V4 = /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|22[4-9]\.|2[3-5]\d\.)/;
+const isPrivateIp = (ip: string): boolean => {
+  const v = ip.toLowerCase().replace(/^\[|\]$/g, "");
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(v)) return PRIVATE_V4.test(v);
+  if (v.includes(":")) {
+    if (v === "::" || v === "::1" || /^f[cd]/.test(v) || /^fe[89ab]/.test(v)) return true;
+    const mapped = v.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    return mapped ? PRIVATE_V4.test(mapped[1]) : false;
+  }
+  return false;
+};
+
+/** The brand site must be a public web address: no internal hosts, no
+ *  private or link-local networks, standard web ports only. */
+const isPublicWebUrl = async (raw: string): Promise<boolean> => {
+  let u: URL;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+  if (u.username || u.password) return false;
+  if (u.port && u.port !== "80" && u.port !== "443") return false;
+  const host = u.hostname.toLowerCase();
+  if (!host.includes(".") || host === "localhost" || /\.(local|internal|localhost|lan|home|corp)$/.test(host)) return false;
+  const literal = /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(":") || host.startsWith("[");
+  if (literal) return !isPrivateIp(host);
+  if (/^[0-9.x]+$/i.test(host)) return false; // numeric host forms (decimal/hex IPs)
+  for (const kind of ["A", "AAAA"] as const) {
+    try {
+      const ips = await Deno.resolveDns(host, kind);
+      if (ips.some((ip) => isPrivateIp(String(ip)))) return false;
+    } catch { /* no record of this kind */ }
+  }
+  return true;
+};
+
 const fetchHtml = async (url: string, timeoutMs = 12000): Promise<string | null> => {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const resp = await fetch(url, {
-      signal: controller.signal,
-      redirect: "follow",
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 AliviaStudioBot/1.1",
-        "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
-        Accept: "text/html,application/xhtml+xml",
-      },
-    });
+    // Redirects are followed by hand so every hop is checked as a public address.
+    let current = url;
+    let resp: Response | null = null;
+    for (let hop = 0; hop < 5; hop++) {
+      if (!(await isPublicWebUrl(current))) { clearTimeout(timer); return null; }
+      resp = await fetch(current, {
+        signal: controller.signal,
+        redirect: "manual",
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 AliviaStudioBot/1.1",
+          "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+          Accept: "text/html,application/xhtml+xml",
+        },
+      });
+      const next = resp.status >= 300 && resp.status < 400 ? resp.headers.get("location") : null;
+      if (!next) break;
+      await resp.body?.cancel();
+      current = new URL(next, current).toString();
+      resp = null;
+    }
     clearTimeout(timer);
-    if (!resp.ok) return null;
+    if (!resp || !resp.ok) return null;
     const type = resp.headers.get("content-type") ?? "";
     if (type && !/html|text/i.test(type)) return null;
     return (await resp.text()).slice(0, 500_000);
@@ -347,6 +392,7 @@ const isAppShell = (html: string, text: string): boolean => {
 /** Renderiza a rota com JS executado (leitor público) e devolve texto/markdown. */
 const renderPage = async (url: string, timeoutMs = 20000): Promise<string | null> => {
   try {
+    if (!(await isPublicWebUrl(url))) return null;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const resp = await fetch(`https://r.jina.ai/${url}`, {

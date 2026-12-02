@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { provisionClinic, resolveMaxMembers } from "../_shared/clinicProvisioning.ts";
+import { listOwnedCustomers } from "../_shared/stripeOwnership.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -26,7 +27,7 @@ async function selfHealClinic(admin: any, userId: string, email: string): Promis
   const key = Deno.env.get("STRIPE_SECRET_KEY");
   if (!key) return null;
   const stripe = new Stripe(key, { apiVersion: "2025-08-27.basil" });
-  const customers = await stripe.customers.list({ email, limit: 10 });
+  const customers = await listOwnedCustomers(stripe, { id: userId, email }, email, 10);
   for (const c of customers.data) {
     const subs = await stripe.subscriptions.list({ customer: c.id, status: "all", limit: 20 });
     for (const sub of subs.data) {
@@ -133,7 +134,7 @@ serve(async (req) => {
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY not set");
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
+    const customers = await listOwnedCustomers(stripe, user);
 
     let activeClinicSub = false;
     let subscriptionEnd: string | null = null;

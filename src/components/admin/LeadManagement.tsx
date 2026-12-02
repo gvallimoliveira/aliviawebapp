@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csvCell";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -100,10 +101,12 @@ const LeadManagement = ({ language }: LeadManagementProps) => {
   );
 
   const exportCsv = () => {
+    // csvCell keeps visitor-written text from running as a spreadsheet formula.
     if (filtered.length === 0) return;
     const header = "Email,Data,Status,Score de Dor,Regiões\n";
     const rows = filtered.map((l) =>
-      `"${l.patient_email}","${new Date(l.created_at).toLocaleDateString(isPt ? "pt-BR" : "en-US")}","${l.status}","${l.pain_score ?? ""}","${(l.pain_regions || []).join("; ")}"`
+      [l.patient_email, new Date(l.created_at).toLocaleDateString(isPt ? "pt-BR" : "en-US"), l.status, l.pain_score ?? "", (l.pain_regions || []).join("; ")]
+        .map(csvCell).join(",")
     ).join("\n");
 
     const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });

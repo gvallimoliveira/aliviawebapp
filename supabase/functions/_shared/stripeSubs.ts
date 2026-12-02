@@ -4,8 +4,10 @@
 // Portanto precisamos procurar por vários caminhos, na ordem de confiabilidade:
 //   1. subscription_stripe_id salvo em professionals / clinics (vínculo direto)
 //   2. metadata.user_id gravado nas assinaturas criadas pelos nossos checkouts
-//   3. Customers com o e-mail de login e/ou o e-mail cadastrado no perfil
+//   3. Customers com o e-mail de login e/ou do perfil, somente quando
+//      comprovadamente ligados a esta conta (stripeOwnership.ts)
 import Stripe from "https://esm.sh/stripe@18.5.0";
+import { listOwnedCustomers } from "./stripeOwnership.ts";
 
 export const PRICE_CATALOG: Record<
   string,
@@ -75,7 +77,7 @@ export type StripeContext = {
 export async function resolveStripeContext(
   stripe: Stripe,
   admin: any,
-  user: { id: string; email?: string | null },
+  user: { id: string; email?: string | null; created_at?: string | null },
 ): Promise<StripeContext> {
   const subsById = new Map<string, Stripe.Subscription>();
   const customerIds = new Set<string>();
@@ -122,7 +124,9 @@ export async function resolveStripeContext(
   // ---- 3. Customers pelos e-mails conhecidos
   for (const email of emails) {
     try {
-      const customers = await stripe.customers.list({ email, limit: 10 });
+      // The address alone never selects a payment record: only customers tied
+      // to this account id are considered (see stripeOwnership.ts).
+      const customers = await listOwnedCustomers(stripe, user, email, 10);
       for (const c of customers.data) {
         customerIds.add(c.id);
         const list = await stripe.subscriptions.list({ customer: c.id, status: "all", limit: 20 });

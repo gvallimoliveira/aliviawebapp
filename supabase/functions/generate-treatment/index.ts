@@ -1,6 +1,7 @@
 import { CIF_REASONING } from "../_shared/cif-reasoning.ts";
-import { isPreventiveAssessment, normalizeAssessmentPurpose, preventiveReasoningContext } from "../_shared/assessment-purpose.ts";
+import { isPreventiveAssessment, normalizeAssessmentPurpose, preventiveReasoningContext, preventiveReasoningPolicy } from "../_shared/assessment-purpose.ts";
 import { requireUserOrAssessment, userCanAccessAssessment } from "../_shared/caller-auth.ts";
+import { paidAiDenied } from "../_shared/paidAiAccess.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -24,6 +25,10 @@ serve(async (req) => {
     const { anamnesisData: rawAnamnesisData, testResults, questionnaireResults, diagnosis, mode, language, forceRefresh, painMechanism: bodyPainMechanism, painExtent: bodyPainExtent, assessmentId } = await req.json();
     const __gate = await requireUserOrAssessment(req, corsHeaders, assessmentId);
     if (__gate instanceof Response) return __gate;
+    // The treatment plan is a paid deliverable: the caller needs a plan or a
+    // covered assessment; link patients get a fixed number of generations.
+    const __paid = await paidAiDenied(req, corsHeaders, __gate, assessmentId, "generate-treatment");
+    if (__paid) return __paid;
     const anamnesisData = normalizeAssessmentPurpose(rawAnamnesisData || {});
     const preventive = isPreventiveAssessment(anamnesisData);
     
@@ -421,7 +426,7 @@ Format for professionalGuidelines:
 
 
     const systemPrompt = preventive ? `You are a clinical physiotherapy expert preparing a preventive functional follow-up plan, not treating assumed pain or disease.
-${preventiveReasoningContext(anamnesisData)}
+${preventiveReasoningPolicy(anamnesisData)}
 Write in ${lang}. ${equipmentContext}
 Keep the existing JSON structure: generalGuidelines and short_term, medium_term, long_term phases, each with goal, duration, stepsMapping and a nonempty exercises array. Exercises need name, sets, reps, frequency, observations, searchQueryPro and searchQueryShorts.
 Use STEPS only where applicable: short_term maps to Steps 3-4 (mobility, general strength and motor control); medium_term and long_term progressively use Steps 4-6, according to actual goals and findings. Steps 1-2 are not indicated without current injury/pain findings. Never assume a D.I.F.I pain cycle; omit difiContext and painMechanismStrategy.

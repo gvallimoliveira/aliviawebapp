@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { callAiWithFallback } from "../_shared/ai-fallback.ts";
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_7D } from "../_shared/ai-cache.ts";
+import { promptList } from "../_shared/prompt-data.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -108,7 +109,9 @@ serve(async (req) => {
     const isEs = language === "es";
     const langLabel = isEs ? "español" : isPt ? "português brasileiro" : "English";
 
-    const activeRedFlags = Array.isArray(redFlags) ? redFlags.filter(Boolean) : [];
+    // Reported flags are data for the case description; the system role only
+    // learns whether any exist.
+    const activeRedFlags = promptList(redFlags, 20, 120);
 
     const systemPrompt = `You are a senior musculoskeletal physiotherapist specialised in advanced clinical reasoning and differential diagnosis. A colleague has a working hypothesis whose confidence is LOW or MODERATE. Your job is to name the diagnoses that genuinely COMPETE with it for this specific patient and to tell the colleague exactly how to decide between them.
 
@@ -136,7 +139,7 @@ MANDATORY REASONING TRIGGERS — when present in the data, they must influence t
 - comorbidities and continuous medication (diabetes, hypertension, cardiopathy, corticosteroids, anticoagulants) — they change the plausibility of systemic causes.
 
 SAFETY
-${activeRedFlags.length > 0 ? `- ACTIVE RED FLAGS were reported: ${activeRedFlags.join(", ")}. One of the alternatives MUST be a medical-screening alternative with referralFlag true, and its whyItMatters must state that medical clearance precedes any load progression.` : `- If any provided data suggests a non-musculoskeletal or urgent cause, include a medical-screening alternative with referralFlag true and say clearly that referral precedes load progression.`}
+${activeRedFlags.length > 0 ? `- ACTIVE RED FLAGS were reported (listed under "Red flags reported" in the case data). One of the alternatives MUST be a medical-screening alternative with referralFlag true, and its whyItMatters must state that medical clearance precedes any load progression.` : `- If any provided data suggests a non-musculoskeletal or urgent cause, include a medical-screening alternative with referralFlag true and say clearly that referral precedes load progression.`}
 
 Write all text in ${langLabel}, in clinical prose, direct and practical (no bullet symbols inside strings). Use the provided tool to return structured output.`;
 

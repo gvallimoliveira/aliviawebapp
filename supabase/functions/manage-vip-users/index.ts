@@ -54,7 +54,6 @@ const getAvailableTemporaryCrefito = async (supabaseClient: any, seed: string) =
 };
 
 const APP_URL = "https://aliviawebapp.com.br";
-const DEFAULT_PARTNER_PASSWORD = "parceiroalivia";
 
 const sendPartnerWelcomeEmail = async (email: string) => {
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
@@ -75,11 +74,10 @@ const sendPartnerWelcomeEmail = async (email: string) => {
   <div style="background: #f9fafb; border-radius: 12px; padding: 24px; margin: 16px 0;">
     <p style="margin: 0 0 12px;">Olá!</p>
     <p style="margin: 0 0 12px;">Você foi cadastrado(a) como <strong>parceiro(a) profissional</strong> da Aliv.iA — o sistema de raciocínio clínico com alma de fisioterapeuta.</p>
-    <p style="margin: 0 0 12px;">Use os dados abaixo para fazer seu primeiro acesso:</p>
+    <p style="margin: 0 0 12px;">Para o primeiro acesso, crie sua senha pessoal pelo link que enviamos em um e-mail separado ("Redefinir senha"). Se não encontrar, use "Esqueci minha senha" na tela de entrada.</p>
 
     <div style="background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin: 16px 0;">
       <p style="margin: 4px 0;"><strong>E-mail:</strong> ${email}</p>
-      <p style="margin: 4px 0;"><strong>Senha temporária:</strong> <code style="background: #f3f4f6; padding: 2px 6px; border-radius: 4px;">${DEFAULT_PARTNER_PASSWORD}</code></p>
     </div>
 
     <div style="text-align: center; margin: 24px 0;">
@@ -93,7 +91,7 @@ const sendPartnerWelcomeEmail = async (email: string) => {
 
   <h3 style="color: #0f766e; margin-top: 28px;">Próximos passos:</h3>
   <ol style="color: #374151; line-height: 1.8;">
-    <li>Faça login com a senha temporária</li>
+    <li>Crie sua senha pelo link recebido por e-mail e entre</li>
     <li>Complete seu cadastro profissional (CREFITO, cidade, estado)</li>
     <li>Defina uma senha pessoal segura</li>
     <li>Configure seu perfil PRO (foto, bio, agenda, especialidades)</li>
@@ -219,13 +217,10 @@ serve(async (req) => {
     }
 
     // Check if caller is VIP (admin)
-    const { data: callerVip } = await supabaseClient
-      .from("vip_users")
-      .select("id")
-      .eq("email", user.email)
-      .maybeSingle();
+    // Admin status comes from the account id, never from the e-mail claim.
+    const { data: callerVip } = await supabaseClient.rpc("is_admin", { _user_id: user.id });
 
-    if (!callerVip) {
+    if (callerVip !== true) {
       return new Response(JSON.stringify({ error: "Access denied" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -607,8 +602,9 @@ serve(async (req) => {
           targetId = pro.id;
         } else if (is_partner) {
           // Professional not found — auto-create account + professional profile
-          // 1. Create auth user with known default password + force_password_reset flag
-          const defaultPassword = "parceiroalivia";
+          // 1. Create the account with a random password nobody knows; the
+          // partner sets a personal one through the recovery e-mail sent below.
+          const defaultPassword = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("") + "aA1!";
           const { data: newUserData, error: createError } = await supabaseClient.auth.admin.createUser({
             email: normalizedEmail,
             password: defaultPassword,

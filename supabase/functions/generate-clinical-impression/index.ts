@@ -1,6 +1,6 @@
 import { CIF_REASONING } from "../_shared/cif-reasoning.ts";
 import { CLINICAL_HYPOTHESIS_POLICY } from "../_shared/clinical-hypothesis-policy.ts";
-import { isPreventiveAssessment, normalizeAssessmentPurpose, preventiveReasoningContext } from "../_shared/assessment-purpose.ts";
+import { isPreventiveAssessment, normalizeAssessmentPurpose, preventiveReasoningContext, preventiveReasoningPolicy } from "../_shared/assessment-purpose.ts";
 import { requireUser } from "../_shared/caller-auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -178,7 +178,7 @@ serve(async (req) => {
     const systemPrompt = `You are a clinical physiotherapy expert. Your task is to produce a DEEP, detailed integrative clinical impression based on assessment data.
 
 Rules:
-${preventiveReasoningContext(anamnesisData)}
+${preventiveReasoningPolicy(anamnesisData)}
 - Write a substantive overview (8-14 lines, in flowing clinical prose separated into short paragraphs) integrating: chief complaint, onset, pain characteristics and intensity per region, duration, functional questionnaire scores, and the preliminary clinical hypothesis.${multiAssessment ? "\n- When multiple assessments exist, describe the clinical trajectory over time: whether the patient improved, worsened, or remained stable, referencing specific score changes." : ""}
 - OBJECTIVE TESTS ARE MANDATORY CONTENT when present. If dynamometry (strength) data is provided, you MUST dedicate an explicit part of the overview to it: cite the actual values (mean and best in kgf), the number of trials and reliability (CV% — above 15% means questionable reproducibility), left/right asymmetries and agonist/antagonist ratios within the same side, naming the movements. Interpret asymmetries above 10% as clinically relevant (deficit/inhibition per D.I.F.I) and state which side and which movement is deficient. Never treat these numbers as a footnote and never omit them.
 - If range of motion (ROM) data is provided, likewise discuss it explicitly: which joints/movements are restricted, side comparison, and how the restriction relates to the hypothesis and to the strength findings.

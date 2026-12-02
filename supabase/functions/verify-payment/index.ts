@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { isComplimentaryPremiumCheckout } from "../_shared/premiumCheckout.ts";
+import { listOwnedCustomers } from "../_shared/stripeOwnership.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -243,13 +244,10 @@ serve(async (req) => {
       const normalizedEmail = (user.email || "").toLowerCase().trim();
 
       // Check VIP status
-      const { data: vipUser } = await supabaseClient
-        .from("vip_users")
-        .select("id")
-        .eq("email", user.email)
-        .maybeSingle();
+      // Admin status comes from the account id, never from the e-mail claim.
+      const { data: vipUser } = await supabaseClient.rpc("is_admin", { _user_id: user.id });
 
-      if (vipUser) {
+      if (vipUser === true) {
         return new Response(JSON.stringify({
           has_access: true,
           can_redo: true,
@@ -322,7 +320,7 @@ serve(async (req) => {
         : null;
 
       // Check active premium subscription via Stripe
-      const customers = await stripe.customers.list({ email: user.email, limit: 1 });
+      const customers = await listOwnedCustomers(stripe, user);
       if (customers.data.length === 0) {
         // No Stripe customer — check for single purchase assessments
         const { data: singleAssessment } = await supabaseClient

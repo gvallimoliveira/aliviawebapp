@@ -32,12 +32,12 @@ const PartnerPasswordBanner = ({ isPartner, userId }: PartnerPasswordBannerProps
 
   const t = isPt ? {
     title: "Por segurança, troque sua senha de acesso",
-    desc: "Você está usando a senha temporária padrão de parceiro (\"parceiroalivia\"). Defina uma senha pessoal para proteger sua conta.",
+    desc: "Sua conta de parceiro foi criada com uma senha temporária. Defina uma senha pessoal para proteger sua conta.",
     cta: "Alterar senha",
     dismiss: "Fechar",
   } : {
     title: "For your security, please change your password",
-    desc: "You are using the default partner password (\"parceiroalivia\"). Set a personal password to protect your account.",
+    desc: "Your partner account was created with a temporary password. Set a personal password to protect your account.",
     cta: "Change password",
     dismiss: "Dismiss",
   };

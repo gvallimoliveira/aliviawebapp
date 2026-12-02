@@ -399,3 +399,10 @@
 - [x] PhysioTech: ativação acusa erro (Stripe reenvia), avisa o cliente e preserva a data de renovação. Compra de teste 100% + cancelamento conferidos.
 - [ ] Pacote de créditos de IA: não testado com compra real (exige valor pago exato); validar na primeira compra de cliente.
 - [ ] Liberação de reserva sem notificação para créditos de IA, Chat do Agente e PhysioTech: só se o usuário pedir.
+
+## Segurança — aguardando decisão do Guilherme
+- Convites e concessões por e-mail (convites de marca do Studio, Premium concedido por e-mail, profissionais do paciente por e-mail): só ficam seguros com confirmação de e-mail no cadastro, hoje desligada por decisão. Decidir: ligar a confirmação ou aceitar o risco.
+- Quatro contas ainda usam a senha antiga compartilhada de parceiro: trocar por senha aleatória e pedir redefinição (bloqueia o login delas até redefinirem).
+- Resultado de questionário enviado pelo paciente não é recalculado no servidor; conclusão de módulo acadêmico é autodeclarada. Definir regra antes de mexer.
+- Relatório PhysioTech abre por link temporário de 5 minutos; trocar por entrega direta exige publicar o app junto.
+

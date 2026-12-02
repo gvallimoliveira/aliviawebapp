@@ -5,6 +5,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 import { AI_CREDIT_PACKAGES, safeCreditReturnOrigin } from "../_shared/ai-credit-catalog.ts";
+import { listOwnedCustomers } from "../_shared/stripeOwnership.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -112,10 +113,7 @@ serve(async (req) => {
     });
 
     // Reuse customer when possible
-    const customers = await stripe.customers.list({
-      email: user.email,
-      limit: 1,
-    });
+    const customers = await listOwnedCustomers(stripe, user);
     const customerId = customers.data[0]?.id;
 
     const session = await stripe.checkout.sessions.create({

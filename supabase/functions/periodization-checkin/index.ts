@@ -13,6 +13,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { visionRequest } from "../_shared/economical-vision.ts";
 import { getPatientCheckinLink } from "./myLink.ts";
 
+/** Paid AI readings a coach link may trigger per day. */
+const COACH_AI_READS_PER_DAY = 20;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -555,6 +558,28 @@ serve(async (req) => {
       if (img.length > 7_000_000) return json({ error: "image_too_large" }, 400);
       const key = Deno.env.get("LOVABLE_API_KEY");
       if (!key) return json({ error: "ai_not_configured" }, 500);
+      // The coach link has no login, so the paid reading is bounded per link:
+      // a fixed number of readings a day, counted on the server.
+      {
+        const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+        const { count, error: capError } = await supabase.from("ai_credit_usage")
+          .select("id", { count: "exact", head: true })
+          .eq("function_name", "parse-external-workout")
+          .eq("metadata->>link_id", link.id)
+          .gte("created_at", since);
+        if (capError) return json({ error: "ai_unavailable" }, 503);
+        if ((count ?? 0) >= COACH_AI_READS_PER_DAY) return json({ error: "daily_limit_reached" }, 429);
+        const { error: logError } = await supabase.from("ai_credit_usage").insert({
+          user_id: "00000000-0000-0000-0000-000000000000",
+          function_name: "parse-external-workout",
+          credits_used: 0.05,
+          transcriptions_used: 0,
+          metadata: { link_id: link.id, patient_id: link.patient_id, anonymous: true },
+          was_blocked: false,
+          was_bypassed: false,
+        });
+        if (logError) return json({ error: "ai_unavailable" }, 503);
+      }
 
       const REGIONS = ["hip", "knee", "shoulder", "spine", "core", "ankle", "cervical", "wrist", "elbow", "foot", "general"];
       const CATS = ["strengthening", "stabilization", "proprioception", "mobility", "stretching"];

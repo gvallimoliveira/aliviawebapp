@@ -285,7 +285,7 @@ export const getAssessmentProgressRemote = async (
 export const clearAssessmentProgressRemote = async (scopeKey: string) => {
   if (!isSyncableScope(scopeKey)) return;
   try {
-    await (supabase as any).rpc("clear_assessment_progress", { _scope_key: scopeKey });
+    await (supabase as any).rpc("clear_assessment_progress", { _scope_key: scopeKey, _device_id: getDeviceId() });
   } catch {
     /* noop */
   }

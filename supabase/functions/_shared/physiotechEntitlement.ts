@@ -5,6 +5,7 @@
 //  - Aliv.iA PRO annual → 3 reports/month during the first 6 months
 //  - Aliv.iA PRO monthly → 1 lifetime trial report
 import Stripe from "https://esm.sh/stripe@18.5.0";
+import { listOwnedCustomers } from "./stripeOwnership.ts";
 
 export const PHYSIOTECH_ALLOWLIST = [
   "gvallimoliveira@gmail.com", "gvallim.fisio@gmail.com",
@@ -41,7 +42,7 @@ export async function getPhysioTechEntitlement(admin: any, userId: string, email
   } else {
     try {
       const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
-      const cust = (await stripe.customers.list({ email, limit: 1 })).data[0];
+      const cust = (await listOwnedCustomers(stripe, { id: userId, email }, email)).data[0];
       if (cust) {
         const subs = await stripe.subscriptions.list({ customer: cust.id, status: "active", limit: 10 });
         // deno-lint-ignore no-explicit-any

@@ -1,6 +1,7 @@
 // Public short-link redirector for shared patient files/photos.
 // URL: <project>.supabase.co/functions/v1/s/<slug>
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { safeOrigin } from "../_shared/caller-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -141,6 +142,13 @@ Deno.serve(async (req) => {
 
     // App-URL short link → direct 302 to the long URL
     if (data.target_url) {
+      // Short links only lead back into the app, never to another site.
+      let own = false;
+      try {
+        const target = new URL(data.target_url);
+        own = target.protocol === "https:" && target.hostname !== "localhost" && safeOrigin(data.target_url) === target.origin;
+      } catch { own = false; }
+      if (!own) return htmlResponse("not_found", 404);
       return new Response(null, {
         status: 302,
         headers: { ...corsHeaders, Location: data.target_url, "Cache-Control": "no-store" },
@@ -159,18 +167,25 @@ Deno.serve(async (req) => {
       return htmlResponse("not_found", 404);
     }
 
-    const ttl = Math.max(60, Math.floor((new Date(data.expires_at).getTime() - Date.now()) / 1000));
-    const { data: signed, error: signErr } = await supabase.storage
-      .from(data.bucket)
-      .createSignedUrl(data.file_path, ttl);
-
-    if (signErr || !signed?.signedUrl) {
+    // The file is served through this function on every open, right after
+    // the access re-check above. No signed storage link is handed out, so
+    // nothing keeps working once the sharer's access or the link has ended.
+    const { data: blob, error: dlErr } = await supabase.storage.from(data.bucket).download(data.file_path);
+    if (dlErr || !blob) {
       return htmlResponse("server", 500);
     }
-
-    return new Response(null, {
-      status: 302,
-      headers: { ...corsHeaders, Location: signed.signedUrl },
+    const fileName = String(data.file_path).split("/").pop()?.replace(/[^\w.\-]+/g, "_") || "arquivo";
+    return new Response(blob.stream(), {
+      status: 200,
+      headers: {
+        ...corsHeaders,
+        "Content-Type": blob.type || "application/octet-stream",
+        "Content-Length": String(blob.size),
+        "Content-Disposition": `inline; filename="${fileName}"`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox",
+      },
     });
   } catch (e) {
     console.error("short-link error", e);

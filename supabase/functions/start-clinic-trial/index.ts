@@ -50,15 +50,9 @@ serve(async (req) => {
       if (error || data.user?.email?.toLowerCase().trim() !== normalizedEmail) return new Response(JSON.stringify({ error: "account_mismatch", message: "Entre com a conta do e-mail informado para ativar o teste." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       userId = callerId;
     } else {
-      // Discover the next step only: never create an account or clinic before authentication.
-      let exists = false;
-      for (let page = 1; ; page++) {
-        const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
-        if (error) throw error;
-        if (data.users.some(u => u.email?.toLowerCase().trim() === normalizedEmail)) { exists = true; break; }
-        if (data.users.length < 1000) break;
-      }
-      return new Response(JSON.stringify({ success: true, requires_login: exists, requires_signup: !exists }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      // Visitors always continue to the sign-up step; the endpoint never says
+      // whether an address already has an account (the sign-in screen handles that).
+      return new Response(JSON.stringify({ success: true, requires_login: false, requires_signup: true }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     // Check if user already has a clinic

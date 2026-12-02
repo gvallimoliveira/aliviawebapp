@@ -687,6 +687,20 @@
       "when": 1795898018523,
       "tag": "0097_showcase_respect_feedback_team",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796179141147,
+      "tag": "0098_security_identity_binding_and_function_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796179483598,
+      "tag": "0099_assessment_alert_once",
+      "breakpoints": true
     }
   ]
 }

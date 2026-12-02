@@ -128,6 +128,14 @@ Deno.serve(async (req) => {
       tag = `${isRedFlag ? "redflag" : "assessment"}-${asmt.id}`;
       category = isRedFlag ? "red_flags" : "assessments";
       user_id = undefined; clinic_id = undefined; email = undefined; conversation_id = undefined;
+      // Each assessment alerts the team once per kind: the claim row is
+      // unique, so repeating the call (with or without login) sends nothing.
+      const { error: claimError } = await supabase.from("push_delivery_log")
+        .insert({ kind: "assessment-link", category, title, ref: tag, status: "sent" });
+      if (claimError) {
+        return new Response(JSON.stringify({ message: "Already notified", sent: 0 }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
       preAuthorizedTargets = targets;
     }
     const announcementId = reqBody.announcement_id ? String(reqBody.announcement_id) : null;
@@ -381,7 +389,9 @@ Deno.serve(async (req) => {
 
     const safeTitle = String(title).slice(0, 200);
     const safeBody = body ? String(body).slice(0, 500) : "";
-    const safeUrl = url ? String(url).slice(0, 500) : "/";
+    // Notification links never leave the app: only same-site paths are kept.
+    const rawUrl = url ? String(url).slice(0, 500) : "/";
+    const safeUrl = /^\/(?![\/\\])/.test(rawUrl) ? rawUrl : "/";
     const safeKind = kind ? String(kind).slice(0, 40) : undefined;
     const safeTag = tag ? String(tag).slice(0, 120) : undefined;
     const safeCallId = call_id ? String(call_id).slice(0, 80) : undefined;

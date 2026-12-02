@@ -44,17 +44,29 @@ Deno.serve(async (req) => {
 
     // Only notify when a survey for this clinic really arrived just now; the
     // text is built from that row, never from the request.
-    const { data: recent } = await supabase
+    // Each stored answer is claimed atomically (notified_at) so it alerts the
+    // team exactly once: a call without a new answer sends nothing, and
+    // repeating the call cannot repeat the alert.
+    const none = () => new Response(JSON.stringify({ sent: 0 }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (typeof clinic_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clinic_id)) return none();
+    const { data: candidate } = await supabase
       .from("clinic_feedback_surveys")
-      .select("id, service_type, created_at")
+      .select("id")
       .eq("clinic_id", clinic_id)
+      .is("notified_at", null)
       .gte("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString())
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    if (!recent) {
-      return new Response(JSON.stringify({ sent: 0 }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
+    if (!candidate) return none();
+    const { data: claimed } = await supabase
+      .from("clinic_feedback_surveys")
+      .update({ notified_at: new Date().toISOString() })
+      .eq("id", candidate.id)
+      .is("notified_at", null)
+      .select("id, service_type");
+    const recent = claimed?.[0];
+    if (!recent) return none();
     const service_type = String(recent.service_type || "").replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, 40);
 
     // Get clinic owner + secretaries
@@ -121,8 +133,9 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err: any) {
+    console.error("[notify-feedback]", err?.message);
     return new Response(
-      JSON.stringify({ error: err.message }),
+      JSON.stringify({ error: "notify_failed" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

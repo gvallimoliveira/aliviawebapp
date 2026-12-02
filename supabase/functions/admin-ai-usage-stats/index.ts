@@ -43,12 +43,9 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const { data: vip } = await admin
-      .from("vip_users")
-      .select("id")
-      .eq("email", user.email)
-      .maybeSingle();
-    if (!vip) {
+    // Admin status comes from the account id, never from the e-mail claim.
+    const { data: vip } = await admin.rpc("is_admin", { _user_id: user.id });
+    if (vip !== true) {
       return new Response(JSON.stringify({ error: "Access denied" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
