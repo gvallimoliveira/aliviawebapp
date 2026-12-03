@@ -75,6 +75,8 @@ import { usePatientCare } from "@/hooks/usePatientCare";
 import { CareLinksManager, EndedCareNote } from "@/components/dashboard/CareLinksManager";
 import { OfficialAssessmentButton, IndependentSelfAssessmentPill } from "@/components/dashboard/LinkedPatientAssessment";
 import { resolvePatientTab } from "@/lib/patientNavigation";
+import { CareProviderSelector } from "@/components/dashboard/CareProviderSelector";
+import { careKey, resolveCareSelection } from "@/lib/careProviders";
 import { findPendingPremiumPlan } from "@/lib/pendingPremiumPlan";
 import { markGettingStartedLinkCopied } from "@/lib/gettingStarted";
 
@@ -787,10 +789,19 @@ const Dashboard = () => {
   };
 
 
+  // Profissional/clínica em foco no painel do paciente (só existe com 2+ acompanhamentos ativos).
+  const careSelection = resolveCareSelection(searchParams.get("prof"), patientCare.providers);
+  const selectedCareProvider = patientCare.providers.find((p) => careKey(p) === careSelection);
+  const selectCareProvider = (key: string | null) => setSearchParams((prev) => {
+    const next = new URLSearchParams(prev);
+    if (key) next.set("prof", key); else next.delete("prof");
+    return next;
+  }, { replace: true });
+
   const renderDailyCare = () => (
     <>
       <PatientCheckinCard />
-      <ExerciseChecklist />
+      <ExerciseChecklist providerKey={careSelection} providerName={selectedCareProvider?.name} />
       {premiumAccess?.has_access && premiumAccess?.subscription_type === "monthly" && (
         <div data-onboarding="patient-diary">
           <PainDiary conditions={conditions} activeConditionKey={conditionFocusKey} />
@@ -1420,14 +1431,21 @@ const Dashboard = () => {
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
             {((patientCare.linked && patientCare.names.length > 0) || patientCare.ended.length > 0) && (
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                {patientCare.providers.length >= 2 ? (
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="flex items-center gap-2 text-sm text-muted-foreground"><Stethoscope className="h-4 w-4 shrink-0 text-primary" />{t("dashboard.patient_followed_by")}</p>
+                    <CareProviderSelector providers={patientCare.providers} value={careSelection} onChange={selectCareProvider} />
+                  </div>
+                ) : (
                 <div className="flex items-start gap-2 text-sm text-muted-foreground">
                   <Stethoscope className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
                   {patientCare.linked && patientCare.names.length > 0
                     ? <span className="min-w-0 break-words">{t("dashboard.patient_followed_by")} <span className="font-medium text-foreground">{patientCare.names.join(" · ")}</span></span>
                     : <EndedCareNote ended={patientCare.ended} />}
                 </div>
+                )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <OfficialAssessmentButton providers={patientCare.providers} />
+                  <OfficialAssessmentButton providers={selectedCareProvider ? [selectedCareProvider] : patientCare.providers} />
                   <CareLinksManager providers={patientCare.providers} ended={patientCare.ended} onChanged={patientCare.reload} />
                 </div>
               </div>
@@ -1442,7 +1460,7 @@ const Dashboard = () => {
             </TabsList>
             {patientCare.linked && <TabsContent value="today" className="space-y-6">{renderDailyCare()}</TabsContent>}
             <TabsContent value="health" className="space-y-8">{renderClientContent()}</TabsContent>
-            <TabsContent value="appointments" className="space-y-6"><PatientAppointmentsTab /></TabsContent>
+            <TabsContent value="appointments" className="space-y-6"><PatientAppointmentsTab providerKey={careSelection} /></TabsContent>
             <TabsContent value="messages" className="space-y-6">
               <Tabs value={patientContactTab} onValueChange={setPatientContactTab} className="space-y-4">
                 <TabsList className="grid w-full grid-cols-2">

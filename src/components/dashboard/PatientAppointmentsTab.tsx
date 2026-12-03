@@ -18,7 +18,8 @@ import {
 
 interface Provider { kind: "clinic" | "professional"; provider_id: string; name: string; logo_url: string | null }
 
-const PatientAppointmentsTab = () => {
+/** `providerKey` ("kind:id") comes from the dashboard provider switch: it narrows the list and preselects the request. */
+const PatientAppointmentsTab = ({ providerKey: scopeKey = null }: { providerKey?: string | null }) => {
   const { user } = useAuth();
   const [providers, setProviders] = useState<Provider[]>([]);
   const [requests, setRequests] = useState<AppointmentRequest[]>([]);
@@ -55,9 +56,10 @@ const PatientAppointmentsTab = () => {
       arr.findIndex((x) => x.kind === p.kind && x.provider_id === p.provider_id) === i);
     setProviders(list);
     if (list.length === 1) setProviderKey(`${list[0].kind}:${list[0].provider_id}`);
+    else if (scopeKey && list.some((p) => `${p.kind}:${p.provider_id}` === scopeKey)) setProviderKey(scopeKey);
     setRequests((reqs as AppointmentRequest[]) || []);
     setLoading(false);
-  }, [user?.id]);
+  }, [user?.id, scopeKey]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -102,8 +104,11 @@ const PatientAppointmentsTab = () => {
   };
 
   const today = localISODate();
-  const pending = requests.filter((r) => r.status === "pending");
-  const confirmed = requests.filter((r) => r.status === "approved" && (r.confirmed_date || r.requested_date) >= today);
+  const scoped = scopeKey
+    ? requests.filter((r) => (r.clinic_id ? `clinic:${r.clinic_id}` : `professional:${r.professional_id}`) === scopeKey)
+    : requests;
+  const pending = scoped.filter((r) => r.status === "pending");
+  const confirmed = scoped.filter((r) => r.status === "approved" && (r.confirmed_date || r.requested_date) >= today);
 
   if (loading) return <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 

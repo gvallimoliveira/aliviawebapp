@@ -6692,6 +6692,15 @@ export type Database = {
           provider_id: string
         }[]
       }
+      get_my_exercise_program_providers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          kind: string
+          program_id: string
+          provider_id: string
+          provider_name: string
+        }[]
+      }
       get_next_fixed_quiz: {
         Args: { _niche: string; _user_id: string }
         Returns: {

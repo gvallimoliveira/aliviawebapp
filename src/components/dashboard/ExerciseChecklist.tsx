@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Dumbbell, CheckCircle2, Trophy } from "lucide-react";
+import { Dumbbell, CheckCircle2, Trophy, ChevronDown } from "lucide-react";
+import { groupByCareProvider } from "@/lib/careProviders";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -14,6 +15,9 @@ interface ProgramWithItems {
   programId: string;
   programName: string;
   professionalName: string;
+  /** Who prescribed it: the clinic when the program belongs to one, else the solo professional. */
+  providerKey: string;
+  providerName: string;
   assessmentId: string | null;
   items: {
     id: string;
@@ -31,12 +35,17 @@ interface Props {
   conditionLabel?: string;
   /** Só filtra quando o paciente tem mais de uma condição */
   filterByCondition?: boolean;
+  /** Care provider chosen by the patient ("kind:id"); empty = every provider. */
+  providerKey?: string | null;
+  providerName?: string;
 }
 
 const ExerciseChecklist = ({
   conditionAssessmentIds,
   conditionLabel,
   filterByCondition = false,
+  providerKey = null,
+  providerName,
 }: Props) => {
   const { user } = useAuth();
   const { t, language } = useLanguage();
@@ -52,8 +61,13 @@ const ExerciseChecklist = ({
 
     // Get ONLY programs that belong to this user (via assessment user_id, patient_email,
     // or matching patient record by email). Uses a security-definer RPC to enforce ownership.
-    const { data: myPrograms, error: rpcErr } = await (supabase as any)
-      .rpc("get_my_active_exercise_programs");
+    const [{ data: myPrograms, error: rpcErr }, { data: owners }] = await Promise.all([
+      (supabase as any).rpc("get_my_active_exercise_programs"),
+      (supabase as any).rpc("get_my_exercise_program_providers"),
+    ]);
+    const ownerByProgram = new Map<string, { kind: string; provider_id: string; provider_name: string | null }>(
+      ((owners as any[]) || []).map((o) => [o.program_id, o]),
+    );
 
     if (rpcErr || !myPrograms || myPrograms.length === 0) {
       setPrograms([]);
@@ -85,6 +99,10 @@ const ExerciseChecklist = ({
         programId: p.program_id,
         programName: p.patient_name || "",
         professionalName: p.professional_name || "",
+        providerKey: ownerByProgram.has(p.program_id)
+          ? `${ownerByProgram.get(p.program_id)!.kind}:${ownerByProgram.get(p.program_id)!.provider_id}`
+          : `professional:${p.professional_id}`,
+        providerName: ownerByProgram.get(p.program_id)?.provider_name || p.professional_name || "",
         assessmentId: p.assessment_id || null,
         items: (itemsByProgram.get(p.program_id) || [])
 
@@ -130,7 +148,7 @@ const ExerciseChecklist = ({
 
   // Mostra apenas os HEP vinculados à condição em foco.
   // Programas sem avaliação vinculada (legado / criados manualmente) seguem visíveis.
-  const visiblePrograms = useMemo(() => {
+  const conditionPrograms = useMemo(() => {
     if (!filterByCondition || !conditionAssessmentIds || conditionAssessmentIds.length === 0) {
       return programs;
     }
@@ -140,7 +158,15 @@ const ExerciseChecklist = ({
     return [...matched, ...unlinked];
   }, [programs, filterByCondition, conditionAssessmentIds]);
 
-  const hiddenCount = programs.length - visiblePrograms.length;
+  const hiddenCount = programs.length - conditionPrograms.length;
+
+  // Um bloco por quem prescreveu; com um profissional escolhido, só o dele.
+  const groups = useMemo(() => groupByCareProvider(conditionPrograms, providerKey), [conditionPrograms, providerKey]);
+  const visiblePrograms = useMemo(() => groups.flatMap((g) => g.programs), [groups]);
+
+  // Com 2+ prescritores, só um bloco abre por vez no início (o primeiro com pendência); o paciente abre os demais.
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const defaultOpenRef = useRef<string | null>(null);
 
   // Check if all done
   useEffect(() => {
@@ -190,7 +216,21 @@ const ExerciseChecklist = ({
     }
   };
 
-  if (loading || visiblePrograms.length === 0) return null;
+  if (loading) return null;
+  if (visiblePrograms.length === 0) {
+    if (!providerKey || conditionPrograms.length === 0) return null;
+    return (
+      <p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground" data-testid="no-exercises-for-provider">
+        {(t("exercise_checklist.none_for_provider") || "Nenhum exercício ativo de {name} no momento.").replace("{name}", providerName || "—")}
+      </p>
+    );
+  }
+
+  const grouped = groups.length > 1;
+  if (grouped && (!defaultOpenRef.current || !groups.some((g) => g.key === defaultOpenRef.current))) {
+    defaultOpenRef.current = (groups.find((g) => g.programs.some((p) => p.items.some((i) => !completedToday.has(i.id)))) || groups[0]).key;
+  }
+  const isOpen = (key: string) => !grouped || (openGroups[key] ?? key === defaultOpenRef.current);
 
   const totalItems = visiblePrograms.reduce((sum, p) => sum + p.items.length, 0);
   const completedCount = visiblePrograms
@@ -255,8 +295,28 @@ const ExerciseChecklist = ({
         </CardContent>
       </Card>
 
-      {/* Exercise Items */}
-      {visiblePrograms.map((prog) => (
+      {/* Exercise Items, grouped by who prescribed them */}
+      {groups.map((group) => {
+        const groupItems = group.programs.flatMap((p) => p.items);
+        const groupDone = groupItems.filter((i) => completedToday.has(i.id)).length;
+        const open = isOpen(group.key);
+        return (
+        <section key={group.key} className="space-y-3" data-testid="exercise-provider-group">
+          {grouped && (
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpenGroups((prev) => ({ ...prev, [group.key]: !open }))}
+              className="flex w-full items-center gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-left"
+            >
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{group.name || "—"}</span>
+              <Badge variant={groupDone === groupItems.length ? "default" : "outline"} className="shrink-0 text-[10px]">
+                {groupDone}/{groupItems.length}
+              </Badge>
+              <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+            </button>
+          )}
+          {open && group.programs.map((prog) => (
         <Card key={prog.programId}>
           <CardHeader className="pb-2 pt-4 px-4">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-start justify-between gap-2">
@@ -313,7 +373,10 @@ const ExerciseChecklist = ({
             })}
           </CardContent>
         </Card>
-      ))}
+          ))}
+        </section>
+        );
+      })}
     </div>
   );
 };

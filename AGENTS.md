@@ -5,8 +5,8 @@
 - Clinic checkout shares prices/validated metadata; refresh on return. Landing billing stays sticky within price cards; credit/refund details follow them.
 - Annual refunds share copy keys; annualRefund.ts calculates, never pays.
 - Trial renewal uses an owner/clinic-scoped RPC on access/expiry and trial_started_at, never created_at; no customer admin exception.
-- Patient navigation shares patientNavigation/scoped care-provider and HEP RPCs; retain auth/persistence.
-- Patient unlinking: `patient_care_endings` filter only; never edit provider records.
+- Patient navigation: patientNavigation + scoped care/HEP RPCs; retain auth/persistence.
+- Patient unlinking: `patient_care_endings` filter only; never edit provider records. `?prof` (`careProviders.ts`) only filters display; HEP groups key on `get_my_exercise_program_providers`.
 - Patient HEP name fallback must match clinic/solo scope and never override assessment ownership, preventing namesake exposure.
 - Clinical AI shares `_shared/rlca-reference.ts`; separate claims/evidence, retain surgery context; no automated clearance/report replacement.
 - Scope before querying/limiting: solo clinic_id IS NULL + ownership; clinic selected clinic_id. Reset screens on switches; validate agent thread/patient scope server-side.
@@ -30,7 +30,7 @@
 - "Today" in load control is always the local/Brazil calendar date (`localISODate` client-side, America/Sao_Paulo in the check-in function), never `toISOString()`; UTC rolls to tomorrow after 21h in Brazil.
 - Dose adherence (`adherenceByTrack`) counts only sessions up to local today with sRPE; unanswered/upcoming never count as underdose nor push alerts. Patient sRPE: today + 7 prior days, server-enforced.
 - Weekly dose display derives full-week targets and recorded-to-date totals separately from answered-session adherence, with answered/scheduled counts per track; this preserves partial comparison and chart semantics without turning future or unanswered work into underdose.
-- Load-control views use `loadWindows.ts` (3-day lists, 7-day charts, fallback to latest data); full history on demand in `LoadHistoryDialog`, never deleted; risk math ignores display windows.
+- Load-control views use `loadWindows.ts` (3-day lists, 7-day charts); full history in `LoadHistoryDialog`; risk math ignores display windows.
 - Cardiovascular metrics and both PDFs use pure `cardioAnalysis.ts` for consistency without AI.
 - Athlete/active PDF priorities and descriptive summaries use `cardioReportSections` in `cardioAnalysis.ts`; WHO remains secondary and presentation changes never alter load or safety calculations.
 - `cardioEducation.ts` shares dialog/PDF education; profile references differ from safety limits and unmeasured respiratory targets.
