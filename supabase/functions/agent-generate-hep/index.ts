@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { callAiWithFallback } from "../_shared/ai-fallback.ts";
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
+import { parseHepResponse } from "./parseHep.ts";
 import { mechanismContextBlock, mechanismHepRules, resolveStoredMechanism } from "../_shared/pain-mechanism.ts";
 
 
@@ -272,7 +273,7 @@ Responda APENAS em JSON válido no formato:
           { role: "user", content: prompt },
         ],
         response_format: { type: "json_object" },
-      }, undefined, { functionName: "agent-generate-hep", maxTokens: 2000 });
+      }, undefined, { functionName: "agent-generate-hep", maxTokens: 6000 });
 
       if (!aiResp.ok) {
         const errText = await aiResp.text();
@@ -282,13 +283,18 @@ Responda APENAS em JSON válido no formato:
         });
       }
       const aiJson = await aiResp.json();
-      try {
-        parsed = JSON.parse(aiJson.choices?.[0]?.message?.content || "{}");
-      } catch {
-        parsed = {};
+      const hep = parseHepResponse(aiJson.choices?.[0]?.message?.content);
+      parsed = hep;
+      if (hep.truncated || hep.items.length === 0) {
+        console.error("[agent-hep] incomplete AI answer", {
+          finish_reason: aiJson.choices?.[0]?.finish_reason ?? null,
+          completion_tokens: aiJson.usage?.completion_tokens ?? null,
+          recovered_items: hep.items.length,
+        });
       }
 
-      if (Array.isArray(parsed?.items) && parsed.items.length > 0) {
+      // A cut answer is used but never cached, so the next request can get the full one.
+      if (!hep.truncated && hep.items.length > 0) {
         await setCachedAiResponse(
           adminClient, "agent-generate-hep", cachePayload,
           { items: parsed.items, notes: parsed.notes ?? null, level: parsed.level ?? null, level_rationale: parsed.level_rationale ?? null },
