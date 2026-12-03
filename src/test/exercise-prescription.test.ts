@@ -7,6 +7,31 @@ const exercises = [
   { name: "Remada com elástico", category: "strengthening" },
 ];
 
+describe("proteção da região artrodesada", () => {
+  it.each([
+    "Mobilização da região artrodesada",
+    "Alongamento do segmento fusionado",
+    "Range of motion of fused joint",
+    "Movilización de la artrodesis",
+  ])("não oferece ganho de mobilidade explicitamente na fusão: %s", name => {
+    expect(filterIndicatedExercises([{ name, category: "mobility" }], { previousSurgeries: "Artrodese" })).toEqual([]);
+  });
+  it("não exclui toda mobilidade regional ou controle por haver artrodese", () => {
+    const items = [
+      { name: "Mobilidade de quadril", category: "mobility" },
+      { name: "Controle do tronco", category: "stability" },
+      { name: "Elevação anterior assistida com bastão", category: "mobility" },
+    ];
+    expect(filterIndicatedExercises(items, { previousSurgeries: "Artrodese lombar" })).toEqual(items);
+  });
+  it("protege também com indicação respiratória e preserva a lista original", () => {
+    const items = [{ name: "Mobilização da articulação artrodesada" }, ...exercises];
+    const original = structuredClone(items);
+    expect(filterIndicatedExercises(items, { conditions: ["DPOC"] })).toEqual(exercises);
+    expect(items).toEqual(original);
+  });
+});
+
 describe("prescrição respiratória por indicação, não por preenchimento", () => {
   it("queixa isolada no joelho com EVA 8 mantém força e exclui respiração", () => {
     expect(filterIndicatedExercises(exercises, { chiefComplaint: "Dor no joelho ao agachar", painScore: 8 })).toEqual(exercises.slice(1));
