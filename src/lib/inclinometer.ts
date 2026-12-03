@@ -58,6 +58,16 @@ export function lockPlane(state: TiltState, zero: TiltState): TiltPlane | null {
   if (Math.max(depth, screen) < LOCK_THRESHOLD) return null;
   return screen > depth ? 'screen' : 'depth';
 }
+// Leaning this far out of the measurement plane is handling (tilting the phone to read the screen), not the test.
+const OFF_PLANE_LIMIT = 25;
+/**
+ * True when the phone left the measurement plane since the reference (no reference: the plane is vertical).
+ * The in-plane projection inflates as the phone leans out of the plane, so that number must not be shown.
+ */
+export function offPlane(state: TiltState, plane: TiltPlane, zero: TiltState | null): boolean {
+  const lean = (tilt: TiltState) => Math.asin(Math.max(-1, Math.min(1, sideOf(tilt, otherPlane(plane))))) * DEG;
+  return Math.abs(lean(state) - (zero ? lean(zero) : 0)) > OFF_PLANE_LIMIT;
+}
 export function sensorAngle(sample: SensorSample, mode: MeasurementMode, edge: ContactEdge, plane: TiltPlane = 'depth'): number | null {
   if (mode === 'inclination') return tiltState(sample, edge)?.[plane] ?? null;
   const { alpha } = sample, v = gravity(sample);

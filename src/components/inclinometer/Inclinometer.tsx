@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Crosshair, Pause, Play, Copy, Gauge, Hash, Smartphone, RotateCw, Info, Check, ArrowDownToLine, ArrowLeftRight, Lock } from 'lucide-react';
+import { Crosshair, Pause, Play, Copy, Gauge, Hash, Smartphone, RotateCw, RotateCcw, Info, Check, ArrowDownToLine, ArrowLeftRight, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useInclinometer } from './useInclinometer';
@@ -51,7 +51,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
     <div data-testid="inclinometer-face" data-stable={liveStable ? 'true' : 'false'} className={cn('inclinometer-face relative flex flex-col items-center justify-center overflow-hidden rounded-lg border bg-card py-5 transition-[border-color,box-shadow] duration-300', continuous && display === 'digital' ? 'min-h-[170px]' : 'min-h-[230px]', liveStable ? 'border-primary/70 shadow-[0_0_0_4px_hsl(var(--primary)/0.16)]' : 'border-border')} aria-live="off">
       <div className="absolute left-4 top-3 flex items-center gap-2 text-xs text-muted-foreground">
         <span className={cn('h-2 w-2 rounded-full', usableHeld ? 'bg-primary' : sensor.stable ? 'bg-primary' : 'bg-muted-foreground/40')} />
-        {s(usableHeld ? 'held' : sensor.stable ? 'stable' : active ? sensor.angle == null ? 'position' : 'moving' : 'waiting')}
+        {s(usableHeld ? 'held' : sensor.stable ? 'stable' : active ? sensor.angle == null ? 'position' : sensor.away ? 'off_plane' : 'moving' : 'waiting')}
       </div>
       {mode === 'inclination' && <button type="button" data-testid="edge-toggle" aria-label={`${s('edge')}: ${s(edge)}. ${s('edge_switch')}`} title={s('edge_switch')} onClick={() => setEdge(edge === 'long' ? 'short' : 'long')} className="absolute right-2 top-1.5 flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <Smartphone className={cn('h-3.5 w-3.5 transition-transform', edge === 'short' && 'rotate-90')} />{s(edge)}<ArrowLeftRight className="h-3 w-3 text-muted-foreground" />
@@ -72,11 +72,13 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
     {!active && !usableHeld ? <div className="space-y-2">
       {sensor.status !== 'idle' && <p role="status" className="text-center text-sm text-muted-foreground">{s(sensor.status)}</p>}
       <Button type="button" className="w-full gap-2 h-12" disabled={sensor.status === 'requesting'} onClick={() => void sensor.activate()}><Smartphone className="h-5 w-5" />{s('activate')}</Button>
-    </div> : <div className="grid grid-cols-2 gap-3">
-      <Button type="button" variant="outline" className="h-12 gap-2" disabled={!sensor.canZero} onClick={sensor.tare}><Crosshair className="h-5 w-5" />{s('zero')}</Button>
-      <Button type="button" className="h-12 gap-2" disabled={!usableHeld && !sensor.canHold} onClick={usableHeld ? sensor.resume : freeze}>{usableHeld ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}{s(usableHeld ? 'resume' : 'hold')}</Button>
+    </div> : <div className="grid grid-cols-[3rem_1fr_1fr] gap-2">
+      <Button type="button" variant="outline" size="icon" className="h-12 w-12" data-testid="reset-reference" disabled={!sensor.canReset} aria-label={s('reset')} title={s('reset')} onClick={sensor.clear}><RotateCcw className="h-5 w-5" /></Button>
+      <Button type="button" variant="outline" className="h-12 gap-2 px-2" disabled={!sensor.canZero} onClick={sensor.tare}><Crosshair className="h-5 w-5" />{s('zero')}</Button>
+      <Button type="button" className="h-12 gap-2 px-2" disabled={!usableHeld && !sensor.canHold} onClick={usableHeld ? sensor.resume : freeze}>{usableHeld ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}{s(usableHeld ? 'resume' : 'hold')}</Button>
     </div>}
-    {active && !usableHeld && !(continuous && sensor.angle != null && (sensor.calibrated || mode === 'inclination')) && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? mode === 'rotation' ? 'rotation_hint' : 'position_hint' : !sensor.calibrated ? mode === 'rotation' ? 'rotation_zero_hint' : 'free_hint' : 'hold_hint')}</p>}
+    {active && sensor.away && <p role="status" data-testid="off-plane-hint" className="text-center text-xs text-muted-foreground">{s('off_plane_hint')}</p>}
+    {active && !sensor.away && !usableHeld && !(continuous && sensor.angle != null && (sensor.calibrated || mode === 'inclination')) && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? mode === 'rotation' ? 'rotation_hint' : 'position_hint' : !sensor.calibrated ? mode === 'rotation' ? 'rotation_zero_hint' : 'free_hint' : 'hold_hint')}</p>}
     {usableHeld && <div className="flex flex-wrap gap-2">
       <Button type="button" variant="outline" onClick={() => void copy()} className="flex-1 gap-2">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{s(copied ? 'copied' : 'copy')}</Button>
       {onApply && <Button type="button" className="flex-1 gap-2" onClick={() => { if (value != null) onApply(value); }}><ArrowDownToLine className="h-4 w-4" />{s('apply')}</Button>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PLANE_LOCK_ENABLED, dominantPlane, lockPlane, movementPlane, sensorAngle, smoothAngle, stableWindow, tiltState, verticalInclination, wrapDegrees, type ContactEdge, type MeasurementMode, type PlaneMode, type TiltPlane, type TiltState } from '@/lib/inclinometer';
+import { PLANE_LOCK_ENABLED, dominantPlane, lockPlane, movementPlane, offPlane, sensorAngle, smoothAngle, stableWindow, tiltState, verticalInclination, wrapDegrees, type ContactEdge, type MeasurementMode, type PlaneMode, type TiltPlane, type TiltState } from '@/lib/inclinometer';
 
 type MotionConstructor = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
 type Status = 'idle' | 'requesting' | 'listening' | 'denied' | 'unavailable' | 'paused';
@@ -29,6 +29,9 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
   // Auto lock: after a zero the first clear movement picks the plane, which then stays until the next zero.
   const locked = useRef(false);
   const [lockedPlane, setLockedPlane] = useState<TiltPlane | null>(null);
+  // Off the measurement plane (phone tilted to read the screen): the last valid number stays on the display.
+  const parked = useRef(false);
+  const [away, setAway] = useState(false);
   const latestZero = useRef(zero); latestZero.current = zero;
   const latestHeld = useRef(held); latestHeld.current = held;
   const mounted = useRef(true);
@@ -36,7 +39,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
   const quiet = useRef(false);
   const confirmed = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const reset = () => { plane.current = 'depth'; zeroTilt.current = null; locked.current = false; setLockedPlane(null); setZero(null); setHeld(null); setHeldReference(null); setPeak(0); setAngle(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; };
+  const reset = () => { plane.current = 'depth'; zeroTilt.current = null; locked.current = false; parked.current = false; setAway(false); setLockedPlane(null); setZero(null); setHeld(null); setHeldReference(null); setPeak(0); setAngle(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; };
   useEffect(reset, [mode, edge, planeMode]);
   const activate = async () => {
     reset();
@@ -107,9 +110,21 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
         }
       }
       const raw = mode === 'inclination' ? tilt?.[plane.current] ?? null : sensorAngle(event, mode, edge);
-      if (raw == null) { reading.current = null; samples.current = []; lastStable.current = null; setAngle(null); setStable(false); return; }
-      if (!confirmed.current) { confirmed.current = true; rememberGranted(true); }
-      quiet.current = false;
+      if (tilt != null || raw != null) {
+        if (!confirmed.current) { confirmed.current = true; rememberGranted(true); }
+        quiet.current = false;
+      }
+      // A locked or fixed plane is only valid while the phone stays in it; past that, or at the projection's blind
+      // spot, the number is not a measurement.
+      const off = tilt != null && (raw == null || (PLANE_LOCK_ENABLED && (forced || (locked.current && zeroTilt.current != null)) && offPlane(tilt, plane.current, zeroTilt.current)));
+      if (off && reading.current) {
+        // Keep the last valid number (and the zero) instead of blanking and restarting the filter.
+        samples.current = []; setStable(false);
+        if (!parked.current) { parked.current = true; setAway(true); }
+        return;
+      }
+      if (raw == null || off) { reading.current = null; samples.current = []; lastStable.current = null; setAngle(null); setStable(false); return; }
+      if (parked.current) { parked.current = false; setAway(false); }
       const prior = reading.current;
       const filtered = prior ? smoothAngle(prior.value, raw, now - prior.at) : raw;
       const vertical = tilt == null || forced ? null : prior?.vertical != null ? smoothAngle(prior.vertical, tilt.vertical, now - prior.at) : tilt.vertical;
@@ -130,10 +145,11 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
         if (quiet.current) { quiet.current = false; rememberGranted(false); setStatus('idle'); } else setStatus('unavailable');
         reset();
       }
-      else if (reading.current && performance.now() - reading.current.at > 800) { setStable(false); setAngle(null); }
+      else if (!parked.current && reading.current && performance.now() - reading.current.at > 800) { setStable(false); setAngle(null); }
     }, 300);
     const pause = () => {
       reading.current = null; samples.current = []; lastStable.current = null; setAngle(null); setStable(false);
+      parked.current = false; setAway(false);
       // The inclination zero is referenced to gravity and survives backgrounding; the rotation reference can
       // restart with the sensor, so that zero is discarded and must be taken again.
       if (mode === 'rotation') { setZero(null); setPeak(0); }
@@ -144,13 +160,11 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
     window.addEventListener('pagehide', pause);
     // No blur listener: iOS fires it for the notification shade and system prompts while readings keep flowing.
     document.addEventListener('freeze', pause);
-    const onOrientation = () => { reset(); };
-    window.addEventListener('orientationchange', onOrientation);
+    // No orientationchange listener: the math is in the device frame, and iOS fires it while the phone is handled.
     return () => {
       window.removeEventListener('deviceorientation', receive); clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility); window.removeEventListener('pagehide', pause);
       document.removeEventListener('freeze', pause);
-      window.removeEventListener('orientationchange', onOrientation);
     };
   }, [status, mode, edge, planeMode, forced]);
   useEffect(() => {
@@ -172,9 +186,18 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
   return { status, angle: held ?? (angle != null ? relative(angle) : null), calibrated: zero != null, reference: held != null ? heldReference : reference, held, peak, stable,
     // The plane the reading is tied to: fixed by the examiner, or locked by the first movement after a zero.
     lockedPlane: forced ? planeMode as TiltPlane : lockedPlane,
-    canZero: status === 'listening' && fresh && steadyBase != null && held == null,
-    canHold: status === 'listening' && fresh && reference != null && held == null,
+    away: away && held == null,
+    canReset: zero != null || held != null,
+    canZero: status === 'listening' && fresh && !away && steadyBase != null && held == null,
+    canHold: status === 'listening' && fresh && !away && reference != null && held == null,
     activate,
+    // Back to the live reading against the vertical, plane released, without touching the sensor: for repositioning
+    // between tests before a new zero.
+    clear: () => {
+      zeroTilt.current = null; locked.current = false; parked.current = false; latestZero.current = null; latestHeld.current = null;
+      samples.current = []; lastStable.current = null;
+      setLockedPlane(null); setZero(null); setHeld(null); setHeldReference(null); setPeak(0); setAway(false); setStable(false);
+    },
     tare: () => {
       const base = lastStable.current;
       if (status !== 'listening' || !fresh || base == null || performance.now() - base.at > STABLE_GRACE_MS || latestHeld.current != null) return;

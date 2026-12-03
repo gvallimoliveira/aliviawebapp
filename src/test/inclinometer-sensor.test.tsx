@@ -103,8 +103,15 @@ describe('sensor lifecycle', () => {
     sample(52, 2000, 90);
     expect(result.current.calibrated).toBe(true);
     expect(Math.round(Math.abs(result.current.angle ?? 0))).toBe(38);
-    // The plane stays locked until the next zero: a forward tilt alone no longer moves the reading.
+    // Tilting the phone 30 degrees back to read the screen leaves the locked plane: the measured value stays.
     sample(60, 2000, 0);
+    expect(result.current.away).toBe(true);
+    expect(Math.round(Math.abs(result.current.angle ?? 0))).toBe(38);
+    expect(result.current.canHold).toBe(false);
+    expect(result.current.calibrated).toBe(true);
+    // Back upright: the same zero still reads about 0.
+    sample(90);
+    expect(result.current.away).toBe(false);
     expect(Math.round(Math.abs(result.current.angle ?? 0))).toBe(0);
     sample(90); act(() => result.current.tare());
     sample(60, 2000, 0);
@@ -276,6 +283,61 @@ describe('sensor lifecycle', () => {
     // A new zero releases the lock.
     act(() => result.current.tare());
     expect(result.current.lockedPlane).toBeNull();
+  });
+  it('keeps the zero when the screen orientation changes while the phone is handled', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(90); act(() => result.current.tare());
+    sample(52, 2000, 90);
+    act(() => { window.dispatchEvent(new Event('orientationchange')); });
+    expect(result.current.calibrated).toBe(true);
+    expect(result.current.lockedPlane).toBe('screen');
+    sample(52, 300, 90);
+    expect(Math.round(Math.abs(result.current.angle ?? 0))).toBe(38);
+  });
+  it('reset clears zero and plane and returns to the live reading against the vertical', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    expect(result.current.canReset).toBe(false);
+    sample(90); act(() => result.current.tare());
+    sample(52, 2000, 90);
+    expect(result.current.canReset).toBe(true);
+    act(() => result.current.clear());
+    expect(result.current.calibrated).toBe(false);
+    expect(result.current.lockedPlane).toBeNull();
+    expect(result.current.reference).toBe('vertical');
+    expect(result.current.peak).toBe(0);
+    expect(result.current.canReset).toBe(false);
+    // The display keeps reading: the same position is now 38 degrees from the vertical, and a new zero works.
+    sample(52, 1200, 90);
+    expect(result.current.angle).toBeCloseTo(38, 0);
+    act(() => result.current.tare());
+    expect(result.current.calibrated).toBe(true);
+    // The new zero locks on the new movement, here in the other plane.
+    sample(40, 2000, 0);
+    expect(result.current.lockedPlane).toBe('depth');
+  });
+  it('reset also releases a held result', async () => {
+    const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+    await act(async () => { await result.current.activate(); });
+    sample(60); act(() => { result.current.hold(); });
+    expect(result.current.held).not.toBeNull();
+    act(() => result.current.clear());
+    expect(result.current.held).toBeNull();
+    sample(70);
+    expect(result.current.angle).toBeCloseTo(20, 0);
+  });
+  it('changing the plane choice (auto, sideways, forward/back) discards the zero', async () => {
+    const { result, rerender } = renderHook(({ plane }: { plane: 'auto' | 'depth' | 'screen' }) => useInclinometer('inclination', 'long', plane), { initialProps: { plane: 'auto' } });
+    await act(async () => { await result.current.activate(); });
+    sample(90); act(() => result.current.tare());
+    expect(result.current.calibrated).toBe(true);
+    rerender({ plane: 'screen' });
+    expect(result.current.calibrated).toBe(false);
+    sample(90); act(() => result.current.tare());
+    expect(result.current.calibrated).toBe(true);
+    rerender({ plane: 'auto' });
+    expect(result.current.calibrated).toBe(false);
   });
   it('reads only the plane fixed by the examiner, even without a zero', async () => {
     const { result } = renderHook(() => useInclinometer('inclination', 'long', 'screen'));
