@@ -72,6 +72,7 @@ import { Search, CalendarDays, Megaphone } from "lucide-react";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
 import { hasRealCrefito, isPlaceholderCrefito } from "@/lib/crefito";
 import { usePatientCare } from "@/hooks/usePatientCare";
+import { CareLinksManager, EndedCareNote } from "@/components/dashboard/CareLinksManager";
 import { OfficialAssessmentButton, IndependentSelfAssessmentPill } from "@/components/dashboard/LinkedPatientAssessment";
 import { resolvePatientTab } from "@/lib/patientNavigation";
 import { findPendingPremiumPlan } from "@/lib/pendingPremiumPlan";
@@ -1417,13 +1418,18 @@ const Dashboard = () => {
           /* Personal care: daily actions separate from clinical history. */
           patientCare.loading ? <TabFallback /> :
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            {patientCare.linked && patientCare.names.length > 0 && (
+            {((patientCare.linked && patientCare.names.length > 0) || patientCare.ended.length > 0) && (
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2 text-sm text-muted-foreground">
                   <Stethoscope className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
-                  <span className="min-w-0 break-words">{t("dashboard.patient_followed_by")} <span className="font-medium text-foreground">{patientCare.names.join(" · ")}</span></span>
+                  {patientCare.linked && patientCare.names.length > 0
+                    ? <span className="min-w-0 break-words">{t("dashboard.patient_followed_by")} <span className="font-medium text-foreground">{patientCare.names.join(" · ")}</span></span>
+                    : <EndedCareNote ended={patientCare.ended} />}
                 </div>
-                <OfficialAssessmentButton providers={patientCare.providers} />
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <OfficialAssessmentButton providers={patientCare.providers} />
+                  <CareLinksManager providers={patientCare.providers} ended={patientCare.ended} onChanged={patientCare.reload} />
+                </div>
               </div>
             )}
             <TabsList className={cn("w-full grid h-auto p-1", patientCare.linked ? "grid-cols-4" : "grid-cols-3")}>

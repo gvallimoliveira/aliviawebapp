@@ -734,6 +734,10 @@ const ClinicSupport = () => {
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.pro.faq.marketplace_visibility.q")}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.pro.faq.marketplace_visibility.a")}</AccordionContent>
             </AccordionItem>
+            <AccordionItem value="patient-ended-care">
+              <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.pro.faq.patient_ended_care.q")}</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.pro.faq.patient_ended_care.a")}</AccordionContent>
+            </AccordionItem>
             <AccordionItem value="annual-refund">
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("billing.annual_refund.question")}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">{t("billing.annual_refund.answer")}</AccordionContent>

@@ -3150,6 +3150,34 @@ export type Database = {
         }
         Relationships: []
       }
+      patient_care_endings: {
+        Row: {
+          ended_at: string
+          ended_by: string
+          id: string
+          kind: string
+          provider_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ended_at?: string
+          ended_by?: string
+          id?: string
+          kind: string
+          provider_id: string
+          user_id: string
+        }
+        Update: {
+          ended_at?: string
+          ended_by?: string
+          id?: string
+          kind?: string
+          provider_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       patient_files: {
         Row: {
           clinic_id: string | null
@@ -6300,6 +6328,10 @@ export type Database = {
         Args: { _event: Json; _request_id: string }
         Returns: undefined
       }
+      end_my_care_provider: {
+        Args: { _kind: string; _provider_id: string }
+        Returns: undefined
+      }
       ensure_current_credit_quota: {
         Args: { _user_id: string }
         Returns: {
@@ -6651,6 +6683,15 @@ export type Database = {
           provider_id: string
         }[]
       }
+      get_my_ended_care_providers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ended_at: string
+          kind: string
+          name: string
+          provider_id: string
+        }[]
+      }
       get_next_fixed_quiz: {
         Args: { _niche: string; _user_id: string }
         Returns: {
@@ -6888,6 +6929,14 @@ export type Database = {
           year: number
         }[]
       }
+      my_effective_care_endings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ended_at: string
+          kind: string
+          provider_id: string
+        }[]
+      }
       purge_expired_clinic_trial: {
         Args: { _clinic_id: string }
         Returns: boolean
@@ -6916,6 +6965,10 @@ export type Database = {
           kind: string
           target: string
         }[]
+      }
+      resume_my_care_provider: {
+        Args: { _kind: string; _provider_id: string }
+        Returns: undefined
       }
       revert_assessment_red_flags_dismissal: {
         Args: { _assessment_id: string }
