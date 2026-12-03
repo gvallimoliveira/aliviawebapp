@@ -64,3 +64,44 @@ describe('inclinometer measurements sent to the patient record', () => {
     expect(shouldGuideToRom(null, NOW)).toBe(false);
   });
 });
+
+describe('measurements sent from another device of the same account', () => {
+  const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } }; };
+  const T = 1_800_000_000_000;
+  it('reach a browser that never sent anything, e.g. the tablet with the assessment open', async () => {
+    const { adoptRemote } = await import('@/components/inclinometer/pendingImport');
+    const tablet = mem();
+    expect(adoptRemote(tablet, 'user-a', { rows: [{ label: 'lunge', left: 38, right: 41 }], savedAt: T }, T + 5000)).toBe(true);
+    expect(readPending(tablet, 'user-a', T + 5000)).toEqual({ userId: 'user-a', savedAt: T, rows: [{ label: 'lunge', left: 38, right: 41 }], shared: true });
+    expect(readPending(tablet, 'user-b', T + 5000)).toBeNull();
+  });
+  it('are not offered again after being applied or discarded, even if the shared copy lingers', async () => {
+    const { adoptRemote, markConsumed } = await import('@/components/inclinometer/pendingImport');
+    const tablet = mem();
+    adoptRemote(tablet, 'user-a', { rows: [{ left: 20 }], savedAt: T }, T);
+    markConsumed(tablet, T); clearPending(tablet);
+    expect(adoptRemote(tablet, 'user-a', { rows: [{ left: 20 }], savedAt: T }, T + 9000)).toBe(false);
+    expect(readPending(tablet, 'user-a', T + 9000)).toBeNull();
+    // a later send is a new package
+    expect(adoptRemote(tablet, 'user-a', { rows: [{ right: 25 }], savedAt: T + 60_000 }, T + 61_000)).toBe(true);
+  });
+  it('leave the phone once used elsewhere, but a package that never left the phone stays', async () => {
+    const { adoptRemote } = await import('@/components/inclinometer/pendingImport');
+    const phone = mem();
+    savePending(phone, 'user-a', [{ left: 30 }], T, true);
+    expect(adoptRemote(phone, 'user-a', null, T + 1000)).toBe(true);
+    expect(readPending(phone, 'user-a', T + 1000)).toBeNull();
+    savePending(phone, 'user-a', [{ left: 30 }], T);
+    expect(adoptRemote(phone, 'user-a', null, T + 1000)).toBe(false);
+    expect(readPending(phone, 'user-a', T + 1000)).not.toBeNull();
+  });
+  it('ignore expired or malformed shared packages and never replace a newer local one', async () => {
+    const { adoptRemote } = await import('@/components/inclinometer/pendingImport');
+    const s = mem();
+    expect(adoptRemote(s, 'user-a', { rows: [{ left: 20 }], savedAt: T }, T + PENDING_IMPORT_TTL_MS + 1)).toBe(false);
+    expect(adoptRemote(s, 'user-a', { rows: [{ left: 999 }, 'x'], savedAt: T }, T)).toBe(false);
+    savePending(s, 'user-a', [{ left: 44 }], T + 5000);
+    expect(adoptRemote(s, 'user-a', { rows: [{ left: 20 }], savedAt: T }, T + 6000)).toBe(false);
+    expect(readPending(s, 'user-a', T + 6000)?.rows).toEqual([{ left: 44 }]);
+  });
+});

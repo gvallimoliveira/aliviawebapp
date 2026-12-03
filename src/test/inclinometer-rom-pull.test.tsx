@@ -3,16 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import RomTable from '@/components/assessment/RomTable';
 import { PENDING_IMPORT_KEY, savePending } from '@/components/inclinometer/pendingImport';
+import { resetRemoteSync } from '@/components/inclinometer/pendingImportRemote';
 
-const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getSession }, functions: { invoke: vi.fn() } } }));
+const { getSession, from } = vi.hoisted(() => ({ getSession: vi.fn(), from: vi.fn() }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getSession }, from, functions: { invoke: vi.fn() } } }));
 vi.mock('@/contexts/LanguageContext', () => ({ useLanguage: () => ({ t: (s: string) => s }) }));
 vi.mock('@/components/inclinometer/InclinometerDialog', () => ({ default: () => null }));
 
 const original = [{ joint: 'Ombro', leftValue: '140°', rightValue: '160°' }, { joint: '', leftValue: '', rightValue: '' }];
 function Harness(props: { demo?: boolean }) { const [rows, setRows] = useState(original); return <RomTable value={rows} onChange={setRows} disableImport disableInclinometerImport={props.demo} />; }
 const values = () => screen.getAllByRole('textbox', { hidden: true }).map((i: any) => i.value);
-beforeEach(() => { window.localStorage.clear(); getSession.mockReset(); getSession.mockResolvedValue({ data: { session: { user: { id: 'user-a' } } } }); });
+beforeEach(() => { resetRemoteSync(); from.mockReset(); from.mockImplementation(() => { throw new Error('offline'); }); window.localStorage.clear(); getSession.mockReset(); getSession.mockResolvedValue({ data: { session: { user: { id: 'user-a' } } } }); });
 afterEach(cleanup);
 
 describe('pulling inclinometer measurements into the ROM table', () => {
@@ -51,5 +52,19 @@ describe('pulling inclinometer measurements into the ROM table', () => {
     expect(getSession).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'inclinometer.pull_button' })).toBeNull();
     expect(window.localStorage.getItem(PENDING_IMPORT_KEY)).not.toBeNull();
+  });
+  it('offers measurements sent from another device to a table that is already open, and frees the shared copy when applied', async () => {
+    const remove = vi.fn(() => ({ eq: () => Promise.resolve({ error: null }) }));
+    from.mockImplementation(() => ({
+      select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { rows: [{ label: 'lunge', left: 38, right: 41 }], saved_at: new Date(Date.now() - 3000).toISOString() }, error: null }) }) }),
+      delete: remove,
+    }));
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole('button', { name: 'inclinometer.pull_button' }));
+    fireEvent.click(screen.getByRole('button', { name: 'inclinometer.pull_apply' }));
+    expect(values().slice(-3)).toEqual(['fLunge', '38°', '41°'].map((v, k) => k === 0 ? values().slice(-3)[0] : v));
+    expect(values().slice(0, 3)).toEqual(['Ombro', '140°', '160°']);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem(PENDING_IMPORT_KEY)).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import ComparisonPanel from '@/components/inclinometer/ComparisonPanel';
 import SignedCard from '@/components/inclinometer/SignedCard';
 import { COMPARISON_KEY, readComparison, recordSide, removeTest, type ComparisonState } from '@/components/inclinometer/comparisonTests';
 import PendingRowsList from '@/components/inclinometer/PendingRowsList';
+import { pushRemote } from '@/components/inclinometer/pendingImportRemote';
 import { PATIENT_LIST_PATH, PENDING_IMPORT_EVENT, rowsFromComparison, rowsFromMeasurements, savePending, type PendingRow } from '@/components/inclinometer/pendingImport';
 import type { MeasurementSide } from '@/components/inclinometer/temporaryMeasurements';
 import { appendMeasurement, readMeasurements, setMeasurementSide, TEMPORARY_MEASUREMENTS_KEY, type TemporaryMeasurement } from '@/components/inclinometer/temporaryMeasurements';
@@ -25,7 +26,7 @@ export default function InclinometerPage() {
   const s = (key: string) => t(`inclinometer.${key}`);
   const [gate, setGate] = useState(false);
   const [installHelp, setInstallHelp] = useState(false);
-  const [sendResult, setSendResult] = useState<{ status: 'ready'; rows: PendingRow[]; unassigned: number } | { status: 'empty' | 'failed' } | null>(null);
+  const [sendResult, setSendResult] = useState<{ status: 'ready'; rows: PendingRow[]; unassigned: number; localOnly?: boolean } | { status: 'empty' | 'failed' } | null>(null);
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [standalone, setStandalone] = useState(false);
   const [measurements, setMeasurements] = useState<TemporaryMeasurement[]>(() => {
@@ -66,10 +67,17 @@ export default function InclinometerPage() {
     const rows = comparison.enabled ? rowsFromComparison(comparison) : rowsFromMeasurements(measurements);
     if (rows.length === 0) { setSendResult({ status: 'empty' }); return; }
     let saved = false;
-    try { saved = savePending(window.localStorage, user.id, rows, Date.now()); } catch { saved = false; }
+    const sentAt = Date.now();
+    try { saved = savePending(window.localStorage, user.id, rows, sentAt); } catch { saved = false; }
     if (!saved) { setSendResult({ status: 'failed' }); return; }
     window.dispatchEvent(new Event(PENDING_IMPORT_EVENT));
     setSendResult({ status: 'ready', rows, unassigned: comparison.enabled ? 0 : measurements.filter(row => !row.side).length });
+    // Also offered on the account's other devices (an assessment already open on a tablet). Without
+    // connection the package still works in this browser and the dialog says so.
+    void pushRemote(user.id, rows, sentAt).then(ok => {
+      if (ok) { try { savePending(window.localStorage, user.id, rows, sentAt, true); } catch { /* stays local */ } }
+      else setSendResult(current => current?.status === 'ready' && current.rows === rows ? { ...current, localOnly: true } : current);
+    });
   };
   useEffect(() => {
     setSeo({ title: s('seo_title'), description: s('description'), url: 'https://aliviawebapp.com.br/inclinometro' });
@@ -140,6 +148,7 @@ export default function InclinometerPage() {
       <DialogDescription className="leading-relaxed">{s(sendResult?.status === 'ready' ? 'send_ready_description' : sendResult?.status === 'failed' ? 'send_failed' : comparison.enabled ? 'send_empty_compare' : 'send_empty_free')}</DialogDescription>
       {sendResult?.status === 'ready' && <>
         <PendingRowsList rows={sendResult.rows} nameOf={row => row.label ? s(`test_full_${row.label}`) : s('pull_unnamed')} leftShort={s('temporary_side_left_short')} rightShort={s('temporary_side_right_short')} />
+        {sendResult.localOnly && <p role="status" className="text-xs text-destructive">{s('send_local_only')}</p>}
         {sendResult.unassigned > 0 && <p className="text-xs text-muted-foreground">{s('send_unassigned').replace('{{count}}', String(sendResult.unassigned))}</p>}
         <Button asChild className="gap-2 h-auto min-h-11 whitespace-normal"><Link to={PATIENT_LIST_PATH}>{s('patients')}<ArrowRight className="h-4 w-4 shrink-0" /></Link></Button>
       </>}

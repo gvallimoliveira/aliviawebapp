@@ -708,6 +708,13 @@
       "when": 1796244569065,
       "tag": "0100_video_short_links",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796312222725,
+      "tag": "0101_inclinometer_pending_imports",
+      "breakpoints": true
     }
   ]
 }

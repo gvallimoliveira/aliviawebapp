@@ -6,10 +6,12 @@ import type { TemporaryMeasurement } from './temporaryMeasurements';
 // It carries angles only (never a patient), is bound to the signed-in user and expires, so a
 // forgotten package cannot reach another account or a later working day.
 export type PendingRow = { label?: TestLabel; left?: number; right?: number };
-export type PendingImport = { userId: string; savedAt: number; rows: PendingRow[] };
+// `shared` marks a package that also exists in the account's cross-device slot (sent from or received by this browser).
+export type PendingImport = { userId: string; savedAt: number; rows: PendingRow[]; shared?: boolean };
 export type RomLikeRow = { joint: string; leftValue: string; rightValue: string };
 
 export const PENDING_IMPORT_KEY = 'alivia:inclinometer:pending-import:v1';
+export const PENDING_CONSUMED_KEY = 'alivia:inclinometer:pending-consumed:v1';
 export const PENDING_IMPORT_EVENT = 'alivia:inclinometer:pending-import';
 export const PENDING_IMPORT_TTL_MS = 12 * 60 * 60 * 1000;
 export const MAX_PENDING_ROWS = 4;
@@ -40,10 +42,10 @@ export function rowsFromMeasurements(rows: TemporaryMeasurement[]): PendingRow[]
     .map(row => row.side === 'left' ? { left: row.degrees } : { right: row.degrees });
 }
 
-export function savePending(storage: Pick<Storage, 'setItem'>, userId: string, rows: PendingRow[], now: number): boolean {
+export function savePending(storage: Pick<Storage, 'setItem'>, userId: string, rows: PendingRow[], now: number, shared = false): boolean {
   if (!userId || rows.length === 0) return false;
   try {
-    const value: PendingImport = { userId, savedAt: now, rows: rows.slice(0, MAX_PENDING_ROWS) };
+    const value: PendingImport = { userId, savedAt: now, rows: rows.slice(0, MAX_PENDING_ROWS), ...(shared ? { shared: true } : {}) };
     storage.setItem(PENDING_IMPORT_KEY, JSON.stringify(value));
     return true;
   } catch { return false; }
@@ -71,8 +73,36 @@ export function readPending(storage: Pick<Storage, 'getItem' | 'removeItem'>, us
       rows.push({ ...(validLabel(row.label) ? { label: row.label } : {}), ...(left != null ? { left } : {}), ...(right != null ? { right } : {}) });
     }
     if (rows.length === 0) { clearPending(storage); return null; }
-    return { userId: value.userId, savedAt: value.savedAt, rows };
+    return { userId: value.userId, savedAt: value.savedAt, rows, ...(value.shared === true ? { shared: true } : {}) };
   } catch { clearPending(storage); return null; }
+}
+
+// A package applied or discarded here is remembered by its send time, so a copy still sitting in the
+// account's cross-device slot (the removal failed or is late) is never offered a second time.
+export function markConsumed(storage: Pick<Storage, 'setItem'>, savedAt: number): void {
+  try { storage.setItem(PENDING_CONSUMED_KEY, String(savedAt)); } catch { /* storage blocked */ }
+}
+const consumedAt = (storage: Pick<Storage, 'getItem'>): number => {
+  try { const v = Number(storage.getItem(PENDING_CONSUMED_KEY)); return Number.isFinite(v) ? v : 0; } catch { return 0; }
+};
+// Reconciles this browser with the account's cross-device slot (`remote`, null when the slot is empty):
+// a newer package sent from another device is adopted; a shared package already used elsewhere is
+// dropped; a package that never left this browser (send failed offline) is kept. Returns true on change.
+export function adoptRemote(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, userId: string, remote: { rows: unknown; savedAt: number } | null, now: number): boolean {
+  if (!userId) return false;
+  const local = readPending(storage, userId, now);
+  if (remote == null) {
+    if (local?.shared) { clearPending(storage); return true; }
+    return false;
+  }
+  if (!Number.isFinite(remote.savedAt) || !Array.isArray(remote.rows)) return false;
+  const savedAt = Math.min(remote.savedAt, now);
+  if (savedAt <= consumedAt(storage) || now - savedAt > PENDING_IMPORT_TTL_MS) return false;
+  if (local && local.savedAt >= savedAt) return false;
+  // Written through the same validation as a local send: readPending drops malformed rows.
+  const probe = { getItem: () => JSON.stringify({ userId, savedAt, rows: remote.rows }), removeItem: () => undefined };
+  const valid = readPending(probe, userId, now);
+  return valid ? savePending(storage, userId, valid.rows, savedAt, true) : false;
 }
 
 // Adds the measurements without ever replacing something already typed: a row of the same movement

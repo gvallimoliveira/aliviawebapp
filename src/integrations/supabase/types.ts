@@ -2735,6 +2735,25 @@ export type Database = {
           },
         ]
       }
+      inclinometer_pending_imports: {
+        Row: {
+          rows: NonNullable<Json>
+          saved_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          rows: NonNullable<Json>
+          saved_at?: string
+          user_id: string
+        }
+        Update: {
+          rows?: NonNullable<Json>
+          saved_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       insight_dismissals: {
         Row: {
           created_at: string
