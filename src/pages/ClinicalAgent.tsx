@@ -150,6 +150,7 @@ const ClinicalAgent = () => {
   const [generatingHep, setGeneratingHep] = useState(false);
   const [exportingThreadId, setExportingThreadId] = useState<string | null>(null);
   const [hepLevel, setHepLevel] = useState<"auto" | "beginner" | "intermediate" | "advanced">("auto");
+  const [hepMenuOpen, setHepMenuOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [professionalId, setProfessionalId] = useState<string>("");
@@ -1002,7 +1003,7 @@ const ClinicalAgent = () => {
           )}
 
           {activeThread && linkedPatient && (
-            <Popover>
+            <Popover open={hepMenuOpen} onOpenChange={setHepMenuOpen}>
               <PopoverTrigger asChild>
                 <Button
                   variant="default"
@@ -1031,6 +1032,7 @@ const ClinicalAgent = () => {
                     disabled={generatingHep}
                     onClick={() => {
                       setHepLevel(opt.key);
+                      setHepMenuOpen(false);
                       void generateHep(opt.key);
                     }}
                     className="w-full rounded-md px-2 py-2 text-left transition hover:bg-muted disabled:opacity-50"
