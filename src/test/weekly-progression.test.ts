@@ -35,3 +35,36 @@ describe('Observações sem comandos de dose',()=>{
  it('não aceita segurança irrestrita para dor muscular',()=>{expect(hasWeeklyDoseDirective({...base,pattern:'Pode continuar com segurança.'})).toBe(true);});
  it('aceita observações e critérios não medidos sem comando de dose',()=>{expect(hasWeeklyDoseDirective(base)).toBe(false);});
 });
+
+import { weeklyNarrativeViolation, buildFallbackReview, redactNarrative } from '../../supabase/functions/_shared/weeklyNarrative';
+describe('Filtro do texto da revisão',()=>{
+ const base={summary:'Dor relatada 2/10.',difi:{pain:'Registrada.',inhibition:'Não medida.',weakness:'Não medida.',disability:'Não medida.'},steps:{context:'Plano salvo.',criteria:'Não aferidos.',nextObservation:'Tolerância a observar.'},pattern:'Sem padrão demonstrável.',focusKey:null,rationale:'Exercício do plano.'};
+ const reject=(reason: string,texts: string[])=>{for(const pattern of texts)expect(weeklyNarrativeViolation({...base,pattern}),pattern).toBe(reason);};
+ it('barra a palavra diagnóstico nos três idiomas',()=>reject('diagnosis',['Seu diagnóstico é tendinopatia.','This is consistent with a diagnosis of tendinopathy.','El diagnóstico probable es tendinitis.']));
+ it('barra afirmações de causa',()=>reject('cause',['Sua dor é causada por fraqueza do glúteo.','A dor subiu por causa do sono ruim.','Your pain is due to poor sleep.','El dolor fue provocado por el estrés.']));
+ it('barra promessas de melhora ou prazo',()=>reject('promise',['Você vai melhorar se mantiver o plano.','A recuperação completa acontece em 4 semanas.','You will recover soon.','Melhora garantida.','Te vas a mejorar en 2 semanas.']));
+ it('barra a ideia de que substitui o fisioterapeuta',()=>reject('replaces_professional',['Esta revisão substitui o fisioterapeuta.','Você não precisa de consulta presencial.','This review replaces your physiotherapist.','No necesitas un fisioterapeuta.']));
+ it('mantém o veto a comandos de dose',()=>reject('dose',['Aumente as repetições para 12.']));
+ it('aceita o aviso de que não substitui e descrições sem causa',()=>{for(const pattern of ['Esta revisão não substitui o fisioterapeuta.','This review does not replace your physiotherapist.','Nos 3 dias com sono 4 a dor média foi 5; nos demais, 3. É uma descrição dos registros.','A dor ficou entre 2 e 4 em 5 dias da semana.'])expect(weeklyNarrativeViolation({...base,pattern}),pattern).toBeNull();});
+});
+
+describe('Texto por regras fixas (plano B)',()=>{
+ const phase={id:'short_term',title:'Fase 1',exercises:[{key:'short_term:0',name:'Mobilidade',sets:'2',reps:'10',category:'mobility',description:''},{...exercise,key:'short_term:1',name:'Ponte'}]};
+ const data=[{checkin_date:'2026-11-24',pain:6,sleep:3},{checkin_date:'2026-11-25',pain:5,sleep:4},{checkin_date:'2026-11-26',pain:5,sleep:7},{checkin_date:'2026-12-02',pain:3,sleep:8},{checkin_date:'2026-12-03',pain:2,sleep:7},{checkin_date:today,pain:2,sleep:8}];
+ it('usa só os números do paciente e declara o que o check-in não mede',()=>{
+  const r=buildFallbackReview(data,today,phase,'pt');
+  expect(r.summary).toContain('3 check-in(s)');expect(r.summary).toContain('entre 2 e 3');expect(r.summary).toContain('média 2,3');expect(r.summary).toContain('média foi 5,3');
+  expect(r.difi.weakness).toContain('Não medida');expect(r.steps.context).toContain('curto prazo');
+  expect(r.pattern).toContain('2 dia(s) com sono até 4 a dor média foi 5,5');
+ });
+ it('escolhe como referência só um exercício de força do próprio plano',()=>{expect(buildFallbackReview(data,today,phase,'pt').focusKey).toBe('short_term:1');expect(buildFallbackReview(data,today,{...phase,exercises:phase.exercises.slice(0,1)},'pt').focusKey).toBeNull();});
+ it('com poucos registros não descreve padrão',()=>{expect(buildFallbackReview(rows,today,phase,'pt').pattern).toContain('pelo menos 5');});
+ it('o próprio texto fixo passa no filtro, nos três idiomas e nos três ramos',()=>{for(const lang of ['pt','en','es'] as const)for(const set of [data,rows,data.map(r=>({...r,sleep:8}))])for(const p of [phase,{...phase,exercises:[]}])expect(weeklyNarrativeViolation(buildFallbackReview(set,today,p,lang)),lang).toBeNull();});
+});
+
+describe('Amostra anonimizada',()=>{
+ it('remove nome da conta, e-mail, link e telefone, preservando o restante',()=>{
+  const out=redactNarrative({summary:'Maria Silva relatou dor 3. Contato maria@teste.com ou (11) 98888-7777, https://x.io/a. Marianne segue.',difi:{pain:'da Silva',inhibition:'',weakness:'',disability:''}},['Maria da Silva',null]);
+  expect(out.summary).toBe('[nome] [nome] relatou dor 3. Contato [e-mail] ou [número], [link] Marianne segue.');expect(out.difi?.pain).toBe('da [nome]');
+ });
+});

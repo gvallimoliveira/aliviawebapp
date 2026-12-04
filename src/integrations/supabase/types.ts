@@ -3421,6 +3421,8 @@ export type Database = {
           id: string
           language: string
           lease_until: string
+          reject_reason: string | null
+          source: string
           status: string
           suggestion: Json | null
           user_id: string
@@ -3434,6 +3436,8 @@ export type Database = {
           id?: string
           language?: string
           lease_until?: string
+          reject_reason?: string | null
+          source?: string
           status?: string
           suggestion?: Json | null
           user_id: string
@@ -3446,6 +3450,8 @@ export type Database = {
           id?: string
           language?: string
           lease_until?: string
+          reject_reason?: string | null
+          source?: string
           status?: string
           suggestion?: Json | null
           user_id?: string
@@ -6099,6 +6105,55 @@ export type Database = {
         }
         Relationships: []
       }
+      weekly_review_samples: {
+        Row: {
+          created_on: string
+          id: string
+          language: string
+          narrative: NonNullable<Json>
+          phase_id: string | null
+          reject_reason: string | null
+          rejected_narrative: Json | null
+          review_note: string | null
+          reviewed_at: string | null
+          single: boolean
+          source: string
+          verdict: string | null
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_on?: string
+          id?: string
+          language: string
+          narrative: NonNullable<Json>
+          phase_id?: string | null
+          reject_reason?: string | null
+          rejected_narrative?: Json | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          single?: boolean
+          source: string
+          verdict?: string | null
+          week_start: string
+        }
+        Update: {
+          created_on?: string
+          id?: string
+          language?: string
+          narrative?: NonNullable<Json>
+          phase_id?: string | null
+          reject_reason?: string | null
+          rejected_narrative?: Json | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          single?: boolean
+          source?: string
+          verdict?: string | null
+          week_start?: string
+        }
+        Relationships: []
+      }
       youtube_video_cache: {
         Row: {
           duration_seconds: number | null
@@ -7070,6 +7125,18 @@ export type Database = {
       }
       purge_expired_clinic_trial: {
         Args: { _clinic_id: string }
+        Returns: boolean
+      }
+      record_weekly_review_sample: {
+        Args: {
+          p_language: string
+          p_narrative: Json
+          p_phase_id: string
+          p_reject_reason: string
+          p_rejected: Json
+          p_single: boolean
+          p_source: string
+        }
         Returns: boolean
       }
       referral_code_exists: { Args: { _code: string }; Returns: boolean }
