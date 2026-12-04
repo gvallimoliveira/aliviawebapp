@@ -464,3 +464,4 @@
 - [x] Regra única de dor (chegada + subida, dor 7+ sempre vermelho, dor muscular separada, regra das 24 h) na conduta do dia, no alerta de agudização dos Insights, no aviso ao fisioterapeuta e na orientação ao paciente após o check-in.
 - [x] Check-in do dia para quem não tem fisioterapeuta, só Premium (avulso ou mensal), com orientação imediata.
 - [ ] Ainda não feito: protocolo de crise (SOS) e convite a procurar fisioterapeuta quando o vermelho persiste; decidir se o diário de dor do Premium mensal continua ao lado do check-in.
+- [ ] Indique e Ganhe: acompanhar a primeira indicação real (compra do amigo → 7 dias → prêmio de R$ 30 → uso) — depende de uma compra real.
