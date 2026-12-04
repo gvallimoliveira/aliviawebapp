@@ -3,6 +3,7 @@ import { isPreventiveAssessment, shouldCollectFunctionalQuestionnaires } from "@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import logoAlivia from "@/assets/logo-alivia.png";
 import { PREMIUM_QUARTERLY_PRICE, PREMIUM_QUARTERLY_PRICE_FORMATTED, PREMIUM_SINGLE_PRICE, PREMIUM_SINGLE_PRICE_FORMATTED } from "@/constants/pricing";
+import QuarterlyCancelNotice from "@/components/QuarterlyCancelNotice";
 import { useParams, useNavigate } from "react-router-dom";
 import { Globe, ArrowLeft, Loader2, CreditCard, Shield, Sparkles, MessageCircle, Send, ChevronRight, Calendar, Zap, Check, CheckCircle, Star, Activity, FileText, TrendingUp, ClipboardList, Lock } from "lucide-react";
 import { motion } from "framer-motion";
@@ -1119,6 +1120,7 @@ const Assessment = () => {
                           {b}
                         </p>
                       ))}
+                      <QuarterlyCancelNotice className="pt-2 border-t border-primary/10" />
                     </div>
                   )}
 

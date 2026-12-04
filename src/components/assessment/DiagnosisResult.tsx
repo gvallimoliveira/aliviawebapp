@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { AlertTriangle, CheckCircle, Info, ArrowLeft, Sparkles, Lock, Timer, FileText, Download, Share2, Loader2, LayoutDashboard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import QuarterlyCancelNotice from "@/components/QuarterlyCancelNotice";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -491,6 +492,7 @@ const DiagnosisResult = ({ diagnosis, mode, onBack, onNewAssessment, onGenerateT
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                   {t("diagnosis.monthly_desc") || "Até 6 avaliações a cada 3 meses + check-in do dia + histórico completo + comparação de métricas"}
                 </p>
+                <QuarterlyCancelNotice className="max-w-sm mx-auto" />
                 <Button
                   variant="outline"
                   onClick={() => {

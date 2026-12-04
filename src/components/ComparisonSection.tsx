@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useNavigate } from "react-router-dom";
+import QuarterlyCancelNotice from "@/components/QuarterlyCancelNotice";
 import {
   PREMIUM_QUARTERLY_PRICE_FORMATTED,
   PREMIUM_SINGLE_PRICE_FORMATTED,
@@ -212,6 +213,7 @@ const ComparisonSection = () => {
                     <p>• {t("compare.monthly.benefit_2")}</p>
                     <p>• {t("compare.monthly.benefit_3")}</p>
                     <p>• {t("compare.monthly.benefit_4")}</p>
+                    <QuarterlyCancelNotice className="pt-2 border-t border-primary/10" />
                   </div>
                 )}
               </CardContent>

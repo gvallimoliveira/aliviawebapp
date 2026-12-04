@@ -25,4 +25,15 @@ describe("guided cancellation policy", () => {
     expect(p.kind).toBe("monthly_period_end");
     expect(p.refundCents).toBe(0);
   });
+  // Quarterly patient plan bills every 3 months on a monthly interval: market model, no pro-rata refund.
+  it("quarterly within 7 days refunds the full R$ 197", () => {
+    const p = planCancellation({ interval: "month", startedAtMs: start, nowMs: start + 7 * D, paidCents: 19700, monthlyPriceCents: null });
+    expect(p.kind).toBe("full");
+    expect(p.refundCents).toBe(19700);
+  });
+  it("quarterly after 7 days keeps access to period end without refund", () => {
+    const p = planCancellation({ interval: "month", startedAtMs: start, nowMs: start + 20 * D, paidCents: 19700, monthlyPriceCents: null });
+    expect(p.kind).toBe("monthly_period_end");
+    expect(p.refundCents).toBe(0);
+  });
 });
