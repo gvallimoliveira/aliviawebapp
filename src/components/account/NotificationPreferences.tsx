@@ -66,7 +66,7 @@ const COPY: Record<string, Copy> = {
     },
     care_plan: {
       title: "Meu tratamento e exercícios",
-      desc: "Lembrete dos exercícios do dia, diário de dor e marcos da sua sequência.",
+      desc: "Lembrete dos exercícios do dia.",
     },
     my_assessment: {
       title: "Minha avaliação",
@@ -100,7 +100,7 @@ const COPY: Record<string, Copy> = {
     },
     care_plan: {
       title: "My treatment and exercises",
-      desc: "Daily exercise reminder, pain diary and streak milestones.",
+      desc: "Daily exercise reminder.",
     },
     my_assessment: {
       title: "My assessment",

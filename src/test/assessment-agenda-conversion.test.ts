@@ -15,12 +15,13 @@ beforeAll(async () => {
     CREATE FUNCTION public.is_clinic_member(uuid, uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT $2 = '${clinic}'::uuid $$;
     CREATE TABLE professionals(id uuid, user_id uuid);
     INSERT INTO professionals VALUES ('${pro}', '${pro}');
-    CREATE TABLE assessments(id uuid DEFAULT gen_random_uuid(), patient_email text, patient_name text, created_at timestamptz DEFAULT now()-interval '2 days', status text DEFAULT 'completed', clinic_id uuid, professional_id uuid);
+    CREATE TABLE assessments(id uuid DEFAULT gen_random_uuid(), patient_email text, patient_name text, created_at timestamptz DEFAULT (((now() AT TIME ZONE 'America/Sao_Paulo')::date - 2 + time '12:00') AT TIME ZONE 'America/Sao_Paulo'), status text DEFAULT 'completed', clinic_id uuid, professional_id uuid);
     CREATE TABLE professional_appointments(patient_email text, appointment_date date DEFAULT (now() AT TIME ZONE 'America/Sao_Paulo')::date, service_type text DEFAULT 'fisioterapia', status text DEFAULT 'scheduled', clinic_id uuid, professional_id uuid, assessment_id uuid);
     CREATE TABLE patients(id uuid DEFAULT gen_random_uuid(), full_name text, email text, clinic_id uuid, professional_id uuid);
   `);
   await db.exec(readFileSync("drizzle/migrations/0026_assessment_agenda_conversion.sql", "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0027_insight_dismissals_and_conversion_7d.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0106_unscheduled_days_since_local.sql", "utf8"));
 }, 30000);
 afterAll(async () => { await db.close(); });
 async function reset() { await db.exec("TRUNCATE assessments, professional_appointments"); }
@@ -45,11 +46,11 @@ describe("assessment to agenda conversion SQL", () => {
     await reset();
     await db.exec(`INSERT INTO assessments(patient_email,professional_id) VALUES ('one@test.invalid','${pro}');
       INSERT INTO professional_appointments(patient_email,professional_id,status,service_type,appointment_date) VALUES
-      ('one@test.invalid','${pro}','cancelled','fisioterapia',CURRENT_DATE),
-      ('one@test.invalid','${pro}','no_show','fisioterapia',CURRENT_DATE),
-      ('one@test.invalid','${pro}','scheduled','avaliacao',CURRENT_DATE),
-      ('one@test.invalid','${pro}','scheduled','compromisso',CURRENT_DATE),
-      ('one@test.invalid','${pro}','completed','fisioterapia',CURRENT_DATE-10);`);
+      ('one@test.invalid','${pro}','cancelled','fisioterapia',(now() AT TIME ZONE 'America/Sao_Paulo')::date),
+      ('one@test.invalid','${pro}','no_show','fisioterapia',(now() AT TIME ZONE 'America/Sao_Paulo')::date),
+      ('one@test.invalid','${pro}','scheduled','avaliacao',(now() AT TIME ZONE 'America/Sao_Paulo')::date),
+      ('one@test.invalid','${pro}','scheduled','compromisso',(now() AT TIME ZONE 'America/Sao_Paulo')::date),
+      ('one@test.invalid','${pro}','completed','fisioterapia',(now() AT TIME ZONE 'America/Sao_Paulo')::date-10);`);
     expect(await result()).toEqual({assessed_count:1,scheduled_count:0,unscheduled_count:1,attended_count:0});
   });
   it("does not inflate new assessments with reassessments of an old patient", async () => {
@@ -79,11 +80,11 @@ describe("assessment to agenda conversion SQL", () => {
   });
   it("converts an appointment exactly 7 days after the assessment but not 8 days after", async () => {
     await reset();
-    // assessments default to 2 days ago: +7 days = CURRENT_DATE+5, +8 days = CURRENT_DATE+6
+    // assessments default to 2 days ago: +7 days = (now() AT TIME ZONE 'America/Sao_Paulo')::date+5, +8 days = (now() AT TIME ZONE 'America/Sao_Paulo')::date+6
     await db.exec(`INSERT INTO assessments(patient_email,professional_id) VALUES ('in7@test.invalid','${pro}'),('out8@test.invalid','${pro}');
       INSERT INTO professional_appointments(patient_email,professional_id,appointment_date) VALUES
-      ('in7@test.invalid','${pro}',CURRENT_DATE+5),
-      ('out8@test.invalid','${pro}',CURRENT_DATE+6);`);
+      ('in7@test.invalid','${pro}',(now() AT TIME ZONE 'America/Sao_Paulo')::date+5),
+      ('out8@test.invalid','${pro}',(now() AT TIME ZONE 'America/Sao_Paulo')::date+6);`);
     expect(await result()).toEqual({assessed_count:2,scheduled_count:1,unscheduled_count:1,attended_count:0});
   });
   it("unscheduled list names only patients without an appointment within 7 days", async () => {

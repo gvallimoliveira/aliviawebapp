@@ -245,7 +245,7 @@ const ClinicLandingCinematic = () => {
       icon: Heart,
       items: [
         { icon: Activity, title: "Programa de exercícios", desc: "Exercícios domiciliares com vídeos para o paciente" },
-        { icon: Heart, title: "Diário de dor diário", desc: "Slider 0-10 + gamificação para adesão" },
+        { icon: Heart, title: "Check-in diário do paciente", desc: "Dor, sono e recuperação com orientação do dia" },
         { icon: BarChart3, title: "Analytics da clínica", desc: "Volume, NPS, alertas e indicadores em tempo real" },
       ],
     },

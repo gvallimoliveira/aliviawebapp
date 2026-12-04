@@ -64,7 +64,7 @@ const UpgradeBanner = ({ premiumAccess, premiumLoading, professional }: UpgradeB
                   {t("dashboard.pro_personal_title") || "Você é PRO! E como paciente?"}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {t("dashboard.pro_personal_desc") || "Seu plano profissional cobre a gestão de pacientes. Para avaliações premium pessoais, diário de dor e acompanhamento, conheça o plano Premium."}
+                  {t("dashboard.pro_personal_desc") || "Seu plano profissional cobre a gestão de pacientes. Para avaliações premium pessoais, check-in do dia e acompanhamento, conheça o plano Premium."}
                 </p>
               </div>
               <Button

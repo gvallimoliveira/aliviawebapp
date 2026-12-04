@@ -489,7 +489,7 @@ const DiagnosisResult = ({ diagnosis, mode, onBack, onNewAssessment, onGenerateT
                 <p className="text-sm font-medium text-foreground">{t("diagnosis.monthly_title") || "Ou assine o plano mensal"}</p>
                 <p className="text-xl font-bold text-foreground">{PREMIUM_PRICE_FORMATTED}</p>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  {t("diagnosis.monthly_desc") || "Inclui 2 avaliações/mês + diário de dor + histórico + comparação de métricas"}
+                  {t("diagnosis.monthly_desc") || "Inclui 2 avaliações/mês + check-in do dia + histórico + comparação de métricas"}
                 </p>
                 <Button
                   variant="outline"

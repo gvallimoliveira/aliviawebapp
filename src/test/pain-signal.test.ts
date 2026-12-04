@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { painSignal } from "@/lib/painSignal";
+import { painSignal, painPersistence } from "@/lib/painSignal";
 import { dailyConduct } from "@/lib/dailyConduct";
 
 const d = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
@@ -69,5 +69,27 @@ describe("check-in de quem não tem fisioterapeuta", () => {
     expect(canSaveSelfCheckin({ answeredToday: false, painTouched: false })).toBe(false);
     expect(canSaveSelfCheckin({ answeredToday: false, painTouched: true })).toBe(true);
     expect(canSaveSelfCheckin({ answeredToday: true, painTouched: false })).toBe(true);
+  });
+});
+
+describe("painPersistence (convite à avaliação presencial)", () => {
+  const seq = (pains: number[], start = 1) => pains.map((pain, i) => ({ checkin_date: d(start + i), pain }));
+  it("dor 7+ em 4 dias da semana, sem queda, pede avaliação presencial", () => {
+    expect(painPersistence(seq([8, 8, 7, 8]))).toMatchObject({ severeDays: 4 });
+    expect(painPersistence(seq([9, 8, 8, 8]))).not.toBeNull();
+  });
+  it("com queda de 2 pontos em curso ainda não pede", () => {
+    expect(painPersistence(seq([9, 9, 8, 8, 7, 7]))).toBeNull();
+  });
+  it("menos de 4 dias altos, ou um dos 3 últimos abaixo de 7, não pede", () => {
+    expect(painPersistence(seq([8, 8, 8]))).toBeNull();
+    expect(painPersistence(seq([8, 8, 8, 6, 8]))).toBeNull();
+    expect(painPersistence(seq([5, 5, 6, 5]))).toBeNull();
+  });
+  it("dias altos fora da janela de 7 dias não contam", () => {
+    expect(painPersistence([...seq([8, 8, 8], 1), { checkin_date: d(12), pain: 8 }])).toBeNull();
+  });
+  it("check-in antigo não gera convite hoje", () => {
+    expect(painPersistence(seq([8, 8, 8, 8]), { today: d(20), maxAgeDays: 0 })).toBeNull();
   });
 });

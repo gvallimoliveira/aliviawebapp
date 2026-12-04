@@ -100,39 +100,8 @@ Deno.serve(async (req) => {
 
     const today = new Date().toISOString().split("T")[0];
 
-    // 1. DIARY REMINDERS — users with push subscription who haven't logged today
-    const { data: allSubs } = await supabase
-      .from("push_subscriptions")
-      .select("user_id");
-
-    if (allSubs && allSubs.length > 0) {
-      const userIds = [...new Set(allSubs.map((s: any) => s.user_id))];
-
-      // Get today's diary entries
-      const { data: todayEntries } = await supabase
-        .from("pain_diary_entries")
-        .select("user_id")
-        .eq("logged_at", today)
-        .in("user_id", userIds);
-
-      const loggedUserIds = new Set((todayEntries || []).map((e: any) => e.user_id));
-      const needsReminder = userIds.filter((id) => !loggedUserIds.has(id));
-
-      for (const userId of needsReminder) {
-        try {
-          const sent = await notifyUser(
-            userId,
-            "📝 Diário de Dor",
-            "Como está sua dor hoje? Registre no diário para acompanhar sua evolução.",
-            "/dashboard",
-            "care_plan",
-          );
-          if (sent) results.diary_reminders++;
-        } catch (e) {
-          results.errors.push(`diary ${userId}: ${e}`);
-        }
-      }
-    }
+    // 1. (retirado) O Diário de Dor saiu do app: sem lembrete diário do diário.
+    const { data: allSubs } = await supabase.from("push_subscriptions").select("user_id");
 
     // 2. PREMIUM REMINDERS — users with paid premium who have unused assessments
     // Check users with active premium (paid_at within 7 days, assessments_used < max)
@@ -384,97 +353,9 @@ Deno.serve(async (req) => {
       }
     } catch (e) { results.errors.push(`exercise_reminders: ${e}`); }
 
-    // 8. SMART ALERTS — notify professionals on pain spikes or patient inactivity
-    try {
-      // 8a. Pain spike: latest diary entry 2+ above patient's average
-      const { data: recentDiary } = await supabase
-        .from("pain_diary_entries")
-        .select("user_id, pain_score, logged_at")
-        .gte("logged_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0])
-        .order("logged_at", { ascending: false });
-
-      if (recentDiary && recentDiary.length > 0) {
-        const userEntries = new Map<string, { scores: number[]; latest: number; latestDate: string }>();
-        for (const entry of recentDiary) {
-          if (!entry.user_id) continue;
-          const existing = userEntries.get(entry.user_id);
-          if (!existing) {
-            userEntries.set(entry.user_id, { scores: [entry.pain_score], latest: entry.pain_score, latestDate: entry.logged_at });
-          } else { existing.scores.push(entry.pain_score); }
-        }
-
-        const threeDaysAgoStr = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-        const spikeUsers: string[] = [];
-        for (const [userId, data] of userEntries) {
-          if (data.scores.length < 3) continue;
-          const avg = data.scores.slice(1).reduce((a, b) => a + b, 0) / (data.scores.length - 1);
-          if (data.latest >= avg + 2 && data.latestDate >= threeDaysAgoStr) spikeUsers.push(userId);
-        }
-
-        if (spikeUsers.length > 0) {
-          const { data: refs } = await supabase.from("professional_referrals").select("professional_id, patient_user_id").in("patient_user_id", spikeUsers).in("status", ["pending", "accepted"]);
-          if (refs && refs.length > 0) {
-            const proIds = [...new Set(refs.map((r: any) => r.professional_id))];
-            const { data: pros } = await supabase.from("professionals").select("id, user_id").in("id", proIds);
-            const proUserMap = new Map((pros || []).map((p: any) => [p.id, p.user_id]));
-
-            const notifiedClinics = new Set<string>();
-            for (const ref of refs) {
-              const proUserId = proUserMap.get(ref.professional_id);
-              const { data: profile } = await supabase.from("profiles").select("full_name").eq("user_id", ref.patient_user_id).maybeSingle();
-              const name = profile?.full_name || "Paciente";
-              const title = "⚠️ Alerta: Piora de dor";
-              const body = `${name} registrou aumento significativo de dor. Considere entrar em contato.`;
-              const url = "/dashboard?tab=professional";
-              try {
-                if (proUserId) {
-                  const sent = await notifyUser(proUserId, title, body, url);
-                  if (sent) results.pain_spike_alerts++;
-                }
-                // Also route to clinic owner+secretary if patient is clinic-linked
-                const { data: au } = await supabase.auth.admin.getUserById(ref.patient_user_id);
-                const clinicId = await resolveClinicForPatient(ref.patient_user_id, au?.user?.email || null);
-                if (clinicId && !notifiedClinics.has(clinicId)) {
-                  const fanned = await notifyClinicStaff(clinicId, title, body, "/dashboard?tab=clinic");
-                  results.pain_spike_alerts += fanned;
-                  notifiedClinics.add(clinicId);
-                }
-              } catch (e) { results.errors.push(`pain_spike ${ref.patient_user_id}: ${e}`); }
-            }
-          }
-        }
-      }
-
-      // 8b. Inactivity: patient hasn't logged diary for 7+ days (weekly check)
-      if (dayOfMonth % 7 === 0) {
-        const sevenDaysAgoDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-        const { data: allRefs } = await supabase.from("professional_referrals").select("professional_id, patient_user_id").in("status", ["pending", "accepted"]);
-        if (allRefs && allRefs.length > 0) {
-          const patientIds = [...new Set(allRefs.map((r: any) => r.patient_user_id))];
-          const { data: lastEntries } = await supabase.from("pain_diary_entries").select("user_id, logged_at").in("user_id", patientIds).order("logged_at", { ascending: false });
-          const lastEntryMap = new Map<string, string>();
-          for (const entry of (lastEntries || [])) { if (!lastEntryMap.has(entry.user_id)) lastEntryMap.set(entry.user_id, entry.logged_at); }
-          const inactivePatients = patientIds.filter((id) => { const last = lastEntryMap.get(id); return !last || last < sevenDaysAgoDate; });
-
-          if (inactivePatients.length > 0) {
-            const proIds = [...new Set(allRefs.filter((r: any) => inactivePatients.includes(r.patient_user_id)).map((r: any) => r.professional_id))];
-            const { data: pros } = await supabase.from("professionals").select("id, user_id").in("id", proIds);
-            const proUserMap = new Map((pros || []).map((p: any) => [p.id, p.user_id]));
-            const notifiedPros = new Set<string>();
-
-            for (const proId of proIds) {
-              const proUserId = proUserMap.get(proId);
-              if (!proUserId || notifiedPros.has(proUserId)) continue;
-              const count = allRefs.filter((r: any) => r.professional_id === proId && inactivePatients.includes(r.patient_user_id)).length;
-              try {
-                const sent = await notifyUser(proUserId, "📊 Pacientes inativos", `${count} paciente(s) não registram dados há mais de 7 dias.`, "/dashboard?tab=professional");
-                if (sent) { results.inactivity_alerts++; notifiedPros.add(proUserId); }
-              } catch (e) { results.errors.push(`inactivity ${proUserId}: ${e}`); }
-            }
-          }
-        }
-      }
-    } catch (e) { results.errors.push(`smart_alerts: ${e}`); }
+    // 8. (retirado) Alertas de piora e de inatividade liam o Diário de Dor, que saiu do app.
+    // A piora de dor chega ao profissional pelo check-in (periodization-checkin + painSignal);
+    // inatividade fica no risco de evasão dos Insights.
 
     // 9. REASSESSMENT SUGGESTIONS — weekly nudge if last completed assessment > 30 days
     try {
@@ -511,50 +392,7 @@ Deno.serve(async (req) => {
       }
     } catch (e) { results.errors.push(`reassessment_block: ${e}`); }
 
-    // 10. STREAK MILESTONES — celebrate 7/14/30/60/100-day pain-diary streaks
-    try {
-      if (allSubs && allSubs.length > 0) {
-        const userIds = [...new Set(allSubs.map((s: any) => s.user_id))];
-        const sinceStr = new Date(Date.now() - 110 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-        const { data: entries } = await supabase
-          .from("pain_diary_entries")
-          .select("user_id, logged_at")
-          .in("user_id", userIds)
-          .gte("logged_at", sinceStr)
-          .order("logged_at", { ascending: false });
-
-        const byUser = new Map<string, Set<string>>();
-        for (const e of entries || []) {
-          if (!byUser.has(e.user_id)) byUser.set(e.user_id, new Set());
-          byUser.get(e.user_id)!.add(e.logged_at);
-        }
-
-        const milestones = [7, 14, 30, 60, 100];
-        const todayDate = new Date();
-        for (const [userId, days] of byUser) {
-          // Compute current streak (consecutive days ending today)
-          if (!days.has(today)) continue; // only celebrate on the milestone day itself
-          let streak = 0;
-          for (let i = 0; i < 110; i++) {
-            const d = new Date(todayDate);
-            d.setUTCDate(todayDate.getUTCDate() - i);
-            const key = d.toISOString().split("T")[0];
-            if (days.has(key)) streak++; else break;
-          }
-          if (!milestones.includes(streak)) continue;
-          try {
-            const sent = await notifyUser(
-              userId,
-              `🏆 ${streak} dias seguidos!`,
-              `Você completou ${streak} dias de diário. Continue assim — a consistência é a chave da recuperação.`,
-              "/dashboard",
-              "care_plan",
-            );
-            if (sent) results.streak_milestones++;
-          } catch (e) { results.errors.push(`streak ${userId}: ${e}`); }
-        }
-      }
-    } catch (e) { results.errors.push(`streak_block: ${e}`); }
+    // 10. (retirado) Marcos de sequência do diário: gamificação por sequência foi descartada.
 
     // 11. SUBSCRIPTION EXPIRING — warn the subscriber 3 days before access ends
     try {

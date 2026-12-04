@@ -34,7 +34,7 @@ const ComparisonSection = () => {
     },
     { key: "treatment", basic: false, premium: t("compare.treatment.phases") },
     { key: "exercises", basic: false, premium: true },
-    { key: "pain_diary", basic: false, premium: isMonthly },
+    { key: "pain_diary", basic: false, premium: true },
     { key: "before_after", basic: false, premium: isMonthly },
     { key: "professional_referral", basic: false, premium: true },
     { key: "history", basic: false, premium: isMonthly },

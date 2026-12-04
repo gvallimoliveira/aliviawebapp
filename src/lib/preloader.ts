@@ -60,7 +60,6 @@ export const startIdlePreloads = () => {
 
   idle(() => {
     safeImport("MessagesTab", () => import("@/components/dashboard/MessagesTab"));
-    safeImport("PainDiary", () => import("@/components/dashboard/PainDiary"));
     safeImport("ExerciseChecklist", () => import("@/components/dashboard/ExerciseChecklist"));
     safeImport("EvolutionSummary", () => import("@/components/dashboard/EvolutionSummary"));
   }, 3000);

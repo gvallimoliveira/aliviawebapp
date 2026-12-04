@@ -103,7 +103,18 @@ Deno.serve(async (req) => {
       .limit(3);
 
     // Calculate metrics
-    const diaryScores = (diaryEntries || []).map((e: any) => e.pain_score);
+    // O Diário de Dor saiu do app: a dor diária vem do check-in do dia (self_checkins).
+    // Registros antigos do diário continuam valendo; no mesmo dia, vale o check-in.
+    const { data: selfCheckins } = await supabase
+      .from("self_checkins")
+      .select("pain, checkin_date")
+      .eq("user_id", user.id)
+      .gte("checkin_date", thirtyDaysAgo)
+      .not("pain", "is", null);
+    const painByDay = new Map<string, number>();
+    for (const e of diaryEntries || []) painByDay.set(String(e.logged_at).slice(0, 10), e.pain_score);
+    for (const c of selfCheckins || []) painByDay.set(String(c.checkin_date).slice(0, 10), c.pain);
+    const diaryScores = [...painByDay.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([, v]) => v);
     const avgPain = diaryScores.length > 0
       ? Math.round((diaryScores.reduce((a: number, b: number) => a + b, 0) / diaryScores.length) * 10) / 10
       : null;
@@ -151,7 +162,7 @@ Deno.serve(async (req) => {
       es: "español",
     };
 
-    const systemPrompt = `You are a physiotherapy AI assistant. Based on a patient's pain diary data, exercise adherence, and diagnosis, provide a brief, actionable suggestion about their exercise progression.
+    const systemPrompt = `You are a physiotherapy AI assistant. Based on a patient's daily pain records, exercise adherence, and diagnosis, provide a brief, actionable suggestion about their exercise progression.
 
 RULES:
 - Respond in ${langMap[language] || "português brasileiro"}
@@ -169,11 +180,11 @@ RULES:
 - Diagnosis: ${diagnosisInfo}
 - Treatment plan summary: ${treatmentInfo}
 
-Pain diary (last 30 days):
+Daily pain records (last 30 days):
 - Average pain: ${avgPain ?? "No data"}/10
 - Latest pain: ${latestPain ?? "No data"}/10
 - Pain trend (negative = improving): ${painTrend !== null ? painTrend.toFixed(1) : "Insufficient data"}
-- Total diary entries: ${diaryScores.length}
+- Total daily records: ${diaryScores.length}
 
 Exercise data (last 14 days):
 - Active exercises: ${exerciseDetails.length}

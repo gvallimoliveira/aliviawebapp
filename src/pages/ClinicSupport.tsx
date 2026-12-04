@@ -368,7 +368,7 @@ const categories: ToolCategory[] = [
         key: "insights_adherence",
         icon: Heart,
         title: "Score de adesão (0-100) por paciente",
-        desc: "Combina exercícios concluídos, consistência dos check-ins de prontidão e comparecimento em um único score. Diário de dor e mensagens não entram — poucos pacientes usam esses canais. Inclui pacientes sem e-mail pelos check-ins ligados ao ID, com busca de todos os pacientes. Check-ins dos últimos 60 dias mantêm o paciente na lista e o score usa os últimos 14 dias; canais sem dados não reduzem o score.",
+        desc: "Combina exercícios concluídos, consistência dos check-ins de prontidão e comparecimento em um único score. Mensagens não entram — poucos pacientes usam esse canal. Inclui pacientes sem e-mail pelos check-ins ligados ao ID, com busca de todos os pacientes. Check-ins dos últimos 60 dias mantêm o paciente na lista e o score usa os últimos 14 dias; canais sem dados não reduzem o score.",
       },
       {
         key: "insights_benchmark",
@@ -397,8 +397,8 @@ const categories: ToolCategory[] = [
       {
         key: "pain_diary",
         icon: BookOpen,
-        title: "Diário de dor para o paciente",
-        desc: "O paciente registra a dor diariamente (0-10) com gamificação. Você acompanha a curva de evolução pelo painel e detecta recaídas precocemente.",
+        title: "Check-in diário, protocolo de crise e aviso de dor que não cede",
+        desc: "O paciente vinculado responde o check-in de prontidão (a dor na região tratada precisa ser arrastada; escala parada não vale como nota) e recebe a orientação do dia. Dor 7 ou mais é sempre sinal vermelho e chega à conduta do dia e ao alerta de agudização. No vermelho, e na aba Hoje, ele encontra o botão “Estou em crise de dor”, com um roteiro fixo de alívio para 24 a 48 horas. Se a dor ficar em 7 ou mais em 4 dias da semana sem começar a cair, o paciente é orientado a avisar o fisioterapeuta antes da próxima sessão. O antigo Diário de dor foi retirado; os registros antigos seguem no histórico de evolução.",
       },
       {
         key: "exercise_program",

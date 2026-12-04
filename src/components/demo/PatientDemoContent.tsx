@@ -23,7 +23,7 @@ const PatientDemoContent = () => {
     sessionStorage.removeItem("patient-demo-opening");
     setSeo({
       title: "Demo Premium — Aliv.iA",
-      description: "Veja como funciona o painel Premium do paciente Aliv.iA com avaliações, diário de dor e exercícios.",
+      description: "Veja como funciona o painel Premium do paciente Aliv.iA com avaliações, check-in do dia e exercícios.",
       url: `${window.location.origin}/para-pacientes/demo`,
       type: "website",
     });

@@ -163,7 +163,7 @@ const AdaptiveProgressionCard = ({ premiumAccess, assessments }: AdaptiveProgres
                 {t("progression.title") || "Sugestão de Progressão"}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {t("progression.cta_hint") || "Gere uma análise personalizada com base no seu diário de dor e adesão (custa 0,25 crédito)."}
+                {t("progression.cta_hint") || "Gere uma análise personalizada com base nos seus registros de dor e adesão (custa 0,25 crédito)."}
               </p>
             </div>
           </div>

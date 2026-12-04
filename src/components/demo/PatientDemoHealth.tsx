@@ -6,7 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import {
-  ClipboardList, Sparkles, Crown, Activity, Flame, Calendar, MapPin,
+  ClipboardList, Sparkles, Crown, Activity, Calendar, MapPin,
   ChevronRight, CheckCircle2, FileText, Dumbbell, Info, TrendingDown,
   Trophy, Users,
 } from "lucide-react";
@@ -248,7 +248,6 @@ const PatientDemoHealth = ({ goBasic, goSubscribe }: PatientDemoHealthProps) => 
   const [hepChecked, setHepChecked] = useState<Set<string>>(new Set(["h1", "h3"]));
   const [diaryToday, setDiaryToday] = useState(2);
 
-  const streak = 9;
 
   const toggleHep = (id: string) => {
     setHepChecked((prev) => {
@@ -390,56 +389,33 @@ const PatientDemoHealth = ({ goBasic, goSubscribe }: PatientDemoHealthProps) => 
         <div className="space-y-3">
           <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
             <Activity className="h-5 w-5 text-muted-foreground" />
-            Diário de dor
+            Check-in do dia
           </h2>
-
-          <Card>
-            <CardContent className="py-4">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <Flame className="h-6 w-6 text-orange-500" />
-                  <div>
-                    <p className="text-lg font-bold text-orange-500">{streak} dias</p>
-                    <p className="text-xs text-muted-foreground">Sequência atual</p>
-                  </div>
-                </div>
-                <div className="h-10 w-px bg-border" />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
-                    <span>Esta semana</span>
-                    <span className="font-medium">6/7</span>
-                  </div>
-                  <Progress value={(6 / 7) * 100} className="h-2" />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground mt-3 italic">Continue assim — sua constância está pagando dividendos clínicos!</p>
-            </CardContent>
-          </Card>
 
           <Card>
             <CardContent className="py-5 space-y-4">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-foreground">Como está sua dor hoje?</span>
+                  <span className="text-sm font-medium text-foreground">Dor na região da queixa hoje</span>
                   <span className={`text-2xl font-bold ${diaryToday <= 3 ? "text-emerald-600" : diaryToday <= 6 ? "text-amber-500" : "text-destructive"}`}>
                     {diaryToday}/10
                   </span>
                 </div>
-                <Slider value={[diaryToday]} onValueChange={([value]) => setDiaryToday(value)} min={0} max={10} step={1} />
+                <Slider value={[diaryToday]} onValueChange={([value]) => setDiaryToday(value)} min={1} max={10} step={1} />
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Sem dor</span>
                   <span>Pior dor possível</span>
                 </div>
               </div>
               <Button size="sm" onClick={() => setAssessmentDialog("basic")} className="gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Registrar hoje
+                <CheckCircle2 className="h-3.5 w-3.5" /> Salvar e ver a orientação de hoje
               </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Evolução (14 dias)</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">Evolução da dor (14 dias)</CardTitle>
             </CardHeader>
             <CardContent className="pb-4">
               <SimpleDiaryChart data={DEMO_DIARY} />

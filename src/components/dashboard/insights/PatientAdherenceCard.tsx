@@ -100,8 +100,8 @@ const PatientAdherenceCard = ({ clinicId, professionalId }: Props) => {
         </p>
         <p className="text-xs text-muted-foreground leading-relaxed">
           {lang === "pt"
-            ? "Combinação ponderada de: exercícios concluídos (app do paciente), consistência dos check-ins de prontidão e comparecimento às sessões classificadas. Diário de dor e mensagens não entram — na prática a maioria dos pacientes não usa esses canais. Você pode ajustar os pesos."
-            : "Weighted blend of: exercise completion (patient app), readiness check-in consistency and classified session attendance. Pain diary and messages are not used — most patients don't use those channels in practice. You can adjust the weights."}
+            ? "Combinação ponderada de: exercícios concluídos (app do paciente), consistência dos check-ins de prontidão e comparecimento às sessões classificadas. Mensagens não entram — na prática a maioria dos pacientes não usa esse canal. Você pode ajustar os pesos."
+            : "Weighted blend of: exercise completion (patient app), readiness check-in consistency and classified session attendance. Messages are not used — most patients don't use that channel in practice. You can adjust the weights."}
         </p>
       </div>
       <div className="border-t pt-3 space-y-3">

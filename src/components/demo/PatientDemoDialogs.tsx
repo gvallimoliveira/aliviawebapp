@@ -90,7 +90,7 @@ const PatientDemoDialogs = ({
               <div>
                 <p className="text-sm font-medium text-foreground">Autoavaliação Premium</p>
                 <p className="text-xs text-muted-foreground">
-                  Hipótese preliminar aprofundada, plano de tratamento, diário de dor e comparativo de evolução —
+                  Hipótese preliminar aprofundada, plano de tratamento, check-in do dia e comparativo de evolução —
                   disponível com a assinatura Premium.
                 </p>
               </div>

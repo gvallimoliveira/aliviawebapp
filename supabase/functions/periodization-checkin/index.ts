@@ -29,6 +29,8 @@ const json = (body: unknown, status = 200) =>
   });
 
 const clampScale = (v: unknown): number | null => {
+  // Escala não respondida fica em branco: Number(null) viraria 0 e seria gravado como 1.
+  if (v === null || v === undefined || v === "") return null;
   const n = Number(v);
   if (!Number.isFinite(n)) return null;
   return Math.min(10, Math.max(1, Math.round(n)));

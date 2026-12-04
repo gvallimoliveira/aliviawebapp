@@ -11,6 +11,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { localISODate, addIsoDays } from "@/lib/periodization";
 import { SELF_CHECKIN_KEYS, canSaveSelfCheckin, type SelfCheckinKey } from "@/lib/selfCheckin";
 import PainSignalNotice from "@/components/periodization/PainSignalNotice";
+import CrisisProtocol from "@/components/periodization/CrisisProtocol";
 
 type Lang = "pt" | "en" | "es";
 const SCALES: Record<Lang, Record<SelfCheckinKey, [string, string, string]>> = {
@@ -123,7 +124,10 @@ const SelfCheckinCard = () => {
           {answered ? (
             <>
               <PainSignalNotice history={history} today={today} self />
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>{ui.edit}</Button>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>{ui.edit}</Button>
+                <CrisisProtocol />
+              </div>
             </>
           ) : (
             <>
@@ -155,6 +159,7 @@ const SelfCheckinCard = () => {
                 {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {ui.save}
               </Button>
+              <CrisisProtocol className="w-full" />
             </>
           )}
         </CardContent>

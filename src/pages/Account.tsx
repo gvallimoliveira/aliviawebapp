@@ -110,7 +110,7 @@ const Account = () => {
     notifications: "Notificações",
     notifications_desc: "Controle os avisos de mensagens, avaliações e videochamadas neste dispositivo.",
     notifications_desc_personal: "Controle os lembretes do seu tratamento, avaliações e mensagens neste dispositivo.",
-    push_bg_desc_personal: "Lembretes dos seus exercícios, diário de dor, resultado da avaliação, mensagens do seu fisioterapeuta e pagamentos chegam mesmo com o Aliv.iA fechado ou minimizado — desde que o app esteja instalado na tela de início do celular.",
+    push_bg_desc_personal: "Lembretes dos seus exercícios, resultado da avaliação, mensagens do seu fisioterapeuta e pagamentos chegam mesmo com o Aliv.iA fechado ou minimizado — desde que o app esteja instalado na tela de início do celular.",
 
     push_enabled: "Ativas neste dispositivo",
     push_disabled: "Inativas neste dispositivo",
@@ -154,7 +154,7 @@ const Account = () => {
     notifications: "Notifications",
     notifications_desc: "Control message, assessment and video-call alerts on this device.",
     notifications_desc_personal: "Control your treatment reminders, assessment and message alerts on this device.",
-    push_bg_desc_personal: "Exercise reminders, pain diary, assessment results, messages from your physio and payment alerts arrive even with Aliv.iA closed or minimized — as long as the app is installed on your phone's home screen.",
+    push_bg_desc_personal: "Exercise reminders, assessment results, messages from your physio and payment alerts arrive even with Aliv.iA closed or minimized — as long as the app is installed on your phone's home screen.",
 
     push_enabled: "Enabled on this device",
     push_disabled: "Disabled on this device",

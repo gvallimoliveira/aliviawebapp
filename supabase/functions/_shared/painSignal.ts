@@ -110,3 +110,31 @@ export function painSignal(checkins: PainCheckin[], opts: { today?: string; maxA
   if (num(last.sleep) && last.sleep <= 4 && tired) return out("yellow", "systemic", "reduce");
   return out("green", "stable", "go");
 }
+
+/**
+ * Dor alta que não cede — limite da orientação à distância. Vale quando, nos
+ * 7 dias que terminam no último check-in, há 4+ dias com dor >= 7, os 3
+ * check-ins mais recentes seguem em 7+ e a dor não caiu ao menos 2 pontos
+ * desde o primeiro check-in da janela. Com queda em curso, ainda não se aplica.
+ */
+export interface PainPersistence { severeDays: number; answeredDays: number; windowDays: number }
+export const PERSIST_WINDOW_DAYS = 7;
+export const PERSIST_MIN_SEVERE_DAYS = 4;
+const PERSIST_MIN_DROP = 2;
+
+export function painPersistence(checkins: PainCheckin[], opts: { today?: string; maxAgeDays?: number } = {}): PainPersistence | null {
+  const all = checkins.filter((c) => c && typeof c.checkin_date === "string" && num(c.pain))
+    .sort((a, b) => day(a.checkin_date).localeCompare(day(b.checkin_date)));
+  const last = all[all.length - 1];
+  if (!last) return null;
+  const date = day(last.checkin_date);
+  if (opts.today && typeof opts.maxAgeDays === "number" && date < shift(opts.today, -opts.maxAgeDays)) return null;
+  const from = shift(date, -(PERSIST_WINDOW_DAYS - 1));
+  const rows = all.filter((c) => day(c.checkin_date) >= from);
+  const pains = rows.map((c) => c.pain as number);
+  const severeDays = pains.filter((p) => p >= PAIN_SEVERE).length;
+  if (severeDays < PERSIST_MIN_SEVERE_DAYS) return null;
+  if (pains.slice(-3).some((p) => p < PAIN_SEVERE)) return null;
+  if (pains[0] - pains[pains.length - 1] >= PERSIST_MIN_DROP) return null;
+  return { severeDays, answeredDays: rows.length, windowDays: PERSIST_WINDOW_DAYS };
+}

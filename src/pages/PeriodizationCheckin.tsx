@@ -172,6 +172,8 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
   const [errorMsg, setErrorMsg] = useState("");
   const [values, setValues] = useState<Record<string, number>>({});
   const [scalesTouched, setScalesTouched] = useState(false);
+  // A dor só vale como resposta depois de arrastada: a escala parada no meio não é nota.
+  const [painTouched, setPainTouched] = useState(false);
   const [painHistory, setPainHistory] = useState<any[]>([]);
   const [note, setNote] = useState("");
   const [restingHr, setRestingHr] = useState("");
@@ -249,11 +251,12 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
       setCheckinDone(!!loaded.today_checkin);
       setPainHistory(Array.isArray((loaded as any).pain_history) ? (loaded as any).pain_history : []);
       setScalesTouched(false);
+      setPainTouched(false);
       setNote(typeof loaded.today_checkin?.note === "string" ? loaded.today_checkin.note : "");
       setSessionDate(loaded.today);
       if (loaded.audience === "coach") setTrack("gym");
       applyAutoSelection(loaded);
-      // Escala parada no meio vale como resposta 5 (o paciente concorda com ela).
+      // Escala parada no meio vale como resposta 5, exceto a dor, que precisa ser arrastada.
       const preset: Record<string, number> = {};
       CHECKIN_ITEMS.forEach((item) => {
         const v = loaded.today_checkin?.[item.key];
@@ -279,8 +282,11 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
   // Há uma sessão (carga) preenchida que ainda não foi enviada?
   const srpePending = () => !srpeDone && srpeTouched && Number(duration) > 0;
 
+  const painUnset = typeof info?.today_checkin?.pain !== "number" && !painTouched;
+
   const submitCheckin = async (opts: { silent?: boolean } = {}): Promise<boolean> => {
     const fail = (m: string) => { if (!opts.silent) setErrorMsg(m); return false; };
+    if (painUnset && !opts.silent) return fail("Arraste a escala de dor na região tratada para enviar.");
     const hrNum = restingHr ? Number(restingHr) : null;
     if (hrNum !== null && (!Number.isFinite(hrNum) || hrNum < 25 || hrNum > 140)) {
       return fail("FC ao acordar deve ficar entre 25 e 140 bpm.");
@@ -291,7 +297,8 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
     if (!opts.silent) setErrorMsg("");
     setSavingCheckin(true);
     const { data, error } = await supabase.functions.invoke("periodization-checkin", {
-      body: { action: "submit_checkin", token, values: { ...values, resting_hr: hrNum, note } },
+      // Envio automático junto da sessão: sem a dor arrastada, a nota de dor fica em branco, nunca 5.
+      body: { action: "submit_checkin", token, values: { ...values, pain: painUnset ? undefined : values.pain, resting_hr: hrNum, note } },
     });
     setSavingCheckin(false);
     if (error || !data?.ok) return fail("Não foi possível enviar agora. Tente novamente.");
@@ -513,7 +520,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                         {CHECKIN_ITEMS.map((item) => (
                           <div key={item.key} className="flex justify-between gap-2 text-xs">
                             <span className="text-muted-foreground">{item.label}</span>
-                            <span className="font-medium text-foreground">{values[item.key] ?? "—"}/10</span>
+                            <span className="font-medium text-foreground">{item.key === "pain" && painUnset ? "—" : `${values[item.key] ?? "—"}/10`}</span>
                           </div>
                         ))}
                       </div>
@@ -528,7 +535,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-medium text-foreground">{item.label}</span>
                             <Badge variant="outline" className="text-xs">
-                              {values[item.key] ?? 5}
+                              {item.key === "pain" && painUnset ? "—" : values[item.key] ?? 5}
                             </Badge>
                           </div>
                           <Slider
@@ -537,7 +544,8 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                             step={1}
                             dragOnly
                             value={[values[item.key] ?? 5]}
-                            onValueChange={([v]) => { setScalesTouched(true); setValues((prev) => ({ ...prev, [item.key]: v })); }}
+                            aria-label={item.label}
+                            onValueChange={([v]) => { setScalesTouched(true); if (item.key === "pain") setPainTouched(true); setValues((prev) => ({ ...prev, [item.key]: v })); }}
                           />
                           <div className="flex justify-between text-[10px] text-muted-foreground">
                             <span><strong className="text-foreground">1</strong> · {item.low}</span>
@@ -576,7 +584,8 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                         className="text-sm"
                       />
                       {errorMsg && <p className="text-xs text-destructive">{errorMsg}</p>}
-                      <Button className="w-full rounded-xl gap-2" onClick={() => submitCheckin()} disabled={savingCheckin}>
+                      {painUnset && <p className="text-xs text-muted-foreground" data-testid="pain-required">Arraste a escala de dor na região tratada para enviar.</p>}
+                      <Button className="w-full rounded-xl gap-2" onClick={() => submitCheckin()} disabled={savingCheckin || painUnset}>
                         {savingCheckin ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                         Enviar check-in
                       </Button>

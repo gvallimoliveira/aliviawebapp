@@ -29,7 +29,7 @@ import ClinicActivationScreen from "@/components/dashboard/ClinicActivationScree
 import SoloUpgradeBanner from "@/components/dashboard/SoloUpgradeBanner";
 import ClinicTrialBanner, { ClinicTrialBlockOverlay, useClinicTrial } from "@/components/dashboard/ClinicTrialBanner";
 // Lazy — only rendered when the corresponding tab/section opens
-const PainDiary = lazy(() => import("@/components/dashboard/PainDiary"));
+const CrisisProtocol = lazy(() => import("@/components/periodization/CrisisProtocol"));
 const PatientCheckinCard = lazy(() => import("@/components/dashboard/PatientCheckinCard"));
 const SelfCheckinCard = lazy(() => import("@/components/dashboard/SelfCheckinCard"));
 const ExerciseChecklist = lazy(() => import("@/components/dashboard/ExerciseChecklist"));
@@ -145,9 +145,6 @@ function buildOnboardingSteps(
     { targetId: "patient-assessments", titleKey: "onboarding.patient.step2.title", descriptionKey: "onboarding.patient.step2.desc", position: "bottom" },
     { targetId: "patient-find-pro", titleKey: "onboarding.patient.step4.title", descriptionKey: "onboarding.patient.step4.desc", position: "bottom" },
   ];
-  if (opts.subscriptionType !== "single") {
-    steps.push({ targetId: "patient-diary", titleKey: "onboarding.patient.step3.title", descriptionKey: "onboarding.patient.step3.desc", position: "bottom" });
-  }
   return steps;
 }
 
@@ -804,11 +801,7 @@ const Dashboard = () => {
     <>
       <PatientCheckinCard />
       <ExerciseChecklist providerKey={careSelection} providerName={selectedCareProvider?.name} />
-      {premiumAccess?.has_access && premiumAccess?.subscription_type === "monthly" && (
-        <div data-onboarding="patient-diary">
-          <PainDiary conditions={conditions} activeConditionKey={conditionFocusKey} />
-        </div>
-      )}
+      <CrisisProtocol linked className="w-full" />
     </>
   );
 
@@ -859,12 +852,6 @@ const Dashboard = () => {
 
       {/* AI Adaptive Progression - only for self-service premium */}
       {!patientCare.linked && <AdaptiveProgressionCard premiumAccess={premiumAccess} assessments={conditionAssessments} />}
-
-      {!patientCare.linked && premiumAccess?.has_access && premiumAccess?.subscription_type === "monthly" && (
-        <div data-onboarding="patient-diary">
-          <PainDiary conditions={conditions} activeConditionKey={conditionFocusKey} />
-        </div>
-      )}
 
       {/* Check-in de carga: aparece quando o e-mail da conta é paciente de um fisio/clínica */}
       {!patientCare.linked && <PatientCheckinCard />}
