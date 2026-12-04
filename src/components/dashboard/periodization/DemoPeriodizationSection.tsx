@@ -4,6 +4,7 @@ import { createDemoPeriodization, mergeDemoSession } from "@/data/demoPeriodizat
 import { loadLevelFromRpe, trainingLoad } from "@/lib/periodization";
 import type { PeriodizationSession, SrpeEntry } from "@/lib/periodizationData";
 import { DailyConductContent } from "./DailyConductCard";
+import WeeklyGuideCard from "./WeeklyGuideCard";
 import LoadMonitorCard from "./LoadMonitorCard";
 import DoseAdherenceCard from "./DoseAdherenceCard";
 import MacroTimeline from "./MacroTimeline";
@@ -26,6 +27,7 @@ const DemoPeriodizationSection = ({ patientName, assessmentId }: { patientName?:
   }}>
     <p className="text-xs text-muted-foreground">{fixture.plan.notes}</p>
     <DailyConductContent birth={null} plan={fixture.plan} entries={entries} checkins={fixture.checkins} sessions={sessions} />
+    <WeeklyGuideCard plan={fixture.plan} cycles={fixture.cycles} entries={entries} checkins={fixture.checkins} sessions={sessions} />
     <PeriodizationCollapsible title="Macrociclo (fases do STEPS)" icon={<Gauge className="h-4 w-4 text-primary" />} defaultOpen={false}>
       <MacroTimeline cycles={fixture.cycles} planId={fixture.plan.id} planStatus={fixture.plan.status} onChanged={noop} readOnly />
     </PeriodizationCollapsible>

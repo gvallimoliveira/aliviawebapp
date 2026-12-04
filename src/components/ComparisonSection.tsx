@@ -213,6 +213,7 @@ const ComparisonSection = () => {
                     <p>• {t("compare.monthly.benefit_2")}</p>
                     <p>• {t("compare.monthly.benefit_3")}</p>
                     <p>• {t("compare.monthly.benefit_4")}</p>
+                    <p>• {t("compare.monthly.benefit_5")}</p>
                     <QuarterlyCancelNotice className="pt-2 border-t border-primary/10" />
                   </div>
                 )}

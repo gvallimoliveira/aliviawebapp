@@ -39,6 +39,7 @@ import CardioFunctionalTestsCard from "./CardioFunctionalTestsCard";
 import CardioAnalysisDialog from "./CardioAnalysisDialog";
 import AutoPlanCard from "./AutoPlanCard";
 import DailyConductCard from "./DailyConductCard";
+import WeeklyGuideCard from "./WeeklyGuideCard";
 import { HeartPulse } from "lucide-react";
 import PeriodizationCollapsible from "./PeriodizationCollapsible";
 import { useAuth } from "@/contexts/AuthContext";
@@ -392,6 +393,7 @@ const PeriodizationSection = ({
     >
       {/* Ordem: conduta → macrociclo → links → carga/prontidão → dose → microciclo; depois a área cardiovascular. */}
       <DailyConductCard patientId={patientId} plan={cardioPlan} entries={entries} checkins={checkins} sessions={sessions} />
+      <WeeklyGuideCard plan={cardioPlan} cycles={cycles} entries={entries} checkins={checkins} sessions={sessions} assessments={assessments} />
 
       {plan ? (
         <PeriodizationCollapsible title="Macrociclo (fases do STEPS)" icon={<Gauge className="h-4 w-4 text-primary" />} open={macroOpen} onOpenChange={setMacroOpen}>

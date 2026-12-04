@@ -1116,6 +1116,7 @@ const Assessment = () => {
                         t("compare.monthly.benefit_2"),
                         t("compare.monthly.benefit_3"),
                         t("compare.monthly.benefit_4"),
+                        t("compare.monthly.benefit_5"),
                       ].map((b, i) => (
                         <p key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
                           <Check className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
