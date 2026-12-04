@@ -718,6 +718,10 @@ const ClinicSupport = () => {
             Perguntas frequentes
           </h2>
           <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="personal-weekly-progression">
+              <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.patient.faq.weekly_progression.q")}</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.patient.faq.weekly_progression.a")}</AccordionContent>
+            </AccordionItem>
             {/* Shared personal-history help; clinic-linked care is unchanged. */}
             <AccordionItem value="personal-checkin-history">
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.patient.faq.checkin_history.q")}</AccordionTrigger>

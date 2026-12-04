@@ -465,3 +465,11 @@
 - [x] Check-in do dia para quem não tem fisioterapeuta, só Premium (avulso ou mensal), com orientação imediata.
 - [ ] Ainda não feito: protocolo de crise (SOS) e convite a procurar fisioterapeuta quando o vermelho persiste; decidir se o diário de dor do Premium mensal continua ao lado do check-in.
 - [ ] Indique e Ganhe: acompanhar a primeira indicação real (compra do amigo → 7 dias → prêmio de R$ 30 → uso) — depende de uma compra real.
+
+## Revisão semanal personalizada do paciente
+- [x] Persistência e trava: 7 dias, 3 check-ins; assinatura ativa e degustação única avulsa a partir do 14º dia.
+- [x] Revisão do plano com D.I.F.I/STEPS, critérios observáveis e dose específica sem alterar o plano salvo; veto diário também para análises antigas.
+- [x] Cartão compacto, detalhes sob demanda e suporte pt/en/es.
+- [x] Testes, percurso autenticado, implantação e fechamento.
+
+- [ ] Conferir em aparelhos físicos e acompanhar uma renovação/reembolso reais: depende de aparelho e pagamento reais; publicação das telas ainda não solicitada.

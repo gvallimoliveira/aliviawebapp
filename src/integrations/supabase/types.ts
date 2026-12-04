@@ -3412,6 +3412,54 @@ export type Database = {
           },
         ]
       }
+      patient_progression_suggestions: {
+        Row: {
+          assessment_id: string
+          completed_at: string | null
+          created_at: string
+          evidence: NonNullable<Json>
+          id: string
+          language: string
+          lease_until: string
+          status: string
+          suggestion: Json | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          completed_at?: string | null
+          created_at?: string
+          evidence?: NonNullable<Json>
+          id?: string
+          language?: string
+          lease_until?: string
+          status?: string
+          suggestion?: Json | null
+          user_id: string
+        }
+        Update: {
+          assessment_id?: string
+          completed_at?: string | null
+          created_at?: string
+          evidence?: NonNullable<Json>
+          id?: string
+          language?: string
+          lease_until?: string
+          status?: string
+          suggestion?: Json | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_progression_suggestions_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patients: {
         Row: {
           address: string | null
@@ -6269,6 +6317,16 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      claim_patient_progression: {
+        Args: {
+          p_assessment_id: string
+          p_evidence: Json
+          p_language: string
+          p_single: boolean
+          p_user_id: string
+        }
+        Returns: Json
       }
       claim_studio_brand_invites: {
         Args: Record<PropertyKey, never>
