@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { buildSelfHistory, historySelection, historyWindows } from "@/lib/selfCheckinHistory";
+import { buildSelfHistory, historySelection, historyWindows, requestHistoryWindow } from "@/lib/selfCheckinHistory";
 
 describe("personal check-in history", () => {
+  it.each([15, 30] as const)("invites single-purchase users at the %i-day limit without unlocking data", days => {
+    expect(requestHistoryWindow(days, false)).toEqual({ days: 7, showUpgrade: true });
+  });
+  it("keeps the seven-day view without triggering the invitation", () => {
+    expect(requestHistoryWindow(7, false)).toEqual({ days: 7, showUpgrade: false });
+  });
+  it.each([7, 15, 30] as const)("does not invite subscribers when choosing %i days", days => {
+    expect(requestHistoryWindow(days, true)).toEqual({ days, showUpgrade: false });
+  });
   it("limits single purchase to seven days even with a thirty-day request", () => {
     expect(historyWindows(false)).toEqual([7]);
     const points = buildSelfHistory([{ checkin_date: "2026-11-15", pain: 8 }], "2026-12-04", 30, false);

@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { BarChart3, LockKeyhole } from "lucide-react";
+import { BarChart3, ChevronDown, LockKeyhole } from "lucide-react";
 import { Line, LineChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { buildSelfHistory, historySelection, historyWindows, type HistoryWindow, type SelfHistoryRow } from "@/lib/selfCheckinHistory";
+import { buildSelfHistory, historySelection, historyWindows, requestHistoryWindow, type HistoryWindow, type SelfHistoryRow } from "@/lib/selfCheckinHistory";
 import type { SelfCheckinKey } from "@/lib/selfCheckin";
 
 const COPY = {
@@ -13,6 +13,11 @@ const COPY = {
   es: { title: "Historial del check-in", open: "Ver tendencias e historial", days: "días", symptoms: "Síntomas y esfuerzo · menor es mejor", recovery: "Recuperación · mayor es mejor", empty: "Sin respuestas en este período.", note: "Notas de 1 a 10. Los días sin respuesta quedan vacíos. Coincidencias entre curvas no prueban causalidad.", locked: "Compra única: últimos 7 días, una escala a la vez. La suscripción incluye 15 y 30 días y comparación entre escalas.", labels: { pain: "Dolor de la queja", soreness: "Dolor muscular", fatigue: "Cansancio", stress: "Estrés", sleep: "Sueño", readiness: "Recuperación" } },
 };
 const groups: SelfCheckinKey[][] = [["pain", "soreness", "fatigue", "stress"], ["sleep", "readiness"]];
+const UPGRADE = {
+  pt: { title: "Veja além dos últimos 7 dias", action: "Conhecer plano trimestral", benefit: "Histórico de até 30 dias e comparação entre dor, sono, estresse e recuperação.", pending: "O plano trimestral estará disponível em breve. A contratação ainda não está aberta.", preserved: "Suas respostas anteriores continuam salvas. Seu acesso avulso não muda." },
+  en: { title: "See beyond the last 7 days", action: "Explore the quarterly plan", benefit: "Up to 30 days of history and comparisons between pain, sleep, stress and recovery.", pending: "The quarterly plan is coming soon. Subscriptions are not open yet.", preserved: "Your earlier responses remain saved. Your single-purchase access stays unchanged." },
+  es: { title: "Mira más allá de los últimos 7 días", action: "Conocer el plan trimestral", benefit: "Hasta 30 días de historial y comparación entre dolor, sueño, estrés y recuperación.", pending: "El plan trimestral estará disponible pronto. La contratación aún no está abierta.", preserved: "Tus respuestas anteriores siguen guardadas. Tu acceso de compra única no cambia." },
+};
 const color: Record<SelfCheckinKey, string> = { pain: "hsl(var(--chart-1))", soreness: "hsl(var(--chart-2))", fatigue: "hsl(var(--chart-3))", stress: "hsl(var(--chart-4))", sleep: "hsl(var(--chart-5))", readiness: "hsl(var(--chart-6))" };
 export default function SelfCheckinHistory({ history, today, subscription = false }: { history: SelfHistoryRow[]; today: string; subscription?: boolean }) {
   const { language } = useLanguage();
@@ -21,17 +26,34 @@ export default function SelfCheckinHistory({ history, today, subscription = fals
   const [open, setOpen] = useState(false);
   const [days, setDays] = useState<HistoryWindow>(7);
   const [keys, setKeys] = useState<SelfCheckinKey[]>(["pain"]);
+  const [showUpgrade, setShowUpgrade] = useState(false);
+  const [showBenefits, setShowBenefits] = useState(false);
+  const upgrade = UPGRADE[lang];
   const selected = subscription ? keys : keys.slice(0, 1);
   const window = historyWindows(subscription).includes(days) ? days : 7;
   const points = buildSelfHistory(history, today, window, subscription);
   const formatDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(lang, { day: "2-digit", month: "2-digit" });
   return <>
     <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setOpen(true)}><BarChart3 className="h-4 w-4" />{ui.open}</Button>
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={value => { setOpen(value); if (!value) { setShowUpgrade(false); setShowBenefits(false); } }}>
       <DialogContent className="w-[calc(100%-1rem)] max-w-3xl max-h-[90dvh] overflow-y-auto rounded-lg p-4 sm:p-6">
         <DialogHeader className="pr-6"><DialogTitle>{ui.title}</DialogTitle><DialogDescription>{ui.note}</DialogDescription></DialogHeader>
-        <div className="flex gap-2" aria-label={ui.days}>{([7, 15, 30] as const).map(n => <Button key={n} type="button" size="sm" variant={window === n ? "default" : "outline"} aria-pressed={window === n} disabled={!historyWindows(subscription).includes(n)} onClick={() => setDays(n)}>{n} {ui.days}{!subscription && n !== 7 && <LockKeyhole className="ml-1 h-3 w-3" />}</Button>)}</div>
-        {!subscription && <p className="text-xs text-muted-foreground">{ui.locked}</p>}
+        <div className="flex flex-wrap gap-2" aria-label={ui.days}>{([7, 15, 30] as const).map(n => <Button key={n} type="button" size="sm" variant={window === n ? "default" : "outline"} aria-pressed={window === n} onClick={() => {
+          const next = requestHistoryWindow(n, subscription);
+          setDays(next.days); setShowUpgrade(next.showUpgrade); setShowBenefits(false);
+        }}>{n} {ui.days}{!subscription && n !== 7 && <LockKeyhole className="ml-1 h-3 w-3" />}</Button>)}</div>
+        {!subscription && <section className="space-y-2 border-l-2 border-primary pl-3" aria-label={upgrade.title}>
+          <p className="text-xs text-muted-foreground">{ui.locked}</p>
+          {showUpgrade && <p className="text-sm font-medium text-foreground" role="status">{upgrade.title}</p>}
+          <Button type="button" variant="link" size="sm" className="h-auto max-w-full justify-start gap-2 whitespace-normal px-0 text-left" aria-expanded={showBenefits} aria-controls="self-history-upgrade" onClick={() => setShowBenefits(value => !value)}>
+            {upgrade.action}<ChevronDown className={`h-4 w-4 shrink-0 ${showBenefits ? "rotate-180" : ""}`} />
+          </Button>
+          {showBenefits && <div id="self-history-upgrade" className="space-y-2 text-sm">
+            <p className="text-foreground">{upgrade.benefit}</p>
+            <p className="text-muted-foreground">{upgrade.pending}</p>
+            <p className="text-xs text-muted-foreground">{upgrade.preserved}</p>
+          </div>}
+        </section>}
         {groups.map((group, index) => <section key={index} className="space-y-3">
           <h3 className="text-sm font-medium">{index === 0 ? ui.symptoms : ui.recovery}</h3>
           <div className="flex flex-wrap gap-2">{group.map(key => <Button key={key} type="button" size="sm" variant={selected.includes(key) ? "secondary" : "outline"} aria-pressed={selected.includes(key)} onClick={() => setKeys(historySelection(selected, key, subscription))}>{ui.labels[key]}</Button>)}</div>

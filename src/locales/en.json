@@ -1,6 +1,6 @@
 {
   "support.patient.faq.checkin_history.q": "How do I view my check-in history?",
-  "support.patient.faq.checkin_history.a": "In My Health, next to Today's guidance, open View trends and history. Single-purchase Premium shows the last 7 days with one scale at a time. Premium subscribers can choose 7, 15 or 30 days and compare scales. Pain, soreness, tiredness and stress are separated from sleep and recovery because their scores have different directions. Unanswered days remain blank; matching curves do not prove causation. This does not change daily guidance.",
+  "support.patient.faq.checkin_history.a": "In My Health, next to Today's guidance, open View trends and history. Single-purchase Premium shows the last 7 days with one scale at a time. Premium subscribers can choose 7, 15 or 30 days and compare scales. Pain, soreness, tiredness and stress are separated from sleep and recovery because their scores have different directions. Unanswered days remain blank; matching curves do not prove causation. This does not change daily guidance. When single-purchase users tap 15 or 30 days, the window keeps the 7-day view and offers an invitation to explore the quarterly plan. Benefits open in the same window; subscriptions are not available yet. Earlier responses remain saved.",
   "inclinometer.view": "Usage",
   "inclinometer.view_free": "Free",
   "inclinometer.view_compare": "Compare sides",

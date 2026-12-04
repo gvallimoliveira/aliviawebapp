@@ -1,5 +1,11 @@
 # Roadmap
 
+## Histórico pessoal — passo 2
+- [x] Convite ao trimestral na própria gaveta; tocar 15/30 dias mantém 7 dias no avulso e revela o limite; benefícios sob demanda, sem cobrança ou mudança de acesso.
+- [x] 13 regressões aprovadas; gaveta avulso/assinatura em 440 e 1280 px com respostas fictícias: 15/30 bloqueados sem liberar dados, convite/benefícios, gráficos, fechar/reabrir e ausência de rolagem lateral/erros conferidos. Ajuda pt/en/es e compilação aprovadas.
+- [ ] Conferência com histórico real de uma conta Premium avulsa sem vínculo: sessão disponível é vinculada; não foram criados registros clínicos para simular esse acesso.
+- Passo 3 fora desta entrega: ativação comercial e publicação não solicitadas.
+
 ## Orientação pessoal visível em Minha Saúde
 - [x] Separar orientação do check-in recolhido: resposta de hoje coloca orientação primeiro; pendência coloca check-in primeiro e aviso neutro, sem orientação de ontem.
 - [x] 27 regressões aprovadas; orientação, abrir/preencher/salvar/recarregar e ordem dos cartões conferidos em 440, 768 e 1280 px com respostas simuladas, sem gravações reais ou rolagem lateral. Ajuda pt/en/es atualizada. Compilação aprovada.

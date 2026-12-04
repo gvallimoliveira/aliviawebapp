@@ -1,6 +1,6 @@
 {
   "support.patient.faq.checkin_history.q": "Como vejo o histórico do meu check-in?",
-  "support.patient.faq.checkin_history.a": "Em Minha Saúde, junto à Orientação de hoje, abra Ver tendências e histórico. No Premium avulso, veja os últimos 7 dias e escolha uma escala por vez. Na assinatura Premium, escolha 7, 15 ou 30 dias e compare escalas. Dor, dor muscular, cansaço e estresse ficam separados de sono e recuperação, pois suas notas têm sentidos diferentes. Dias sem resposta ficam em branco; curvas coincidentes não comprovam causa. Isso não altera a orientação do dia.",
+  "support.patient.faq.checkin_history.a": "Em Minha Saúde, junto à Orientação de hoje, abra Ver tendências e histórico. No Premium avulso, veja os últimos 7 dias e escolha uma escala por vez. Na assinatura Premium, escolha 7, 15 ou 30 dias e compare escalas. Dor, dor muscular, cansaço e estresse ficam separados de sono e recuperação, pois suas notas têm sentidos diferentes. Dias sem resposta ficam em branco; curvas coincidentes não comprovam causa. Isso não altera a orientação do dia. Ao tocar em 15 ou 30 dias no avulso, a janela mantém os 7 dias e apresenta um convite para conhecer o plano trimestral. Os benefícios abrem na própria janela; a contratação ainda não está disponível. As respostas anteriores continuam salvas.",
   "inclinometer.view": "Forma de uso",
   "inclinometer.view_free": "Livre",
   "inclinometer.view_compare": "Comparar lados",
