@@ -13,6 +13,7 @@ import { SELF_CHECKIN_KEYS, canSaveSelfCheckin, type SelfCheckinKey } from "@/li
 import PainSignalNotice from "@/components/periodization/PainSignalNotice";
 import CrisisProtocol from "@/components/periodization/CrisisProtocol";
 import CheckinScaleGroups from "@/components/periodization/CheckinScaleGroups";
+import SelfCheckinHistory from "@/components/periodization/SelfCheckinHistory";
 
 type Lang = "pt" | "en" | "es";
 const SCALES: Record<Lang, Record<SelfCheckinKey, [string, string, string]>> = {
@@ -53,7 +54,7 @@ const UI: Record<Lang, { title: string; done: string; pending: string; save: str
 };
 
 /** Check-in diário com orientação imediata para quem não tem fisioterapeuta vinculado (Premium). */
-const SelfCheckinCard = () => {
+const SelfCheckinCard = ({ subscription = false }: { subscription?: boolean }) => {
   const { user } = useAuth();
   const { language } = useLanguage();
   const lang: Lang = language === "en" || language === "es" ? language : "pt";
@@ -71,7 +72,7 @@ const SelfCheckinCard = () => {
         .from("self_checkins")
         .select("checkin_date, pain, soreness, sleep, stress, fatigue, readiness")
         .eq("user_id", user.id)
-        .gte("checkin_date", addIsoDays(today, -15))
+        .gte("checkin_date", addIsoDays(today, -29))
         .order("checkin_date", { ascending: true });
       if (error) throw error;
       return data ?? [];
@@ -108,7 +109,10 @@ const SelfCheckinCard = () => {
 
   const guidance = (
     <section aria-label={GUIDANCE[lang].title} className="space-y-2" data-testid="self-guidance">
-      <h2 className="text-sm font-semibold text-foreground">{GUIDANCE[lang].title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-foreground">{GUIDANCE[lang].title}</h2>
+        <SelfCheckinHistory history={history} today={today} subscription={subscription} />
+      </div>
       {todayRow ? <PainSignalNotice history={history} today={today} self /> : (
         <p className="text-sm text-muted-foreground">{GUIDANCE[lang].pending}</p>
       )}

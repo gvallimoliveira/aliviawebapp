@@ -1,4 +1,6 @@
 {
+  "support.patient.faq.checkin_history.q": "¿Cómo veo el historial de mi check-in?",
+  "support.patient.faq.checkin_history.a": "En Mi Salud, junto a Orientación de hoy, abre Ver tendencias e historial. Premium de compra única muestra los últimos 7 días y una escala a la vez. La suscripción Premium permite elegir 7, 15 o 30 días y comparar escalas. Dolor, dolor muscular, cansancio y estrés se separan de sueño y recuperación porque sus notas tienen sentidos distintos. Los días sin respuesta quedan vacíos; curvas coincidentes no prueban causalidad. Esto no cambia la orientación del día.",
   "inclinometer.view": "Forma de uso",
   "inclinometer.view_free": "Libre",
   "inclinometer.view_compare": "Comparar lados",

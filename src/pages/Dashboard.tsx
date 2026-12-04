@@ -820,7 +820,7 @@ const Dashboard = () => {
         </Card>
       )}
       {!patientCare.linked && <UpgradeBanner premiumAccess={premiumAccess} premiumLoading={premiumLoading} professional={professional} />}
-      {canUseSelfCheckin({ linked: patientCare.linked, hasPremium: !!premiumAccess?.has_access }) && <SelfCheckinCard />}
+      {canUseSelfCheckin({ linked: patientCare.linked, hasPremium: !!premiumAccess?.has_access }) && <SelfCheckinCard subscription={premiumAccess?.subscription_type === "monthly"} />}
 
       {/* Minhas condições — um acompanhamento por região/diagnóstico */}
       <ConditionOverviewCards
