@@ -142,7 +142,7 @@ const SelfCheckinCard = () => {
                       <Badge variant="outline" className="text-xs">{unset ? "—" : values[k] ?? 5}</Badge>
                     </div>
                     <Slider
-                      min={1} max={10} step={1} dragOnly aria-label={label}
+                      compact min={1} max={10} step={1} dragOnly aria-label={label}
                       value={[values[k] ?? 5]}
                       onValueChange={([v]) => { if (k === "pain") setPainTouched(true); setValues((prev) => ({ ...prev, [k]: v })); }}
                     />
