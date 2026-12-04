@@ -1,5 +1,10 @@
 # Roadmap
 
+## Orientação pessoal visível em Minha Saúde
+- [x] Separar orientação do check-in recolhido: resposta de hoje coloca orientação primeiro; pendência coloca check-in primeiro e aviso neutro, sem orientação de ontem.
+- [x] 27 regressões aprovadas; orientação, abrir/preencher/salvar/recarregar e ordem dos cartões conferidos em 440, 768 e 1280 px com respostas simuladas, sem gravações reais ou rolagem lateral. Ajuda pt/en/es atualizada. Compilação aprovada.
+- [ ] Conferir em conta Premium sem vínculo com resposta real: a sessão disponível está vinculada e não representa esse fluxo; publicação não solicitada.
+
 ## Check-in em pares sem perder a leitura no celular
 - [x] Mesmos pares nos dois formulários: dor/DOMS → sono/cansaço → estresse/recuperação; separadores discretos preservam os grupos empilhados no celular.
 - [x] Duas colunas apenas em tablet/desktop com espaço útil suficiente; sem alterar notas, persistência ou regras clínicas.

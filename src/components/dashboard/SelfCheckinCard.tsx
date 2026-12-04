@@ -41,6 +41,11 @@ const SCALES: Record<Lang, Record<SelfCheckinKey, [string, string, string]>> = {
     readiness: ["Sensación de recuperación", "Nada recuperado", "Totalmente recuperado"],
   },
 };
+const GUIDANCE: Record<Lang, { title: string; pending: string }> = {
+  pt: { title: "Orientação de hoje", pending: "Responda ao check-in acima para receber a orientação de hoje." },
+  en: { title: "Today's guidance", pending: "Answer the check-in above to receive today's guidance." },
+  es: { title: "Orientación de hoy", pending: "Responde al check-in de arriba para recibir la orientación de hoy." },
+};
 const UI: Record<Lang, { title: string; done: string; pending: string; save: string; edit: string; needPain: string; error: string; intro: string }> = {
   pt: { title: "Check-in do dia", done: "Respondido hoje", pending: "Pendente", save: "Salvar e ver a orientação de hoje", edit: "Ajustar respostas de hoje", needPain: "Arraste a escala de dor para registrar o dia.", error: "Não foi possível salvar agora. Tente novamente.", intro: "Leva menos de um minuto. Ao salvar, você recebe a orientação de hoje para os seus exercícios." },
   en: { title: "Daily check-in", done: "Answered today", pending: "Pending", save: "Save and see today's guidance", edit: "Adjust today's answers", needPain: "Drag the pain scale to record the day.", error: "Could not save right now. Please try again.", intro: "It takes less than a minute. When you save, you get today's guidance for your exercises." },
@@ -61,10 +66,11 @@ const SelfCheckinCard = () => {
     queryKey,
     enabled: !!user?.id,
     queryFn: async () => {
+      if (!user) return [];
       const { data, error } = await supabase
         .from("self_checkins")
         .select("checkin_date, pain, soreness, sleep, stress, fatigue, readiness")
-        .eq("user_id", user!.id)
+        .eq("user_id", user.id)
         .gte("checkin_date", addIsoDays(today, -15))
         .order("checkin_date", { ascending: true });
       if (error) throw error;
@@ -85,25 +91,31 @@ const SelfCheckinCard = () => {
     setPainTouched(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [todayRow?.checkin_date, isLoading]);
-  // Pendente abre sozinho uma vez; respondido fica recolhido até o toque.
-  useEffect(() => { if (!isLoading && !todayRow) setOpen(true); }, [isLoading]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const save = useMutation({
     mutationFn: async () => {
-      const row = { user_id: user!.id, checkin_date: today, updated_at: new Date().toISOString() } as Record<string, unknown>;
+      if (!user) throw new Error("Authentication required");
+      const row = { user_id: user.id, checkin_date: today, updated_at: new Date().toISOString() } as Record<string, unknown>;
       SELF_CHECKIN_KEYS.forEach((k) => { row[k] = values[k] ?? 5; });
       const { error } = await supabase.from("self_checkins").upsert(row as never, { onConflict: "user_id,checkin_date" });
       if (error) throw error;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey }); setEditing(false); setOpen(true); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey }); setEditing(false); setOpen(false); },
   });
 
   if (!user || isLoading) return null;
   const answered = !!todayRow && !editing;
   const canSave = canSaveSelfCheckin({ answeredToday: !!todayRow, painTouched });
 
-  return (
-    <Card data-testid="self-checkin">
+  const guidance = (
+    <section aria-label={GUIDANCE[lang].title} className="space-y-2" data-testid="self-guidance">
+      <h2 className="text-sm font-semibold text-foreground">{GUIDANCE[lang].title}</h2>
+      {todayRow ? <PainSignalNotice history={history} today={today} self /> : (
+        <p className="text-sm text-muted-foreground">{GUIDANCE[lang].pending}</p>
+      )}
+    </section>
+  );
+  const checkin = (
+    <Card data-testid="self-checkin" key="checkin">
       <Button
         variant="ghost"
         type="button"
@@ -124,7 +136,6 @@ const SelfCheckinCard = () => {
         <CardContent className="pt-0 space-y-4">
           {answered ? (
             <>
-              <PainSignalNotice history={history} today={today} self />
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>{ui.edit}</Button>
                 <CrisisProtocol />
@@ -167,6 +178,7 @@ const SelfCheckinCard = () => {
       )}
     </Card>
   );
+  return <div className="space-y-4">{todayRow ? <>{guidance}{checkin}</> : <>{checkin}{guidance}</>}</div>;
 };
 
 export default SelfCheckinCard;
