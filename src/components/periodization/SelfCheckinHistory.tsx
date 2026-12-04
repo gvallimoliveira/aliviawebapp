@@ -23,8 +23,8 @@ const UPGRADE = {
 // Curves that coincide stay readable: the first is solid, the next ones are dashed over it and their points shrink into rings.
 const DASH = [undefined, "8 6", "3 5", "12 4 3 4"];
 const color: Record<SelfCheckinKey, string> = { pain: "hsl(var(--chart-1))", soreness: "hsl(var(--chart-2))", fatigue: "hsl(var(--chart-3))", stress: "hsl(var(--chart-4))", sleep: "hsl(var(--chart-5))", readiness: "hsl(var(--chart-6))" };
-export default function SelfCheckinHistory({ history, today, subscription = false }: { history: SelfHistoryRow[]; today: string; subscription?: boolean }) {
-  const { language } = useLanguage();
+export default function SelfCheckinHistory({ history, today, subscription = false, accompanied = false }: { history: SelfHistoryRow[]; today: string; subscription?: boolean; accompanied?: boolean }) {
+  const { language, t } = useLanguage();
   const lang = language === "en" || language === "es" ? language : "pt";
   const ui = COPY[lang];
   const [open, setOpen] = useState(false);
@@ -48,10 +48,14 @@ export default function SelfCheckinHistory({ history, today, subscription = fals
   const upgrade = UPGRADE[lang];
   const selected = subscription ? keys : keys.slice(0, 1);
   const window = historyWindows(subscription).includes(days) ? days : 7;
-  const points = buildSelfHistory(history, today, window, subscription);
+  const points = buildSelfHistory(history, today, window, subscription, accompanied);
+  const todayScore = accompanied ? points.find(p => p.checkin_date === today)?.compositeReadiness : null;
   const formatDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(lang, { day: "2-digit", month: "2-digit" });
   return <>
-    <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setOpen(true)}><BarChart3 className="h-4 w-4" />{ui.open}</Button>
+    <div className="flex flex-wrap items-center justify-end gap-3">
+      {accompanied && <span className="text-sm font-medium text-foreground">{t('checkin.composite_today')}: {todayScore == null ? '—' : `${todayScore}%`}</span>}
+      <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setOpen(true)}><BarChart3 className="h-4 w-4" />{ui.open}</Button>
+    </div>
     <Dialog open={open} onOpenChange={value => { setOpen(value); if (!value) { setShowUpgrade(false); setShowBenefits(false); } }}>
       <DialogContent className="w-[calc(100%-1rem)] max-w-3xl max-h-[90dvh] overflow-y-auto rounded-lg p-4 sm:p-6">
         <DialogHeader className="pr-6"><DialogTitle>{ui.title}</DialogTitle><DialogDescription>{ui.note}</DialogDescription></DialogHeader>
@@ -87,6 +91,19 @@ export default function SelfCheckinHistory({ history, today, subscription = fals
             </LineChart></ResponsiveContainer>
           </div> : <p className="py-8 text-center text-sm text-muted-foreground">{ui.empty}</p>)}
         </section>)}
+        {accompanied && <section className="space-y-3 border-t border-border pt-3">
+          <h3 className="flex items-center gap-2 text-sm font-medium"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-primary" />{t('checkin.composite_title')} · 0–100%</h3>
+          <p className="text-xs text-muted-foreground">{t('checkin.composite_note')}</p>
+          {points.some(p => p.compositeReadiness != null) ? <div className="h-52 w-full min-w-0" role="img" aria-label={t('checkin.composite_title')}>
+            <ResponsiveContainer width="100%" height="100%"><LineChart data={points} margin={{ top: 12, right: 12, bottom: 0, left: -22 }}>
+              <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="checkin_date" tickFormatter={formatDate} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} minTickGap={24} />
+              <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
+              <Tooltip labelFormatter={v => formatDate(String(v))} formatter={v => [`${v}%`, t('checkin.composite_title')]} contentStyle={{ background: "hsl(var(--background))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }} />
+              <Line type="linear" dataKey="compositeReadiness" name={t('checkin.composite_title')} stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 3 }} connectNulls={false} isAnimationActive={false} />
+            </LineChart></ResponsiveContainer>
+          </div> : <p className="py-8 text-center text-sm text-muted-foreground">{ui.empty}</p>}
+        </section>}
       </DialogContent>
     </Dialog>
   </>;

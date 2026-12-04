@@ -473,3 +473,9 @@
 - [x] Testes, percurso autenticado, implantação e fechamento.
 
 - [ ] Conferir em aparelhos físicos e acompanhar uma renovação/reembolso reais: depende de aparelho e pagamento reais; publicação das telas ainda não solicitada.
+
+## Prontidão acompanhada e progressão gradual
+- [x] Exibir prontidão calculada e gráfico somente para acompanhado, mantendo autônomo sem cálculo composto.
+- [x] Aplicar séries/carga/isometria em um passo, sem alterar plano e com veto diário.
+- [x] Conferir regras, ajuda pt/en/es e percurso no celular/computador: 125 testes passaram, build OK; link de demonstração com resposta salva e recarga conferido em 440/1280px; componentes acompanhado/autônomo, nota 78%, períodos e EN/ES conferidos com dados isolados. Função implantada; sem alterações em respostas ou planos.
+- Limites desta entrega: não gerada uma nova revisão real nem alterada uma dose clínica; aprovação clínica das sugestões e publicação do app continuam dependentes do usuário.

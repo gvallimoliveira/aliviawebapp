@@ -2,6 +2,19 @@ import { describe, expect, it } from "vitest";
 import { buildSelfHistory, historySelection, historyWindows, requestHistoryWindow } from "@/lib/selfCheckinHistory";
 
 describe("personal check-in history", () => {
+  it('only calculates composite readiness for accompanied patients, preserving raw recovery', () => {
+    const rows = [{checkin_date: '2026-12-04', readiness: 8, sleep: 8, pain: 3, soreness: 3, fatigue: 3, stress: 3}];
+    const linked = buildSelfHistory(rows, '2026-12-04', 7, true, true);
+    expect(linked[6].compositeReadiness).toBe(78);
+    expect(linked[6].readiness).toBe(8);
+    expect(linked[5].compositeReadiness).toBeNull();
+    expect(buildSelfHistory(rows, '2026-12-04', 7, true)[6]).not.toHaveProperty('compositeReadiness');
+  });
+  it('keeps missing composite values blank and uses only answered items', () => {
+    const points = buildSelfHistory([{checkin_date: '2026-12-03'}, {checkin_date: '2026-12-04', sleep: 10}], '2026-12-04', 7, true, true);
+    expect(points[5].compositeReadiness).toBeNull();
+    expect(points[6].compositeReadiness).toBe(100);
+  });
   it.each([15, 30] as const)("invites single-purchase users at the %i-day limit without unlocking data", days => {
     expect(requestHistoryWindow(days, false)).toEqual({ days: 7, showUpgrade: true });
   });

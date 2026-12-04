@@ -52,25 +52,42 @@ export function weeklyGuard(rows: PainCheckin[], today: string, tolerance: Revie
  * One modest step on one existing strengthening exercise, never a phase change.
  * Without gym access: one more set, same repetitions. With gym access: fewer repetitions (8-10)
  * so the load can go up when the saved dose is in a higher repetition range; a dose already at
- * 8-10 or lower gets one more set instead.
+ * 8-10 or lower gets one more set first; at five sets, gym users can reach 6-8,
+ * otherwise compatible movements can add one intermediate isometric hold.
  */
 const REPS = /^(\d{1,2})(?:\s*(?:-|–|a|to)\s*(\d{1,2}))?(?:\s*(?:repetições|repeticiones|reps|repetitions))?$/i;
 const SETS = /^(\d)(?:\s*(?:-|–|a|to)\s*(\d))?(?:\s*(?:séries|series|sets))?$/i;
 export const LOAD_REPS = '8-10';
+export const MIN_LOAD_REPS = '6-8';
+export const MAX_SETS = 5;
+export const ISOMETRIC_SECONDS = { min: 10, max: 20 } as const;
+/** Explicit movement names only; never infer suitability from a complaint. */
+export function supportsIntermediateHold(name: string): boolean {
+ const n = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+ return /\b(biceps|triceps|remada\w*|rowing|rows?|remo\w*|puxada\w*|pulldown\w*|jalon\w*|agachamento\w*|squats?|sentadilla\w*|afundo\w*|lunges?|zancada\w*|perdigueiro|bird[ -]?dog)\b/.test(n)
+  || /(?:elevacao (?:de |da |dos )?panturrilha|calf raises?|elevacion (?:de )?pantorrilla|elevacao (?:de )?quadril|ponte(?: de gluteos)?|glute bridges?|hip raises?|puente(?: de gluteos)?|rotacao externa (?:de |do )?ombro|shoulder external rotation|external rotation (?:of (?:the )?)?shoulder|rotacion externa (?:de |del )?hombro|cadeira (?:flexora|extensora|adutora|abdutora)|leg curls?|leg extensions?|(?:hip|seated) (?:adduction|abduction)|(?:maquina|silla) (?:flexora|extensora|aductora|abductora))/.test(n);
+}
 export function weeklyDose(exercises: PlanExercise[], focusKey: string | null, allowed: boolean, hasGym = false) {
  const e = exercises.find(e => e.key === focusKey);
  if (!e) return null;
- const keep = { exercise: e.name, sets: e.sets, before: e.reps, after: e.reps, setsAfter: e.sets, changed: false, mode: null as 'sets' | 'load' | null, key: e.key };
+ const keep = { exercise: e.name, sets: e.sets, before: e.reps, after: e.reps, setsAfter: e.sets, changed: false, mode: null as 'sets' | 'load' | 'isometric' | null, holdSeconds: null as typeof ISOMETRIC_SECONDS | null, holdLastSets: null as number | null, key: e.key };
  const reps = e.reps.trim().match(REPS);
  const low = reps ? Number(reps[1]) : null;
+ const high = reps ? Number(reps[2] ?? reps[1]) : null;
  const strength = /^(strength|strengthening|resistance|functional_strength)$/i.test(e.category);
- if (!allowed || !strength || low === null || low < 5 || low > 30) return keep;
- if (hasGym && low >= 11) return { ...keep, after: LOAD_REPS, changed: true, mode: 'load' as const };
+ if (!allowed || !strength || low === null || high === null || low < 5 || high < low || high > 30) return keep;
  const sets = e.sets.trim().match(SETS);
  if (!sets) return keep;
  const from = Number(sets[1]); const to = sets[2] ? Number(sets[2]) : null;
- if (from < 1 || (to ?? from) > 4) return keep;
- return { ...keep, setsAfter: to ? `${from + 1}-${to + 1}` : String(from + 1), changed: true, mode: 'sets' as const };
+ if (from < 1 || (to ?? from) > MAX_SETS || (to !== null && to < from)) return keep;
+ if (hasGym && low >= 11) return { ...keep, after: LOAD_REPS, changed: true, mode: 'load' as const };
+ if ((to ?? from) < MAX_SETS) return { ...keep, setsAfter: to ? `${from + 1}-${to + 1}` : String(from + 1), changed: true, mode: 'sets' as const };
+ if (hasGym && low >= 8 && high <= 10) return { ...keep, after: MIN_LOAD_REPS, changed: true, mode: 'load' as const };
+ // Never stack a hold onto an existing isometric instruction.
+ if (from >= 2 && supportsIntermediateHold(e.name) && !/isom|susten|segur|hold|manten/i.test(`${e.name} ${e.description}`.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) {
+  return { ...keep, changed: true, mode: 'isometric' as const, holdSeconds: ISOMETRIC_SECONDS, holdLastSets: 2 };
+ }
+ return keep;
 }
 
 /** Four extraction paths; never completes a truncated clinical answer by inventing content. */

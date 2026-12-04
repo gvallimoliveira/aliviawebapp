@@ -516,7 +516,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                   {/* Paciente acompanhado vê as próprias notas em gráfico; a conduta fica com o profissional. */}
                   {info && painHistory.length > 0 && (
                     <div className="flex justify-end" data-testid="linked-checkin-history">
-                      <SelfCheckinHistory history={painHistory} today={info.today} subscription />
+                      <SelfCheckinHistory history={painHistory} today={info.today} subscription accompanied />
                     </div>
                   )}
                   {checkinDone ? (

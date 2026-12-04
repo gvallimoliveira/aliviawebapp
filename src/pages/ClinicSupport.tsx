@@ -727,6 +727,10 @@ const ClinicSupport = () => {
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.patient.faq.checkin_history.q")}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.patient.faq.checkin_history.a")}</AccordionContent>
             </AccordionItem>
+            <AccordionItem value="linked-readiness">
+              <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.patient.faq.linked_readiness.q")}</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.patient.faq.linked_readiness.a")}</AccordionContent>
+            </AccordionItem>
             <AccordionItem value="personal-self-checkin">
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.patient.faq.self_checkin.q")}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.patient.faq.self_checkin.a")}</AccordionContent>
