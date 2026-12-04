@@ -12,6 +12,7 @@ import { localISODate, addIsoDays } from "@/lib/periodization";
 import { SELF_CHECKIN_KEYS, canSaveSelfCheckin, type SelfCheckinKey } from "@/lib/selfCheckin";
 import PainSignalNotice from "@/components/periodization/PainSignalNotice";
 import CrisisProtocol from "@/components/periodization/CrisisProtocol";
+import CheckinScaleGroups from "@/components/periodization/CheckinScaleGroups";
 
 type Lang = "pt" | "en" | "es";
 const SCALES: Record<Lang, Record<SelfCheckinKey, [string, string, string]>> = {
@@ -132,27 +133,27 @@ const SelfCheckinCard = () => {
           ) : (
             <>
               <p className="text-xs text-muted-foreground">{ui.intro}</p>
-              {SELF_CHECKIN_KEYS.map((k) => {
+              <CheckinScaleGroups renderScale={(k) => {
                 const [label, low, high] = SCALES[lang][k];
                 const unset = k === "pain" && !todayRow && !painTouched;
                 return (
                   <div key={k} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium text-foreground">{label}</span>
-                      <Badge variant="outline" className="text-xs">{unset ? "—" : values[k] ?? 5}</Badge>
+                      <Badge variant="outline" className="shrink-0 text-xs">{unset ? "—" : values[k] ?? 5}</Badge>
                     </div>
                     <Slider
                       compact min={1} max={10} step={1} dragOnly aria-label={label}
                       value={[values[k] ?? 5]}
                       onValueChange={([v]) => { if (k === "pain") setPainTouched(true); setValues((prev) => ({ ...prev, [k]: v })); }}
                     />
-                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                    <div className="flex justify-between gap-3 text-[10px] text-muted-foreground [&>span:last-child]:text-right">
                       <span><strong className="text-foreground">1</strong> · {low}</span>
                       <span>{high} · <strong className="text-foreground">10</strong></span>
                     </div>
                   </div>
                 );
-              })}
+              }} />
               {!canSave && <p className="text-xs text-muted-foreground">{ui.needPain}</p>}
               {save.isError && <p className="text-xs text-destructive">{ui.error}</p>}
               <Button type="button" className="w-full rounded-xl gap-2" disabled={!canSave || save.isPending} onClick={() => save.mutate()}>

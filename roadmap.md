@@ -1,5 +1,10 @@
 # Roadmap
 
+## Check-in em pares sem perder a leitura no celular
+- [x] Mesmos pares nos dois formulários: dor/DOMS → sono/cansaço → estresse/recuperação; separadores discretos preservam os grupos empilhados no celular.
+- [x] Duas colunas apenas em tablet/desktop com espaço útil suficiente; sem alterar notas, persistência ou regras clínicas.
+- [x] 35 regressões aprovadas; ambos os formulários conferidos em 440, 768 e 1280 px sem rolagem lateral ou erros, com dados fictícios; interação e salvar/reler pessoal simulados, sem gravação real. Compilação aprovada. Publicação não solicitada.
+
 ## Primeira leitura do check-in e linguagem de condições
 - [x] Dor 6 sem histórico recente: amarelo de manutenção, sem progressão; preservar redução/proteção prioritárias e não inventar subida da dor.
 - [x] Subtítulo de Minhas condições: região/queixa em pt/en/es.

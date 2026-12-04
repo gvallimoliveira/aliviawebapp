@@ -17,6 +17,7 @@ import CardioPrintReader from "@/components/periodization/CardioPrintReader";
 import ExternalWorkoutImport from "@/components/periodization/ExternalWorkoutImport";
 import ClinicBrandHeader from "@/components/ClinicBrandHeader";
 import PainSignalNotice from "@/components/periodization/PainSignalNotice";
+import CheckinScaleGroups from "@/components/periodization/CheckinScaleGroups";
 import { clinicAssessmentTheme } from "@/lib/clinicAssessmentTheme";
 
 const LEVEL_BADGE: Record<string, { label: string; className: string }> = {
@@ -455,7 +456,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
     : "";
 
   const content = (
-      <div className={embedded ? "w-full space-y-4" : "w-full max-w-lg space-y-4"} style={clinicAssessmentTheme(info?.clinic_brand_color)}>
+      <div className={embedded ? "w-full space-y-4" : "w-full max-w-lg md:max-w-2xl space-y-4"} style={clinicAssessmentTheme(info?.clinic_brand_color)}>
         {state === "ready" && info?.clinic_name && <ClinicBrandHeader {...info} />}
         <Card>
           <CardHeader className="pb-3">
@@ -530,11 +531,14 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                     </div>
                   ) : (
                     <>
-                      {CHECKIN_ITEMS.map((item) => (
+                      <CheckinScaleGroups renderScale={(key) => {
+                        const item = CHECKIN_ITEMS.find((scale) => scale.key === key);
+                        if (!item) return null;
+                        return (
                         <div key={item.key} className="space-y-1.5">
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-medium text-foreground">{item.label}</span>
-                            <Badge variant="outline" className="text-xs">
+                            <Badge variant="outline" className="shrink-0 text-xs">
                               {item.key === "pain" && painUnset ? "—" : values[item.key] ?? 5}
                             </Badge>
                           </div>
@@ -547,12 +551,13 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                             aria-label={item.label}
                             onValueChange={([v]) => { setScalesTouched(true); if (item.key === "pain") setPainTouched(true); setValues((prev) => ({ ...prev, [item.key]: v })); }}
                           />
-                          <div className="flex justify-between text-[10px] text-muted-foreground">
+                          <div className="flex justify-between gap-3 text-[10px] text-muted-foreground [&>span:last-child]:text-right">
                             <span><strong className="text-foreground">1</strong> · {item.low}</span>
                             <span>{item.high} · <strong className="text-foreground">10</strong></span>
                           </div>
                         </div>
-                      ))}
+                        );
+                      }} />
                       <div className="space-y-1.5 rounded-xl border border-border p-3">
                         <label htmlFor="resting-hr" className="text-sm font-medium text-foreground">
                           Frequência cardíaca ao acordar (opcional)

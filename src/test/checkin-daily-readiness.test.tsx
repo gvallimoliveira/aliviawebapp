@@ -9,7 +9,7 @@ vi.mock("@/lib/seo", () => ({ setSeo: vi.fn() }));
 vi.mock("@/components/periodization/CardioPrintReader", () => ({ default: () => null }));
 vi.mock("@/components/periodization/ExternalWorkoutImport", () => ({ default: () => null }));
 vi.mock("@/components/ClinicBrandHeader", () => ({ default: () => null }));
-vi.mock("@/components/ui/slider", () => ({ Slider: ({ onValueChange }: any) => <button onClick={() => onValueChange([8])}>Set scale</button> }));
+vi.mock("@/components/ui/slider", () => ({ Slider: ({ onValueChange, "aria-label": label }: any) => <button aria-label={label} onClick={() => onValueChange([8])}>Set scale</button> }));
 vi.mock("@/components/ui/tabs", () => ({
   Tabs: ({ children }: any) => <div>{children}</div>, TabsContent: ({ children }: any) => <div>{children}</div>,
   TabsList: ({ children }: any) => <div>{children}</div>, TabsTrigger: ({ children }: any) => <div>{children}</div>,
@@ -42,7 +42,7 @@ describe("daily readiness independent of session load", () => {
     invoke.mockImplementation(async (_: string, { body }: any) => ({ data: body.action === "load" ? { info: { ...info, today_targets: [] } } : { ok: true } }));
     render(<PeriodizationCheckin token="patient-token" embedded />);
     fireEvent.click(await screen.findByRole("button", { name: "Ajustar respostas de hoje" }));
-    fireEvent.click(screen.getAllByText("Set scale")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Percepção de recuperação (PSR)" }));
     fireEvent.click(screen.getByRole("button", { name: "Enviar check-in" }));
     await waitFor(() => expect(invoke.mock.calls.filter((c) => c[1].body.action === "submit_checkin")).toHaveLength(1));
     const request = invoke.mock.calls.find((c) => c[1].body.action === "submit_checkin")?.[1].body;
