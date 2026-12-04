@@ -314,7 +314,7 @@ const categories: ToolCategory[] = [
         key: "insights_flareup",
         icon: Activity,
         title: "Flare-up e sobrecarga",
-        desc: "Cruza a dor dos check-ins de prontidão com a carga de treino: flare-up é a dor do último check-in (em até 3 dias) pelo menos 2 pontos acima da média de 30 dias, com 3+ check-ins. O card também mostra ACWR (ideal 0,8–1,3) e quedas de prontidão; pico de dor com ACWR acima de 1,3 eleva o caso a risco alto.",
+        desc: "Cruza a dor informada nos check-ins de prontidão com a carga de treino. Agudização (flare-up) considera o último check-in (em até 3 dias): dor 7 ou mais é sempre sinalizada como risco alto; subida de 2 pontos ou mais sobre a média dos 7 dias anteriores só conta quando a dor chega a 5 ou mais (2 → 4 é oscilação esperada); dor que subiu ontem e não cedeu hoje também entra. O card também mostra ACWR (carga aguda ÷ crônica, ideal 0,8-1,3) e quedas de prontidão. Agudização combinada com ACWR acima de 1,3 eleva o caso a risco alto. A mesma regra orienta a conduta do dia no prontuário e a orientação que o paciente recebe ao responder o check-in.",
       },
       {
         key: "insights_reassessment",

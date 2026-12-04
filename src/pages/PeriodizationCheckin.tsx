@@ -16,6 +16,7 @@ import { plannedLoad, trainingLoad, loadLevelFromRpe } from "@/lib/periodization
 import CardioPrintReader from "@/components/periodization/CardioPrintReader";
 import ExternalWorkoutImport from "@/components/periodization/ExternalWorkoutImport";
 import ClinicBrandHeader from "@/components/ClinicBrandHeader";
+import PainSignalNotice from "@/components/periodization/PainSignalNotice";
 import { clinicAssessmentTheme } from "@/lib/clinicAssessmentTheme";
 
 const LEVEL_BADGE: Record<string, { label: string; className: string }> = {
@@ -171,6 +172,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
   const [errorMsg, setErrorMsg] = useState("");
   const [values, setValues] = useState<Record<string, number>>({});
   const [scalesTouched, setScalesTouched] = useState(false);
+  const [painHistory, setPainHistory] = useState<any[]>([]);
   const [note, setNote] = useState("");
   const [restingHr, setRestingHr] = useState("");
   const [peakHr, setPeakHr] = useState("");
@@ -245,6 +247,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
       }
       setInfo(loaded);
       setCheckinDone(!!loaded.today_checkin);
+      setPainHistory(Array.isArray((loaded as any).pain_history) ? (loaded as any).pain_history : []);
       setScalesTouched(false);
       setNote(typeof loaded.today_checkin?.note === "string" ? loaded.today_checkin.note : "");
       setSessionDate(loaded.today);
@@ -292,6 +295,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
     });
     setSavingCheckin(false);
     if (error || !data?.ok) return fail("Não foi possível enviar agora. Tente novamente.");
+    setPainHistory(Array.isArray(data.pain_history) ? data.pain_history : []);
     setCheckinDone(true);
     setScalesTouched(false);
     // Sessão de carga preenchida mas não enviada segue junto.
@@ -504,6 +508,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                     <div className="text-center py-6 space-y-2">
                       <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
                       <p className="text-sm font-semibold text-foreground">Prontidão de hoje registrada</p>
+                      {info && <PainSignalNotice history={painHistory} today={info.today} />}
                       <div className="space-y-1 text-left">
                         {CHECKIN_ITEMS.map((item) => (
                           <div key={item.key} className="flex justify-between gap-2 text-xs">

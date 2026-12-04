@@ -37,7 +37,7 @@
 - Dashboard/clinic effects depend on `user?.id`, not `user`; token refresh must not reset open screens.
 - Recovery decisions (load matrix, day adjustment, load card) use `recoverySignal` in `periodization.ts`: check-in readiness is the universal base and morning resting HR, when fresh with baseline, takes priority (most conservative wins); patients often skip morning HR.
 - Load control has one session-entry path (monitored-session block + microcycle shortcut); the load card is read-only plus manual check-in, and cardio analysis appears only when HR data exists.
-- Load-control "Conduta do dia" derives only from `dailyConduct.ts` (safety → recovery → yesterday/effort coherence → ACWR trend); one deterministic priority order keeps the top recommendation consistent and works with a single check-in.
+- Load-control "Conduta do dia" derives only from `dailyConduct.ts` (safety → treated-area pain → recovery → yesterday/effort coherence → ACWR trend); one priority order, works with a single check-in.
 - TSL 1-min, TC6M and TD6M use only pure `cardioFunctionalTests.ts`; keep record, sheet and reports consistent without AI.
 - Read nested AGENTS.md before edits; Studio and patient-evolution rules live there.
 - Patient links use ClinicBrandHeader/scoped clinicAssessmentTheme, including WelcomeStep. PDFs share section renderers, resolveAssessmentBranding and per-document applyPdfBranding; preserve warnings and clinic isolation.

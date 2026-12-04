@@ -8,6 +8,7 @@
 // POST { action: "submit_planned_session", token, session: { session_date, track, planned_duration_min, planned_rpe, title } }  (só treinador)
 
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { painSignal, type PainCheckin } from "../_shared/painSignal.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { visionRequest } from "../_shared/economical-vision.ts";
@@ -35,6 +36,17 @@ const clampScale = (v: unknown): number | null => {
 
 // Data do dia no fuso do Brasil: depois das 21h (UTC-3) a data UTC já é o dia seguinte
 // e o check-in caía na data errada.
+/** Histórico curto da dor para o semáforo do paciente (regra em _shared/painSignal.ts). */
+async function painHistory(supabase: ReturnType<typeof createClient>, patientId: string) {
+  const { data } = await supabase
+    .from("readiness_checkins")
+    .select("checkin_date, pain, soreness, sleep, stress, fatigue")
+    .eq("patient_id", patientId)
+    .gte("checkin_date", isoMinusDays(todayISO(), 15))
+    .order("checkin_date", { ascending: true });
+  return data || [];
+}
+
 const todayISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 /** Janela retroativa do sRPE do paciente: hoje e os 7 dias anteriores (horário de Brasília). */
 const SRPE_BACKFILL_DAYS = 7;
@@ -291,8 +303,10 @@ serve(async (req) => {
         if (age >= 5 && age <= 110) hrCeiling = Math.round((207 - 0.7 * age) * (PCT[profileKey] ?? 0.85));
       }
 
+      const painRows = link.audience === "coach" ? [] : await painHistory(supabase, patient.id);
       return json({
         info: {
+          pain_history: painRows,
           hr_ceiling: hrCeiling,
           patient_name: patient.full_name ?? null,
           professional_name: professionalName,
@@ -392,7 +406,7 @@ serve(async (req) => {
       });
 
       await supabase.from("periodization_links").update({ last_used_at: new Date().toISOString() }).eq("id", link.id);
-      return json({ ok: true });
+      return json({ ok: true, pain_history: link.audience === "coach" ? [] : await painHistory(supabase, patient.id) });
     }
 
     if (action === "submit_srpe") {
@@ -771,6 +785,13 @@ async function maybeAlert(
       reasons.push(`queda de prontidão (${baseline} → ${current})`);
     }
     if (current !== null && current < 40) reasons.push(`prontidão baixa (${current}/100)`);
+    // Dor da região tratada no check-in de hoje: só o vermelho avisa (dor >= 7, salto ou dor que não cedeu).
+    const pain = painSignal((checkins || []) as PainCheckin[], { today: todayISO(), maxAgeDays: 0 });
+    if (pain?.level === "red") {
+      reasons.unshift(pain.reason === "severe"
+        ? `dor ${pain.pain}/10 na região tratada`
+        : `agudização da dor (${pain.baseline ?? "—"} → ${pain.pain})`);
+    }
 
     // Dose planejada x percebida NÃO gera notificação (decisão do usuário):
     // fica só no prontuário, onde sessões sem resposta e futuras ficam à parte.

@@ -729,6 +729,20 @@
       "when": 1796317212407,
       "tag": "0103_exercise_program_providers",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796342688850,
+      "tag": "0104_pain_flare_rule",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796342847952,
+      "tag": "0105_self_checkins",
+      "breakpoints": true
     }
   ]
 }

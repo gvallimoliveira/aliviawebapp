@@ -432,3 +432,8 @@
 - [x] Diretriz compartilhada: indicação respiratória, padrões funcionais pertinentes, dose individual e progressão por resposta; preservar planos salvos e acessos.
 - [x] 46 testes aprovados; duas gerações autenticadas com caso sintético de joelho, sem salvar avaliação/prontuário: final sem respiração/saltos, com esforço, descanso e regressão; D.I.F.I distingue déficit não medido. Ajuda pt/en/es e janela de FAQ conferida em desktop/440 px sem overflow/erros. Três funções implantadas.
 - Limites: não criado HEP clínico real nem concluída conversa clínica real para teste; a calibração ainda requer revisão profissional dos programas, sem promessa de precisão universal da IA. Planos históricos não foram regenerados.
+
+## Sinal de dor e semáforo do dia
+- [x] Regra única de dor (chegada + subida, dor 7+ sempre vermelho, dor muscular separada, regra das 24 h) na conduta do dia, no alerta de agudização dos Insights, no aviso ao fisioterapeuta e na orientação ao paciente após o check-in.
+- [x] Check-in do dia para quem não tem fisioterapeuta, só Premium (avulso ou mensal), com orientação imediata.
+- [ ] Ainda não feito: protocolo de crise (SOS) e convite a procurar fisioterapeuta quando o vermelho persiste; decidir se o diário de dor do Premium mensal continua ao lado do check-in.

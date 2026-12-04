@@ -4859,6 +4859,52 @@ export type Database = {
           },
         ]
       }
+      self_checkins: {
+        Row: {
+          checkin_date: string
+          created_at: string
+          fatigue: number | null
+          id: string
+          note: string | null
+          pain: number | null
+          readiness: number | null
+          sleep: number | null
+          soreness: number | null
+          stress: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checkin_date: string
+          created_at?: string
+          fatigue?: number | null
+          id?: string
+          note?: string | null
+          pain?: number | null
+          readiness?: number | null
+          sleep?: number | null
+          soreness?: number | null
+          stress?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          checkin_date?: string
+          created_at?: string
+          fatigue?: number | null
+          id?: string
+          note?: string | null
+          pain?: number | null
+          readiness?: number | null
+          sleep?: number | null
+          soreness?: number | null
+          stress?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       session_note_templates: {
         Row: {
           content: string

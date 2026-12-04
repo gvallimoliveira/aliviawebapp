@@ -31,6 +31,7 @@ import ClinicTrialBanner, { ClinicTrialBlockOverlay, useClinicTrial } from "@/co
 // Lazy — only rendered when the corresponding tab/section opens
 const PainDiary = lazy(() => import("@/components/dashboard/PainDiary"));
 const PatientCheckinCard = lazy(() => import("@/components/dashboard/PatientCheckinCard"));
+const SelfCheckinCard = lazy(() => import("@/components/dashboard/SelfCheckinCard"));
 const ExerciseChecklist = lazy(() => import("@/components/dashboard/ExerciseChecklist"));
 const EvolutionSummary = lazy(() => import("@/components/dashboard/EvolutionSummary"));
 const AdaptiveProgressionCard = lazy(() => import("@/components/dashboard/AdaptiveProgressionCard"));
@@ -75,6 +76,7 @@ import { usePatientCare } from "@/hooks/usePatientCare";
 import { CareLinksManager, EndedCareNote } from "@/components/dashboard/CareLinksManager";
 import { OfficialAssessmentButton, IndependentSelfAssessmentPill } from "@/components/dashboard/LinkedPatientAssessment";
 import { resolvePatientTab } from "@/lib/patientNavigation";
+import { canUseSelfCheckin } from "@/lib/selfCheckin";
 import { CareProviderSelector } from "@/components/dashboard/CareProviderSelector";
 import { careKey, resolveCareSelection } from "@/lib/careProviders";
 import { findPendingPremiumPlan } from "@/lib/pendingPremiumPlan";
@@ -825,6 +827,7 @@ const Dashboard = () => {
         </Card>
       )}
       {!patientCare.linked && <UpgradeBanner premiumAccess={premiumAccess} premiumLoading={premiumLoading} professional={professional} />}
+      {canUseSelfCheckin({ linked: patientCare.linked, hasPremium: !!premiumAccess?.has_access }) && <SelfCheckinCard />}
 
       {/* Minhas condições — um acompanhamento por região/diagnóstico */}
       <ConditionOverviewCards

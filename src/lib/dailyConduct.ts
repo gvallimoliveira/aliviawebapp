@@ -1,12 +1,14 @@
 /**
  * Conduta do dia — tradução determinística dos dados de carga em "o que fazer hoje".
- * Hierarquia: 1) segurança (teto FC, SpO₂) → 2) recuperação (prontidão; FC ao
+ * Hierarquia: 1) segurança (teto FC, SpO₂) → 1b) dor da região tratada
+ * (`painSignal`: dor ≥ 7 sempre no topo) → 2) recuperação (prontidão; FC ao
  * acordar prioritária quando existe) → 3) estímulo de ontem/coerência PSE × FC →
  * 4) tendência (ACWR, só com histórico). Funciona já com 1 check-in ou 1 sessão.
  * Sempre sugestão ao fisioterapeuta, nunca decisão. Sem IA.
  */
 import { localISODate, recoverySignal, acwr, addIsoDays as addIsoDaysSafe, trainingLoad } from "./periodization";
 import { acwrZone, SPO2_ALERT } from "./cardioSafety";
+import { painSignal } from "./painSignal";
 
 export type ConductTone = "stop" | "reduce" | "hold" | "go" | "info";
 
@@ -51,6 +53,26 @@ export function dailyConduct(opts: {
   const badRecovery = recent.find((e) => typeof e.hr_recovery_1min === "number" && e.hr_recovery_1min < 12 && !opts.betaBlocker);
   if (badRecovery) items.push({ tone: "reduce", action: "Prefira estímulo leve e observe a recuperação", why: `A FC caiu só ${badRecovery.hr_recovery_1min} bpm no 1º minuto após o esforço (esperado ≥ 12).` });
 
+  // 1b) Dor da região tratada (check-in de até 2 dias): chegada e subida pesam juntas.
+  const ps = painSignal(opts.checkins, { today, maxAgeDays: 2 });
+  const rise = ps && ps.baseline !== null ? `de ${String(ps.baseline).replace(".", ",")} para ${ps.pain}` : "";
+  if (ps?.level === "red") {
+    const why = ps.reason === "severe"
+      ? `Dor ${ps.pain}/10 na região tratada no último check-in (faixa severa).`
+      : ps.reason === "jump"
+        ? `A dor da região tratada saltou ${rise} no último check-in.`
+        : `A dor da região tratada subiu e não cedeu em 24 h (${rise}).`;
+    items.push({ tone: "stop", action: "Proteja a região tratada hoje: sem fortalecimento nem impacto", why });
+  } else if (ps?.conduct === "reduce" && ps.reason !== "systemic") {
+    items.push({
+      tone: "reduce",
+      action: "Reduza a dose na região tratada (cerca de 30% ou uma série a menos), sem impacto",
+      why: ps.reason === "not_settling" ? `A dor subiu e não cedeu em 24 h (${rise}).` : `A dor da região tratada subiu ${rise}, no topo da faixa moderada.`,
+    });
+  } else if (ps?.reason === "hold") {
+    items.push({ tone: "hold", action: "Mantenha a dose na região tratada, sem progredir", why: `A dor subiu ${rise}, ainda na faixa manejável${ps.doms ? "; a dor muscular tardia também está alta" : ""}. Se não ceder em 24 h, reduza.` });
+  }
+
   // 2) Recuperação (prontidão universal, FC ao acordar prioritária)
   const rec = recoverySignal(opts.checkins, opts.rhrAlert ?? 7);
   const lastCheckin = [...opts.checkins].sort((a, b) => a.checkin_date.localeCompare(b.checkin_date)).pop();
@@ -86,6 +108,9 @@ export function dailyConduct(opts: {
   }
   if (checkinAge !== null && checkinAge > 2 && !items.some((i) => i.action.startsWith("Peça"))) {
     items.push({ tone: "info", action: "Peça um check-in atualizado", why: `O último check-in foi há ${checkinAge} dias.` });
+  }
+  if (ps?.reason === "doms") {
+    items.push({ tone: "info", action: "Dor muscular tardia predomina", why: `Região tratada estável (${ps.pain}/10) com dor muscular tardia alta: adaptação ao estímulo, não agudização.` });
   }
   if (todayPlan.length) {
     const planned = todayPlan.map((s) => ({ label: TRACK_LABEL[s.track] ?? s.track, minutes: s.planned_duration_min ?? null, rpe: s.planned_rpe ?? null }));
