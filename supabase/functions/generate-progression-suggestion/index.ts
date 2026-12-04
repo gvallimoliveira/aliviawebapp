@@ -51,13 +51,15 @@ Deno.serve(async req => {
   const saved = history.find(r=>r.assessment_id===a.id) ?? null;
   const eligibility = weeklyEligibility(rows,today,history[0]?.completed_at ?? null,single,history.some(r=>r.assessment_id===a.id),a.paid_at ?? a.created_at);
   const phases = planPhases(a.treatment_plan);
+  // Same answer the plan generator read: decides whether a step adds a set (no gym) or load (gym).
+  const hasGym = String((a.anamnesis_data as {hasGymAccess?: unknown} | null)?.hasGymAccess ?? '').includes('yes');
   const report = (record: typeof saved, reason=eligibility.reason) => {
    const evidence = record?.evidence as {phaseId?: string;tolerance?: 'yes'|'no'|'unknown'} | undefined;
    const guard = weeklyGuard(rows,today,evidence?.tolerance ?? 'unknown');
    const suggestion = record?.suggestion;
    const selected = phases.find(p=>p.id===evidence?.phaseId);
-   const dose = suggestion ? weeklyDose(selected?.exercises ?? [],suggestion.focusKey,guard.canProgress) : null;
-   return { ...eligibility,reason,single,review:record ? {id:record.id,suggestion,createdAt:record.completed_at,language:record.language,evidence:record.evidence}:null,guard,dose,phases };
+   const dose = suggestion ? weeklyDose(selected?.exercises ?? [],suggestion.focusKey,guard.canProgress,hasGym) : null;
+   return { ...eligibility,reason,single,review:record ? {id:record.id,suggestion,createdAt:record.completed_at,language:record.language,evidence:record.evidence}:null,guard,dose,hasGym,phases };
   };
   if (body.action === 'status') return reply(report(saved));
   if (eligibility.reason !== 'available') return reply(report(saved));

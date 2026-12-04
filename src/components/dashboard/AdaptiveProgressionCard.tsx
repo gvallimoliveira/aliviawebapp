@@ -18,7 +18,7 @@ import { patientStopRule, patientStopRuleTitle } from '@/constants/patientPlanTe
 
 interface Assessment { id: string; type?: string; status?: string; professional_id?: string | null; clinic_id?: string | null; treatment_plan?: unknown; red_flags?: { any_positive?: boolean } | null; }
 interface Status {
- reason: string; count: number; nextAt: string | null; singleAt: string | null; single: boolean; phases: PlanPhase[];
+ reason: string; count: number; nextAt: string | null; singleAt: string | null; single: boolean; hasGym?: boolean; phases: PlanPhase[];
  review: { id: string; suggestion: WeeklyReview; createdAt: string; language: string; evidence: ReviewInput } | null;
 }
 const AdaptiveProgressionCard = ({ premiumAccess, assessments }: { premiumAccess: { has_access?: boolean; subscription_active?: boolean } | null; assessments: Assessment[] }) => {
@@ -43,7 +43,7 @@ const AdaptiveProgressionCard = ({ premiumAccess, assessments }: { premiumAccess
  useEffect(()=>{setOpen(false);setPhaseId('');setTolerance('unknown');setActivity('');setFailed(false);},[user?.id,a?.id]);
  const review=status?.review; const guard=weeklyGuard(history,today,review?.evidence?.tolerance ?? 'unknown');
  const phase=status?.phases.find(p=>p.id===review?.evidence?.phaseId);
- const dose=review ? weeklyDose(phase?.exercises ?? [],review.suggestion.focusKey,guard.canProgress) : null;
+ const dose=review ? weeklyDose(phase?.exercises ?? [],review.suggestion.focusKey,guard.canProgress,!!status?.hasGym) : null;
  const fmt=(value: string | null | undefined)=>value ? new Date(value).toLocaleDateString(lang) : '';
  const fmtTime=(value: string | null | undefined)=>value ? new Date(value).toLocaleString(lang,{dateStyle:'short',timeStyle:'short'}) : '';
  const generate=async()=>{
@@ -85,7 +85,7 @@ const AdaptiveProgressionCard = ({ premiumAccess, assessments }: { premiumAccess
     <Section title="STEPS" text={`${review.suggestion.steps.context}\n\n${review.suggestion.steps.criteria}\n\n${review.suggestion.steps.nextObservation}`}/>
     <section className="space-y-2 border-t border-border pt-3"><h4 className="text-sm font-semibold">D.I.F.I</h4><dl className="grid gap-3 sm:grid-cols-2">{(['pain','inhibition','weakness','disability'] as const).map(key=><div key={key}><dt className="text-xs font-medium text-primary">{t(`progression.difi_${key}`)}</dt><dd className="text-sm text-muted-foreground mt-1">{review.suggestion.difi[key]}</dd></div>)}</dl></section>
     <Section title={t('progression.pattern')} text={review.suggestion.pattern}/>
-    {dose && <section className="space-y-2 border-t border-border pt-3"><h4 className="text-sm font-semibold">{t('progression.dose')}</h4><p className="text-sm font-medium">{dose.exercise}</p>{!dailyDoseBlocked && <p className="text-sm">{t('progression.reference_dose')}: {dose.sets} {t('treatment.sets')} × {dose.before}{dose.changed ? ` → ${dose.after}` : ''}</p>}<p className="text-xs text-muted-foreground">{dose.changed ? t('progression.one_change') : t('progression.keep_dose')}</p><p className="text-sm text-muted-foreground">{review.suggestion.rationale}</p></section>}
+    {dose && <section className="space-y-2 border-t border-border pt-3"><h4 className="text-sm font-semibold">{t('progression.dose')}</h4><p className="text-sm font-medium">{dose.exercise}</p>{!dailyDoseBlocked && <p className="text-sm">{t('progression.reference_dose')}: {dose.sets} {t('treatment.sets')} × {dose.before}{dose.changed ? ` → ${dose.setsAfter} ${t('treatment.sets')} × ${dose.after}` : ''}</p>}<p className="text-xs text-muted-foreground">{dose.changed ? t(dose.mode==='load' ? 'progression.change_load' : 'progression.change_sets') : t('progression.keep_dose')}</p><p className="text-sm text-muted-foreground">{review.suggestion.rationale}</p></section>}
     <Section title={patientStopRuleTitle(lang)} text={patientStopRule(lang)}/>
    </div>}
    {reason==='available' && <div className="space-y-3 border-t border-border pt-3">

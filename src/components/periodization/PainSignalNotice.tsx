@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Stethoscope } from "lucide-react";
-import { painSignal, painPersistence, type PainCheckin } from "@/lib/painSignal";
+import { dayGuidance, painPersistence, type PainCheckin } from "@/lib/painSignal";
 import { painSignalCopy, seekCareCopy, selfCheckinExplanationCopy } from "@/constants/painSignalTexts";
 import CrisisProtocol from "@/components/periodization/CrisisProtocol";
 import { Button } from "@/components/ui/button";
@@ -16,12 +16,12 @@ const PainSignalNotice = ({ history, today, self }: { history: PainCheckin[]; to
   // Idioma direto do i18n: o check-in público também é montado fora do painel.
   const { i18n } = useTranslation();
   const language = i18n.language;
-  const signal = useMemo(() => painSignal(history, { today, maxAgeDays: 0 }), [history, today]);
+  const signal = useMemo(() => dayGuidance(history, { today, maxAgeDays: 0 }), [history, today]);
   const persistence = useMemo(() => painPersistence(history, { today, maxAgeDays: 0 }), [history, today]);
   if (!signal) return null;
-  const copy = painSignalCopy(signal, language);
   const seek = persistence ? seekCareCopy(persistence.severeDays, !!self, language) : null;
   const todayCheckin = history.find((row) => row.checkin_date.slice(0, 10) === signal.date);
+  const copy = painSignalCopy(signal, todayCheckin, language);
   const explanation = self ? selfCheckinExplanationCopy(signal, todayCheckin, language) : null;
   return (
     <div className={`rounded-xl border p-3 text-left space-y-1.5 ${LEVEL_CLASS[TONE[signal.level]]}`} data-testid="pain-signal" data-level={signal.level}>

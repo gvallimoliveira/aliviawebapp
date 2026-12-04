@@ -1,6 +1,6 @@
 // Textos fixos do semáforo do dia (check-in do paciente). Linguagem de leigo,
 // sem alarmismo; a regra que escolhe o texto está em lib/painSignal.
-import type { PainCheckin, PainSignal } from "@/lib/painSignal";
+import type { PainCheckin, DayGuidance } from "@/lib/painSignal";
 
 type Lang = "pt" | "en" | "es";
 type Copy = { title: string; body: string };
@@ -18,6 +18,12 @@ const TEXTS: Record<Lang, Record<string, Copy>> = {
     doms: { title: "Dor muscular de adaptação", body: "O que predomina hoje é a dor muscular do esforço recente, não a da região tratada. Pode manter os exercícios, com aquecimento mais longo e sem impacto forte." },
     systemic: { title: "Corpo mais sensível hoje", body: "Sono ruim com estresse ou cansaço altos deixam o corpo mais sensível à dor. Faça os exercícios com uma série a menos." },
     stable: { title: "Dia liberado", body: "Sua dor na região tratada está estável. Siga o que está planejado para hoje." },
+    stable_first: { title: "Dia liberado", body: "Primeiro registro de check-in realizado. Siga o que está planejado para hoje." },
+    stable_no_history: { title: "Dia liberado", body: "Sua dor na região tratada está em {pain}/10 e não há registros recentes para comparar. Siga o que está planejado para hoje." },
+    soreness_move: { title: "Dia só de movimentação", body: "Sua dor muscular do esforço está alta hoje ({soreness}/10). Deixe os exercícios do plano para outro dia e fique em movimentos leves, como caminhada tranquila e mobilidade sem carga." },
+    soreness_reduce: { title: "Mantenha, com menos séries", body: "Sua dor muscular do esforço está em {soreness}/10. Faça os exercícios planejados reduzindo o número total de séries, sem aumentar carga nem repetições." },
+    sleep_rest: { title: "Dia de recuperação", body: "Seu sono foi muito ruim ({sleep}/10). Hoje descanse: deixe os exercícios do plano para outro dia e priorize a recuperação." },
+    sleep_light: { title: "Apenas se movimente, de leve", body: "Seu sono ficou abaixo do ideal ({sleep}/10). Hoje fique só em movimentos leves, sem os exercícios de fortalecimento nem impacto." },
     reassure: { title: "", body: "Oscilações de dor acontecem e, sozinhas, não significam uma nova lesão." },
     urgent: { title: "", body: "Se surgirem dormência, fraqueza progressiva, febre ou perda de controle da bexiga ou do intestino, procure avaliação médica. Emergência: 192." },
     footer: { title: "", body: "Orientação geral a partir das suas respostas. Se o seu fisioterapeuta orientou diferente, vale a orientação dele." },
@@ -35,6 +41,12 @@ const TEXTS: Record<Lang, Record<string, Copy>> = {
     doms: { title: "Muscle soreness from adaptation", body: "What stands out today is muscle soreness from recent effort, not pain in the treated area. You can keep your exercises, with a longer warm-up and no hard impact." },
     systemic: { title: "A more sensitive day", body: "Poor sleep with high stress or tiredness makes the body more sensitive to pain. Do your exercises with one set fewer." },
     stable: { title: "Good to go", body: "Your pain in the treated area is stable. Follow what is planned for today." },
+    stable_first: { title: "You're clear for today", body: "First check-in recorded. Follow what is planned for today." },
+    stable_no_history: { title: "You're clear for today", body: "Pain in the treated area is {pain}/10 and there are no recent entries for comparison. Follow what is planned for today." },
+    soreness_move: { title: "A movement-only day", body: "Your muscle soreness from effort is high today ({soreness}/10). Leave the plan's exercises for another day and keep to gentle movement, such as an easy walk and unloaded mobility." },
+    soreness_reduce: { title: "Keep going, with fewer sets", body: "Your muscle soreness from effort is {soreness}/10. Do the planned exercises with fewer total sets, without adding load or repetitions." },
+    sleep_rest: { title: "A recovery day", body: "Your sleep was very poor ({sleep}/10). Rest today: leave the plan's exercises for another day and prioritise recovery." },
+    sleep_light: { title: "Just move, gently", body: "Your sleep was below ideal ({sleep}/10). Keep to gentle movement only today, with no strengthening or impact exercises." },
     reassure: { title: "", body: "Pain goes up and down and, on its own, does not mean a new injury." },
     urgent: { title: "", body: "If numbness, progressive weakness, fever or loss of bladder or bowel control appears, seek medical assessment. Emergency: call your local emergency number." },
     footer: { title: "", body: "General guidance based on your answers. If your physiotherapist advised otherwise, follow their guidance." },
@@ -52,6 +64,12 @@ const TEXTS: Record<Lang, Record<string, Copy>> = {
     doms: { title: "Dolor muscular de adaptación", body: "Lo que predomina hoy es el dolor muscular del esfuerzo reciente, no el de la zona tratada. Puedes mantener los ejercicios, con un calentamiento más largo y sin impacto fuerte." },
     systemic: { title: "Cuerpo más sensible hoy", body: "Dormir mal con estrés o cansancio altos vuelve el cuerpo más sensible al dolor. Haz los ejercicios con una serie menos." },
     stable: { title: "Día liberado", body: "Tu dolor en la zona tratada está estable. Sigue lo planificado para hoy." },
+    stable_first: { title: "Día liberado", body: "Primer registro de check-in realizado. Sigue lo planificado para hoy." },
+    stable_no_history: { title: "Día liberado", body: "Tu dolor en la zona tratada está en {pain}/10 y no hay registros recientes para comparar. Sigue lo planificado para hoy." },
+    soreness_move: { title: "Día solo de movimiento", body: "Tu dolor muscular del esfuerzo está alto hoy ({soreness}/10). Deja los ejercicios del plan para otro día y quédate en movimientos suaves, como una caminata tranquila y movilidad sin carga." },
+    soreness_reduce: { title: "Mantén, con menos series", body: "Tu dolor muscular del esfuerzo está en {soreness}/10. Haz los ejercicios planificados reduciendo el número total de series, sin aumentar carga ni repeticiones." },
+    sleep_rest: { title: "Día de recuperación", body: "Tu sueño fue muy malo ({sleep}/10). Hoy descansa: deja los ejercicios del plan para otro día y prioriza la recuperación." },
+    sleep_light: { title: "Solo muévete, suave", body: "Tu sueño estuvo por debajo de lo ideal ({sleep}/10). Hoy quédate solo en movimientos suaves, sin ejercicios de fortalecimiento ni impacto." },
     reassure: { title: "", body: "Las oscilaciones del dolor ocurren y, por sí solas, no significan una nueva lesión." },
     urgent: { title: "", body: "Si aparecen adormecimiento, debilidad progresiva, fiebre o pérdida de control de la vejiga o del intestino, busca evaluación médica. Emergencia: llama al número local de emergencias." },
     footer: { title: "", body: "Orientación general a partir de tus respuestas. Si tu fisioterapeuta indicó otra cosa, vale su indicación." },
@@ -62,17 +80,21 @@ const TEXTS: Record<Lang, Record<string, Copy>> = {
 
 export interface PainSignalCopy { label: string; title: string; body: string; reassure: string | null; urgent: string | null; footer: string; footerSelf: string }
 
-export function painSignalCopy(signal: PainSignal, language?: string): PainSignalCopy {
+export function painSignalCopy(signal: DayGuidance, checkin?: PainCheckin | null, language?: string): PainSignalCopy {
   const t = TEXTS[lang(language)];
   const key = signal.reason === "hold" && signal.baseline === null ? "hold_no_history"
+    : signal.reason === "stable" && signal.first ? "stable_first"
+    : signal.reason === "stable" && signal.baseline === null ? "stable_no_history"
     : signal.reason === "not_settling" ? (signal.level === "red" ? "not_settling_red" : "not_settling_yellow") : signal.reason;
   const from = signal.baseline === null ? "" : String(Math.round(signal.baseline));
-  const fill = (s: string) => s.replace("{pain}", String(signal.pain)).replace("{from}", from);
+  const fill = (s: string) => s.replace("{pain}", String(signal.pain)).replace("{from}", from)
+    .replace("{soreness}", String(checkin?.soreness ?? "")).replace("{sleep}", String(checkin?.sleep ?? ""));
+  const painDriven = !["stable", "doms", "systemic", "soreness_move", "soreness_reduce", "sleep_rest", "sleep_light"].includes(signal.reason);
   return {
     label: t.label.title,
     title: t[key].title,
     body: fill(t[key].body),
-    reassure: signal.level === "green" || signal.reason === "doms" || signal.reason === "systemic" ? null : t.reassure.body,
+    reassure: painDriven ? t.reassure.body : null,
     urgent: signal.level === "red" ? t.urgent.body : null,
     footer: t.footer.body,
     footerSelf: t.footer_self.body,
@@ -88,73 +110,86 @@ const EXPLANATION = {
     title: "O que pesou nesta leitura",
     missing: "não informada",
     noBaseline: "Dor da queixa: {pain}/10. Ainda não há média dos dias anteriores para comparar.",
-    baseline: "Dor da queixa: {pain}/10, ante média recente de {baseline}/10 (variação de {delta} pontos).",
+    baseline: "Dor da queixa: {pain}/10, ante média recente de {baseline}/10 ({change}).",
     severe: " Como é 7 ou mais, esse valor determina proteção, mesmo com boas respostas nos demais itens.",
     soreness: "Dor muscular do esforço: {soreness}. Ela é interpretada separadamente da dor da queixa.",
-    doms: " Como a queixa está em {pain}/10, o quadro não é tratado como agudização dessa região.",
     recovery: "Sono {sleep}, estresse {stress}, cansaço {fatigue} e sensação de recuperação {readiness}.",
-    systemic: " A combinação de sono ruim com estresse ou cansaço alto é o que pede dose menor hoje.",
-    alsoSystemic: " Essa combinação de recuperação desfavorável também está presente, mas a dor tem prioridade na decisão.",
-    noSystemic: "",
     lowReadiness: " A recuperação baixa fica como contexto; sozinha, ela não muda o semáforo.",
+    first: "Primeiro registro de check-in realizado. Dor da queixa: {pain}/10.",
+    change: "variação de {delta} {points}",
+    noChange: "sem variação",
+    point: "ponto",
+    points: "pontos",
+    sorenessDecides: " É ela que define a conduta de hoje.",
+    sorenessAlso: " Ela também pede um dia mais leve, mas outro sinal mais cauteloso tem prioridade.",
+    sleepDecides: " O sono é o que define a conduta de hoje.",
+    sleepAlso: " O sono também pede um dia mais leve, mas outro sinal mais cauteloso tem prioridade.",
   },
   en: {
     title: "What informed this reading",
     missing: "not reported",
     noBaseline: "Pain in the affected area: {pain}/10. There is not yet an average from previous days for comparison.",
-    baseline: "Pain in the affected area: {pain}/10, versus a recent average of {baseline}/10 (change of {delta} points).",
+    baseline: "Pain in the affected area: {pain}/10, versus a recent average of {baseline}/10 ({change}).",
     severe: " Because it is 7 or higher, this value determines protection, even when the other answers are good.",
     soreness: "Muscle soreness from effort: {soreness}. It is interpreted separately from pain in the affected area.",
-    doms: " Since the affected-area pain is {pain}/10, this is not treated as a flare-up in that area.",
     recovery: "Sleep {sleep}, stress {stress}, tiredness {fatigue} and feeling of recovery {readiness}.",
-    systemic: " Poor sleep combined with high stress or tiredness is what calls for a lighter dose today.",
-    alsoSystemic: " This unfavourable recovery combination is also present, but pain takes priority in the decision.",
-    noSystemic: "",
     lowReadiness: " Low recovery is kept as context; on its own, it does not change the traffic light.",
+    first: "First check-in recorded. Pain in the affected area: {pain}/10.",
+    change: "change of {delta} {points}",
+    noChange: "no change",
+    point: "point",
+    points: "points",
+    sorenessDecides: " It is what sets today's guidance.",
+    sorenessAlso: " It also calls for a lighter day, but a more cautious signal takes priority.",
+    sleepDecides: " Sleep is what sets today's guidance.",
+    sleepAlso: " Sleep also calls for a lighter day, but a more cautious signal takes priority.",
   },
   es: {
     title: "Qué pesó en esta lectura",
     missing: "no informada",
     noBaseline: "Dolor en la zona de la queja: {pain}/10. Todavía no hay una media de los días anteriores para comparar.",
-    baseline: "Dolor en la zona de la queja: {pain}/10, frente a una media reciente de {baseline}/10 (variación de {delta} puntos).",
+    baseline: "Dolor en la zona de la queja: {pain}/10, frente a una media reciente de {baseline}/10 ({change}).",
     severe: " Al ser 7 o más, este valor determina protección, incluso con buenas respuestas en los demás ítems.",
     soreness: "Dolor muscular del esfuerzo: {soreness}. Se interpreta por separado del dolor de la zona de la queja.",
-    doms: " Como la queja está en {pain}/10, el cuadro no se trata como una agudización de esa zona.",
     recovery: "Sueño {sleep}, estrés {stress}, cansancio {fatigue} y sensación de recuperación {readiness}.",
-    systemic: " La combinación de sueño malo con estrés o cansancio altos es lo que pide una dosis menor hoy.",
-    alsoSystemic: " Esta combinación de recuperación desfavorable también está presente, pero el dolor tiene prioridad en la decisión.",
-    noSystemic: "",
     lowReadiness: " La recuperación baja queda como contexto; por sí sola, no cambia el semáforo.",
+    first: "Primer registro de check-in realizado. Dolor en la zona de la queja: {pain}/10.",
+    change: "variación de {delta} {points}",
+    noChange: "sin variación",
+    point: "punto",
+    points: "puntos",
+    sorenessDecides: " Es lo que define la conducta de hoy.",
+    sorenessAlso: " También pide un día más suave, pero otra señal más cautelosa tiene prioridad.",
+    sleepDecides: " El sueño es lo que define la conducta de hoy.",
+    sleepAlso: " El sueño también pide un día más suave, pero otra señal más cautelosa tiene prioridad.",
   },
 } as const;
 
 const numberText = (value: number, language: Lang) => String(value).replace(".", language === "en" ? "." : ",");
 
-export function selfCheckinExplanationCopy(signal: PainSignal, checkin: PainCheckin | null | undefined, language?: string): SelfCheckinExplanationCopy {
+export function selfCheckinExplanationCopy(signal: DayGuidance, checkin: PainCheckin | null | undefined, language?: string): SelfCheckinExplanationCopy {
   const languageKey = lang(language);
   const t = EXPLANATION[languageKey];
   const score = (value: number | null | undefined) => typeof value === "number" ? `${numberText(value, languageKey)}/10` : t.missing;
   const fill = (text: string) => text
     .replace("{pain}", numberText(signal.pain, languageKey))
     .replace("{baseline}", signal.baseline === null ? "" : numberText(signal.baseline, languageKey))
-    .replace("{delta}", signal.delta === null ? "" : `${signal.delta > 0 ? "+" : ""}${numberText(signal.delta, languageKey)}`)
     .replace("{soreness}", score(checkin?.soreness))
     .replace("{sleep}", score(checkin?.sleep))
     .replace("{stress}", score(checkin?.stress))
     .replace("{fatigue}", score(checkin?.fatigue))
     .replace("{readiness}", score(checkin?.readiness));
-  const systemicCombination = typeof checkin?.sleep === "number" && checkin.sleep <= 4
-    && ((typeof checkin.stress === "number" && checkin.stress >= 7) || (typeof checkin.fatigue === "number" && checkin.fatigue >= 7));
-  const recoveryDecision = systemicCombination
-    ? (signal.reason === "systemic" ? t.systemic : t.alsoSystemic)
-    : t.noSystemic;
+  const change = signal.delta === null || signal.delta === 0 ? t.noChange
+    : t.change.replace("{delta}", `${signal.delta > 0 ? "+" : ""}${numberText(signal.delta, languageKey)}`).replace("{points}", Math.abs(signal.delta) === 1 ? t.point : t.points);
+  const sorenessDecision = signal.reason === "soreness_move" || signal.reason === "soreness_reduce" ? t.sorenessDecides : signal.sorenessConduct ? t.sorenessAlso : "";
+  const sleepDecision = signal.reason === "sleep_rest" || signal.reason === "sleep_light" ? t.sleepDecides : signal.sleepConduct ? t.sleepAlso : "";
   const lowReadiness = typeof checkin?.readiness === "number" && checkin.readiness <= 4;
   return {
     title: t.title,
     items: [
-      fill(signal.baseline === null ? t.noBaseline : t.baseline) + (signal.reason === "severe" ? t.severe : ""),
-      fill(t.soreness) + (signal.reason === "doms" ? fill(t.doms) : ""),
-      fill(t.recovery) + recoveryDecision + (lowReadiness ? t.lowReadiness : ""),
+      fill((signal.first ? t.first : signal.baseline === null ? t.noBaseline : t.baseline).replace("{change}", change)) + (signal.reason === "severe" ? t.severe : ""),
+      fill(t.soreness) + sorenessDecision,
+      fill(t.recovery) + sleepDecision + (lowReadiness ? t.lowReadiness : ""),
     ],
   };
 }

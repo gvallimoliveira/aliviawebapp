@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { painSignal, painPersistence } from "@/lib/painSignal";
+import { dayGuidance } from "@/lib/painSignal";
+import { painSignalCopy, selfCheckinExplanationCopy } from "@/constants/painSignalTexts";
 import { dailyConduct } from "@/lib/dailyConduct";
 
 const d = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
@@ -107,5 +109,51 @@ describe("painPersistence (convite à avaliação presencial)", () => {
   });
   it("check-in antigo não gera convite hoje", () => {
     expect(painPersistence(seq([8, 8, 8, 8]), { today: d(20), maxAgeDays: 0 })).toBeNull();
+  });
+});
+
+describe("Orientação do dia: dor muscular e sono", () => {
+  const base = [{ checkin_date: "2026-12-01", pain: 3 }, { checkin_date: "2026-12-02", pain: 3 }];
+  const at = (extra: Record<string, number>) => dayGuidance([...base, { checkin_date: "2026-12-03", pain: 3, ...extra }]);
+  it("dor muscular acima de 7 é dia só de movimentação", () => {
+    expect(at({ soreness: 8 })).toMatchObject({ conduct: "move", reason: "soreness_move", level: "yellow", flare: false });
+    expect(at({ soreness: 9 })?.conduct).toBe("move");
+  });
+  it("dor muscular de 6 a 7 mantém com menos séries", () => {
+    expect(at({ soreness: 6 })).toMatchObject({ conduct: "reduce", reason: "soreness_reduce" });
+    expect(at({ soreness: 7 })?.reason).toBe("soreness_reduce");
+  });
+  it("dor muscular abaixo de 6 libera o dia", () => expect(at({ soreness: 5 })).toMatchObject({ conduct: "go", level: "green" }));
+  it("sono abaixo de 4 é dia de recuperação", () => expect(at({ sleep: 3 })).toMatchObject({ conduct: "rest", reason: "sleep_rest" }));
+  it("sono 4 ou 5 é só movimento leve", () => {
+    expect(at({ sleep: 4 })).toMatchObject({ conduct: "move", reason: "sleep_light" });
+    expect(at({ sleep: 5 })?.reason).toBe("sleep_light");
+  });
+  it("sono 6 ou mais libera o dia", () => expect(at({ sleep: 6 })?.conduct).toBe("go"));
+  it("dor alta é soberana sobre dor muscular e sono", () => {
+    const s = dayGuidance([...base, { checkin_date: "2026-12-03", pain: 8, soreness: 9, sleep: 2 }]);
+    expect(s).toMatchObject({ level: "red", reason: "severe", conduct: "protect" });
+  });
+  it("entre sinais amarelos vale o mais cauteloso", () => {
+    expect(at({ soreness: 9, sleep: 2 })?.reason).toBe("sleep_rest");
+    expect(at({ soreness: 6, sleep: 5 })?.reason).toBe("sleep_light");
+  });
+});
+
+describe("Primeiro registro de check-in", () => {
+  const first = [{ checkin_date: "2026-12-03", pain: 3 }];
+  it("não fala em estável nem em variação", () => {
+    const s = dayGuidance(first)!;
+    expect(s.first).toBe(true);
+    const text = painSignalCopy(s, first[0], "pt").body + selfCheckinExplanationCopy(s, first[0], "pt").items.join(" ");
+    expect(text).toContain("Primeiro registro de check-in realizado");
+    expect(text).not.toMatch(/estável|variação/);
+  });
+  it("a partir do segundo registro informa a variação, no singular quando é 1 ponto", () => {
+    const rows = [{ checkin_date: "2026-12-02", pain: 2 }, { checkin_date: "2026-12-03", pain: 3 }];
+    const s = dayGuidance(rows)!;
+    expect(s.first).toBe(false);
+    expect(selfCheckinExplanationCopy(s, rows[1], "pt").items[0]).toContain("variação de +1 ponto)");
+    expect(painSignalCopy(s, rows[1], "pt").body).toContain("estável");
   });
 });

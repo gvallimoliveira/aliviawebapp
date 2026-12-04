@@ -1,4 +1,4 @@
-import { painSignal, painPersistence, type PainCheckin } from './painSignal.ts';
+import { dayGuidance, painPersistence, type PainCheckin } from './painSignal.ts';
 
 export const WEEKLY_INTERVAL_MS = 7 * 86_400_000;
 export const WEEKLY_MIN_CHECKINS = 3;
@@ -40,7 +40,7 @@ export function weeklyEligibility(rows: PainCheckin[], today: string, lastAt: st
 /** Recomputed on every view, not just when the AI generated a report. No AI text decides safety. */
 export function weeklyGuard(rows: PainCheckin[], today: string, tolerance: ReviewInput['tolerance']) {
  const history = rows.filter(r => r.checkin_date <= today).sort((a,b)=>a.checkin_date.localeCompare(b.checkin_date));
- const signal = painSignal(history, { today, maxAgeDays: 0 });
+ const signal = dayGuidance(history, { today, maxAgeDays: 0 });
  const persistent = painPersistence(history, { today, maxAgeDays: 0 });
  const week = history.filter(r => r.checkin_date >= shift(today,-6) && typeof r.pain === 'number');
  const recentSafe = week.length >= 3 && week.slice(-3).every(r => typeof r.pain === 'number' && r.pain <= 3);
@@ -48,15 +48,28 @@ export function weeklyGuard(rows: PainCheckin[], today: string, tolerance: Revie
   : tolerance === 'no' ? 'tolerance' : tolerance === 'unknown' ? 'unknown' : !recentSafe ? 'observe' : 'eligible';
  return { signal, reason, canProgress: reason === 'eligible' };
 }
-/** One modest repetition step on one existing strengthening exercise, never a phase change. */
-export function weeklyDose(exercises: PlanExercise[], focusKey: string | null, allowed: boolean) {
+/**
+ * One modest step on one existing strengthening exercise, never a phase change.
+ * Without gym access: one more set, same repetitions. With gym access: fewer repetitions (8-10)
+ * so the load can go up, only when the saved dose is in a higher repetition range.
+ */
+const REPS = /^(\d{1,2})(?:\s*(?:-|–|a|to)\s*(\d{1,2}))?(?:\s*(?:repetições|repeticiones|reps|repetitions))?$/i;
+const SETS = /^(\d)(?:\s*(?:-|–|a|to)\s*(\d))?(?:\s*(?:séries|series|sets))?$/i;
+export const LOAD_REPS = '8-10';
+export function weeklyDose(exercises: PlanExercise[], focusKey: string | null, allowed: boolean, hasGym = false) {
  const e = exercises.find(e => e.key === focusKey);
  if (!e) return null;
- const match = e.reps.trim().match(/^(\d{1,2})(?:\s*(?:repetições|repeticiones|reps|repetitions))?$/i);
- const n = match ? Number(match[1]) : null;
+ const keep = { exercise: e.name, sets: e.sets, before: e.reps, after: e.reps, setsAfter: e.sets, changed: false, mode: null as 'sets' | 'load' | null, key: e.key };
+ const reps = e.reps.trim().match(REPS);
+ const low = reps ? Number(reps[1]) : null;
  const strength = /^(strength|strengthening|resistance|functional_strength)$/i.test(e.category);
- const canIncrease = allowed && strength && n !== null && n >= 5 && n <= 30;
- return { exercise: e.name, sets: e.sets, before: e.reps, after: canIncrease ? String(n + 1) : e.reps, changed: canIncrease, key: e.key };
+ if (!allowed || !strength || low === null || low < 5 || low > 30) return keep;
+ if (hasGym) return low >= 11 ? { ...keep, after: LOAD_REPS, changed: true, mode: 'load' as const } : keep;
+ const sets = e.sets.trim().match(SETS);
+ if (!sets) return keep;
+ const from = Number(sets[1]); const to = sets[2] ? Number(sets[2]) : null;
+ if (from < 1 || (to ?? from) > 4) return keep;
+ return { ...keep, setsAfter: to ? `${from + 1}-${to + 1}` : String(from + 1), changed: true, mode: 'sets' as const };
 }
 
 /** Four extraction paths; never completes a truncated clinical answer by inventing content. */
