@@ -160,28 +160,31 @@ export function selfCheckinExplanationCopy(signal: PainSignal, checkin: PainChec
 }
 
 // Convite à avaliação presencial quando a dor alta não cede (regra: painPersistence).
-export interface SeekCareCopy { title: string; body: string; cta: string }
-const SEEK: Record<Lang, { title: string; self: string; linked: string; cta: string }> = {
+export interface SeekCareCopy { title: string; body: string; cta: string; interimTitle: string }
+const SEEK: Record<Lang, { title: string; self: string; linked: string; cta: string; interimTitle: string }> = {
   pt: {
     title: "Hora de uma avaliação presencial",
     self: "Sua dor ficou em 7 ou mais em {days} dos últimos 7 dias e ainda não começou a cair, mesmo com os dias de proteção e alívio. Nesse ponto a orientação à distância chega ao limite: procure um fisioterapeuta para ser avaliado pessoalmente.",
     linked: "Sua dor ficou em 7 ou mais em {days} dos últimos 7 dias e ainda não começou a cair. Avise seu fisioterapeuta antes da próxima sessão para que ele reveja o plano com você.",
     cta: "Encontrar um fisioterapeuta",
+    interimTitle: "Enquanto aguarda a avaliação: proteção e alívio",
   },
   en: {
     title: "Time for an in-person assessment",
     self: "Your pain was 7 or higher on {days} of the last 7 days and has not started to come down, even with the protection and relief days. At this point remote guidance reaches its limit: see a physiotherapist for an in-person assessment.",
     linked: "Your pain was 7 or higher on {days} of the last 7 days and has not started to come down. Tell your physiotherapist before your next session so the plan can be reviewed with you.",
     cta: "Find a physiotherapist",
+    interimTitle: "While waiting for the assessment: protection and relief",
   },
   es: {
     title: "Momento de una evaluación presencial",
     self: "Tu dolor estuvo en 7 o más en {days} de los últimos 7 días y todavía no empezó a bajar, incluso con los días de protección y alivio. En este punto la orientación a distancia llega a su límite: busca un fisioterapeuta para una evaluación presencial.",
     linked: "Tu dolor estuvo en 7 o más en {days} de los últimos 7 días y todavía no empezó a bajar. Avisa a tu fisioterapeuta antes de la próxima sesión para revisar el plan contigo.",
     cta: "Encontrar un fisioterapeuta",
+    interimTitle: "Mientras esperas la evaluación: protección y alivio",
   },
 };
 export function seekCareCopy(severeDays: number, self: boolean, language?: string): SeekCareCopy {
   const t = SEEK[lang(language)];
-  return { title: t.title, body: (self ? t.self : t.linked).replace("{days}", String(severeDays)), cta: t.cta };
+  return { title: t.title, body: (self ? t.self : t.linked).replace("{days}", String(severeDays)), cta: t.cta, interimTitle: t.interimTitle };
 }

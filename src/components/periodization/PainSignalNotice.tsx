@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { Stethoscope } from "lucide-react";
 import { painSignal, painPersistence, type PainCheckin } from "@/lib/painSignal";
 import { painSignalCopy, seekCareCopy, selfCheckinExplanationCopy } from "@/constants/painSignalTexts";
 import CrisisProtocol from "@/components/periodization/CrisisProtocol";
@@ -27,7 +28,21 @@ const PainSignalNotice = ({ history, today, self }: { history: PainCheckin[]; to
       <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide">
         <span className={`h-2.5 w-2.5 rounded-full ${DOT[signal.level]}`} aria-hidden /> {copy.label}
       </p>
-      <p className="text-sm font-semibold text-foreground">{copy.title}</p>
+      {seek && (
+        <section className="border-l-4 border-destructive pl-3 py-2 space-y-2" data-testid="seek-care" aria-label={seek.title}>
+          <h3 className="flex items-start gap-2 text-base font-bold leading-snug text-foreground">
+            <Stethoscope className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
+            {seek.title}
+          </h3>
+          <p className="text-sm leading-relaxed text-foreground">{seek.body}</p>
+          {self && (
+            <Button asChild size="sm" className="max-w-full whitespace-normal h-auto min-h-9 py-2">
+              <Link to="/professionals">{seek.cta}</Link>
+            </Button>
+          )}
+        </section>
+      )}
+      <p className={`text-sm font-semibold text-foreground ${seek ? "border-t border-border pt-3" : ""}`}>{seek && self ? seek.interimTitle : copy.title}</p>
       <p className="text-sm text-foreground/90">{copy.body}</p>
       {copy.reassure && <p className="text-xs text-foreground/80">{copy.reassure}</p>}
       {copy.urgent && <p className="text-xs text-foreground/80">{copy.urgent}</p>}
@@ -37,17 +52,6 @@ const PainSignalNotice = ({ history, today, self }: { history: PainCheckin[]; to
           <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-foreground/85">
             {explanation.items.map((item) => <li key={item}>{item}</li>)}
           </ul>
-        </div>
-      )}
-      {seek && (
-        <div className="rounded-lg border border-border bg-background/70 p-2.5 space-y-1.5" data-testid="seek-care">
-          <p className="text-sm font-semibold text-foreground">{seek.title}</p>
-          <p className="text-xs text-foreground/90">{seek.body}</p>
-          {self && (
-            <Button asChild size="sm" className="rounded-lg">
-              <Link to="/professionals">{seek.cta}</Link>
-            </Button>
-          )}
         </div>
       )}
       {signal.level === "red" && <CrisisProtocol linked={!self} className="bg-background/70" />}
