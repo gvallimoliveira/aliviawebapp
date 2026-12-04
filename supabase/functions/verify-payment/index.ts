@@ -3,6 +3,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { isComplimentaryPremiumCheckout } from "../_shared/premiumCheckout.ts";
 import { listOwnedCustomers } from "../_shared/stripeOwnership.ts";
+import { availableReferralDiscount, settleReferralRewards } from "../_shared/referralRewards.ts";
 import { assessmentAllowance, isPremiumPaymentType, isPremiumSubscription, singleCheckinUntil, subscriptionAccess, subscriptionPeriod } from "../_shared/premiumPlans.ts";
 
 const corsHeaders = {
@@ -306,19 +307,9 @@ serve(async (req) => {
         });
       }
 
-      // Check for available referral discount
-      const { data: availableReward } = await supabaseClient
-        .from("referral_rewards")
-        .select("id, discount_percent, stripe_coupon_id")
-        .eq("referrer_user_id", user.id)
-        .eq("status", "rewarded")
-        .not("stripe_coupon_id", "is", null)
-        .limit(1)
-        .maybeSingle();
-
-      const availableDiscount = availableReward
-        ? { discount_percent: availableReward.discount_percent }
-        : null;
+      // Indique e Ganhe: move this person's prizes forward, then report the one waiting (R$ 30).
+      try { await settleReferralRewards(supabaseClient, stripe, user.id); } catch (_) { /* never blocks access */ }
+      const availableDiscount = await availableReferralDiscount(supabaseClient, user.id);
 
       // Check active premium subscription via Stripe
       const customers = await listOwnedCustomers(stripe, user);

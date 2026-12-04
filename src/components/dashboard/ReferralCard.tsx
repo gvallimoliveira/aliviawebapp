@@ -9,7 +9,7 @@ import { Copy, Check, Share2, Gift, Users, Percent } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface ReferralCardProps {
-  availableDiscount?: { discount_percent: number } | null;
+  availableDiscount?: { amount: number; on_renewal?: boolean } | null;
 }
 
 const ReferralCard = ({ availableDiscount }: ReferralCardProps) => {
@@ -18,6 +18,7 @@ const ReferralCard = ({ availableDiscount }: ReferralCardProps) => {
   const { toast } = useToast();
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [friendsCount, setFriendsCount] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -54,7 +55,12 @@ const ReferralCard = ({ availableDiscount }: ReferralCardProps) => {
     const { count } = await (supabase.from("referral_rewards" as any) as any)
       .select("id", { count: "exact" })
       .eq("referrer_user_id", user.id)
-      .in("status", ["rewarded", "used"]);
+      .in("status", ["rewarded", "applied", "used"]);
+    const { count: waiting } = await (supabase.from("referral_rewards" as any) as any)
+      .select("id", { count: "exact" })
+      .eq("referrer_user_id", user.id)
+      .eq("status", "pending");
+    setPendingCount(waiting ?? 0);
     setFriendsCount(count ?? 0);
 
     setLoading(false);
@@ -112,7 +118,7 @@ const ReferralCard = ({ availableDiscount }: ReferralCardProps) => {
         {availableDiscount && (
           <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-200 gap-1.5">
             <Percent className="h-3 w-3" />
-            {t("referral.discount_available").replace("{percent}", String(availableDiscount.discount_percent))}
+            {t("referral.discount_available").replace("{amount}", String(availableDiscount.amount))}
           </Badge>
         )}
 
@@ -138,7 +144,7 @@ const ReferralCard = ({ availableDiscount }: ReferralCardProps) => {
 
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Users className="h-4 w-4" />
-          <span>{friendsCount} {t("referral.friends_referred")}</span>
+          <span>{friendsCount} {t("referral.friends_referred")}{pendingCount > 0 ? ` · ${pendingCount} ${t("referral.pending")}` : ""}</span>
         </div>
 
         <p className="text-xs text-muted-foreground/80 leading-relaxed border-t pt-3 mt-1">

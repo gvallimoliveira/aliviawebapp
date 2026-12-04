@@ -750,6 +750,13 @@
       "when": 1796345191403,
       "tag": "0106_unscheduled_days_since_local",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796362209653,
+      "tag": "0107_referral_fixed_reward",
+      "breakpoints": true
     }
   ]
 }

@@ -102,7 +102,7 @@ interface PremiumAccess {
   subscription_active?: boolean;
   /** Fim do acompanhamento de check-in de uma compra avulsa (12 semanas). */
   checkin_until?: string | null;
-  available_discount?: { discount_percent: number } | null;
+  available_discount?: { amount: number; on_renewal?: boolean } | null;
 }
 
 type OnboardingContext = "personal" | "professional" | "clinic";

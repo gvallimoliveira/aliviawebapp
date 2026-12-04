@@ -5,6 +5,7 @@ import { paidCreditPackage } from "../_shared/ai-credit-catalog.ts";
 import { provisionClinic, resolveMaxMembers } from "../_shared/clinicProvisioning.ts";
 import { isComplimentaryPremiumCheckout } from "../_shared/premiumCheckout.ts";
 import { isStripeSigningSecret } from "../_shared/stripeWebhookSecret.ts";
+import { REFERRAL_REWARD_CENTS, rewardEligibleAt } from "../_shared/referralRewards.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
   apiVersion: "2025-08-27.basil",
@@ -390,117 +391,62 @@ async function handleInvoiceEvent(invoice: Stripe.Invoice, eventType: string) {
 
 
 /**
- * Process referral code ONLY after confirmed payment.
- * Creates reward, coupon, applies to active subscription, sends push.
+ * Referral bookkeeping, ONLY after confirmed payment: consumes the buyer's own prize
+ * and records a pending prize for whoever referred them.
  */
 async function processReferral(session: Stripe.Checkout.Session) {
-  const referralCode = session.metadata?.referral_code;
   const userId = session.metadata?.user_id;
-  if (!referralCode || !userId) return;
+  if (!userId) return;
 
-  log("Processing referral", { referralCode, userId });
+  // The buyer used their own prize in this checkout: it is consumed only now, with the payment confirmed.
+  const usedRewardId = session.metadata?.referral_reward_id;
+  if (usedRewardId) {
+    await supabase.from("referral_rewards")
+      .update({ status: "used", used_at: new Date().toISOString() })
+      .eq("id", usedRewardId).eq("referrer_user_id", userId).eq("status", "rewarded");
+    log("Referral prize consumed", { usedRewardId });
+  }
 
-  // Look up the referral code
+  const referralCode = session.metadata?.referral_code;
+  // A free checkout (full coupon, trial start) is not a purchase and earns nobody a prize.
+  if (!referralCode || !((session.amount_total ?? 0) > 0)) return;
+
   const { data: codeData } = await supabase
     .from("referral_codes")
     .select("id, user_id, code")
     .eq("code", referralCode)
-    .single();
+    .maybeSingle();
 
   if (!codeData || codeData.user_id === userId) {
     log("Invalid referral code or self-referral", { referralCode });
     return;
   }
 
-  // Check if this referred user already has a reward (prevent duplicates)
-  const { data: existingReward } = await supabase
-    .from("referral_rewards")
-    .select("id")
-    .eq("referred_user_id", userId)
-    .limit(1)
-    .single();
-
-  if (existingReward) {
-    log("Referral reward already exists for this user", { userId });
-    return;
-  }
-
-  // Create the reward record
-  await supabase.from("referral_rewards").insert({
+  // The prize is not available yet: it is born only after the friend's 7-day refund window
+  // (settleReferralRewards). One prize per referred person (unique index).
+  const { error } = await supabase.from("referral_rewards").insert({
     referrer_user_id: codeData.user_id,
     referred_user_id: userId,
     referral_code_id: codeData.id,
     status: "pending",
-    discount_percent: 20,
+    discount_percent: 0,
+    reward_cents: REFERRAL_REWARD_CENTS,
+    source_session_id: session.id,
+    eligible_at: rewardEligibleAt(Date.now()),
   });
-
-  // Create Stripe coupon for the referrer
-  const coupon = await stripe.coupons.create({
-    percent_off: 20,
-    duration: "once",
-    name: `Referral discount for ${codeData.code}`,
-  });
-
-  // Update reward to rewarded with coupon
-  await supabase
-    .from("referral_rewards")
-    .update({
-      status: "rewarded",
-      stripe_coupon_id: coupon.id,
-      rewarded_at: new Date().toISOString(),
-    })
-    .eq("referrer_user_id", codeData.user_id)
-    .eq("referred_user_id", userId)
-    .eq("status", "pending");
-
-  log("Referral reward created", { referrerUserId: codeData.user_id, couponId: coupon.id });
-
-  // Apply coupon to referrer's active subscription if they have one
-  try {
-    await applyReferralToSubscriber(codeData.user_id, coupon.id);
-  } catch (e) {
-    log("Error applying coupon to subscriber", { error: String(e) });
+  if (error) {
+    log("Referral not recorded (already referred or database error)", { userId, error: error.message });
+    return;
   }
 
-  // Send push notification to referrer
   try {
     await sendPushToUser(codeData.user_id, {
-      title: "🎉 Você ganhou desconto!",
-      body: "Um amigo usou seu link! Você ganhou 20% de desconto na próxima cobrança.",
+      title: "🎉 Sua indicação deu certo!",
+      body: "Um amigo comprou pelo seu link. Seu prêmio de R$ 30 fica disponível em 7 dias, se a compra for mantida.",
       url: "/dashboard",
     });
   } catch (e) {
     log("Error sending referral push", { error: String(e) });
-  }
-}
-
-/**
- * If the referrer has an active Stripe subscription, apply the coupon directly.
- */
-async function applyReferralToSubscriber(referrerUserId: string, couponId: string) {
-  const { data: referrerAuth } = await supabase.auth.admin.getUserById(referrerUserId);
-  if (!referrerAuth?.user?.email) return;
-
-  const customers = await stripe.customers.list({ email: referrerAuth.user.email, limit: 1 });
-  if (customers.data.length === 0) return;
-
-  const customerId = customers.data[0].id;
-  const subscriptions = await stripe.subscriptions.list({
-    customer: customerId,
-    status: "active",
-    limit: 1,
-  });
-
-  if (subscriptions.data.length > 0) {
-    const subscription = subscriptions.data[0];
-    log(`Applying coupon ${couponId} to subscription ${subscription.id}`);
-    await stripe.subscriptions.update(subscription.id, { coupon: couponId });
-
-    await supabase
-      .from("referral_rewards")
-      .update({ status: "used" })
-      .eq("referrer_user_id", referrerUserId)
-      .eq("stripe_coupon_id", couponId);
   }
 }
 

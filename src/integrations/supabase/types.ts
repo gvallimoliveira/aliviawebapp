@@ -4816,38 +4816,56 @@ export type Database = {
       }
       referral_rewards: {
         Row: {
+          applied_at: string | null
+          applied_subscription_id: string | null
           created_at: string
           discount_percent: number
+          eligible_at: string | null
           id: string
           referral_code_id: string | null
           referred_user_id: string
           referrer_user_id: string
+          reward_cents: number
           rewarded_at: string | null
+          source_session_id: string | null
           status: string
           stripe_coupon_id: string | null
+          used_at: string | null
         }
         ComputedFields: never
         Insert: {
+          applied_at?: string | null
+          applied_subscription_id?: string | null
           created_at?: string
           discount_percent?: number
+          eligible_at?: string | null
           id?: string
           referral_code_id?: string | null
           referred_user_id: string
           referrer_user_id: string
+          reward_cents?: number
           rewarded_at?: string | null
+          source_session_id?: string | null
           status?: string
           stripe_coupon_id?: string | null
+          used_at?: string | null
         }
         Update: {
+          applied_at?: string | null
+          applied_subscription_id?: string | null
           created_at?: string
           discount_percent?: number
+          eligible_at?: string | null
           id?: string
           referral_code_id?: string | null
           referred_user_id?: string
           referrer_user_id?: string
+          reward_cents?: number
           rewarded_at?: string | null
+          source_session_id?: string | null
           status?: string
           stripe_coupon_id?: string | null
+          used_at?: string | null
         }
         Relationships: [
           {

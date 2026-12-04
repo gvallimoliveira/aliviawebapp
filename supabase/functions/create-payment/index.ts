@@ -4,6 +4,7 @@ import { checkoutPromotionOptions } from "../_shared/premiumCheckout.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { listOwnedCustomers } from "../_shared/stripeOwnership.ts";
+import { REFERRAL_REWARD_CENTS, REFERRED_DISCOUNT_PERCENT, pickCheckoutDiscount, settleReferralRewards, validReferralCode } from "../_shared/referralRewards.ts";
 import { PREMIUM_QUARTERLY_PRICE_ID, PREMIUM_SINGLE_PRICE_ID, premiumPaymentType, type PremiumPaymentType } from "../_shared/premiumPlans.ts";
 
 const corsHeaders = {
@@ -70,24 +71,25 @@ serve(async (req) => {
 
     const origin = safeOrigin(req.headers.get("origin"));
 
-    // Check if user has an available referral discount (as referrer from previous referrals)
-    let discountCoupon: string | undefined;
+    // Indique e Ganhe: a typed code only counts when it is someone else's and this is a first purchase;
+    // the buyer's own prize (R$ 30) is looked up after moving their rewards forward.
+    const validCode = await validReferralCode(supabaseAdmin, user.id, referralCode);
+    try { await settleReferralRewards(supabaseAdmin, stripe, user.id); } catch (e) { console.log(`[create-payment] referral settle failed: ${e}`); }
     const { data: availableReward } = await supabaseAdmin
       .from("referral_rewards")
-      .select("id, stripe_coupon_id")
+      .select("id, reward_cents")
       .eq("referrer_user_id", user.id)
       .eq("status", "rewarded")
-      .not("stripe_coupon_id", "is", null)
+      .order("rewarded_at", { ascending: true })
       .limit(1)
-      .single();
-
-    if (!promotionId && availableReward?.stripe_coupon_id) {
-      discountCoupon = availableReward.stripe_coupon_id;
-      await supabaseAdmin
-        .from("referral_rewards")
-        .update({ status: "used" })
-        .eq("id", availableReward.id);
-    }
+      .maybeSingle();
+    const discountKind = pickCheckoutDiscount({
+      promotion: !!promotionId,
+      exitIntent: exitIntentDiscount,
+      paymentType,
+      referredValid: !!validCode,
+      rewardAvailable: !!availableReward,
+    });
 
     // Choose price and mode based on payment type
     // Single purchase or the quarterly subscription (charged every 3 months)
@@ -138,7 +140,9 @@ serve(async (req) => {
         payment_type: paymentType,
         ...(pendingAssessmentId ? { pending_assessment_id: pendingAssessmentId } : {}),
         // Pass referral_code in metadata for webhook processing AFTER payment confirmation
-        ...(referralCode ? { referral_code: referralCode } : {}),
+        ...(validCode ? { referral_code: validCode } : {}),
+        // The prize is consumed by the webhook only when this payment is confirmed.
+        ...(discountKind === "referrer_reward" && availableReward ? { referral_reward_id: availableReward.id } : {}),
       },
       // Stamp the subscription itself so it stays tied to this account id.
       ...(sessionMode === "subscription"
@@ -146,11 +150,10 @@ serve(async (req) => {
         : {}),
     };
 
-    // Discount priority: exit_intent (10%) > referral for referred user (10%) > referral for referrer (20%)
-    // Only one discount per checkout — non-cumulative
-    if (promotionId) {
+    // One discount per checkout, never stacked (order in pickCheckoutDiscount).
+    if (discountKind === "promotion") {
       sessionParams.discounts = [{ promotion_code: promotionId }];
-    } else if (exitIntentDiscount && paymentType === "single") {
+    } else if (discountKind === "exit_intent") {
       const exitCoupon = await stripe.coupons.create({
         percent_off: 10,
         duration: "once",
@@ -158,19 +161,25 @@ serve(async (req) => {
         name: `Exit Intent 10% - ${Date.now()}`,
       });
       sessionParams.discounts = [{ coupon: exitCoupon.id }];
-      console.log(`[create-payment] Created exit intent coupon: ${exitCoupon.id}`);
-    } else if (referralCode && paymentType === "single") {
-      // Referred user gets 10% on their first single premium assessment
+    } else if (discountKind === "referred") {
+      // Referred friend: 10% on the first payment, single or the first quarter.
       const referredCoupon = await stripe.coupons.create({
-        percent_off: 10,
+        percent_off: REFERRED_DISCOUNT_PERCENT,
         duration: "once",
         max_redemptions: 1,
-        name: `Referred User 10% - ${Date.now()}`,
+        name: `Indicado ${REFERRED_DISCOUNT_PERCENT}% - ${Date.now()}`,
       });
       sessionParams.discounts = [{ coupon: referredCoupon.id }];
-      console.log(`[create-payment] Created referred user coupon: ${referredCoupon.id}`);
-    } else if (discountCoupon) {
-      sessionParams.discounts = [{ coupon: discountCoupon }];
+    } else if (discountKind === "referrer_reward" && availableReward) {
+      const rewardCoupon = await stripe.coupons.create({
+        amount_off: availableReward.reward_cents ?? REFERRAL_REWARD_CENTS,
+        currency: "brl",
+        duration: "once",
+        max_redemptions: 1,
+        name: "Indique e Ganhe",
+        metadata: { referral_reward_id: availableReward.id },
+      });
+      sessionParams.discounts = [{ coupon: rewardCoupon.id }];
     }
 
     Object.assign(sessionParams, checkoutPromotionOptions(sessionParams.discounts));

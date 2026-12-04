@@ -114,7 +114,7 @@ const Assessment = () => {
   const [capturedEmail, setCapturedEmail] = useState<string | null>(null);
   const [capturedName, setCapturedName] = useState<string | null>(null);
   const [isUpgradeFlow, setIsUpgradeFlow] = useState(false);
-  const [premiumAccess, setPremiumAccess] = useState<{ has_access: boolean; can_redo: boolean; assessments_used?: number; max_assessments?: number; more_assessments_at?: string | null; payment_id?: string; available_discount?: { discount_percent: number } | null } | null>(null);
+  const [premiumAccess, setPremiumAccess] = useState<{ has_access: boolean; can_redo: boolean; assessments_used?: number; max_assessments?: number; more_assessments_at?: string | null; payment_id?: string; available_discount?: { amount: number; on_renewal?: boolean } | null } | null>(null);
   const [draftRestored, setDraftRestored] = useState(false);
   // Premium pre-payment red-flag screening. "screening" gates the paywall; "blocked" shows guidance; "passed" unlocks the normal premium flow.
   const [premiumPreScreen, setPremiumPreScreen] = useState<"screening" | "blocked" | "passed">(
@@ -1083,7 +1083,7 @@ const Assessment = () => {
                         <div className="flex items-baseline gap-2 mt-1">
                           <span className="text-lg text-muted-foreground line-through">{currentPriceFormatted}</span>
                           <span className="text-3xl font-bold text-foreground">
-                            R$ {Math.round(currentPrice * (1 - premiumAccess.available_discount.discount_percent / 100))}
+                            R$ {Math.max(0, Math.round(currentPrice - premiumAccess.available_discount.amount))}
                           </span>
                         </div>
                       ) : (
@@ -1092,7 +1092,7 @@ const Assessment = () => {
                     </div>
                     {premiumAccess.available_discount && (
                       <Badge className="bg-accent/10 text-accent-foreground border-accent/20 text-xs">
-                        -{premiumAccess.available_discount.discount_percent}%
+                        -R$ {premiumAccess.available_discount.amount}
                       </Badge>
                     )}
                   </div>

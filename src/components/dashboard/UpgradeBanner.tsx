@@ -16,7 +16,7 @@ interface PremiumAccess {
   more_assessments_at?: string | null;
   paid_at?: string;
   subscription_type?: "quarterly" | "monthly" | "single" | null;
-  available_discount?: { discount_percent: number } | null;
+  available_discount?: { amount: number; on_renewal?: boolean } | null;
 }
 
 interface UpgradeBannerProps {
@@ -109,7 +109,7 @@ const UpgradeBanner = ({ premiumAccess, premiumLoading, professional }: UpgradeB
                   {t("referral.banner_title")}
                 </p>
                 <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">
-                  {(t("referral.banner_desc") || "").replace("{percent}", String(premiumAccess.available_discount.discount_percent))}
+                  {(t(premiumAccess.available_discount.on_renewal ? "referral.banner_desc_renewal" : "referral.banner_desc") || "").replace("{amount}", String(premiumAccess.available_discount.amount))}
                 </p>
               </div>
             </div>
