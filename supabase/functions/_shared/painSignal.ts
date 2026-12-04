@@ -23,6 +23,7 @@ export interface PainCheckin {
   sleep?: number | null;
   stress?: number | null;
   fatigue?: number | null;
+  readiness?: number | null;
 }
 
 export type PainLevel = "green" | "yellow" | "red";

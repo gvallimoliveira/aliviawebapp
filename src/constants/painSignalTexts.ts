@@ -1,6 +1,6 @@
 // Textos fixos do semáforo do dia (check-in do paciente). Linguagem de leigo,
 // sem alarmismo; a regra que escolhe o texto está em lib/painSignal.
-import type { PainSignal } from "@/lib/painSignal";
+import type { PainCheckin, PainSignal } from "@/lib/painSignal";
 
 type Lang = "pt" | "en" | "es";
 type Copy = { title: string; body: string };
@@ -72,6 +72,86 @@ export function painSignalCopy(signal: PainSignal, language?: string): PainSigna
     urgent: signal.level === "red" ? t.urgent.body : null,
     footer: t.footer.body,
     footerSelf: t.footer_self.body,
+  };
+}
+
+// Explicação factual do check-in pessoal: mostra o que cada resposta faz na
+// regra, sem transformar contexto (como prontidão isolada) em decisão clínica.
+export interface SelfCheckinExplanationCopy { title: string; items: string[] }
+
+const EXPLANATION = {
+  pt: {
+    title: "O que pesou nesta leitura",
+    missing: "não informada",
+    noBaseline: "Dor da queixa: {pain}/10. Ainda não há média dos dias anteriores para comparar.",
+    baseline: "Dor da queixa: {pain}/10, ante média recente de {baseline}/10 (variação de {delta} pontos).",
+    severe: " Como é 7 ou mais, esse valor determina proteção, mesmo com boas respostas nos demais itens.",
+    soreness: "Dor muscular do esforço: {soreness}. Ela é interpretada separadamente da dor da queixa.",
+    doms: " Como a queixa está em {pain}/10, o quadro não é tratado como agudização dessa região.",
+    recovery: "Sono {sleep}, estresse {stress}, cansaço {fatigue} e sensação de recuperação {readiness}.",
+    systemic: " A combinação de sono ruim com estresse ou cansaço alto é o que pede dose menor hoje.",
+    alsoSystemic: " Essa combinação de recuperação desfavorável também está presente, mas a dor tem prioridade na decisão.",
+    noSystemic: " Não apareceu a combinação de sono ruim com estresse ou cansaço alto que, nesta regra, reduz a dose.",
+    lowReadiness: " A recuperação baixa fica como contexto; sozinha, ela não muda o semáforo.",
+  },
+  en: {
+    title: "What informed this reading",
+    missing: "not reported",
+    noBaseline: "Pain in the affected area: {pain}/10. There is not yet an average from previous days for comparison.",
+    baseline: "Pain in the affected area: {pain}/10, versus a recent average of {baseline}/10 (change of {delta} points).",
+    severe: " Because it is 7 or higher, this value determines protection, even when the other answers are good.",
+    soreness: "Muscle soreness from effort: {soreness}. It is interpreted separately from pain in the affected area.",
+    doms: " Since the affected-area pain is {pain}/10, this is not treated as a flare-up in that area.",
+    recovery: "Sleep {sleep}, stress {stress}, tiredness {fatigue} and feeling of recovery {readiness}.",
+    systemic: " Poor sleep combined with high stress or tiredness is what calls for a lighter dose today.",
+    alsoSystemic: " This unfavourable recovery combination is also present, but pain takes priority in the decision.",
+    noSystemic: " The combination of poor sleep with high stress or tiredness that reduces the dose in this rule is not present.",
+    lowReadiness: " Low recovery is kept as context; on its own, it does not change the traffic light.",
+  },
+  es: {
+    title: "Qué pesó en esta lectura",
+    missing: "no informada",
+    noBaseline: "Dolor en la zona de la queja: {pain}/10. Todavía no hay una media de los días anteriores para comparar.",
+    baseline: "Dolor en la zona de la queja: {pain}/10, frente a una media reciente de {baseline}/10 (variación de {delta} puntos).",
+    severe: " Al ser 7 o más, este valor determina protección, incluso con buenas respuestas en los demás ítems.",
+    soreness: "Dolor muscular del esfuerzo: {soreness}. Se interpreta por separado del dolor de la zona de la queja.",
+    doms: " Como la queja está en {pain}/10, el cuadro no se trata como una agudización de esa zona.",
+    recovery: "Sueño {sleep}, estrés {stress}, cansancio {fatigue} y sensación de recuperación {readiness}.",
+    systemic: " La combinación de sueño malo con estrés o cansancio altos es lo que pide una dosis menor hoy.",
+    alsoSystemic: " Esta combinación de recuperación desfavorable también está presente, pero el dolor tiene prioridad en la decisión.",
+    noSystemic: " No aparece la combinación de sueño malo con estrés o cansancio altos que, en esta regla, reduce la dosis.",
+    lowReadiness: " La recuperación baja queda como contexto; por sí sola, no cambia el semáforo.",
+  },
+} as const;
+
+const numberText = (value: number, language: Lang) => String(value).replace(".", language === "en" ? "." : ",");
+
+export function selfCheckinExplanationCopy(signal: PainSignal, checkin: PainCheckin | null | undefined, language?: string): SelfCheckinExplanationCopy {
+  const languageKey = lang(language);
+  const t = EXPLANATION[languageKey];
+  const score = (value: number | null | undefined) => typeof value === "number" ? `${numberText(value, languageKey)}/10` : t.missing;
+  const fill = (text: string) => text
+    .replace("{pain}", numberText(signal.pain, languageKey))
+    .replace("{baseline}", signal.baseline === null ? "" : numberText(signal.baseline, languageKey))
+    .replace("{delta}", signal.delta === null ? "" : `${signal.delta > 0 ? "+" : ""}${numberText(signal.delta, languageKey)}`)
+    .replace("{soreness}", score(checkin?.soreness))
+    .replace("{sleep}", score(checkin?.sleep))
+    .replace("{stress}", score(checkin?.stress))
+    .replace("{fatigue}", score(checkin?.fatigue))
+    .replace("{readiness}", score(checkin?.readiness));
+  const systemicCombination = typeof checkin?.sleep === "number" && checkin.sleep <= 4
+    && ((typeof checkin.stress === "number" && checkin.stress >= 7) || (typeof checkin.fatigue === "number" && checkin.fatigue >= 7));
+  const recoveryDecision = systemicCombination
+    ? (signal.reason === "systemic" ? t.systemic : t.alsoSystemic)
+    : t.noSystemic;
+  const lowReadiness = typeof checkin?.readiness === "number" && checkin.readiness <= 4;
+  return {
+    title: t.title,
+    items: [
+      fill(signal.baseline === null ? t.noBaseline : t.baseline) + (signal.reason === "severe" ? t.severe : ""),
+      fill(t.soreness) + (signal.reason === "doms" ? fill(t.doms) : ""),
+      fill(t.recovery) + recoveryDecision + (lowReadiness ? t.lowReadiness : ""),
+    ],
   };
 }
 
