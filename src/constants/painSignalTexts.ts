@@ -95,7 +95,7 @@ const EXPLANATION = {
     recovery: "Sono {sleep}, estresse {stress}, cansaço {fatigue} e sensação de recuperação {readiness}.",
     systemic: " A combinação de sono ruim com estresse ou cansaço alto é o que pede dose menor hoje.",
     alsoSystemic: " Essa combinação de recuperação desfavorável também está presente, mas a dor tem prioridade na decisão.",
-    noSystemic: " Não apareceu a combinação de sono ruim com estresse ou cansaço alto que, nesta regra, reduz a dose.",
+    noSystemic: "",
     lowReadiness: " A recuperação baixa fica como contexto; sozinha, ela não muda o semáforo.",
   },
   en: {
@@ -109,7 +109,7 @@ const EXPLANATION = {
     recovery: "Sleep {sleep}, stress {stress}, tiredness {fatigue} and feeling of recovery {readiness}.",
     systemic: " Poor sleep combined with high stress or tiredness is what calls for a lighter dose today.",
     alsoSystemic: " This unfavourable recovery combination is also present, but pain takes priority in the decision.",
-    noSystemic: " The combination of poor sleep with high stress or tiredness that reduces the dose in this rule is not present.",
+    noSystemic: "",
     lowReadiness: " Low recovery is kept as context; on its own, it does not change the traffic light.",
   },
   es: {
@@ -123,7 +123,7 @@ const EXPLANATION = {
     recovery: "Sueño {sleep}, estrés {stress}, cansancio {fatigue} y sensación de recuperación {readiness}.",
     systemic: " La combinación de sueño malo con estrés o cansancio altos es lo que pide una dosis menor hoy.",
     alsoSystemic: " Esta combinación de recuperación desfavorable también está presente, pero el dolor tiene prioridad en la decisión.",
-    noSystemic: " No aparece la combinación de sueño malo con estrés o cansancio altos que, en esta regla, reduce la dosis.",
+    noSystemic: "",
     lowReadiness: " La recuperación baja queda como contexto; por sí sola, no cambia el semáforo.",
   },
 } as const;

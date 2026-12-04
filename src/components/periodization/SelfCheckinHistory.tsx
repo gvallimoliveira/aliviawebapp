@@ -20,6 +20,8 @@ const UPGRADE = {
   en: { title: "See beyond the last 7 days", action: "Explore the quarterly plan", benefit: "Up to 30 days of history and comparisons between pain, sleep, stress and recovery.", pending: "R$ 197 every 3 months, by card. Includes up to 6 complete assessments per period.", subscribe: "Subscribe to the quarterly plan", error: "We could not open the payment page now. Please try again.", preserved: "Your earlier responses remain saved. Your single-purchase access stays unchanged." },
   es: { title: "Mira más allá de los últimos 7 días", action: "Conocer el plan trimestral", benefit: "Hasta 30 días de historial y comparación entre dolor, sueño, estrés y recuperación.", pending: "R$ 197 cada 3 meses, con tarjeta. Incluye hasta 6 evaluaciones completas por período.", subscribe: "Suscribirme al plan trimestral", error: "No fue posible abrir el pago ahora. Inténtalo de nuevo.", preserved: "Tus respuestas anteriores siguen guardadas. Tu acceso de compra única no cambia." },
 };
+// Curves that coincide stay readable: the first is solid, the next ones are dashed over it and their points shrink into rings.
+const DASH = [undefined, "8 6", "3 5", "12 4 3 4"];
 const color: Record<SelfCheckinKey, string> = { pain: "hsl(var(--chart-1))", soreness: "hsl(var(--chart-2))", fatigue: "hsl(var(--chart-3))", stress: "hsl(var(--chart-4))", sleep: "hsl(var(--chart-5))", readiness: "hsl(var(--chart-6))" };
 export default function SelfCheckinHistory({ history, today, subscription = false }: { history: SelfHistoryRow[]; today: string; subscription?: boolean }) {
   const { language } = useLanguage();
@@ -27,7 +29,7 @@ export default function SelfCheckinHistory({ history, today, subscription = fals
   const ui = COPY[lang];
   const [open, setOpen] = useState(false);
   const [days, setDays] = useState<HistoryWindow>(7);
-  const [keys, setKeys] = useState<SelfCheckinKey[]>(["pain"]);
+  const [keys, setKeys] = useState<SelfCheckinKey[]>(["pain", "sleep"]);
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [showBenefits, setShowBenefits] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
@@ -81,7 +83,7 @@ export default function SelfCheckinHistory({ history, today, subscription = fals
               <XAxis dataKey="checkin_date" tickFormatter={formatDate} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} minTickGap={24} />
               <YAxis domain={[1, 10]} ticks={[1, 4, 7, 10]} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
               <Tooltip labelFormatter={v => formatDate(String(v))} contentStyle={{ background: "hsl(var(--background))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }} />
-              {group.filter(k => selected.includes(k)).map(key => <Line key={key} type="linear" dataKey={key} name={ui.labels[key]} stroke={color[key]} strokeWidth={2} dot={{ r: 3 }} connectNulls={false} isAnimationActive={false} />)}
+              {group.filter(k => selected.includes(k)).map((key, i, shown) => <Line key={key} type="linear" dataKey={key} name={ui.labels[key]} stroke={color[key]} strokeWidth={2} strokeDasharray={DASH[i]} dot={{ r: 2.5 + (shown.length - 1 - i) * 1.3, strokeDasharray: "none" }} connectNulls={false} isAnimationActive={false} />)}
             </LineChart></ResponsiveContainer>
           </div> : <p className="py-8 text-center text-sm text-muted-foreground">{ui.empty}</p>)}
         </section>)}
