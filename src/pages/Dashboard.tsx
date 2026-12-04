@@ -77,6 +77,7 @@ import { CareLinksManager, EndedCareNote } from "@/components/dashboard/CareLink
 import { OfficialAssessmentButton, IndependentSelfAssessmentPill } from "@/components/dashboard/LinkedPatientAssessment";
 import { resolvePatientTab } from "@/lib/patientNavigation";
 import { canUseSelfCheckin } from "@/lib/selfCheckin";
+import { isPremiumSubscriber } from "@/constants/pricing";
 import { CareProviderSelector } from "@/components/dashboard/CareProviderSelector";
 import { careKey, resolveCareSelection } from "@/lib/careProviders";
 import { findPendingPremiumPlan } from "@/lib/pendingPremiumPlan";
@@ -95,7 +96,11 @@ interface PremiumAccess {
   assessments_used?: number;
   max_assessments?: number;
   paid_at?: string;
-  subscription_type?: "monthly" | "single" | null;
+  subscription_type?: "quarterly" | "monthly" | "single" | null;
+  /** Assinatura ativa mesmo com as avaliações do período já usadas. */
+  subscription_active?: boolean;
+  /** Fim do acompanhamento de check-in de uma compra avulsa (12 semanas). */
+  checkin_until?: string | null;
   available_discount?: { discount_percent: number } | null;
 }
 
@@ -103,7 +108,7 @@ type OnboardingContext = "personal" | "professional" | "clinic";
 
 function buildOnboardingSteps(
   context: OnboardingContext,
-  opts: { subscriptionType?: "monthly" | "single" | null; canManageClinic?: boolean; hasAgentAccess?: boolean; linkedPatient?: boolean } = {}
+  opts: { subscriptionType?: "quarterly" | "monthly" | "single" | null; canManageClinic?: boolean; hasAgentAccess?: boolean; linkedPatient?: boolean } = {}
 ): OnboardingStep[] {
   if (context === "clinic") {
     const steps: OnboardingStep[] = [
@@ -820,7 +825,7 @@ const Dashboard = () => {
         </Card>
       )}
       {!patientCare.linked && <UpgradeBanner premiumAccess={premiumAccess} premiumLoading={premiumLoading} professional={professional} />}
-      {canUseSelfCheckin({ linked: patientCare.linked, hasPremium: !!premiumAccess?.has_access }) && <SelfCheckinCard subscription={premiumAccess?.subscription_type === "monthly"} />}
+      {canUseSelfCheckin({ linked: patientCare.linked, hasPremium: !!premiumAccess?.has_access || !!premiumAccess?.subscription_active, subscriptionType: premiumAccess?.subscription_type, checkinUntil: premiumAccess?.checkin_until }) && <SelfCheckinCard subscription={isPremiumSubscriber(premiumAccess?.subscription_type)} />}
 
       {/* Minhas condições — um acompanhamento por região/diagnóstico */}
       <ConditionOverviewCards
@@ -855,7 +860,7 @@ const Dashboard = () => {
 
       {/* Check-in de carga: aparece quando o e-mail da conta é paciente de um fisio/clínica */}
       {!patientCare.linked && <PatientCheckinCard />}
-      {premiumAccess?.has_access && premiumAccess?.subscription_type === "monthly" && (
+      {(premiumAccess?.has_access || premiumAccess?.subscription_active) && isPremiumSubscriber(premiumAccess?.subscription_type) && (
         <AssessmentComparison assessments={conditionAssessments} />
       )}
 

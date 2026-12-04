@@ -148,7 +148,7 @@ serve(async (req) => {
       const plan = planCancellation({ interval, startedAtMs, nowMs: Date.now(), paidCents, monthlyPriceCents });
       const periodEnd = sub.items?.data?.[0]?.current_period_end ? new Date(sub.items.data[0].current_period_end * 1000).toISOString() : null;
       const diagnosis = {
-        subscription_id: subId, interval, currency: price?.currency ?? "brl",
+        subscription_id: subId, interval, interval_count: price?.recurring?.interval_count ?? 1, currency: price?.currency ?? "brl",
         started_at: new Date(startedAtMs).toISOString(), paid_cents: paidCents,
         invoice_id: inv?.id ?? null, monthly_price_cents: monthlyPriceCents, monthly_price_id: monthlyPriceId,
         period_end: periodEnd, cancel_at_period_end: sub.cancel_at_period_end, ...plan,

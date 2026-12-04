@@ -12,10 +12,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { listOwnedCustomers } from "./stripeOwnership.ts";
 import { userCanAccessAssessment } from "./caller-auth.ts";
+import { isPremiumSubscription } from "./premiumPlans.ts";
 
 const PAID_TIERS = new Set(["unlimited", "clinic_small", "clinic_medium", "clinic_large", "partner", "academic_monthly", "pro_monthly"]);
 const COVERED_STATUS = new Set(["paid", "treatment_paid", "covered"]);
-const PREMIUM_PRODUCT = "prod_U9PZeaM93PlMwb";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Generations allowed per assessment for a patient without login. */
 export const ANON_GENERATIONS_PER_ASSESSMENT = 6;
@@ -96,7 +96,7 @@ export async function paidAiDenied(
       for (const c of customers.data) {
         const subs = await stripe.subscriptions.list({ customer: c.id, status: "active", limit: 10 });
         // deno-lint-ignore no-explicit-any
-        if (subs.data.some((s: any) => s.items.data.some((i: any) => i.price?.product === PREMIUM_PRODUCT))) return null;
+        if (subs.data.some((s: any) => isPremiumSubscription(s))) return null;
       }
     }
     return notEntitled();

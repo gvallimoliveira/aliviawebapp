@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { BarChart3, ChevronDown, LockKeyhole } from "lucide-react";
+import { BarChart3, ChevronDown, Loader2, LockKeyhole } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { Line, LineChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -14,9 +15,9 @@ const COPY = {
 };
 const groups: SelfCheckinKey[][] = [["pain", "soreness", "fatigue", "stress"], ["sleep", "readiness"]];
 const UPGRADE = {
-  pt: { title: "Veja além dos últimos 7 dias", action: "Conhecer plano trimestral", benefit: "Histórico de até 30 dias e comparação entre dor, sono, estresse e recuperação.", pending: "O plano trimestral estará disponível em breve. A contratação ainda não está aberta.", preserved: "Suas respostas anteriores continuam salvas. Seu acesso avulso não muda." },
-  en: { title: "See beyond the last 7 days", action: "Explore the quarterly plan", benefit: "Up to 30 days of history and comparisons between pain, sleep, stress and recovery.", pending: "The quarterly plan is coming soon. Subscriptions are not open yet.", preserved: "Your earlier responses remain saved. Your single-purchase access stays unchanged." },
-  es: { title: "Mira más allá de los últimos 7 días", action: "Conocer el plan trimestral", benefit: "Hasta 30 días de historial y comparación entre dolor, sueño, estrés y recuperación.", pending: "El plan trimestral estará disponible pronto. La contratación aún no está abierta.", preserved: "Tus respuestas anteriores siguen guardadas. Tu acceso de compra única no cambia." },
+  pt: { title: "Veja além dos últimos 7 dias", action: "Conhecer plano trimestral", benefit: "Histórico de até 30 dias e comparação entre dor, sono, estresse e recuperação.", pending: "R$ 197 a cada 3 meses, no cartão. Inclui até 6 avaliações completas por período e você cancela a renovação quando quiser.", subscribe: "Assinar plano trimestral", error: "Não foi possível abrir o pagamento agora. Tente novamente.", preserved: "Suas respostas anteriores continuam salvas. Seu acesso avulso não muda." },
+  en: { title: "See beyond the last 7 days", action: "Explore the quarterly plan", benefit: "Up to 30 days of history and comparisons between pain, sleep, stress and recovery.", pending: "R$ 197 every 3 months, by card. Includes up to 6 complete assessments per period and you can cancel renewal anytime.", subscribe: "Subscribe to the quarterly plan", error: "We could not open the payment page now. Please try again.", preserved: "Your earlier responses remain saved. Your single-purchase access stays unchanged." },
+  es: { title: "Mira más allá de los últimos 7 días", action: "Conocer el plan trimestral", benefit: "Hasta 30 días de historial y comparación entre dolor, sueño, estrés y recuperación.", pending: "R$ 197 cada 3 meses, con tarjeta. Incluye hasta 6 evaluaciones completas por período y puedes cancelar la renovación cuando quieras.", subscribe: "Suscribirme al plan trimestral", error: "No fue posible abrir el pago ahora. Inténtalo de nuevo.", preserved: "Tus respuestas anteriores siguen guardadas. Tu acceso de compra única no cambia." },
 };
 const color: Record<SelfCheckinKey, string> = { pain: "hsl(var(--chart-1))", soreness: "hsl(var(--chart-2))", fatigue: "hsl(var(--chart-3))", stress: "hsl(var(--chart-4))", sleep: "hsl(var(--chart-5))", readiness: "hsl(var(--chart-6))" };
 export default function SelfCheckinHistory({ history, today, subscription = false }: { history: SelfHistoryRow[]; today: string; subscription?: boolean }) {
@@ -28,6 +29,19 @@ export default function SelfCheckinHistory({ history, today, subscription = fals
   const [keys, setKeys] = useState<SelfCheckinKey[]>(["pain"]);
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [showBenefits, setShowBenefits] = useState(false);
+  const [subscribing, setSubscribing] = useState(false);
+  const [subscribeError, setSubscribeError] = useState(false);
+  // Same checkout as the other patient purchase screens; the charge only happens on the Stripe page.
+  const subscribe = async () => {
+    setSubscribing(true); setSubscribeError(false);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-payment", { body: { payment_type: "quarterly" } });
+      if (error || !data?.url) throw error ?? new Error("no url");
+      globalThis.location.href = data.url;
+    } catch {
+      setSubscribeError(true); setSubscribing(false);
+    }
+  };
   const upgrade = UPGRADE[lang];
   const selected = subscription ? keys : keys.slice(0, 1);
   const window = historyWindows(subscription).includes(days) ? days : 7;
@@ -51,6 +65,8 @@ export default function SelfCheckinHistory({ history, today, subscription = fals
           {showBenefits && <div id="self-history-upgrade" className="space-y-2 text-sm">
             <p className="text-foreground">{upgrade.benefit}</p>
             <p className="text-muted-foreground">{upgrade.pending}</p>
+            <Button type="button" size="sm" className="gap-2" disabled={subscribing} onClick={subscribe}>{subscribing && <Loader2 className="h-4 w-4 animate-spin" />}{upgrade.subscribe}</Button>
+            {subscribeError && <p className="text-xs text-destructive" role="alert">{upgrade.error}</p>}
             <p className="text-xs text-muted-foreground">{upgrade.preserved}</p>
           </div>}
         </section>}

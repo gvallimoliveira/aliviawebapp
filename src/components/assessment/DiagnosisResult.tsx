@@ -8,7 +8,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { PREMIUM_PRICE_FORMATTED, PREMIUM_SINGLE_PRICE_FORMATTED } from "@/constants/pricing";
+import { PREMIUM_QUARTERLY_PRICE_FORMATTED, PREMIUM_SINGLE_PRICE_FORMATTED } from "@/constants/pricing";
 import EmergencyBanner from "@/components/EmergencyBanner";
 import PainMechanismBadge from "@/components/assessment/PainMechanismBadge";
 import { formatClinicalDisclaimer } from "@/lib/clinicalDisclaimer";
@@ -486,10 +486,10 @@ const DiagnosisResult = ({ diagnosis, mode, onBack, onNewAssessment, onGenerateT
             {/* Secondary: Monthly plan */}
             <Card className="rounded-xl border-border/50">
               <CardContent className="py-4 text-center space-y-3">
-                <p className="text-sm font-medium text-foreground">{t("diagnosis.monthly_title") || "Ou assine o plano mensal"}</p>
-                <p className="text-xl font-bold text-foreground">{PREMIUM_PRICE_FORMATTED}</p>
+                <p className="text-sm font-medium text-foreground">{t("diagnosis.monthly_title") || "Ou assine o plano trimestral"}</p>
+                <p className="text-xl font-bold text-foreground">{PREMIUM_QUARTERLY_PRICE_FORMATTED}</p>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  {t("diagnosis.monthly_desc") || "Inclui 2 avaliações/mês + check-in do dia + histórico + comparação de métricas"}
+                  {t("diagnosis.monthly_desc") || "Até 6 avaliações a cada 3 meses + check-in do dia + histórico completo + comparação de métricas"}
                 </p>
                 <Button
                   variant="outline"
@@ -510,11 +510,11 @@ const DiagnosisResult = ({ diagnosis, mode, onBack, onNewAssessment, onGenerateT
                     sessionStorage.setItem("alivia-basic-upgrade-data", upgradeData);
                     localStorage.setItem("alivia-basic-upgrade-data", upgradeData);
                     localStorage.setItem("alivia-basic-upgrade-expiry", String(Date.now() + 30 * 60 * 1000));
-                    navigate("/upgrade-welcome", { state: { redirectTo: "/assessment/premium", planType: "monthly" } });
+                    navigate("/upgrade-welcome", { state: { redirectTo: "/assessment/premium", planType: "quarterly", paymentType: "quarterly" } });
                   }}
                   className="rounded-xl gap-2"
                 >
-                  {t("diagnosis.subscribe_monthly") || "Assinar plano mensal"}
+                  {t("diagnosis.subscribe_monthly") || "Assinar plano trimestral"}
                 </Button>
               </CardContent>
             </Card>

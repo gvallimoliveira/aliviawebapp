@@ -1,10 +1,15 @@
 # Roadmap
 
+## Plano trimestral do paciente — passo 3
+- [x] Stripe: produto Premium Trimestral, R$ 197 a cada 3 meses; compra, verificação, acesso à IA e gestão de assinatura reconhecem o plano; mensal retirado de venda (sem assinantes).
+- [x] Até 6 avaliações por período; check-in do avulso vale 12 semanas; assinante mantém check-in/histórico mesmo após usar as avaliações.
+- [x] Telas de compra, painel, gaveta do histórico (botão de assinar), ajuda pt/en/es, páginas públicas e arquivos de buscadores atualizados.
+- [ ] Compra real do trimestral com cartão de verdade: não feita (geraria cobrança). Publicação pendente.
+
 ## Histórico pessoal — passo 2
 - [x] Convite ao trimestral na própria gaveta; tocar 15/30 dias mantém 7 dias no avulso e revela o limite; benefícios sob demanda, sem cobrança ou mudança de acesso.
 - [x] 13 regressões aprovadas; gaveta avulso/assinatura em 440 e 1280 px com respostas fictícias: 15/30 bloqueados sem liberar dados, convite/benefícios, gráficos, fechar/reabrir e ausência de rolagem lateral/erros conferidos. Ajuda pt/en/es e compilação aprovadas.
 - [ ] Conferência com histórico real de uma conta Premium avulsa sem vínculo: sessão disponível é vinculada; não foram criados registros clínicos para simular esse acesso.
-- Passo 3 fora desta entrega: ativação comercial e publicação não solicitadas.
 
 ## Orientação pessoal visível em Minha Saúde
 - [x] Separar orientação do check-in recolhido: resposta de hoje coloca orientação primeiro; pendência coloca check-in primeiro e aviso neutro, sem orientação de ontem.

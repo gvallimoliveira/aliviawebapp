@@ -266,7 +266,7 @@ const SubscriptionCard = () => {
                   <div>
                     <p className="text-sm font-semibold text-foreground">{s.label}</p>
                     <p className="text-xs text-muted-foreground">
-                      {money(s.amount, s.currency)} · {s.interval === "year" ? "anual" : "mensal"}
+                      {money(s.amount, s.currency)} · {s.interval === "year" ? "anual" : s.interval === "quarter" ? "trimestral" : "mensal"}
                     </p>
                   </div>
                   <Badge variant={st.variant} className="shrink-0">{st.text}</Badge>

@@ -2,7 +2,7 @@ import { kneeContextFromAnamnesis } from "@/lib/kneeQuestionnaireSelection";
 import { isPreventiveAssessment, shouldCollectFunctionalQuestionnaires } from "@/lib/assessmentPurpose";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import logoAlivia from "@/assets/logo-alivia.png";
-import { PREMIUM_PRICE, PREMIUM_PRICE_FORMATTED, PREMIUM_SINGLE_PRICE, PREMIUM_SINGLE_PRICE_FORMATTED } from "@/constants/pricing";
+import { PREMIUM_QUARTERLY_PRICE, PREMIUM_QUARTERLY_PRICE_FORMATTED, PREMIUM_SINGLE_PRICE, PREMIUM_SINGLE_PRICE_FORMATTED } from "@/constants/pricing";
 import { useParams, useNavigate } from "react-router-dom";
 import { Globe, ArrowLeft, Loader2, CreditCard, Shield, Sparkles, MessageCircle, Send, ChevronRight, Calendar, Zap, Check, CheckCircle, Star, Activity, FileText, TrendingUp, ClipboardList, Lock } from "lucide-react";
 import { motion } from "framer-motion";
@@ -505,7 +505,7 @@ const Assessment = () => {
       const referralCode = localStorage.getItem("alivia_referral_code");
       const basicData = getBasicUpgradePayload();
       const body: any = {
-        payment_type: isMonthly ? "monthly" : "single",
+        payment_type: isMonthly ? "quarterly" : "single",
         ...(couponCode.trim() ? { coupon: couponCode.trim() } : {}),
         ...(basicData ? { basic_upgrade_data: basicData } : {}),
       };
@@ -854,8 +854,8 @@ const Assessment = () => {
     }
   };
 
-  const currentPrice = isMonthly ? PREMIUM_PRICE : PREMIUM_SINGLE_PRICE;
-  const currentPriceFormatted = isMonthly ? PREMIUM_PRICE_FORMATTED : PREMIUM_SINGLE_PRICE_FORMATTED;
+  const currentPrice = isMonthly ? PREMIUM_QUARTERLY_PRICE : PREMIUM_SINGLE_PRICE;
+  const currentPriceFormatted = isMonthly ? PREMIUM_QUARTERLY_PRICE_FORMATTED : PREMIUM_SINGLE_PRICE_FORMATTED;
 
   if (authLoading && mode === "premium") {
     return (
@@ -1004,13 +1004,13 @@ const Assessment = () => {
               </motion.div>
 
               <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
-                {premiumAccess.assessments_used && premiumAccess.assessments_used >= 2
+                {premiumAccess.assessments_used && premiumAccess.assessments_used >= (premiumAccess.max_assessments ?? 2)
                   ? (t("payment.limit_reached_title") || "Limite de avaliações atingido")
                   : (t("payment.unlock_title") || "Desbloqueie sua avaliação completa")}
               </h2>
               <p className="text-muted-foreground max-w-lg mx-auto leading-relaxed">
-                {premiumAccess.assessments_used && premiumAccess.assessments_used >= 2
-                  ? (t("payment.limit_reached_desc") || "Você já realizou 2 avaliações neste período. Faça um novo pagamento para continuar.")
+                {premiumAccess.assessments_used && premiumAccess.assessments_used >= (premiumAccess.max_assessments ?? 2)
+                  ? (t("payment.limit_reached_desc") || "Você já usou as avaliações deste período. Faça um novo pagamento para continuar.")
                   : (t("payment.unlock_desc") || "Inclui anamnese completa, testes funcionais, hipótese preliminar detalhada com explicação e plano de tratamento personalizado por fases.")}
               </p>
             </div>
@@ -1074,7 +1074,7 @@ const Assessment = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-medium text-primary uppercase tracking-wider">
-                        {isMonthly ? (language === "pt" ? "Plano Mensal" : "Monthly Plan") : (language === "pt" ? "Pagamento Único" : "One-time")}
+                        {isMonthly ? (language === "pt" ? "Plano Trimestral" : language === "es" ? "Plan Trimestral" : "Quarterly Plan") : (language === "pt" ? "Pagamento Único" : "One-time")}
                       </p>
                       {premiumAccess.available_discount ? (
                         <div className="flex items-baseline gap-2 mt-1">
@@ -1098,7 +1098,7 @@ const Assessment = () => {
                 <CardContent className="p-5 space-y-4">
                   <p className="text-sm text-muted-foreground">
                     {isMonthly
-                      ? (t("payment.includes_redo") || "Assinatura mensal — 2 avaliações por ciclo")
+                      ? (t("payment.includes_redo") || "Assinatura trimestral — até 6 avaliações a cada 3 meses")
                       : (t("payment.single_desc") || "Pagamento único — 1 avaliação completa")}
                   </p>
 

@@ -74,7 +74,7 @@ const PatientDemoContent = () => {
                 <p className="font-semibold text-foreground flex items-center gap-2 flex-wrap">
                   Mariana Silva (Demo)
                   <Badge className="bg-amber-500/90 text-white text-[10px] px-2 py-0.5 gap-1">
-                    <Crown className="h-3 w-3" /> Premium Mensal
+                    <Crown className="h-3 w-3" /> Premium Trimestral
                   </Badge>
                   <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 text-[10px]">
                     Modo simulado

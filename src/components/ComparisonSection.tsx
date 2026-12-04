@@ -8,13 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useNavigate } from "react-router-dom";
 import {
-  PREMIUM_PRICE_FORMATTED,
+  PREMIUM_QUARTERLY_PRICE_FORMATTED,
   PREMIUM_SINGLE_PRICE_FORMATTED,
 } from "@/constants/pricing";
 
 const ComparisonSection = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  // isMonthly = assinatura (hoje trimestral); o nome é do plano mensal antigo.
   const [isMonthly, setIsMonthly] = useState(false);
 
   const features = [
@@ -173,7 +174,7 @@ const ComparisonSection = () => {
                 </div>
 
                 <p className="text-3xl font-bold text-foreground">
-                  {isMonthly ? PREMIUM_PRICE_FORMATTED : PREMIUM_SINGLE_PRICE_FORMATTED}
+                  {isMonthly ? PREMIUM_QUARTERLY_PRICE_FORMATTED : PREMIUM_SINGLE_PRICE_FORMATTED}
                 </p>
 
                 {!isMonthly && (
@@ -224,7 +225,7 @@ const ComparisonSection = () => {
                       state: {
                         redirectTo: "/assessment/premium",
                         planType: hasReferral ? "referral" : "direct-premium",
-                        paymentType: isMonthly ? "monthly" : "single",
+                        paymentType: isMonthly ? "quarterly" : "single",
                       },
                     });
                   }}

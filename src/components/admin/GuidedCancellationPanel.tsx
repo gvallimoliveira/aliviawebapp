@@ -67,7 +67,7 @@ const GuidedCancellationPanel = ({ professionalId, clinicId, subscriptionId, rea
         <>
           <Badge variant={m.variant}>{m.label}</Badge>
           <div className="text-xs text-muted-foreground space-y-0.5">
-            <p>Plano {d.interval === "year" ? "anual" : "mensal"} · pago em {date(d.started_at)} ({d.daysSinceStart} dias) · valor pago {brl(d.paid_cents, d.currency)}</p>
+            <p>Plano {d.interval === "year" ? "anual" : d.interval_count === 3 ? "trimestral" : "mensal"} · pago em {date(d.started_at)} ({d.daysSinceStart} dias) · valor pago {brl(d.paid_cents, d.currency)}</p>
             {d.kind === "full" && <p>Dentro do prazo de arrependimento (CDC art. 49, 7 dias corridos): devolução integral e acesso encerrado.</p>}
             {d.kind === "annual_partial" && (d.needsMonthlyPrice
               ? <p className="text-destructive">Preço mensal equivalente não encontrado no Stripe — cálculo bloqueado.</p>

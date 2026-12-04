@@ -23,8 +23,8 @@ describe("100% patient single assessment coupon", () => {
   it("requires proof that the discount covers the original price", () => {
     expect(isComplimentaryPremiumCheckout({ ...freeSingle, total_details: { amount_discount: 1090 } })).toBe(false);
   });
-  it("does not enable free monthly subscriptions", () => {
-    expect(isComplimentaryPremiumCheckout({ ...freeSingle, mode: "subscription", metadata: { payment_type: "monthly", user_id: "recording-patient" } })).toBe(false);
+  it("does not enable free quarterly subscriptions", () => {
+    expect(isComplimentaryPremiumCheckout({ ...freeSingle, mode: "subscription", metadata: { payment_type: "quarterly", user_id: "recording-patient" } })).toBe(false);
   });
   it.each(["pro_subscription", "clinic_subscription", "ai_credits", "pro_treatment"])("does not grant other product %s", type => {
     expect(isComplimentaryPremiumCheckout({ ...freeSingle, metadata: { ...freeSingle.metadata, type } })).toBe(false);

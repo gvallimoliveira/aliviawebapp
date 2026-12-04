@@ -4,8 +4,8 @@
 // recognised so an old subscription keeps working until it ends.
 
 export const PREMIUM_SINGLE_PRICE_ID = "price_1TBkbt2HgVhVBE8Uu2a9zsjb";
-export const PREMIUM_QUARTERLY_PRICE_ID = "__PREMIUM_QUARTERLY_PRICE_ID__";
-export const PREMIUM_QUARTERLY_PRODUCT_ID = "__PREMIUM_QUARTERLY_PRODUCT_ID__";
+export const PREMIUM_QUARTERLY_PRICE_ID = "price_1UinjE2HgVhVBE8UlnYsf7oO";
+export const PREMIUM_QUARTERLY_PRODUCT_ID = "prod_VkIJur29ec3iPT";
 export const LEGACY_PREMIUM_MONTHLY_PRICE_ID = "price_1TBkbt2HgVhVBE8UWGL7zPGZ";
 export const LEGACY_PREMIUM_MONTHLY_PRODUCT_ID = "prod_U9PZeaM93PlMwb";
 

@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { PREMIUM_SINGLE_PRICE_FORMATTED, PREMIUM_PRICE_FORMATTED } from "@/constants/pricing";
+import { PREMIUM_SINGLE_PRICE_FORMATTED, PREMIUM_QUARTERLY_PRICE_FORMATTED, toPremiumPaymentType, type PremiumPaymentType } from "@/constants/pricing";
 
 const DISCOUNTED_PRICE = "R$ 98,10";
 
@@ -19,8 +19,9 @@ const UpgradeWelcome = () => {
   const state = (location.state as { redirectTo?: string; planType?: string; paymentType?: string }) || {};
   const planType = state.planType || "single";
   const redirectTo = state.redirectTo || "/assessment/premium";
-  const [selectedPayment, setSelectedPayment] = useState<"monthly" | "single">(
-    (state.paymentType as "monthly" | "single") || "single"
+  const [selectedPayment, setSelectedPayment] = useState<PremiumPaymentType>(
+    // "Assinar" vindo do resultado da avaliação básica chega como planType.
+    toPremiumPaymentType(state.paymentType ?? (state.planType === "quarterly" || state.planType === "monthly" ? "quarterly" : null))
   );
 
   const isReferral = planType === "referral";
@@ -42,7 +43,7 @@ const UpgradeWelcome = () => {
     : t("upgrade_welcome.subtitle");
 
   // Plan label & price — driven by selectedPayment toggle
-  const isMonthly = selectedPayment === "monthly";
+  const isMonthly = selectedPayment === "quarterly";
 
   const planLabel = isReferral
     ? (isMonthly ? t("upgrade_welcome.plan_monthly") : t("upgrade_welcome.plan_referral"))
@@ -53,7 +54,7 @@ const UpgradeWelcome = () => {
     : t("upgrade_welcome.plan_single");
 
   const planPrice = isMonthly
-    ? PREMIUM_PRICE_FORMATTED
+    ? PREMIUM_QUARTERLY_PRICE_FORMATTED
     : isReferral
     ? DISCOUNTED_PRICE
     : planType === "exit-discount"
@@ -170,7 +171,7 @@ const UpgradeWelcome = () => {
               </span>
               <Switch
                 checked={!isMonthly}
-                onCheckedChange={(checked) => setSelectedPayment(checked ? "single" : "monthly")}
+                onCheckedChange={(checked) => setSelectedPayment(checked ? "single" : "quarterly")}
               />
               <span className={`text-sm font-medium transition-colors ${!isMonthly ? "text-primary" : "text-muted-foreground"}`}>
                 <Zap className="inline h-3.5 w-3.5 mr-1" />

@@ -11,7 +11,7 @@ Versão detalhada para assistentes de IA: [llms-full.txt](/llms-full.txt)
 ## Ferramentas gratuitas
 
 - [Inclinômetro Digital](/inclinometro): Mede amplitude de movimento (ADM) com os sensores do celular, direto no navegador, sem login e sem baixar app. Compara os lados esquerdo e direito do mesmo teste (lunge, rotações de ombro e quadril, entre outros) e mostra a diferença entre os lados em graus e porcentagem. Medição por sensor em validação; rotação em modo experimental.
-- [Autoavaliação para Pacientes](/para-pacientes): Triagem online guiada de dor musculoesquelética (lombar, ciático, cervical, ombro, quadril, joelho) com sinais de alerta. Versão básica gratuita; avaliação Premium avulsa por R$ 109,00.
+- [Autoavaliação para Pacientes](/para-pacientes): Triagem online guiada de dor musculoesquelética (lombar, ciático, cervical, ombro, quadril, joelho) com sinais de alerta. Versão básica gratuita; avaliação Premium avulsa por R$ 109,00 (com check-in do dia por 12 semanas); plano Premium trimestral por R$ 197 a cada 3 meses (até 6 avaliações por período, check-in e histórico completo).
 
 ## Planos
 

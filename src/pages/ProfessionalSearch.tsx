@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2, MapPin, Phone, Mail, Search, UserCheck, Crown, Lock, Sparkles, Instagram, MessageCircle } from "lucide-react";
 import logoAlivia from "@/assets/logo-alivia.png";
-import { PREMIUM_PRICE_FORMATTED } from "@/constants/pricing";
+import { PREMIUM_SINGLE_PRICE_FORMATTED } from "@/constants/pricing";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { hasRealCrefito } from "@/lib/crefito";
 
@@ -161,7 +161,7 @@ const ProfessionalSearch = () => {
               </p>
               <div className="flex items-center justify-center gap-2 text-primary font-semibold">
                 <Crown className="h-5 w-5" />
-                <span>{PREMIUM_PRICE_FORMATTED}</span>
+                <span>{PREMIUM_SINGLE_PRICE_FORMATTED}</span>
               </div>
               <Button
                 size="lg"

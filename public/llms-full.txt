@@ -32,7 +32,7 @@ Sistema de raciocínio clínico com alma de fisioterapeuta. Reúne pré-avaliaç
 
 ## Para pacientes — /para-pacientes
 
-Autoavaliação de dor guiada por fisioterapia para quem sente dor e quer entender o que está acontecendo antes ou durante o tratamento. Versão básica gratuita; avaliação completa paga com relatório detalhado.
+Autoavaliação de dor guiada por fisioterapia para quem sente dor e quer entender o que está acontecendo antes ou durante o tratamento. Versão básica gratuita; avaliação Premium avulsa por R$ 109,00, com relatório detalhado e check-in do dia por 12 semanas; plano Premium trimestral por R$ 197 a cada 3 meses, com até 6 avaliações por período, check-in do dia e histórico completo.
 
 Queixas cobertas (as mais buscadas no Brasil):
 1. Dor lombar / lombalgia / coluna travada

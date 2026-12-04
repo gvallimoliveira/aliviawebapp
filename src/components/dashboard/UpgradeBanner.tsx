@@ -13,7 +13,7 @@ interface PremiumAccess {
   assessments_used?: number;
   max_assessments?: number;
   paid_at?: string;
-  subscription_type?: "monthly" | "single" | null;
+  subscription_type?: "quarterly" | "monthly" | "single" | null;
   available_discount?: { discount_percent: number } | null;
 }
 
@@ -75,7 +75,7 @@ const UpgradeBanner = ({ premiumAccess, premiumLoading, professional }: UpgradeB
                   setUpgradeLoading(true);
                   try {
                     const { data, error } = await supabase.functions.invoke("create-payment", {
-                      body: { payment_type: "monthly" },
+                      body: { payment_type: "quarterly" },
                     });
                     if (error) throw error;
                     if (data?.url) window.location.href = data.url;
@@ -178,7 +178,7 @@ const UpgradeBanner = ({ premiumAccess, premiumLoading, professional }: UpgradeB
                   setUpgradeLoading(true);
                   try {
                     const { data, error } = await supabase.functions.invoke("create-payment", {
-                      body: { payment_type: "monthly" },
+                      body: { payment_type: "quarterly" },
                     });
                     if (error) throw error;
                     if (data?.url) window.location.href = data.url;

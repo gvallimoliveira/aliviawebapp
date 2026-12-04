@@ -1,11 +1,24 @@
-// Premium Mensal — assinatura B2C R$79,90/mês
-export const PREMIUM_PRICE = 79.90;
-export const PREMIUM_PRICE_FORMATTED = "R$ 79,90/mês";
+// Premium Trimestral — assinatura B2C cobrada a cada 3 meses.
+// Substitui o antigo Premium Mensal (R$ 79,90), retirado de venda.
+// Os mesmos valores vivem no servidor em supabase/functions/_shared/premiumPlans.ts.
+export const PREMIUM_QUARTERLY_PRICE = 197;
+export const PREMIUM_QUARTERLY_PRICE_FORMATTED = "R$ 197/trimestre";
+export const PREMIUM_QUARTERLY_ASSESSMENTS = 6;
 
-export const PREMIUM_STRIPE = {
-  product_id: "prod_U9PZeaM93PlMwb",
-  price_id: "price_1TBkbt2HgVhVBE8UWGL7zPGZ",
+export const PREMIUM_QUARTERLY_STRIPE = {
+  product_id: "prod_VkIJur29ec3iPT",
+  price_id: "price_1UinjE2HgVhVBE8UlnYsf7oO",
 };
+
+export type PremiumPaymentType = "quarterly" | "single";
+export type PremiumSubscriptionType = PremiumPaymentType | "monthly" | null;
+
+/** Assinatura do paciente; "monthly" cobre respostas antigas e uma assinatura mensal ainda ativa. */
+export const isPremiumSubscriber = (type?: string | null): boolean => type === "quarterly" || type === "monthly";
+
+/** Escolha de plano vinda de outra tela; qualquer valor que não seja avulso é a assinatura. */
+export const toPremiumPaymentType = (value: unknown, fallback: PremiumPaymentType = "single"): PremiumPaymentType =>
+  value === "single" ? "single" : value === "quarterly" || value === "monthly" ? "quarterly" : fallback;
 
 // Premium Avulso — pagamento único R$109
 export const PREMIUM_SINGLE_PRICE = 109;

@@ -352,7 +352,7 @@ const patient: WorldContent = {
     ],
     offers: [
       "Avaliação inicial gratuita; plano completo por R$ 109 em pagamento único.",
-      "Acompanhamento mensal por R$ 79,90, com diário de dor e programa em vídeo.",
+      "Acompanhamento contínuo por R$ 197 a cada 3 meses, com check-in do dia e histórico completo.",
       "Comece grátis: você só avança se fizer sentido para o seu caso.",
     ],
     ctas: [

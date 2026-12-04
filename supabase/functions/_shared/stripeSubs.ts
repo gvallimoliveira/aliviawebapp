@@ -11,12 +11,14 @@ import { listOwnedCustomers } from "./stripeOwnership.ts";
 
 export const PRICE_CATALOG: Record<
   string,
-  { label: string; kind: "pro" | "premium" | "clinic" | "addon"; interval: "month" | "year"; annual_price?: string }
+  { label: string; kind: "pro" | "premium" | "clinic" | "addon"; interval: "month" | "quarter" | "year"; annual_price?: string }
 > = {
   // PRO
   price_1TJ4252HgVhVBE8URcx5fMZB: { label: "Profissional PRO — Mensal", kind: "pro", interval: "month", annual_price: "price_1TJ42L2HgVhVBE8U2fhXuqYT" },
   price_1TJ42L2HgVhVBE8U2fhXuqYT: { label: "Profissional PRO — Anual", kind: "pro", interval: "year" },
   // Premium B2C
+  price_1UinjE2HgVhVBE8UlnYsf7oO: { label: "Premium Trimestral", kind: "premium", interval: "quarter" },
+  // Retired from sale; kept so an old subscription is still described.
   price_1TBkbt2HgVhVBE8UWGL7zPGZ: { label: "Premium Mensal", kind: "premium", interval: "month" },
   // Clínica
   price_1TKjS22HgVhVBE8UKPH1p0SR: { label: "Clínica até 3 — Mensal", kind: "clinic", interval: "month", annual_price: "price_1TKjSV2HgVhVBE8UAltRZTlh" },
