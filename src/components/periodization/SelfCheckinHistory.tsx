@@ -74,7 +74,7 @@ export default function SelfCheckinHistory({ history, today, subscription = fals
         </section>}
         {groups.map((group, index) => <section key={index} className="space-y-3">
           <h3 className="text-sm font-medium">{index === 0 ? ui.symptoms : ui.recovery}</h3>
-          <div className="flex flex-wrap gap-2">{group.map(key => <Button key={key} type="button" size="sm" variant={selected.includes(key) ? "secondary" : "outline"} aria-pressed={selected.includes(key)} onClick={() => setKeys(historySelection(selected, key, subscription))}>{ui.labels[key]}</Button>)}</div>
+          <div className="flex flex-wrap gap-2">{group.map(key => <Button key={key} type="button" size="sm" className="gap-2" variant={selected.includes(key) ? "secondary" : "outline"} aria-pressed={selected.includes(key)} onClick={() => setKeys(historySelection(selected, key, subscription))}><span aria-hidden="true" data-testid={`history-legend-${key}`} className={`h-2.5 w-2.5 shrink-0 rounded-full ${selected.includes(key) ? "" : "opacity-40"}`} style={{ backgroundColor: color[key] }} />{ui.labels[key]}</Button>)}</div>
           {group.some(k => selected.includes(k)) && (points.some(p => group.some(k => selected.includes(k) && p[k] != null)) ? <div className="h-52 w-full min-w-0" role="img" aria-label={`${ui.title}: ${group.filter(k => selected.includes(k)).map(k => ui.labels[k]).join(", ")}`}>
             <ResponsiveContainer width="100%" height="100%"><LineChart data={points} margin={{ top: 12, right: 12, bottom: 0, left: -22 }}>
               <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
