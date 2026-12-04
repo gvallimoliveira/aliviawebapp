@@ -107,6 +107,41 @@ describe("weekly series", () => {
 });
 
 describe("readiness", () => {
+  const favorable = { checkin_date: day(0), readiness: 10, sleep: 10, soreness: 1, stress: 1, fatigue: 1 };
+
+  it.each([
+    [7, 53, 60], [8, 30, 35], [9, 13, 15], [10, 4, 5],
+  ])("modula dor %i com resultado %i e teto %i%%", (pain, expected, ceiling) => {
+    expect(readinessScore({ ...favorable, pain })).toBe(expected);
+    for (let score = 1; score <= 10; score++) {
+      const result = readinessScore({ ...favorable, readiness: score, sleep: score, pain });
+      expect(result).not.toBeNull();
+      expect(result).toBeLessThanOrEqual(ceiling);
+    }
+  });
+
+  it("preserva a fórmula abaixo de dor 7 e não aplica fator à dor muscular", () => {
+    expect(readinessScore({ ...favorable, pain: 6 })).toBe(91);
+    expect(readinessScore({ ...favorable, soreness: 10 })).toBe(80);
+    expect(readinessScore({ ...favorable, pain: null })).toBe(100);
+  });
+
+  it("continua diferenciando as demais competências durante a crise", () => {
+    expect(readinessScore({ ...favorable, pain: 8, sleep: 6 })).toBe(28);
+    expect(readinessScore({ ...favorable, pain: 8, sleep: 10 })).toBe(30);
+    expect(readinessScore({ checkin_date: day(0), pain: 10 })).toBe(0);
+    expect(readinessScore({ ...favorable, pain: 7.5 })).toBe(42);
+    expect(readinessScore({ checkin_date: day(0), pain: NaN })).toBeNull();
+  });
+
+  it("propaga a crise à queda de prontidão e ao status profissional", () => {
+    const checkins = [-3, -2, -1].map(offset => ({ ...favorable, checkin_date: day(offset), pain: 2 }));
+    checkins.push({ ...favorable, pain: 8 });
+    expect(readinessDrop(checkins)).toEqual({ current: 30, baseline: 98, drop: 68 });
+    expect(loadStatus([], checkins, REF).readiness).toBe(30);
+    expect(loadStatus([], checkins, REF).level).toBe("danger");
+  });
+
   it("inverte itens negativos e ignora vazios", () => {
     expect(readinessScore({ checkin_date: day(0), readiness: 10, sleep: 10 })).toBe(100);
     expect(readinessScore({ checkin_date: day(0), fatigue: 10, soreness: 10 })).toBe(0);

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Prontidão em crise de dor
+- [x] Aplicar modulação proporcional por dor da queixa, preservando respostas e autônomo sem prontidão.
+- [x] 79 testes aprovados; crises 7/8/9/10 nos gráficos em 440/1280px e 7/15/30 dias, autônomo sem prontidão e EN/ES conferidos. Histórico salvo aberto e recarregado; sem alterar respostas. Ajuda compartilhada pt/en/es atualizada; compilação aprovada.
+- [x] Notificações reutilizam o mesmo cálculo das telas; função de check-in implantada.
+- Limites: crises verificadas com dados isolados, não com novos registros clínicos; notificação real e tela do prontuário não exercitadas. Publicação das telas e revisão clínica longitudinal pendentes.
+
 ## Plano trimestral do paciente — passo 3
 - [x] Stripe: produto Premium Trimestral, R$ 197 a cada 3 meses; compra, verificação, acesso à IA e gestão de assinatura reconhecem o plano; mensal retirado de venda (sem assinantes).
 - [x] Até 6 avaliações por período; check-in do avulso vale 12 semanas; assinante mantém check-in/histórico mesmo após usar as avaliações.

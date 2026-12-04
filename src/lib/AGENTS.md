@@ -32,3 +32,4 @@
 - Weekly review dose step lives only in `weeklyDose`: one change per existing strength exercise, gym high reps to 8–10, then sets first up to the ceiling, then gym 8–10 to 6–8 or an explicit compatible intermediate hold; day guidance always vetoes and saved plans never change.
 
 - Patient history calculates composite readiness only with an explicit accompanied flag using `readinessScore`; raw PSR stays distinct and the composite has its own percentage axis, because self-service must not receive readiness advice.
+- Composite readiness comes only from `_shared/readinessScore.ts`, re-exported by periodization and used by check-in notifications, so patient charts, professional recovery and push scores never diverge; it is derived, never persisted over raw answers.

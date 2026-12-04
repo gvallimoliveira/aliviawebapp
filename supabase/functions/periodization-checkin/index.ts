@@ -9,6 +9,7 @@
 
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { painSignal, type PainCheckin } from "../_shared/painSignal.ts";
+import { readinessScore } from "../_shared/readinessScore.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { visionRequest } from "../_shared/economical-vision.ts";
@@ -767,15 +768,7 @@ async function maybeAlert(
       .gte("checkin_date", sinceISO)
       .order("checkin_date", { ascending: true });
 
-    const score = (c: Record<string, number | null>): number | null => {
-      const values: number[] = [];
-      [c.readiness, c.sleep].forEach((v) => { if (typeof v === "number") values.push(v); });
-      [c.soreness, c.stress, c.fatigue, c.pain].forEach((v) => { if (typeof v === "number") values.push(11 - v); });
-      if (!values.length) return null;
-      const avg = values.reduce((a, b) => a + b, 0) / values.length;
-      return Math.round(((avg - 1) / 9) * 100);
-    };
-    const scores = (checkins || []).map((c) => score(c as Record<string, number | null>)).filter((s): s is number => s !== null);
+    const scores = (checkins || []).map(readinessScore).filter((s): s is number => s !== null);
     const current = scores[scores.length - 1] ?? null;
     const prev = scores.slice(Math.max(0, scores.length - 8), scores.length - 1);
     const baseline = prev.length ? Math.round(prev.reduce((a, b) => a + b, 0) / prev.length) : null;

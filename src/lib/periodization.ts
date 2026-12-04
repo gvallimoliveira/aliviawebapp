@@ -1,4 +1,6 @@
 import { acwrZone } from "./cardioSafety";
+import { readinessScore } from "../../supabase/functions/_shared/readinessScore";
+export { readinessScore } from "../../supabase/functions/_shared/readinessScore";
 
 /**
  * Cálculos determinísticos de carga de treino (sem IA, sem crédito).
@@ -141,22 +143,6 @@ export function weeklySpikeAlert(series: WeeklyLoadPoint[]): { spikePct: number;
   const last = series[series.length - 1];
   if (!last || last.spikePct === null || last.spikePct <= 10) return null;
   return { spikePct: last.spikePct, weekStart: last.weekStart };
-}
-
-/**
- * Score de prontidão do check-in (0-100). Itens são opcionais: só entram
- * no cálculo os que foram respondidos.
- */
-export function readinessScore(c: ReadinessLike): number | null {
-  const clamp = (v: number) => Math.min(10, Math.max(1, v));
-  const good: Array<number | null | undefined> = [c.readiness, c.sleep];
-  const bad: Array<number | null | undefined> = [c.soreness, c.stress, c.fatigue, c.pain];
-  const values: number[] = [];
-  good.forEach((v) => { if (typeof v === "number") values.push(clamp(v)); });
-  bad.forEach((v) => { if (typeof v === "number") values.push(11 - clamp(v)); });
-  if (values.length === 0) return null;
-  const avg = values.reduce((a, b) => a + b, 0) / values.length;
-  return Math.min(100, Math.max(0, Math.round(((avg - 1) / 9) * 100)));
 }
 
 /**
