@@ -28,6 +28,8 @@ const TEXTS: Record<Lang, Record<string, Copy>> = {
     urgent: { title: "", body: "Se surgirem dormência, fraqueza progressiva, febre ou perda de controle da bexiga ou do intestino, procure avaliação médica. Emergência: 192." },
     footer: { title: "", body: "Orientação geral a partir das suas respostas. Se o seu fisioterapeuta orientou diferente, vale a orientação dele." },
     footer_self: { title: "", body: "Orientação geral a partir das suas respostas; não substitui uma avaliação presencial com fisioterapeuta." },
+    stable_resumed: { title: "Dia liberado", body: "Primeiro registro após uma pausa de mais de 21 dias; os registros anteriores não entram na comparação. Siga o que está planejado para hoje." },
+    linked_red: { title: "Dor alta registrada hoje", body: "Sua dor na região tratada está em {pain}/10. Este registro fica disponível para o seu fisioterapeuta: avise-o antes da próxima sessão. A conduta é definida por ele." },
     label: { title: "Orientação de hoje", body: "" },
   },
   en: {
@@ -51,6 +53,8 @@ const TEXTS: Record<Lang, Record<string, Copy>> = {
     urgent: { title: "", body: "If numbness, progressive weakness, fever or loss of bladder or bowel control appears, seek medical assessment. Emergency: call your local emergency number." },
     footer: { title: "", body: "General guidance based on your answers. If your physiotherapist advised otherwise, follow their guidance." },
     footer_self: { title: "", body: "General guidance based on your answers; it does not replace an in-person assessment with a physiotherapist." },
+    stable_resumed: { title: "You're clear for today", body: "First check-in after a break of more than 21 days; earlier entries are not used for comparison. Follow what is planned for today." },
+    linked_red: { title: "High pain recorded today", body: "Pain in the treated area is {pain}/10. This entry is available to your physiotherapist: tell them before your next session. They decide what to do." },
     label: { title: "Today's guidance", body: "" },
   },
   es: {
@@ -74,16 +78,18 @@ const TEXTS: Record<Lang, Record<string, Copy>> = {
     urgent: { title: "", body: "Si aparecen adormecimiento, debilidad progresiva, fiebre o pérdida de control de la vejiga o del intestino, busca evaluación médica. Emergencia: llama al número local de emergencias." },
     footer: { title: "", body: "Orientación general a partir de tus respuestas. Si tu fisioterapeuta indicó otra cosa, vale su indicación." },
     footer_self: { title: "", body: "Orientación general a partir de tus respuestas; no sustituye una evaluación presencial con un fisioterapeuta." },
+    stable_resumed: { title: "Día liberado", body: "Primer registro tras una pausa de más de 21 días; los registros anteriores no entran en la comparación. Sigue lo planificado para hoy." },
+    linked_red: { title: "Dolor alto registrado hoy", body: "Tu dolor en la zona tratada está en {pain}/10. Este registro queda disponible para tu fisioterapeuta: avísale antes de la próxima sesión. La conducta la define él." },
     label: { title: "Orientación de hoy", body: "" },
   },
 };
 
 export interface PainSignalCopy { label: string; title: string; body: string; reassure: string | null; urgent: string | null; footer: string; footerSelf: string }
 
-export function painSignalCopy(signal: DayGuidance, checkin?: PainCheckin | null, language?: string): PainSignalCopy {
+export function painSignalCopy(signal: DayGuidance, checkin?: PainCheckin | null, language?: string, resumed = false): PainSignalCopy {
   const t = TEXTS[lang(language)];
   const key = signal.reason === "hold" && signal.baseline === null ? "hold_no_history"
-    : signal.reason === "stable" && signal.first ? "stable_first"
+    : signal.reason === "stable" && signal.first ? (signal.resumed || resumed ? "stable_resumed" : "stable_first")
     : signal.reason === "stable" && signal.baseline === null ? "stable_no_history"
     : signal.reason === "not_settling" ? (signal.level === "red" ? "not_settling_red" : "not_settling_yellow") : signal.reason;
   const from = signal.baseline === null ? "" : String(Math.round(signal.baseline));
@@ -101,6 +107,12 @@ export function painSignalCopy(signal: DayGuidance, checkin?: PainCheckin | null
   };
 }
 
+/** Paciente com fisioterapeuta: só o aviso de dor alta, sem conduta; a decisão é do profissional. */
+export function linkedRedCopy(pain: number, language?: string): { title: string; body: string; urgent: string } {
+  const t = TEXTS[lang(language)];
+  return { title: t.linked_red.title, body: t.linked_red.body.replace("{pain}", String(pain)), urgent: t.urgent.body };
+}
+
 // Explicação factual do check-in pessoal: mostra o que cada resposta faz na
 // regra, sem transformar contexto (como prontidão isolada) em decisão clínica.
 export interface SelfCheckinExplanationCopy { title: string; items: string[] }
@@ -116,6 +128,7 @@ const EXPLANATION = {
     recovery: "Sono {sleep}, estresse {stress}, cansaço {fatigue} e sensação de recuperação {readiness}.",
     lowReadiness: " A recuperação baixa fica como contexto; sozinha, ela não muda o semáforo.",
     first: "Primeiro registro de check-in realizado. Dor da queixa: {pain}/10.",
+    resumed: "Primeiro registro após uma pausa de mais de 21 dias; os anteriores não entram na comparação. Dor da queixa: {pain}/10.",
     change: "variação de {delta} {points}",
     noChange: "sem variação",
     point: "ponto",
@@ -135,6 +148,7 @@ const EXPLANATION = {
     recovery: "Sleep {sleep}, stress {stress}, tiredness {fatigue} and feeling of recovery {readiness}.",
     lowReadiness: " Low recovery is kept as context; on its own, it does not change the traffic light.",
     first: "First check-in recorded. Pain in the affected area: {pain}/10.",
+    resumed: "First check-in after a break of more than 21 days; earlier entries are not used for comparison. Pain in the affected area: {pain}/10.",
     change: "change of {delta} {points}",
     noChange: "no change",
     point: "point",
@@ -154,6 +168,7 @@ const EXPLANATION = {
     recovery: "Sueño {sleep}, estrés {stress}, cansancio {fatigue} y sensación de recuperación {readiness}.",
     lowReadiness: " La recuperación baja queda como contexto; por sí sola, no cambia el semáforo.",
     first: "Primer registro de check-in realizado. Dolor en la zona de la queja: {pain}/10.",
+    resumed: "Primer registro tras una pausa de más de 21 días; los anteriores no entran en la comparación. Dolor en la zona de la queja: {pain}/10.",
     change: "variación de {delta} {points}",
     noChange: "sin variación",
     point: "punto",
@@ -167,7 +182,7 @@ const EXPLANATION = {
 
 const numberText = (value: number, language: Lang) => String(value).replace(".", language === "en" ? "." : ",");
 
-export function selfCheckinExplanationCopy(signal: DayGuidance, checkin: PainCheckin | null | undefined, language?: string): SelfCheckinExplanationCopy {
+export function selfCheckinExplanationCopy(signal: DayGuidance, checkin: PainCheckin | null | undefined, language?: string, resumed = false): SelfCheckinExplanationCopy {
   const languageKey = lang(language);
   const t = EXPLANATION[languageKey];
   const score = (value: number | null | undefined) => typeof value === "number" ? `${numberText(value, languageKey)}/10` : t.missing;
@@ -187,7 +202,7 @@ export function selfCheckinExplanationCopy(signal: DayGuidance, checkin: PainChe
   return {
     title: t.title,
     items: [
-      fill((signal.first ? t.first : signal.baseline === null ? t.noBaseline : t.baseline).replace("{change}", change)) + (signal.reason === "severe" ? t.severe : ""),
+      fill((signal.first ? (signal.resumed || resumed ? t.resumed : t.first) : signal.baseline === null ? t.noBaseline : t.baseline).replace("{change}", change)) + (signal.reason === "severe" ? t.severe : ""),
       fill(t.soreness) + sorenessDecision,
       fill(t.recovery) + sleepDecision + (lowReadiness ? t.lowReadiness : ""),
     ],

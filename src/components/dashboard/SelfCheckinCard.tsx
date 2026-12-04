@@ -79,6 +79,18 @@ const SelfCheckinCard = ({ subscription = false }: { subscription?: boolean }) =
     },
   });
 
+  // Pausa longa: registros de antes da janela carregada só mudam a frase de "primeiro registro".
+  const { data: hadEarlier = false } = useQuery({
+    queryKey: ["self-checkins-earlier", user?.id, today],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      if (!user) return false;
+      const { data } = await supabase.from("self_checkins").select("checkin_date").eq("user_id", user.id)
+        .lt("checkin_date", addIsoDays(today, -29)).not("pain", "is", null).limit(1);
+      return !!data?.length;
+    },
+  });
+
   const todayRow = history.find((r) => r.checkin_date === today) ?? null;
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -113,7 +125,7 @@ const SelfCheckinCard = ({ subscription = false }: { subscription?: boolean }) =
         <h2 className="text-sm font-semibold text-foreground">{GUIDANCE[lang].title}</h2>
         <SelfCheckinHistory history={history} today={today} subscription={subscription} />
       </div>
-      {todayRow ? <PainSignalNotice history={history} today={today} self /> : (
+      {todayRow ? <PainSignalNotice history={history} today={today} self resumed={hadEarlier} /> : (
         <p className="text-sm text-muted-foreground">{GUIDANCE[lang].pending}</p>
       )}
     </section>

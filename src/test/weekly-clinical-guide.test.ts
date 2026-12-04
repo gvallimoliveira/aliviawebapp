@@ -50,9 +50,18 @@ describe("diretriz da semana do profissional", () => {
     expect(g.key).toBe("progress");
   });
 
-  it("dor muscular tardia hoje não veta, como na conduta do dia", () => {
-    const g = run([ci(-3, 2), ci(-2, 2), ci(-1, 2), ci(0, 2, { soreness: 8 })]);
-    expect(g.key).toBe("progress");
+  it("dor muscular de 6 ou mais hoje segura a progressão, como na conduta do dia e na orientação do paciente", () => {
+    for (const soreness of [6, 8]) {
+      const g = run([ci(-3, 2), ci(-2, 2), ci(-1, 2), ci(0, 2, { soreness })]);
+      expect(g.key).toBe("today_caution");
+      expect(g.pattern.flareDays).toBe(0);
+    }
+    expect(run([ci(-3, 2), ci(-2, 2), ci(-1, 2), ci(0, 2, { soreness: 5 })]).key).toBe("progress");
+  });
+
+  it("sono abaixo de 6 hoje segura a progressão; 6 ou mais libera", () => {
+    expect(run([ci(-3, 2), ci(-2, 2), ci(-1, 2), ci(0, 2, { sleep: 5 })]).key).toBe("today_caution");
+    expect(run([ci(-3, 2), ci(-2, 2), ci(-1, 2), ci(0, 2, { sleep: 6 })]).key).toBe("progress");
   });
 
   it("plano com alta não recebe sugestão de progredir, mas mantém os alertas", () => {

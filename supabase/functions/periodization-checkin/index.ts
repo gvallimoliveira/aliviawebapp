@@ -38,13 +38,13 @@ const clampScale = (v: unknown): number | null => {
 
 // Data do dia no fuso do Brasil: depois das 21h (UTC-3) a data UTC já é o dia seguinte
 // e o check-in caía na data errada.
-/** Histórico curto da dor para o semáforo do paciente (regra em _shared/painSignal.ts). */
+/** Notas dos últimos 30 dias: gráficos do paciente acompanhado e aviso de dor alta (regra em _shared/painSignal.ts). */
 async function painHistory(supabase: ReturnType<typeof createClient>, patientId: string) {
   const { data } = await supabase
     .from("readiness_checkins")
-    .select("checkin_date, pain, soreness, sleep, stress, fatigue")
+    .select("checkin_date, pain, soreness, sleep, stress, fatigue, readiness")
     .eq("patient_id", patientId)
-    .gte("checkin_date", isoMinusDays(todayISO(), 15))
+    .gte("checkin_date", isoMinusDays(todayISO(), 29))
     .order("checkin_date", { ascending: true });
   return data || [];
 }

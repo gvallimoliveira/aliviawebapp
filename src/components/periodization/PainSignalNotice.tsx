@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Stethoscope } from "lucide-react";
 import { dayGuidance, painPersistence, type PainCheckin } from "@/lib/painSignal";
-import { painSignalCopy, seekCareCopy, selfCheckinExplanationCopy } from "@/constants/painSignalTexts";
+import { painSignalCopy, seekCareCopy, selfCheckinExplanationCopy, linkedRedCopy } from "@/constants/painSignalTexts";
 import CrisisProtocol from "@/components/periodization/CrisisProtocol";
 import { Button } from "@/components/ui/button";
 import { LEVEL_CLASS } from "@/components/dashboard/periodization/scales";
@@ -11,18 +11,36 @@ import { LEVEL_CLASS } from "@/components/dashboard/periodization/scales";
 const TONE = { green: "ok", yellow: "caution", red: "danger" } as const;
 const DOT = { green: "bg-emerald-500", yellow: "bg-amber-500", red: "bg-rose-500" } as const;
 
-/** Orientação do dia para o paciente logo após o check-in. Só aparece com a dor de hoje respondida. */
-const PainSignalNotice = ({ history, today, self }: { history: PainCheckin[]; today: string; self?: boolean }) => {
+/**
+ * Orientação do dia logo após o check-in, só para quem não tem fisioterapeuta (`self`).
+ * Paciente acompanhado não recebe conduta: a decisão é do profissional. Fica apenas o aviso
+ * de dor alta (vermelho), com os sinais que pedem avaliação médica e o roteiro de crise.
+ * `resumed`: há registros de antes de uma pausa de mais de 21 dias, fora da janela carregada.
+ */
+const PainSignalNotice = ({ history, today, self, resumed }: { history: PainCheckin[]; today: string; self?: boolean; resumed?: boolean }) => {
   // Idioma direto do i18n: o check-in público também é montado fora do painel.
   const { i18n } = useTranslation();
   const language = i18n.language;
   const signal = useMemo(() => dayGuidance(history, { today, maxAgeDays: 0 }), [history, today]);
   const persistence = useMemo(() => painPersistence(history, { today, maxAgeDays: 0 }), [history, today]);
   if (!signal) return null;
+  if (!self) {
+    if (signal.level !== "red") return null;
+    const linked = linkedRedCopy(signal.pain, language);
+    const linkedSeek = persistence ? seekCareCopy(persistence.severeDays, false, language) : null;
+    return (
+      <div className={`rounded-xl border p-3 text-left space-y-1.5 ${LEVEL_CLASS.danger}`} data-testid="pain-signal" data-level="red">
+        <p className="text-sm font-semibold text-foreground">{linkedSeek ? linkedSeek.title : linked.title}</p>
+        <p className="text-sm text-foreground/90">{linkedSeek ? linkedSeek.body : linked.body}</p>
+        <p className="text-xs text-foreground/80">{linked.urgent}</p>
+        <CrisisProtocol linked className="bg-background/70" />
+      </div>
+    );
+  }
   const seek = persistence ? seekCareCopy(persistence.severeDays, !!self, language) : null;
   const todayCheckin = history.find((row) => row.checkin_date.slice(0, 10) === signal.date);
-  const copy = painSignalCopy(signal, todayCheckin, language);
-  const explanation = self ? selfCheckinExplanationCopy(signal, todayCheckin, language) : null;
+  const copy = painSignalCopy(signal, todayCheckin, language, resumed);
+  const explanation = self ? selfCheckinExplanationCopy(signal, todayCheckin, language, resumed) : null;
   return (
     <div className={`rounded-xl border p-3 text-left space-y-1.5 ${LEVEL_CLASS[TONE[signal.level]]}`} data-testid="pain-signal" data-level={signal.level}>
       <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide">

@@ -17,6 +17,7 @@ import CardioPrintReader from "@/components/periodization/CardioPrintReader";
 import ExternalWorkoutImport from "@/components/periodization/ExternalWorkoutImport";
 import ClinicBrandHeader from "@/components/ClinicBrandHeader";
 import PainSignalNotice from "@/components/periodization/PainSignalNotice";
+import SelfCheckinHistory from "@/components/periodization/SelfCheckinHistory";
 import CheckinScaleGroups from "@/components/periodization/CheckinScaleGroups";
 import { clinicAssessmentTheme } from "@/lib/clinicAssessmentTheme";
 
@@ -512,6 +513,12 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
 
                 {!isCoach && (
                 <TabsContent value="checkin" className="space-y-5 pt-4">
+                  {/* Paciente acompanhado vê as próprias notas em gráfico; a conduta fica com o profissional. */}
+                  {info && painHistory.length > 0 && (
+                    <div className="flex justify-end" data-testid="linked-checkin-history">
+                      <SelfCheckinHistory history={painHistory} today={info.today} subscription />
+                    </div>
+                  )}
                   {checkinDone ? (
                     <div className="text-center py-6 space-y-2">
                       <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />

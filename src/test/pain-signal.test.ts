@@ -149,6 +149,22 @@ describe("Primeiro registro de check-in", () => {
     expect(text).toContain("Primeiro registro de check-in realizado");
     expect(text).not.toMatch(/estável|variação/);
   });
+  it("pausa de mais de 21 dias torna os registros anteriores irrelevantes: volta a ser primeiro registro", () => {
+    const paused = [{ checkin_date: "2026-11-11", pain: 6 }, { checkin_date: "2026-12-03", pain: 3 }];
+    const s = dayGuidance(paused)!;
+    expect(s).toMatchObject({ first: true, resumed: true, baseline: null });
+    const text = painSignalCopy(s, paused[1], "pt").body + selfCheckinExplanationCopy(s, paused[1], "pt").items.join(" ");
+    expect(text).toContain("pausa de mais de 21 dias");
+    expect(text).not.toMatch(/estável|variação/);
+  });
+  it("registro de até 21 dias atrás ainda conta: não é primeiro registro", () => {
+    const s = dayGuidance([{ checkin_date: "2026-11-12", pain: 3 }, { checkin_date: "2026-12-03", pain: 3 }])!;
+    expect(s).toMatchObject({ first: false, resumed: false });
+  });
+  it("pausa longa com os registros antigos fora da tela usa a mesma frase de retomada", () => {
+    const one = [{ checkin_date: "2026-12-03", pain: 3 }];
+    expect(painSignalCopy(dayGuidance(one)!, one[0], "pt", true).body).toContain("pausa de mais de 21 dias");
+  });
   it("a partir do segundo registro informa a variação, no singular quando é 1 ponto", () => {
     const rows = [{ checkin_date: "2026-12-02", pain: 2 }, { checkin_date: "2026-12-03", pain: 3 }];
     const s = dayGuidance(rows)!;

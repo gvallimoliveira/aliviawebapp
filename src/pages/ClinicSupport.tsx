@@ -398,7 +398,7 @@ const categories: ToolCategory[] = [
         key: "pain_diary",
         icon: BookOpen,
         title: "Check-in diário, protocolo de crise e aviso de dor que não cede",
-        desc: "O paciente vinculado responde o check-in de prontidão (a dor na região tratada precisa ser arrastada; escala parada não vale como nota) e recebe a orientação do dia. Dor 7 ou mais é sempre sinal vermelho e chega à conduta do dia e ao alerta de agudização. No vermelho, e na aba Hoje, ele encontra o botão “Estou em crise de dor”, com um roteiro fixo de alívio para 24 a 48 horas. Se a dor ficar em 7 ou mais em 4 dias da semana sem começar a cair, o paciente é orientado a avisar o fisioterapeuta antes da próxima sessão. O antigo Diário de dor foi retirado; os registros antigos seguem no histórico de evolução.",
+        desc: "O paciente vinculado responde o check-in de prontidão (a dor na região tratada precisa ser arrastada; escala parada não vale como nota) e passa a ver os gráficos das próprias notas (7, 15 ou 30 dias). A orientação do dia não é exibida ao paciente acompanhado: a conduta é do fisioterapeuta. Dor 7 ou mais é sempre sinal vermelho e chega à conduta do dia e ao alerta de agudização; sono abaixo de 6 e dor muscular de 6 ou mais no check-in de hoje também entram na Conduta do dia. No vermelho, e na aba Hoje, ele encontra o botão “Estou em crise de dor”, com um roteiro fixo de alívio para 24 a 48 horas. Se a dor ficar em 7 ou mais em 4 dias da semana sem começar a cair, o paciente é orientado a avisar o fisioterapeuta antes da próxima sessão. O antigo Diário de dor foi retirado; os registros antigos seguem no histórico de evolução.",
       },
       {
         key: "exercise_program",

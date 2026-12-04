@@ -51,7 +51,8 @@ export function weeklyGuard(rows: PainCheckin[], today: string, tolerance: Revie
 /**
  * One modest step on one existing strengthening exercise, never a phase change.
  * Without gym access: one more set, same repetitions. With gym access: fewer repetitions (8-10)
- * so the load can go up, only when the saved dose is in a higher repetition range.
+ * so the load can go up when the saved dose is in a higher repetition range; a dose already at
+ * 8-10 or lower gets one more set instead.
  */
 const REPS = /^(\d{1,2})(?:\s*(?:-|–|a|to)\s*(\d{1,2}))?(?:\s*(?:repetições|repeticiones|reps|repetitions))?$/i;
 const SETS = /^(\d)(?:\s*(?:-|–|a|to)\s*(\d))?(?:\s*(?:séries|series|sets))?$/i;
@@ -64,7 +65,7 @@ export function weeklyDose(exercises: PlanExercise[], focusKey: string | null, a
  const low = reps ? Number(reps[1]) : null;
  const strength = /^(strength|strengthening|resistance|functional_strength)$/i.test(e.category);
  if (!allowed || !strength || low === null || low < 5 || low > 30) return keep;
- if (hasGym) return low >= 11 ? { ...keep, after: LOAD_REPS, changed: true, mode: 'load' as const } : keep;
+ if (hasGym && low >= 11) return { ...keep, after: LOAD_REPS, changed: true, mode: 'load' as const };
  const sets = e.sets.trim().match(SETS);
  if (!sets) return keep;
  const from = Number(sets[1]); const to = sets[2] ? Number(sets[2]) : null;

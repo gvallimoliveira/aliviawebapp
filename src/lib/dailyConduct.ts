@@ -8,7 +8,7 @@
  */
 import { localISODate, recoverySignal, acwr, addIsoDays as addIsoDaysSafe, trainingLoad } from "./periodization";
 import { acwrZone, SPO2_ALERT } from "./cardioSafety";
-import { painSignal } from "./painSignal";
+import { painSignal, scaleConducts } from "./painSignal";
 
 export type ConductTone = "stop" | "reduce" | "hold" | "go" | "info";
 
@@ -75,6 +75,14 @@ export function dailyConduct(opts: {
       : `A dor subiu ${rise}, ainda na faixa manejável${ps.doms ? "; a dor muscular tardia também está alta" : ""}. Se não ceder em 24 h, reduza.` });
   }
 
+  // 1c) Dor muscular e sono do check-in de hoje: mesmas faixas da orientação do paciente.
+  const todayRow = opts.checkins.find((c) => c?.checkin_date?.slice(0, 10) === today) ?? null;
+  const day = scaleConducts(todayRow);
+  if (day.sleepConduct === "rest") items.push({ tone: "reduce", action: "Dia de recuperação: adie a carga planejada", why: `Sono ${todayRow?.sleep}/10 no check-in de hoje (abaixo de 4).` });
+  if (day.sorenessConduct === "move") items.push({ tone: "reduce", action: "Dia só de movimentação: sem carga de fortalecimento", why: `Dor muscular tardia ${todayRow?.soreness}/10 no check-in de hoje (acima de 7). Não é agudização da região tratada.` });
+  if (day.sleepConduct === "move") items.push({ tone: "reduce", action: "Apenas movimento leve hoje, sem fortalecimento nem impacto", why: `Sono ${todayRow?.sleep}/10 no check-in de hoje (4 ou 5).` });
+  if (day.sorenessConduct === "reduce") items.push({ tone: "reduce", action: "Mantenha a sessão com menos séries no total", why: `Dor muscular tardia ${todayRow?.soreness}/10 no check-in de hoje (6 a 7). Não é agudização da região tratada.` });
+
   // 2) Recuperação (prontidão universal, FC ao acordar prioritária)
   const rec = recoverySignal(opts.checkins, opts.rhrAlert ?? 7);
   const lastCheckin = [...opts.checkins].sort((a, b) => a.checkin_date.localeCompare(b.checkin_date)).pop();
@@ -111,7 +119,7 @@ export function dailyConduct(opts: {
   if (checkinAge !== null && checkinAge > 2 && !items.some((i) => i.action.startsWith("Peça"))) {
     items.push({ tone: "info", action: "Peça um check-in atualizado", why: `O último check-in foi há ${checkinAge} dias.` });
   }
-  if (ps?.reason === "doms") {
+  if (ps?.reason === "doms" && !day.sorenessConduct) {
     items.push({ tone: "info", action: "Dor muscular tardia predomina", why: `Região tratada estável (${ps.pain}/10) com dor muscular tardia alta: adaptação ao estímulo, não agudização.` });
   }
   if (todayPlan.length) {

@@ -47,13 +47,17 @@ export interface PainSignal {
   doms: boolean;
   /** Agudização a sinalizar ao profissional (vermelho ou amarelo de redução). */
   flare: boolean;
-  /** Primeiro check-in com dor da pessoa: ainda não existe registro anterior para comparar. */
+  /** Sem check-in com dor nos 21 dias anteriores: não há registro válido para comparar. */
   first: boolean;
+  /** `first` por retomada: existem registros antigos, de antes da pausa, que não entram na comparação. */
+  resumed: boolean;
 }
 
 export const PAIN_SEVERE = 7;
 export const PAIN_MODERATE = 4;
 const BASELINE_DAYS = 7;
+/** Pausa que torna os registros anteriores irrelevantes: o próximo check-in volta a ser "primeiro registro". */
+export const RESTART_GAP_DAYS = 21;
 
 export const painBand = (pain: number): PainBand => (pain >= PAIN_SEVERE ? "severe" : pain >= PAIN_MODERATE ? "moderate" : "safe");
 
@@ -86,10 +90,11 @@ export function painSignal(checkins: PainCheckin[], opts: { today?: string; maxA
   const band = painBand(pain);
   const doms = num(last.soreness) && last.soreness >= 6 && pain <= PAIN_MODERATE;
 
+  const recentPrior = rows.some((c) => day(c.checkin_date) < date && day(c.checkin_date) >= shift(date, -RESTART_GAP_DAYS));
   const out = (level: PainLevel, reason: PainReason, conduct: PainConduct, ref = baseline): PainSignal => ({
     level, reason, conduct, pain, baseline: ref,
     delta: ref === null ? null : Math.round((pain - ref) * 10) / 10,
-    band, date, doms, first: rows.length === 1,
+    band, date, doms, first: !recentPrior, resumed: !recentPrior && rows.length > 1,
     flare: level === "red" || reason === "reduce" || reason === "not_settling",
   });
 
@@ -150,7 +155,8 @@ export function painPersistence(checkins: PainCheckin[], opts: { today?: string;
  * no empate, a dor da região tratada decide, e o vermelho é sempre soberano.
  *  - dor muscular acima de 7 → só movimentação; 6 a 7 → mantém com menos séries; abaixo de 6 → liberado
  *  - sono abaixo de 4 → dia de recuperação; 4 ou 5 → só movimento leve; 6 ou mais → liberado
- * A conduta do profissional segue lendo `painSignal`; isto não altera alertas nem agudização.
+ * A Conduta do dia e a Diretriz da semana do profissional leem estas mesmas faixas de dor muscular
+ * e sono (check-in de hoje), para não divergir do paciente; alertas e agudização seguem só em `painSignal`.
  */
 export type DayReason = PainReason | "soreness_move" | "soreness_reduce" | "sleep_rest" | "sleep_light";
 export type DayConduct = PainConduct | "rest" | "move";
@@ -165,14 +171,20 @@ export const SORENESS_MOVE_ABOVE = 7;
 export const SORENESS_REDUCE_FROM = 6;
 export const SLEEP_REST_BELOW = 4;
 export const SLEEP_LIGHT_BELOW = 6;
+/** O que a dor muscular e o sono de um check-in pedem sozinhos; não depende da dor da região tratada. */
+export function scaleConducts(checkin?: PainCheckin | null): { sorenessConduct: "move" | "reduce" | null; sleepConduct: "rest" | "move" | null } {
+  return {
+    sorenessConduct: !num(checkin?.soreness) ? null : checkin.soreness > SORENESS_MOVE_ABOVE ? "move" : checkin.soreness >= SORENESS_REDUCE_FROM ? "reduce" : null,
+    sleepConduct: !num(checkin?.sleep) ? null : checkin.sleep < SLEEP_REST_BELOW ? "rest" : checkin.sleep < SLEEP_LIGHT_BELOW ? "move" : null,
+  };
+}
 const CONDUCT_RANK: Record<DayConduct, number> = { protect: 5, rest: 4, move: 3, reduce: 2, hold: 1, go: 0 };
 
 export function dayGuidance(checkins: PainCheckin[], opts: { today?: string; maxAgeDays?: number } = {}): DayGuidance | null {
   const base = painSignal(checkins, opts);
   if (!base) return null;
   const last = checkins.filter((c) => c && typeof c.checkin_date === "string" && num(c.pain) && day(c.checkin_date) === base.date).pop();
-  const sorenessConduct = !num(last?.soreness) ? null : last.soreness > SORENESS_MOVE_ABOVE ? "move" as const : last.soreness >= SORENESS_REDUCE_FROM ? "reduce" as const : null;
-  const sleepConduct = !num(last?.sleep) ? null : last.sleep < SLEEP_REST_BELOW ? "rest" as const : last.sleep < SLEEP_LIGHT_BELOW ? "move" as const : null;
+  const { sorenessConduct, sleepConduct } = scaleConducts(last);
   // Os motivos antigos de dor muscular e de sono com estresse ficam cobertos pelas regras novas.
   const painOnly = base.reason === "doms" || base.reason === "systemic";
   let reason: DayReason = painOnly ? "stable" : base.reason;

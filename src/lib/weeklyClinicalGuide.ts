@@ -10,7 +10,7 @@
  * As regras de dor vêm só de `painSignal`/`painPersistence`; a dose, de
  * `adherenceByTrack`; a tendência de carga, de `acwr`/`acwrZone`.
  */
-import { painSignal, painPersistence, type PainCheckin } from "./painSignal";
+import { painSignal, scaleConducts, painPersistence, type PainCheckin } from "./painSignal";
 import { acwr, addIsoDays, adherenceByTrack, localISODate, MACRO_PHASES, type DoseVerdict } from "./periodization";
 import { acwrZone } from "./cardioSafety";
 
@@ -98,6 +98,9 @@ export function weeklyClinicalGuide(opts: {
 
   const todaySignal = painSignal(rows, { today, maxAgeDays: 2 });
   const persistent = painPersistence(rows, { today, maxAgeDays: 2 });
+  // Dor muscular e sono do check-in de hoje, nas mesmas faixas da Conduta do dia e do paciente.
+  const todayRow = opts.checkins.find((c) => c && typeof c.checkin_date === "string" && day(c.checkin_date) === today) ?? null;
+  const dayToday = scaleConducts(todayRow);
   const lastThreeSafe = pains.length >= GUIDE_MIN_CHECKINS && pains.slice(-3).every((p) => p <= GUIDE_SAFE_PAIN);
   const painText = painAvg === null ? "" : `Dor média ${br(painAvg)}/10 na semana`;
 
@@ -125,6 +128,9 @@ export function weeklyClinicalGuide(opts: {
   } else if (todaySignal && CAUTION_REASONS.includes(todaySignal.reason)) {
     set("today_caution", "hold", "Mantenha a dose: a conduta de hoje pede cautela",
       `O último check-in não liberou progressão (dor ${todaySignal.pain}/10). A conduta do dia prevalece sobre a leitura da semana.`);
+  } else if (dayToday.sleepConduct || dayToday.sorenessConduct) {
+    set("today_caution", "hold", "Mantenha a dose: a conduta de hoje pede cautela",
+      `O check-in de hoje não liberou progressão (${[dayToday.sleepConduct ? `sono ${todayRow?.sleep}/10` : "", dayToday.sorenessConduct ? `dor muscular tardia ${todayRow?.soreness}/10` : ""].filter(Boolean).join(" e ")}). A conduta do dia prevalece sobre a leitura da semana.`);
   } else if (sensitiveDays >= GUIDE_SENSITIVE_DAYS) {
     set("sensitive", "hold", "Mantenha a dose e investigue sono, estresse e cansaço",
       `${sensitiveDays} dias com sono ruim e estresse ou cansaço altos, sem agudização da região tratada.`);
