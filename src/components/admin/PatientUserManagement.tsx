@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, HeartPulse, Search, ChevronLeft, ChevronRight, Crown, Circle, FileText, Sparkles, Link2, Unlink } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import GuidedCancellationPanel from "./GuidedCancellationPanel";
 
 const PAGE_SIZE = 10;
 
@@ -82,6 +85,8 @@ const PatientUserManagement = ({ language }: { language: string }) => {
   const [typeFilter, setTypeFilter] = useState<"all" | PatientType>("all");
   const [linkFilter, setLinkFilter] = useState<"all" | "linked" | "isolated">("all");
   const [page, setPage] = useState(1);
+  const [cancelTarget, setCancelTarget] = useState<PatientUser | null>(null);
+  const [reason, setReason] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -241,6 +246,7 @@ const PatientUserManagement = ({ language }: { language: string }) => {
                     <TableHead className="text-center">Premium</TableHead>
                     <TableHead>{isPt ? "Última avaliação" : "Last assessment"}</TableHead>
                     <TableHead>{isPt ? "Cadastro" : "Signup"}</TableHead>
+                    <TableHead>{isPt ? "Assinatura" : "Subscription"}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -302,6 +308,13 @@ const PatientUserManagement = ({ language }: { language: string }) => {
                             <span className="block text-[11px] opacity-70">{r.signup_origin}</span>
                           )}
                         </TableCell>
+                        <TableCell>
+                          {type === "premium" && (
+                            <Button size="sm" variant="outline" className="whitespace-nowrap" onClick={() => { setReason(""); setCancelTarget(r); }}>
+                              {isPt ? "Cancelamento guiado" : "Guided cancellation"}
+                            </Button>
+                          )}
+                        </TableCell>
                       </TableRow>
                     );
                   })}
@@ -335,6 +348,22 @@ const PatientUserManagement = ({ language }: { language: string }) => {
           </>
         )}
       </CardContent>
+      <Dialog open={!!cancelTarget} onOpenChange={(o) => !o && setCancelTarget(null)}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{isPt ? "Cancelamento guiado" : "Guided cancellation"} · {cancelTarget?.full_name || cancelTarget?.email}</DialogTitle>
+            <DialogDescription>
+              {isPt
+                ? "Plano trimestral do paciente: até 7 dias da compra, reembolso integral e acesso encerrado; depois, só a renovação é cancelada. Compra avulsa não entra aqui. Nada é executado sem sua confirmação."
+                : "Patient quarterly plan: within 7 days of purchase, full refund and access ended; afterwards only the renewal is cancelled. Single purchases are not handled here. Nothing runs without your confirmation."}
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea placeholder={isPt ? "Motivo do cancelamento (obrigatório)" : "Cancellation reason (required)"} value={reason} onChange={(e) => setReason(e.target.value)} />
+          {cancelTarget && (
+            <GuidedCancellationPanel patientUserId={cancelTarget.user_id} subscriptionId={null} reason={reason} onDone={() => {}} />
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 };

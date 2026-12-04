@@ -3,7 +3,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { isComplimentaryPremiumCheckout } from "../_shared/premiumCheckout.ts";
 import { listOwnedCustomers } from "../_shared/stripeOwnership.ts";
-import { assessmentLimit, isPremiumPaymentType, isPremiumSubscription, singleCheckinUntil, subscriptionAccess, subscriptionPeriod } from "../_shared/premiumPlans.ts";
+import { assessmentAllowance, isPremiumPaymentType, isPremiumSubscription, singleCheckinUntil, subscriptionAccess, subscriptionPeriod } from "../_shared/premiumPlans.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -416,8 +416,11 @@ serve(async (req) => {
         .gte("created_at", periodStart)
         .not("anamnesis_data", "eq", "{}");
 
+      const allowance = assessmentAllowance(premiumSub as any);
       return new Response(JSON.stringify({
-        ...subscriptionAccess(startedCount ?? 0, assessmentLimit(premiumSub as any)),
+        ...subscriptionAccess(startedCount ?? 0, allowance.limit),
+        // Set only inside the first 7 days: when the rest of the period's assessments open.
+        more_assessments_at: allowance.moreAt,
         // The subscription stays active for check-in and history even when the period's assessments are used up.
         subscription_active: true,
         subscription_type: "quarterly",

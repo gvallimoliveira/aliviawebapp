@@ -9,7 +9,7 @@ import {
 import { Loader2, Scale } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
-interface Props { professionalId?: string; clinicId?: string; subscriptionId: string | null; reason: string; onDone: (updates: Record<string, any>) => void }
+interface Props { professionalId?: string; clinicId?: string; /** Patient account: the server finds the subscription. */ patientUserId?: string; subscriptionId: string | null; reason: string; onDone: (updates: Record<string, any>) => void }
 
 const brl = (c: number, cur = "brl") => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: cur.toUpperCase() });
 const date = (iso?: string | null) => iso ? new Date(iso).toLocaleDateString("pt-BR") : "—";
@@ -20,29 +20,34 @@ const META = {
   monthly_period_end: { label: "Plano mensal — cancelar ao fim do período", action: "Cancelar renovação (acesso até o fim do período)", variant: "secondary" as const },
 };
 
-const GuidedCancellationPanel = ({ professionalId, clinicId, subscriptionId, reason, onDone }: Props) => {
+const GuidedCancellationPanel = ({ professionalId, clinicId, patientUserId, subscriptionId, reason, onDone }: Props) => {
   const [d, setD] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [acting, setActing] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
   const call = async (action: string, extra: Record<string, any> = {}) => {
     const { data, error } = await supabase.functions.invoke("admin-manage-subscription", {
-      body: { action, ...(professionalId ? { professional_id: professionalId } : { clinic_id: clinicId }), subscription_id: subscriptionId || undefined, reason: reason || undefined, ...extra },
+      body: { action, ...(professionalId ? { professional_id: professionalId } : clinicId ? { clinic_id: clinicId } : { user_id: patientUserId }), subscription_id: subscriptionId || undefined, reason: reason || undefined, ...extra },
     });
     if ((data as any)?.error) throw new Error((data as any).message || (data as any).error);
-    if (error) throw new Error(error.message);
+    if (error) {
+      // The function answers errors with a JSON body; show its message instead of the generic status text.
+      const detail = await (error as any)?.context?.json?.().catch(() => null);
+      throw new Error(detail?.message || detail?.error || error.message);
+    }
     return data as any;
   };
 
   const diagnose = async () => {
-    setLoading(true);
+    setLoading(true); setFailure(null);
     try { setD((await call("guided_diagnose")).diagnosis); }
-    catch (e: any) { setD(null); toast({ title: "Diagnóstico indisponível", description: e.message, variant: "destructive" }); }
+    catch (e: any) { setD(null); setFailure(e.message); if (!patientUserId) toast({ title: "Diagnóstico indisponível", description: e.message, variant: "destructive" }); }
     finally { setLoading(false); }
   };
 
-  useEffect(() => { if (subscriptionId) void diagnose(); /* eslint-disable-next-line */ }, [subscriptionId]);
+  useEffect(() => { if (subscriptionId || patientUserId) void diagnose(); /* eslint-disable-next-line */ }, [subscriptionId, patientUserId]);
 
   const execute = async () => {
     setConfirm(false);
@@ -57,8 +62,10 @@ const GuidedCancellationPanel = ({ professionalId, clinicId, subscriptionId, rea
     finally { setActing(false); }
   };
 
-  if (!subscriptionId) return null;
-  const m = d ? META[d.kind as keyof typeof META] : null;
+  if (!subscriptionId && !patientUserId) return null;
+  const quarterly = d?.interval === "month" && d?.interval_count === 3;
+  const base = d ? META[d.kind as keyof typeof META] : null;
+  const m = base && quarterly && d.kind === "monthly_period_end" ? { ...base, label: "Plano trimestral — cancelar ao fim do período" } : base;
 
   return (
     <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 space-y-2">
@@ -81,7 +88,12 @@ const GuidedCancellationPanel = ({ professionalId, clinicId, subscriptionId, rea
             {acting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}{m.action}
           </Button>
         </>
-      ) : <Button size="sm" variant="outline" onClick={diagnose}>Diagnosticar</Button>}
+      ) : (
+        <>
+          {failure && patientUserId && <p className="text-xs text-muted-foreground">{failure}</p>}
+          <Button size="sm" variant="outline" onClick={diagnose}>Diagnosticar</Button>
+        </>
+      )}
 
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>

@@ -12,6 +12,8 @@ const log = (step: string, details?: unknown) => {
 };
 
 import { planCancellation } from "../_shared/cancellationPolicy.ts";
+import { isPremiumSubscription } from "../_shared/premiumPlans.ts";
+import { listOwnedCustomers } from "../_shared/stripeOwnership.ts";
 
 type Action = "inspect" | "cancel_at_period_end" | "cancel_now" | "downgrade_basic" | "reactivate_access" | "guided_diagnose" | "guided_execute";
 
@@ -47,12 +49,22 @@ serve(async (req) => {
     const clinicId: string | undefined = body?.clinic_id;
     const reason: string | undefined = body?.reason;
     const subscriptionId: string | undefined = body?.subscription_id;
-    if (!professionalId && !clinicId) throw new Error("professional_id ou clinic_id é obrigatório");
+    // Patient (personal Premium): the account id selects the person; the subscription is found on the server.
+    const patientUserId: string | undefined = typeof body?.user_id === "string" ? body.user_id : undefined;
+    if (!professionalId && !clinicId && !patientUserId) throw new Error("professional_id, clinic_id ou user_id é obrigatório");
     const isClinic = !professionalId && !!clinicId;
-    if (isClinic && action !== "guided_diagnose" && action !== "guided_execute") throw new Error("Para clínicas, use o fluxo guiado.");
+    const isPatient = !professionalId && !clinicId && !!patientUserId;
+    if (isPatient && !/^[0-9a-f-]{36}$/i.test(patientUserId!)) throw new Error("user_id inválido");
+    if ((isClinic || isPatient) && action !== "guided_diagnose" && action !== "guided_execute") throw new Error("Para clínicas e pacientes, use o fluxo guiado.");
 
     let pro: any;
-    if (isClinic) {
+    let patientAccount: { id: string; email?: string | null; created_at?: string | null } | null = null;
+    if (isPatient) {
+      const { data: target, error: tErr } = await admin.auth.admin.getUserById(patientUserId!);
+      if (tErr || !target?.user) throw new Error("Conta do paciente não encontrada");
+      patientAccount = { id: target.user.id, email: target.user.email, created_at: target.user.created_at };
+      pro = { id: target.user.id, user_id: target.user.id, email: target.user.email ?? null, full_name: target.user.user_metadata?.full_name ?? null, subscription_status: null, subscription_stripe_id: null };
+    } else if (isClinic) {
       const { data: c, error: cErr } = await admin.from("clinics")
         .select("id, name, owner_user_id, subscription_status, subscription_stripe_id").eq("id", clinicId).maybeSingle();
       if (cErr) throw new Error(cErr.message);
@@ -78,7 +90,18 @@ serve(async (req) => {
     // ---- Always inspect Stripe first: how many ACTIVE subs does this email have?
     let customerId: string | null = null;
     let subs: any[] = [];
-    if (pro.email) {
+    let patientSubId: string | null = null;
+    if (isPatient) {
+      // Only payment records tied to this account id, never the address alone.
+      const owned = await listOwnedCustomers(stripe, patientAccount!, pro.email);
+      for (const c of owned.data) {
+        const list = await stripe.subscriptions.list({ customer: c.id, status: "all", limit: 20 });
+        const hit = list.data.find((s: any) => (s.status === "active" || s.status === "trialing") && isPremiumSubscription(s));
+        if (hit) { customerId = c.id; patientSubId = hit.id; break; }
+      }
+      if (!patientSubId) throw new Error("Esta conta não tem assinatura trimestral ativa no Stripe.");
+      pro.subscription_status = "active";
+    } else if (pro.email) {
       const customers = await stripe.customers.list({ email: pro.email, limit: 1 });
       customerId = customers.data[0]?.id ?? null;
       if (customerId) {
@@ -127,10 +150,10 @@ serve(async (req) => {
 
     // ---- Guided cancellation: diagnose (read-only) or execute the rule-matched path
     if (action === "guided_diagnose" || action === "guided_execute") {
-      const subId = isClinic ? pro.subscription_stripe_id : (subscriptionId || pro.subscription_stripe_id || activeSubs[0]?.id);
+      const subId = isPatient ? patientSubId : isClinic ? pro.subscription_stripe_id : (subscriptionId || pro.subscription_stripe_id || activeSubs[0]?.id);
       if (!subId) throw new Error("Nenhuma assinatura ativa para diagnosticar.");
       const sub: any = await stripe.subscriptions.retrieve(subId);
-      if (!isClinic && sub.customer !== customerId && customerId) throw new Error("Assinatura não pertence a este profissional.");
+      if (!isClinic && !isPatient && sub.customer !== customerId && customerId) throw new Error("Assinatura não pertence a este profissional.");
       const price = sub.items?.data?.[0]?.price;
       const interval = price?.recurring?.interval === "year" ? "year" : "month";
       // Latest paid invoice of this subscription
@@ -176,7 +199,7 @@ serve(async (req) => {
         refund = await stripe.refunds.create({
           ...(pi ? { payment_intent: pi } : { charge: charge! }),
           amount: plan.refundCents, reason: "requested_by_customer",
-          metadata: { kind: plan.kind, used_months: String(plan.usedMonths), [isClinic ? "clinic_id" : "professional_id"]: pro.id },
+          metadata: { kind: plan.kind, used_months: String(plan.usedMonths), [isPatient ? "patient_user_id" : isClinic ? "clinic_id" : "professional_id"]: pro.id },
         }, { idempotencyKey: `guided-${subId}-${inv.id}-${plan.kind}` });
       }
       let stripeSub: any;
@@ -185,7 +208,9 @@ serve(async (req) => {
         stripeSub = await stripe.subscriptions.update(subId, { cancel_at_period_end: true });
       } else {
         stripeSub = await stripe.subscriptions.cancel(subId);
-        if (isClinic) {
+        if (isPatient) {
+          // Patient access is read from the Stripe subscription itself; nothing to change locally.
+        } else if (isClinic) {
           Object.assign(upd, { subscription_status: "inactive", subscription_stripe_id: null });
           const { error: ce } = await admin.from("clinics").update(upd).eq("id", pro.id);
           if (ce) throw new Error(ce.message);
@@ -198,10 +223,10 @@ serve(async (req) => {
         }
       }
       await admin.from("subscription_admin_actions").insert({
-        professional_id: isClinic ? null : pro.id, target_user_id: pro.user_id, target_email: pro.email,
+        professional_id: isClinic || isPatient ? null : pro.id, target_user_id: pro.user_id, target_email: pro.email,
         action: `guided_${plan.kind}`, reason, stripe_subscription_id: subId,
-        stripe_result: { subscription_status: stripeSub.status, cancel_at_period_end: stripeSub.cancel_at_period_end, refund_id: refund?.id ?? null, refund_cents: plan.refundCents, used_months: plan.usedMonths, deduction_cents: plan.deductionCents, paid_cents: paidCents, period_end: periodEnd, clinic_id: isClinic ? pro.id : null },
-        previous_status: pro.subscription_status, new_status: upd.subscription_status ?? pro.subscription_status,
+        stripe_result: { subscription_status: stripeSub.status, cancel_at_period_end: stripeSub.cancel_at_period_end, refund_id: refund?.id ?? null, refund_cents: plan.refundCents, used_months: plan.usedMonths, deduction_cents: plan.deductionCents, paid_cents: paidCents, period_end: periodEnd, clinic_id: isClinic ? pro.id : null, patient: isPatient },
+        previous_status: pro.subscription_status, new_status: isPatient && plan.kind !== "monthly_period_end" ? "canceled" : (upd.subscription_status ?? pro.subscription_status),
         performed_by: caller.id, performed_by_email: caller.email,
       });
       return new Response(JSON.stringify({ ok: true, diagnosis, refund_id: refund?.id ?? null, updates: upd }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });

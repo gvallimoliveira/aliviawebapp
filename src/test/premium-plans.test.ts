@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PREMIUM_QUARTERLY_PRICE_ID, PREMIUM_QUARTERLY_PRODUCT_ID, LEGACY_PREMIUM_MONTHLY_PRODUCT_ID,
-  assessmentLimit, isPremiumPaymentType, isPremiumSubscription, premiumPaymentType,
+  assessmentAllowance, assessmentLimit, isPremiumPaymentType, isPremiumSubscription, premiumPaymentType,
   singleCheckinUntil, subscriptionAccess, subscriptionPeriod,
 } from "../../supabase/functions/_shared/premiumPlans";
 import { PREMIUM_QUARTERLY_ASSESSMENTS, PREMIUM_QUARTERLY_PRICE, PREMIUM_QUARTERLY_STRIPE, isPremiumSubscriber, toPremiumPaymentType } from "@/constants/pricing";
@@ -67,5 +67,21 @@ describe("single purchase check-in lasts 12 weeks", () => {
     const late = Date.parse("2027-01-01T00:00:00.000Z");
     expect(canUseSelfCheckin({ linked: false, hasPremium: true, subscriptionType: "quarterly", checkinUntil: until, now: late })).toBe(true);
     expect(canUseSelfCheckin({ linked: false, hasPremium: true, subscriptionType: "single", checkinUntil: null, now: late })).toBe(true);
+  });
+  it("opens only 2 assessments during the first 7 days of the quarterly plan, then all 6", () => {
+    const start = 1_800_000_000;
+    const sub = { ...quarterly, start_date: start };
+    const day = 86_400_000;
+    const first = assessmentAllowance(sub, start * 1000 + 3 * day);
+    expect(first.limit).toBe(2);
+    expect(first.moreAt).toBe(new Date(start * 1000 + 7 * day).toISOString());
+    expect(subscriptionAccess(2, first.limit)).toMatchObject({ has_access: false, max_assessments: 2 });
+    expect(subscriptionAccess(1, first.limit)).toMatchObject({ has_access: true });
+    expect(assessmentAllowance(sub, start * 1000 + 7 * day).limit).toBe(2);
+    expect(assessmentAllowance(sub, start * 1000 + 7 * day + 1)).toEqual({ limit: 6, moreAt: null });
+    // A renewal period is long past the first purchase: no cap.
+    expect(assessmentAllowance(sub, start * 1000 + 100 * day).limit).toBe(6);
+    // The retired monthly plan keeps its own limit.
+    expect(assessmentAllowance({ start_date: start, items: { data: [{ price: { product: LEGACY_PREMIUM_MONTHLY_PRODUCT_ID } }] } }, start * 1000 + day)).toEqual({ limit: 2, moreAt: null });
   });
 });

@@ -12,6 +12,8 @@ interface PremiumAccess {
   can_redo: boolean;
   assessments_used?: number;
   max_assessments?: number;
+  /** Primeiros 7 dias do trimestral: data em que as demais avaliações do período abrem. */
+  more_assessments_at?: string | null;
   paid_at?: string;
   subscription_type?: "quarterly" | "monthly" | "single" | null;
   available_discount?: { discount_percent: number } | null;
@@ -24,7 +26,7 @@ interface UpgradeBannerProps {
 }
 
 const UpgradeBanner = ({ premiumAccess, premiumLoading, professional }: UpgradeBannerProps) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [upgradeLoading, setUpgradeLoading] = useState(false);
 
   const getExpirationDate = () => {
@@ -157,6 +159,11 @@ const UpgradeBanner = ({ premiumAccess, premiumLoading, professional }: UpgradeB
                     ? `${remaining} ${remaining === 1 ? (t("dashboard.assessment_remaining") || "avaliação restante") : (t("dashboard.assessments_remaining") || "avaliações restantes")}`
                     : (t("dashboard.no_assessments_remaining") || "Nenhuma avaliação restante neste período")}
                 </p>
+                {premiumAccess?.more_assessments_at && (
+                  <p className="text-xs text-muted-foreground">
+                    {t("dashboard.more_assessments_at").replace("{{date}}", new Date(premiumAccess.more_assessments_at).toLocaleDateString(language === "pt" ? "pt-BR" : language === "es" ? "es-ES" : "en-US"))}
+                  </p>
+                )}
               </div>
             </div>
           </CardContent>

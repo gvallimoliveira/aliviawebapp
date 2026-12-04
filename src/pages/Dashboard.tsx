@@ -95,6 +95,7 @@ interface PremiumAccess {
   can_redo: boolean;
   assessments_used?: number;
   max_assessments?: number;
+  more_assessments_at?: string | null;
   paid_at?: string;
   subscription_type?: "quarterly" | "monthly" | "single" | null;
   /** Assinatura ativa mesmo com as avaliações do período já usadas. */

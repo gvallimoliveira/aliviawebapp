@@ -114,7 +114,7 @@ const Assessment = () => {
   const [capturedEmail, setCapturedEmail] = useState<string | null>(null);
   const [capturedName, setCapturedName] = useState<string | null>(null);
   const [isUpgradeFlow, setIsUpgradeFlow] = useState(false);
-  const [premiumAccess, setPremiumAccess] = useState<{ has_access: boolean; can_redo: boolean; assessments_used?: number; max_assessments?: number; payment_id?: string; available_discount?: { discount_percent: number } | null } | null>(null);
+  const [premiumAccess, setPremiumAccess] = useState<{ has_access: boolean; can_redo: boolean; assessments_used?: number; max_assessments?: number; more_assessments_at?: string | null; payment_id?: string; available_discount?: { discount_percent: number } | null } | null>(null);
   const [draftRestored, setDraftRestored] = useState(false);
   // Premium pre-payment red-flag screening. "screening" gates the paywall; "blocked" shows guidance; "passed" unlocks the normal premium flow.
   const [premiumPreScreen, setPremiumPreScreen] = useState<"screening" | "blocked" | "passed">(
@@ -1006,12 +1006,14 @@ const Assessment = () => {
 
               <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
                 {premiumAccess.assessments_used && premiumAccess.assessments_used >= (premiumAccess.max_assessments ?? 2)
-                  ? (t("payment.limit_reached_title") || "Limite de avaliações atingido")
+                  ? (premiumAccess.more_assessments_at ? t("payment.first_week_limit_title") : (t("payment.limit_reached_title") || "Limite de avaliações atingido"))
                   : (t("payment.unlock_title") || "Desbloqueie sua avaliação completa")}
               </h2>
               <p className="text-muted-foreground max-w-lg mx-auto leading-relaxed">
                 {premiumAccess.assessments_used && premiumAccess.assessments_used >= (premiumAccess.max_assessments ?? 2)
-                  ? (t("payment.limit_reached_desc") || "Você já usou as avaliações deste período. Faça um novo pagamento para continuar.")
+                  ? (premiumAccess.more_assessments_at
+                      ? t("payment.first_week_limit_desc").replace("{{date}}", new Date(premiumAccess.more_assessments_at).toLocaleDateString(language === "pt" ? "pt-BR" : language === "es" ? "es-ES" : "en-US"))
+                      : (t("payment.limit_reached_desc") || "Você já usou as avaliações deste período. Faça um novo pagamento para continuar."))
                   : (t("payment.unlock_desc") || "Inclui anamnese completa, testes funcionais, hipótese preliminar detalhada com explicação e plano de tratamento personalizado por fases.")}
               </p>
             </div>
