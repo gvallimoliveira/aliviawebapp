@@ -4,6 +4,7 @@ import { checkoutPromotionOptions } from "../_shared/premiumCheckout.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { listOwnedCustomers } from "../_shared/stripeOwnership.ts";
+import { PREMIUM_QUARTERLY_PRICE_ID, PREMIUM_SINGLE_PRICE_ID, premiumPaymentType, type PremiumPaymentType } from "../_shared/premiumPlans.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -34,14 +35,14 @@ serve(async (req) => {
     if (!user?.email) throw new Error("User not authenticated");
 
     let referralCode: string | null = null;
-    let paymentType: "monthly" | "single" = "monthly";
+    let paymentType: PremiumPaymentType = "quarterly";
     let exitIntentDiscount = false;
     let basicUpgradeData: any = null;
     let couponCode = "";
     try {
       const body = await req.json();
       referralCode = body?.referral_code || null;
-      if (body?.payment_type === "single") paymentType = "single";
+      paymentType = premiumPaymentType(body?.payment_type);
       if (body?.exit_intent_discount === true) exitIntentDiscount = true;
       if (body?.basic_upgrade_data) basicUpgradeData = body.basic_upgrade_data;
       if (typeof body?.coupon === "string") couponCode = body.coupon.trim().toUpperCase();
@@ -89,9 +90,8 @@ serve(async (req) => {
     }
 
     // Choose price and mode based on payment type
-    const priceId = paymentType === "single"
-      ? "price_1TBkbt2HgVhVBE8Uu2a9zsjb"  // Pay-per-use R$109
-      : "price_1TBkbt2HgVhVBE8UWGL7zPGZ";  // Monthly R$79,90/mês
+    // Single purchase or the quarterly subscription (charged every 3 months)
+    const priceId = paymentType === "single" ? PREMIUM_SINGLE_PRICE_ID : PREMIUM_QUARTERLY_PRICE_ID;
 
     const sessionMode = paymentType === "single" ? "payment" : "subscription";
 
@@ -140,6 +140,10 @@ serve(async (req) => {
         // Pass referral_code in metadata for webhook processing AFTER payment confirmation
         ...(referralCode ? { referral_code: referralCode } : {}),
       },
+      // Stamp the subscription itself so it stays tied to this account id.
+      ...(sessionMode === "subscription"
+        ? { subscription_data: { metadata: { user_id: user.id, payment_type: paymentType } } }
+        : {}),
     };
 
     // Discount priority: exit_intent (10%) > referral for referred user (10%) > referral for referrer (20%)

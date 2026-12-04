@@ -148,7 +148,7 @@ serve(async (req) => {
       const premiumType = session.metadata?.payment_type;
       const isPremiumSession =
         !paymentType &&
-        (premiumType === "monthly" || premiumType === "single") &&
+        isPremiumPaymentType(premiumType) &&
         session.metadata?.user_id === user.id;
       if (!isPremiumSession) {
         return new Response(JSON.stringify({ paid: false, error: "session_not_premium" }), {
@@ -254,7 +254,7 @@ serve(async (req) => {
           assessments_used: 0,
           max_assessments: 999,
           is_vip: true,
-          subscription_type: "monthly",
+          subscription_type: "quarterly",
           available_discount: null,
         }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -276,7 +276,7 @@ serve(async (req) => {
             assessments_used: 0,
             max_assessments: 999,
             is_granted: true,
-            subscription_type: "monthly",
+            subscription_type: "quarterly",
             available_discount: null,
           }), {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -298,7 +298,7 @@ serve(async (req) => {
           assessments_used: 0,
           max_assessments: 999,
           is_granted: true,
-          subscription_type: "monthly",
+          subscription_type: "quarterly",
           available_discount: null,
         }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -325,10 +325,11 @@ serve(async (req) => {
         // No Stripe customer — check for single purchase assessments
         const { data: singleAssessment } = await supabaseClient
           .from("assessments")
-          .select("id")
+          .select("id, paid_at, created_at")
           .eq("user_id", user.id)
           .eq("type", "premium")
           .eq("payment_status", "paid")
+          .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
 
@@ -338,6 +339,7 @@ serve(async (req) => {
             can_redo: false,
             assessments_used: 0,
             subscription_type: "single",
+            checkin_until: singleCheckinUntil(singleAssessment.paid_at || singleAssessment.created_at),
             available_discount: availableDiscount,
           }), {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -362,19 +364,18 @@ serve(async (req) => {
         limit: 10,
       });
 
-      // Find premium subscription (prod_U6HcKYW069jBRN)
-      const premiumSub = subscriptions.data.find((sub: any) =>
-        sub.items.data.some((item: any) => item.price.product === "prod_U9PZeaM93PlMwb")
-      );
+      // Quarterly subscription (or a retired monthly one still running)
+      const premiumSub = subscriptions.data.find((sub: any) => isPremiumSubscription(sub));
 
       if (!premiumSub) {
         // No active subscription — check for single purchase assessments
         const { data: singleAssessment } = await supabaseClient
           .from("assessments")
-          .select("id")
+          .select("id, paid_at, created_at")
           .eq("user_id", user.id)
           .eq("type", "premium")
           .eq("payment_status", "paid")
+          .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
 
@@ -384,6 +385,7 @@ serve(async (req) => {
             can_redo: false,
             assessments_used: 0,
             subscription_type: "single",
+            checkin_until: singleCheckinUntil(singleAssessment.paid_at || singleAssessment.created_at),
             available_discount: availableDiscount,
           }), {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -401,8 +403,9 @@ serve(async (req) => {
         });
       }
 
-      // Premium subscriber — count assessments in the current billing period
-      const periodStart = new Date(premiumSub.current_period_start * 1000).toISOString();
+      // Premium subscriber — count assessments in the current paid period
+      const period = subscriptionPeriod(premiumSub as any);
+      const periodStart = period.start ?? new Date(premiumSub.created * 1000).toISOString();
 
       const { count: startedCount } = await supabaseClient
         .from("assessments")
@@ -420,7 +423,7 @@ serve(async (req) => {
         can_redo: hasAccess && assessmentsUsed === 1,
         assessments_used: assessmentsUsed,
         max_assessments: 2,
-        subscription_type: "monthly",
+        subscription_type: "quarterly",
         subscription_end: new Date(premiumSub.current_period_end * 1000).toISOString(),
         available_discount: availableDiscount,
       }), {
