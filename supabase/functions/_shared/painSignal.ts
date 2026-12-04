@@ -11,7 +11,8 @@
  *  5. subiu >= 2 e chegou em 4         → amarelo (manter, sem progredir)
  *  6. dor muscular tardia >= 6, dor <= 4 → amarelo (adaptação muscular)
  *  7. sono ruim com estresse/fadiga altos → amarelo (corpo mais sensível)
- *  8. caso contrário                   → verde
+ *  8. dor >= 6 sem referência recente  → amarelo (manter, sem progredir)
+ *  9. caso contrário                   → verde
  * A referência é a média da dor nos 7 dias anteriores ao check-in avaliado.
  * O valor de chegada pesa junto com a subida: 2→4 fica na faixa manejável,
  * 5→7 entra na faixa severa.
@@ -109,6 +110,7 @@ export function painSignal(checkins: PainCheckin[], opts: { today?: string; maxA
   if (doms) return out("yellow", "doms", "hold");
   const tired = (num(last.stress) && last.stress >= 7) || (num(last.fatigue) && last.fatigue >= 7);
   if (num(last.sleep) && last.sleep <= 4 && tired) return out("yellow", "systemic", "reduce");
+  if (baseline === null && pain >= 6) return out("yellow", "hold", "hold");
   return out("green", "stable", "go");
 }
 

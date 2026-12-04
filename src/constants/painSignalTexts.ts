@@ -14,6 +14,7 @@ const TEXTS: Record<Lang, Record<string, Copy>> = {
     not_settling_yellow: { title: "Dia de dose menor", body: "A dor subiu e ainda não voltou ao nível de antes. Faça os exercícios com uma série a menos ou menos carga, sem impacto." },
     reduce: { title: "Dia de dose menor", body: "Sua dor subiu (de {from} para {pain}). Faça os exercícios com uma série a menos ou menos carga, sem impacto, e pare antes de o desconforto aumentar." },
     hold: { title: "Mantenha, sem aumentar", body: "Sua dor subiu um pouco (de {from} para {pain}), dentro do esperado. Faça o planejado sem aumentar carga, repetições ou amplitude. Se amanhã não tiver voltado ao nível de antes, reduza." },
+    hold_no_history: { title: "Mantenha, sem aumentar", body: "Sua dor na região da queixa está em {pain}/10 e ainda não há histórico recente para comparar. Mantenha a dose cautelosa do plano, sem aumentar carga, repetições ou amplitude. Se a dor aumentar ou não voltar ao nível de antes em 24 horas, reduza." },
     doms: { title: "Dor muscular de adaptação", body: "O que predomina hoje é a dor muscular do esforço recente, não a da região tratada. Pode manter os exercícios, com aquecimento mais longo e sem impacto forte." },
     systemic: { title: "Corpo mais sensível hoje", body: "Sono ruim com estresse ou cansaço altos deixam o corpo mais sensível à dor. Faça os exercícios com uma série a menos." },
     stable: { title: "Dia liberado", body: "Sua dor na região tratada está estável. Siga o que está planejado para hoje." },
@@ -30,6 +31,7 @@ const TEXTS: Record<Lang, Record<string, Copy>> = {
     not_settling_yellow: { title: "A lighter day", body: "The pain rose and has not yet returned to its previous level. Do your exercises with one set fewer or less load, with no impact." },
     reduce: { title: "A lighter day", body: "Your pain rose (from {from} to {pain}). Do your exercises with one set fewer or less load, with no impact, and stop before the discomfort grows." },
     hold: { title: "Keep going, without adding", body: "Your pain rose a little (from {from} to {pain}), within what is expected. Do what is planned without adding load, repetitions or range. If it has not returned to its previous level by tomorrow, scale back." },
+    hold_no_history: { title: "Keep going, without adding", body: "Pain in the affected area is {pain}/10 and there is not yet a recent history for comparison. Keep the cautious dose in your plan without adding load, repetitions or range. If pain increases or does not return to its previous level within 24 hours, scale back." },
     doms: { title: "Muscle soreness from adaptation", body: "What stands out today is muscle soreness from recent effort, not pain in the treated area. You can keep your exercises, with a longer warm-up and no hard impact." },
     systemic: { title: "A more sensitive day", body: "Poor sleep with high stress or tiredness makes the body more sensitive to pain. Do your exercises with one set fewer." },
     stable: { title: "Good to go", body: "Your pain in the treated area is stable. Follow what is planned for today." },
@@ -46,6 +48,7 @@ const TEXTS: Record<Lang, Record<string, Copy>> = {
     not_settling_yellow: { title: "Día de dosis menor", body: "El dolor subió y todavía no volvió al nivel anterior. Haz los ejercicios con una serie menos o menos carga, sin impacto." },
     reduce: { title: "Día de dosis menor", body: "Tu dolor subió (de {from} a {pain}). Haz los ejercicios con una serie menos o menos carga, sin impacto, y detente antes de que la molestia aumente." },
     hold: { title: "Mantén, sin aumentar", body: "Tu dolor subió un poco (de {from} a {pain}), dentro de lo esperado. Haz lo planificado sin aumentar carga, repeticiones ni amplitud. Si mañana no ha vuelto al nivel anterior, reduce." },
+    hold_no_history: { title: "Mantén, sin aumentar", body: "Tu dolor en la zona de la queja está en {pain}/10 y todavía no hay un historial reciente para comparar. Mantén la dosis cautelosa del plan, sin aumentar carga, repeticiones ni amplitud. Si el dolor aumenta o no vuelve al nivel anterior en 24 horas, reduce." },
     doms: { title: "Dolor muscular de adaptación", body: "Lo que predomina hoy es el dolor muscular del esfuerzo reciente, no el de la zona tratada. Puedes mantener los ejercicios, con un calentamiento más largo y sin impacto fuerte." },
     systemic: { title: "Cuerpo más sensible hoy", body: "Dormir mal con estrés o cansancio altos vuelve el cuerpo más sensible al dolor. Haz los ejercicios con una serie menos." },
     stable: { title: "Día liberado", body: "Tu dolor en la zona tratada está estable. Sigue lo planificado para hoy." },
@@ -61,7 +64,8 @@ export interface PainSignalCopy { label: string; title: string; body: string; re
 
 export function painSignalCopy(signal: PainSignal, language?: string): PainSignalCopy {
   const t = TEXTS[lang(language)];
-  const key = signal.reason === "not_settling" ? (signal.level === "red" ? "not_settling_red" : "not_settling_yellow") : signal.reason;
+  const key = signal.reason === "hold" && signal.baseline === null ? "hold_no_history"
+    : signal.reason === "not_settling" ? (signal.level === "red" ? "not_settling_red" : "not_settling_yellow") : signal.reason;
   const from = signal.baseline === null ? "" : String(Math.round(signal.baseline));
   const fill = (s: string) => s.replace("{pain}", String(signal.pain)).replace("{from}", from);
   return {

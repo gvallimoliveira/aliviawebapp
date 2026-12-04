@@ -1,5 +1,10 @@
 # Roadmap
 
+## Primeira leitura do check-in e linguagem de condições
+- [x] Dor 6 sem histórico recente: amarelo de manutenção, sem progressão; preservar redução/proteção prioritárias e não inventar subida da dor.
+- [x] Subtítulo de Minhas condições: região/queixa em pt/en/es.
+- [x] 22 regressões aprovadas e orientação amarela conferida em 440 px com primeira leitura fictícia de dor 6, sem salvar check-in; função de check-in implantada. Falta conferir resposta real salva e publicar as telas (não solicitado).
+
 ## Pacote pré-divulgação (ordem: 6, 4, 2, 3, 5, 1)
 - [x] 6: frase fixa de autoavaliação sem exame presencial abaixo do responsável técnico no PDF (básico continua em 1 página).
 - [x] 4: regra de parada fixa da plataforma no plano do paciente (tela e PDF), pt/en/es; vale para planos já gravados.

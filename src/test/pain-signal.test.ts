@@ -6,6 +6,18 @@ const d = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
 const steady = (pain: number, days = [1, 2, 3]) => days.map((n) => ({ checkin_date: d(n), pain }));
 
 describe("painSignal", () => {
+  it("dor 6 sem histórico mantém sem aumentar, mesmo com recuperação boa", () => {
+    const s = painSignal([{ checkin_date: d(4), pain: 6, sleep: 9, stress: 1, fatigue: 1, readiness: 9, soreness: 1 }]);
+    expect(s).toMatchObject({ level: "yellow", reason: "hold", conduct: "hold", baseline: null, delta: null, flare: false });
+  });
+  it("dor 6 sem histórico não substitui uma conduta mais conservadora", () => {
+    expect(painSignal([{ checkin_date: d(4), pain: 6, sleep: 3, fatigue: 8 }])).toMatchObject({ level: "yellow", reason: "systemic", conduct: "reduce" });
+  });
+  it("a regra sem histórico não altera dor abaixo de 6 nem dor 6 estável com referência", () => {
+    expect(painSignal([{ checkin_date: d(4), pain: 5 }])?.conduct).toBe("go");
+    expect(painSignal([...steady(6), { checkin_date: d(4), pain: 6 }])?.conduct).toBe("go");
+    expect(painSignal([{ checkin_date: "2026-11-01", pain: 6 }, { checkin_date: d(4), pain: 6 }])?.conduct).toBe("hold");
+  });
   it("dor 7 ou mais é sempre vermelho, mesmo sem histórico e com o resto bom", () => {
     expect(painSignal([{ checkin_date: d(4), pain: 7, sleep: 9, soreness: 1 }])?.level).toBe("red");
     expect(painSignal([...steady(7), { checkin_date: d(4), pain: 7 }])?.reason).toBe("severe");
@@ -47,6 +59,10 @@ describe("painSignal", () => {
 
 describe("dailyConduct com dor", () => {
   const base = { sessions: [], entries: [], ceiling: 150, maxHr: 180, today: d(4) };
+  it("dor 6 na primeira leitura impede progressão também na conduta profissional", () => {
+    const r = dailyConduct({ ...base, checkins: [{ checkin_date: d(4), pain: 6, readiness: 9, sleep: 9 }] });
+    expect(r.headline.tone).toBe("hold");
+  });
   it("dor 8 vai ao topo mesmo com prontidão e sono bons", () => {
     const r = dailyConduct({ ...base, checkins: [{ checkin_date: d(4), pain: 8, readiness: 9, sleep: 9 }] });
     expect(r.headline.tone).toBe("stop");

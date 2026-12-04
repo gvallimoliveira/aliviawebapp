@@ -70,7 +70,9 @@ export function dailyConduct(opts: {
       why: ps.reason === "not_settling" ? `A dor subiu e não cedeu em 24 h (${rise}).` : `A dor da região tratada subiu ${rise}, no topo da faixa moderada.`,
     });
   } else if (ps?.reason === "hold") {
-    items.push({ tone: "hold", action: "Mantenha a dose na região tratada, sem progredir", why: `A dor subiu ${rise}, ainda na faixa manejável${ps.doms ? "; a dor muscular tardia também está alta" : ""}. Se não ceder em 24 h, reduza.` });
+    items.push({ tone: "hold", action: "Mantenha a dose na região tratada, sem progredir", why: ps.baseline === null
+      ? `Dor ${ps.pain}/10, sem histórico recente para comparar. Mantenha a dose cautelosa; se piorar ou não voltar ao nível de antes em 24 h, reduza.`
+      : `A dor subiu ${rise}, ainda na faixa manejável${ps.doms ? "; a dor muscular tardia também está alta" : ""}. Se não ceder em 24 h, reduza.` });
   }
 
   // 2) Recuperação (prontidão universal, FC ao acordar prioritária)
