@@ -490,3 +490,8 @@
 - [x] Aplicar séries/carga/isometria em um passo, sem alterar plano e com veto diário.
 - [x] Conferir regras, ajuda pt/en/es e percurso no celular/computador: 125 testes passaram, build OK; link de demonstração com resposta salva e recarga conferido em 440/1280px; componentes acompanhado/autônomo, nota 78%, períodos e EN/ES conferidos com dados isolados. Função implantada; sem alterações em respostas ou planos.
 - Limites desta entrega: não gerada uma nova revisão real nem alterada uma dose clínica; aprovação clínica das sugestões e publicação do app continuam dependentes do usuário.
+
+## Síntese visual da análise HEP
+- [x] Três indicadores em faixa horizontal, prévia de até três regiões e dois aumentos; listas, comparação e fórmulas na janela com rolagem interna. Cálculos e salvamento preservados.
+- [x] Ajuda pt/en/es; 19 regressões aprovadas, compilação limpa. Clínica autenticada → programa salvo → resumo → três abas → retorno ao exercício conferidos em 440/1280px; alerta de +16% e +6 séries simulado por edição não salva, recarga confirmou volume original 38. Janela em 440×667 sem rolagem lateral, EN/ES conferidos.
+- Limites desta revisão visual: publicação e aparelho físico não executados; programa não salvo, nenhuma nova versão clínica criada; sessão própria PRO ativo não disponível.
