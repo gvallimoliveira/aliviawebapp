@@ -2206,26 +2206,32 @@ export type Database = {
           completed_at: string
           created_at: string
           exercise_item_id: string
+          exercise_name: string | null
           id: string
           program_id: string
           user_id: string
+          version_id: string | null
         }
         ComputedFields: never
         Insert: {
           completed_at?: string
           created_at?: string
           exercise_item_id: string
+          exercise_name?: string | null
           id?: string
           program_id: string
           user_id: string
+          version_id?: string | null
         }
         Update: {
           completed_at?: string
           created_at?: string
           exercise_item_id?: string
+          exercise_name?: string | null
           id?: string
           program_id?: string
           user_id?: string
+          version_id?: string | null
         }
         Relationships: [
           {
@@ -2307,6 +2313,7 @@ export type Database = {
           body_region: string | null
           custom_name: string | null
           custom_video_url: string | null
+          effort: string | null
           exercise_id: string | null
           frequency: string
           id: string
@@ -2323,6 +2330,7 @@ export type Database = {
           body_region?: string | null
           custom_name?: string | null
           custom_video_url?: string | null
+          effort?: string | null
           exercise_id?: string | null
           frequency?: string
           id?: string
@@ -2338,6 +2346,7 @@ export type Database = {
           body_region?: string | null
           custom_name?: string | null
           custom_video_url?: string | null
+          effort?: string | null
           exercise_id?: string | null
           frequency?: string
           id?: string
@@ -2366,6 +2375,34 @@ export type Database = {
           },
         ]
       }
+      exercise_program_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          program_id: string
+          snapshot: NonNullable<Json>
+          version_no: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          program_id: string
+          snapshot?: NonNullable<Json>
+          version_no: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          program_id?: string
+          snapshot?: NonNullable<Json>
+          version_no?: number
+        }
+        Relationships: []
+      }
       exercise_programs: {
         Row: {
           assessment_id: string | null
@@ -2375,6 +2412,7 @@ export type Database = {
           expires_at: string
           id: string
           notes: string | null
+          patient_id: string | null
           patient_name: string
           professional_id: string
           token: string
@@ -2388,6 +2426,7 @@ export type Database = {
           expires_at?: string
           id?: string
           notes?: string | null
+          patient_id?: string | null
           patient_name?: string
           professional_id: string
           token?: string
@@ -2400,6 +2439,7 @@ export type Database = {
           expires_at?: string
           id?: string
           notes?: string | null
+          patient_id?: string | null
           patient_name?: string
           professional_id?: string
           token?: string
@@ -7067,6 +7107,7 @@ export type Database = {
         Args: { _professional_id: string }
         Returns: boolean
       }
+      hep_program_snapshot: { Args: { _program_id: string }; Returns: Json }
       import_patient_is_unreferenced_shell: {
         Args: { p_id: string }
         Returns: boolean
@@ -7228,6 +7269,10 @@ export type Database = {
           _professional_id?: string
         }
         Returns: boolean
+      }
+      snapshot_hep_version: {
+        Args: { _only_if_missing?: boolean; _program_id: string }
+        Returns: number
       }
       studio_brand_credit_status: {
         Args: { p_brand_id: string }
