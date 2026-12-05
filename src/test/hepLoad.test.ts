@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseItem, summarizeHep, parseReps, parseFrequency, weeklyRegionVolume } from "@/lib/hepLoad";
+import { parseItem, summarizeHep, parseReps, parseFrequency, weeklyRegionVolume, compareHep, regionDeltaLabel, fmtPt } from "@/lib/hepLoad";
 
 const base = { name: "x", region: "knee", frequency: "3x/semana" };
 
@@ -51,5 +51,54 @@ describe("hepLoad", () => {
     expect(s.targetRpe).toBe(7);
     const l = summarizeHep([{ ...base, sets: "2", reps: "20", category: "strengthening" }]);
     expect(l.targetRpe).toBe(5.5);
+  });
+});
+
+describe("comparação com o programa anterior", () => {
+  const f = "3x/semana";
+  const prev = summarizeHep([
+    { name: "Agachamento", region: "hip", sets: "3", reps: "10", frequency: f },
+    { name: "Retração cervical", region: "cervical", sets: "3", reps: "10", frequency: f },
+    { name: "Ponte", region: "hip", sets: "2", reps: "10", frequency: f },
+  ]);
+  const cur = summarizeHep([
+    { name: "Agachamento", region: "hip", sets: "4", reps: "10", frequency: f },
+    { name: "Retração cervical", region: "cervical", sets: "3", reps: "10", frequency: f },
+    { name: "Afundo", region: "hip", sets: "3", reps: "10", frequency: f },
+    { name: "Panturrilha", region: "ankle", sets: "3", reps: "10", frequency: f },
+  ]);
+  const c = compareHep(prev, cur);
+  const by = (r: string) => c.regions.find((x) => x.region === r)!;
+
+  it("variação por região e alerta só acima do teto de 10%", () => {
+    expect(by("hip")).toMatchObject({ prev: 15, cur: 21, pct: 40, overCap: true });
+    expect(by("cervical")).toMatchObject({ pct: 0, overCap: false });
+    expect(regionDeltaLabel(by("hip"), true)).toBe("+40% desde o programa anterior");
+    expect(regionDeltaLabel(by("cervical"), true)).toBe("sem mudança");
+  });
+
+  it("região nova não gera percentual nem alerta", () => {
+    expect(by("ankle")).toMatchObject({ prev: 0, pct: null, overCap: false });
+    expect(regionDeltaLabel(by("ankle"), true)).toBe("nova neste programa");
+  });
+
+  it("primeiro programa não recebe rótulo de comparação", () => {
+    expect(regionDeltaLabel(undefined, false)).toBeNull();
+  });
+
+  it("lista exercícios que entraram e saíram", () => {
+    expect(c.added).toEqual(["Afundo", "Panturrilha"]);
+    expect(c.removed).toEqual(["Ponte"]);
+  });
+
+  it("aumento de exatamente 10% não alerta; redução nunca alerta", () => {
+    const a = summarizeHep([{ name: "A", region: "knee", sets: "10", reps: "10", frequency: "1x/semana" }]);
+    const b = summarizeHep([{ name: "A", region: "knee", sets: "11", reps: "10", frequency: "1x/semana" }]);
+    expect(compareHep(a, b).regions[0]).toMatchObject({ pct: 10, overCap: false });
+    expect(compareHep(b, a).regions[0].overCap).toBe(false);
+  });
+
+  it("números com vírgula decimal", () => {
+    expect(fmtPt(6.5)).toBe("6,5");
   });
 });

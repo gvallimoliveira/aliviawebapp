@@ -216,3 +216,57 @@ export function weeklyJump(prevSets: number, nextSets: number): number | null {
   const pct = ((nextSets - prevSets) / prevSets) * 100;
   return pct > 10 ? Math.round(pct) : null;
 }
+
+/** Teto de aumento por região entre programas. Valor padrão, pendente de validação clínica. */
+export const REGION_PROGRESSION_CAP_PCT = 10;
+
+/** Número em PT-BR (vírgula decimal). */
+export const fmtPt = (n: number, digits = 1) => n.toLocaleString("pt-BR", { maximumFractionDigits: digits });
+
+export interface HepRegionDelta {
+  region: string;
+  prev: number;
+  cur: number;
+  /** null quando a região não existia no programa anterior. */
+  pct: number | null;
+  overCap: boolean;
+}
+
+export interface HepComparison {
+  regions: HepRegionDelta[];
+  minutes: { prev: number; cur: number };
+  targetRpe: { prev: number | null; cur: number | null };
+  added: string[];
+  removed: string[];
+}
+
+const nameKey = (s: string) => (s || "").trim().toLowerCase();
+
+/** Compara o programa atual com o anterior do mesmo paciente. Só descreve; nunca altera o programa. */
+export function compareHep(prev: HepLoadSummary, cur: HepLoadSummary, capPct = REGION_PROGRESSION_CAP_PCT): HepComparison {
+  const prevMap = new Map(prev.byRegion.map((r) => [r.region, r.weeklySets]));
+  const curMap = new Map(cur.byRegion.map((r) => [r.region, r.weeklySets]));
+  const regions: HepRegionDelta[] = [...new Set([...curMap.keys(), ...prevMap.keys()])].map((region) => {
+    const p = prevMap.get(region) || 0;
+    const c = curMap.get(region) || 0;
+    const pct = p > 0 ? Math.round(((c - p) / p) * 100) : null;
+    return { region, prev: p, cur: c, pct, overCap: pct != null && pct > capPct };
+  });
+  const prevNames = new Set(prev.items.map((i) => nameKey(i.name)).filter(Boolean));
+  const curNames = new Set(cur.items.map((i) => nameKey(i.name)).filter(Boolean));
+  return {
+    regions,
+    minutes: { prev: prev.durationMin, cur: cur.durationMin },
+    targetRpe: { prev: prev.targetRpe, cur: cur.targetRpe },
+    added: cur.items.filter((i) => i.name && !prevNames.has(nameKey(i.name))).map((i) => i.name),
+    removed: prev.items.filter((i) => i.name && !curNames.has(nameKey(i.name))).map((i) => i.name),
+  };
+}
+
+/** Texto da variação de uma região em relação ao programa anterior. */
+export function regionDeltaLabel(d: HepRegionDelta | undefined, hasPrevious: boolean): string | null {
+  if (!hasPrevious || !d) return null;
+  if (d.pct == null) return "nova neste programa";
+  if (d.pct === 0) return "sem mudança";
+  return `${d.pct > 0 ? "+" : "−"}${Math.abs(d.pct)}% desde o programa anterior`;
+}

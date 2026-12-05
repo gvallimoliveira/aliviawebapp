@@ -1347,6 +1347,7 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
               {customExercises.map((c, idx) => (
                 <Card
                   key={c.tempId}
+                  data-hep-exercise={c.name}
                   data-drag-list="custom"
                   data-drag-idx={idx}
                   className={`overflow-hidden border-dashed transition-all ${dragCustomIdx === idx ? "opacity-50" : ""} ${overCustomIdx === idx && dragCustomIdx !== idx ? "ring-2 ring-primary" : ""}`}
@@ -1413,6 +1414,7 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
               {selected.map((s, idx) => (
                 <Card
                   key={s.exercise.id}
+                  data-hep-exercise={s.exercise.name_pt}
                   data-drag-list="selected"
                   data-drag-idx={idx}
                   className={`overflow-hidden transition-all ${dragSelectedIdx === idx ? "opacity-50" : ""} ${overSelectedIdx === idx && dragSelectedIdx !== idx ? "ring-2 ring-primary" : ""}`}
@@ -1467,6 +1469,7 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
               professionalId={professionalId}
               patientName={patientName}
               editProgramId={editProgramId}
+              clinicId={clinicId}
             />
           )}
 
