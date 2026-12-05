@@ -66,7 +66,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
         {value != null && <line x1="150" y1="155" x2={150 - Math.cos(value * Math.PI / 180) * 105} y2={155 - Math.sin(value * Math.PI / 180) * 105} stroke="currentColor" strokeWidth="3" strokeLinecap="round" />}
         <circle cx="150" cy="155" r="6" fill="currentColor" />
       </svg> : null}
-      <div className={cn('font-mono font-medium tabular-nums leading-none text-foreground', display === 'digital' ? continuous ? 'text-6xl sm:text-7xl' : 'text-7xl sm:text-8xl' : 'text-4xl')} data-testid="angle-reading">{value == null ? '—' : value}<span className="text-primary">°</span></div>
+      <div className={cn('font-mono font-medium tabular-nums leading-none text-foreground', display === 'digital' ? continuous ? 'text-7xl translate-y-1' : 'text-7xl sm:text-8xl' : 'text-4xl')} data-testid="angle-reading">{value == null ? '—' : value}<span className="text-primary">°</span></div>
       <p className="mt-3 text-xs text-muted-foreground">{sensor.reference === 'vertical' ? s('vertical') : active && !sensor.calibrated ? s('uncalibrated') : <>{s('peak')}: {Math.round(sensor.peak)}°</>}</p>
     </div>
     {!active && !usableHeld ? <div className="space-y-2">
