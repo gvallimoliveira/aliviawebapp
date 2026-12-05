@@ -84,10 +84,28 @@ describe('side-to-side inclinometer tests', () => {
     expect(state).toMatchObject({ active: 2, side: 'right' });
     expect(state.tests).toMatchObject([{ left: { degrees: 85 }, right: { degrees: 80 } }, { left: { degrees: 70 }, right: { degrees: 60 } }, { left: { degrees: 40 }, right: { degrees: 42 } }]);
   });
-  it('pairs hip rotations too, and never a shoulder rotation with a hip rotation', () => {
-    let state = selectTest(battery('hip_ir', 'hip_er'), 0);
-    expect(recordSide(state, cap(30))).toMatchObject({ active: 1, side: 'left' });
-    state = selectTest(battery('shoulder_er', 'hip_ir'), 0);
+  it.each(['hip_ir', 'hip_er'] as const)('finishes both sides of %s before changing hip rotation, from either starting side', label => {
+    const partner = label === 'hip_ir' ? 'hip_er' : 'hip_ir';
+    for (const side of ['left', 'right'] as const) {
+      const far = side === 'left' ? 'right' : 'left';
+      let state = selectSide(selectTest(battery(label, partner), 0), side);
+      state = recordSide(state, cap(30));
+      expect(state).toMatchObject({ active: 0, side: far });
+      expect(state.tests[0][side]).toEqual(cap(30));
+      expect(state.tests[1]).toEqual({ id: 2, label: partner });
+      state = recordSide(state, cap(35));
+      expect(state).toMatchObject({ active: 1, side: far });
+      expect(state.tests[0][far]).toEqual(cap(35));
+      state = recordSide(state, cap(40));
+      expect(state).toMatchObject({ active: 1, side });
+      state = recordSide(state, cap(45));
+      expect(state.tests[1][far]).toEqual(cap(40));
+      expect(state.tests[1][side]).toEqual(cap(45));
+      expect(readComparison({ getItem: () => JSON.stringify(state) })).toEqual(state);
+    }
+  });
+  it('never pairs a shoulder rotation with a hip rotation', () => {
+    const state = selectTest(battery('shoulder_er', 'hip_ir'), 0);
     expect(recordSide(state, cap(30))).toMatchObject({ active: 0, side: 'right' });
   });
   it('does not chain tests that are not a rotation pair: each one crosses to its own other side first', () => {

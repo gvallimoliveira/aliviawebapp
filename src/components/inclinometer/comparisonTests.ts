@@ -47,8 +47,8 @@ export const COMPARISON_KEY = 'alivia:inclinometer:tab-comparisons:v1';
 export const emptyComparison = (enabled = true): ComparisonState => ({ enabled, tests: [{ id: 1 }], active: 0, side: 'left' });
 const other = (side: MeasurementSide): MeasurementSide => side === 'left' ? 'right' : 'left';
 
-// Opposite directions about one axis of the same limb: only these are measured together before changing sides.
-const ROTATION_PAIRS: readonly (readonly TestLabel[])[] = [['shoulder_er', 'shoulder_ir'], ['hip_er', 'hip_ir']];
+// Only shoulder rotations share a measurement position; hip rotations finish both sides separately.
+const ROTATION_PAIRS: readonly (readonly TestLabel[])[] = [['shoulder_er', 'shoulder_ir']];
 // The tests finished together with this one: its rotation partners in the battery, or the test alone.
 function batteryGroup(tests: ComparisonTest[], index: number): number[] {
   const pair = ROTATION_PAIRS.find(labels => labels.includes(tests[index]?.label));
