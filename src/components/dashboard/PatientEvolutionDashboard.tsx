@@ -547,7 +547,7 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
     if (!professionalId || !selectedEmail || isDemo) { setHepHistory([]); return; }
     setHepHistoryLoading(true);
     careScope((supabase.from("exercise_programs") as any)
-      .select("id, token, patient_name, created_at, expires_at, notes, assessment_id"), clinicId, professionalId)
+      .select("id, token, patient_name, patient_id, created_at, expires_at, notes, assessment_id"), clinicId, professionalId)
       .order("created_at", { ascending: false })
       .then(({ data }: any) => {
         setHepHistory(data || []);

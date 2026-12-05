@@ -4,6 +4,7 @@ import RegistrationRequiredDialog from "@/components/dashboard/RegistrationRequi
 import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useTranslation } from "react-i18next";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -69,6 +70,10 @@ interface LoadFields {
   /** "kg" | "bodyweight" | "band" */
   loadType?: string;
   loadKg?: string;
+  /** "light" | "moderate" | "high" — escolhido pelo profissional; vazio = moderado. */
+  effort?: string;
+  /** Linha já salva (edição): preserva o histórico do checklist. */
+  itemId?: string;
 }
 
 interface SelectedExercise extends LoadFields {
@@ -94,6 +99,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   professionalId: string;
   patientName: string;
+  /** Cadastro do paciente. Comparação, dose no microciclo e aviso usam só este ID, nunca o nome. */
+  patientId?: string | null;
   assessmentId?: string;
   editProgramId?: string | null;
   clinicId?: string | null;
@@ -126,8 +133,9 @@ const regionLabels: Record<string, Record<string, string>> = {
   general: { pt: "Geral", en: "General", es: "General" },
 };
 
-const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, patientName, assessmentId, editProgramId, clinicId, demoMode = false }: Props) => {
+const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, patientName, patientId, assessmentId, editProgramId, clinicId, demoMode = false }: Props) => {
   const { language } = useLanguage();
+  const { t } = useTranslation();
   const { toast } = useToast();
   const { user } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -277,6 +285,8 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
                   region: item.body_region || ex.body_region || "general",
                   loadType: item.load_type || "bodyweight",
                   loadKg: item.load_kg != null ? String(item.load_kg) : "",
+                  effort: item.effort || "moderate",
+                  itemId: item.id,
                 });
               }
             } else if (item.custom_name) {
@@ -291,6 +301,8 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
                 region: item.body_region || "general",
                 loadType: item.load_type || "bodyweight",
                 loadKg: item.load_kg != null ? String(item.load_kg) : "",
+                effort: item.effort || "moderate",
+                itemId: item.id,
               });
             }
           }
@@ -519,12 +531,23 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
   const totalCount = selected.length + customExercises.filter(c => c.name.trim()).length;
 
   const loadSummary = useMemo(() => summarizeHep([
-    ...selected.map((s) => ({ name: s.exercise.name_pt, region: s.region || s.exercise.body_region || "general", sets: s.sets, reps: s.reps, frequency: s.frequency, loadType: s.loadType, category: s.exercise.category, loadKg: s.loadKg ? Number(String(s.loadKg).replace(",", ".")) : null })),
-    ...customExercises.filter((c) => c.name.trim()).map((c) => ({ name: c.name, region: c.region || "general", sets: c.sets, reps: c.reps, frequency: c.frequency, loadType: c.loadType, loadKg: c.loadKg ? Number(String(c.loadKg).replace(",", ".")) : null })),
+    ...selected.map((s) => ({ name: s.exercise.name_pt, region: s.region || s.exercise.body_region || "general", sets: s.sets, reps: s.reps, frequency: s.frequency, loadType: s.loadType, effort: s.effort, category: s.exercise.category, loadKg: s.loadKg ? Number(String(s.loadKg).replace(",", ".")) : null })),
+    ...customExercises.filter((c) => c.name.trim()).map((c) => ({ name: c.name, region: c.region || "general", sets: c.sets, reps: c.reps, frequency: c.frequency, loadType: c.loadType, effort: c.effort, loadKg: c.loadKg ? Number(String(c.loadKg).replace(",", ".")) : null })),
   ]), [selected, customExercises]);
 
   const renderLoadFields = (x: LoadFields, set: (field: string, value: string) => void) => (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div>
+        <Label className="text-[10px]">{t("hep.effort.label")}</Label>
+        <Select value={x.effort || "moderate"} onValueChange={(v) => set("effort", v)}>
+          <SelectTrigger className="h-8 text-xs" aria-label={t("hep.effort.label")}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="light">{t("hep.effort.light")}</SelectItem>
+            <SelectItem value="moderate">{t("hep.effort.moderate")}</SelectItem>
+            <SelectItem value="high">{t("hep.effort.high")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
       <div>
         <Label className="text-[10px]">Região</Label>
         <Select value={x.region || "general"} onValueChange={(v) => set("region", v)}>
@@ -556,8 +579,9 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
   const syncPlannedDose = async (programId: string) => {
     if (!loadSummary.targetRpe || !loadSummary.sessionsPerWeek) return;
     const sb = supabase as any;
-    const { data: pt } = await sb.from("patients").select("id").eq("professional_id", professionalId).ilike("full_name", patientName).limit(1).maybeSingle();
-    if (!pt?.id) return;
+    // Só pelo cadastro do paciente: nome igual nunca decide para quem vai a dose.
+    if (!patientId) return;
+    const pt = { id: patientId };
     const { data: plan } = await sb.from("periodization_plans").select("id").eq("patient_id", pt.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
     const today = spreadSessionDates(1)[0];
     await sb.from("periodization_sessions").delete().eq("exercise_program_id", programId).gte("session_date", today);
@@ -765,11 +789,11 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
       if (isEditing && editProgramId) {
         // Update existing program
         programId = editProgramId;
-        const { error: updateError } = await (supabase as any).from("exercise_programs").update({ notes: notes || null, domain }).eq("id", editProgramId);
+        // Programas sem versão (ex.: criados pelo Agente) ganham a versão de partida antes de mudar.
+        const { error: baseError } = await (supabase as any).rpc("snapshot_hep_version", { _program_id: editProgramId, _only_if_missing: true });
+        if (baseError) console.warn("[hep] baseline version failed", baseError);
+        const { error: updateError } = await (supabase as any).from("exercise_programs").update({ notes: notes || null, domain, ...(patientId ? { patient_id: patientId } : {}) }).eq("id", editProgramId);
         if (updateError) throw updateError;
-        // Delete old items and re-insert
-        const { error: deleteError } = await (supabase as any).from("exercise_program_items").delete().eq("program_id", editProgramId);
-        if (deleteError) throw deleteError;
         // Get token
         const { data: prog, error: tokenError } = await (supabase as any).from("exercise_programs").select("token").eq("id", editProgramId).single();
         if (tokenError) throw tokenError;
@@ -782,6 +806,7 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
             professional_id: professionalId,
             clinic_id: clinicId || null,
             assessment_id: assessmentId || null,
+            patient_id: patientId || null,
             patient_name: patientName,
             notes: notes || null,
             domain,
@@ -795,15 +820,18 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
 
       const items: any[] = [];
       let sortOrder = 0;
+      const keepId = (x: LoadFields) => (isEditing && x.itemId ? { id: x.itemId } : {});
 
       const loadCols = (x: LoadFields) => ({
         load_kg: x.loadType === "kg" && x.loadKg ? Number(String(x.loadKg).replace(",", ".")) || null : null,
         load_type: x.loadType || null,
         body_region: x.region || null,
+        effort: x.effort === "light" || x.effort === "high" ? x.effort : "moderate",
       });
 
       selected.forEach((s) => {
         items.push({
+          ...keepId(s),
           program_id: programId,
           exercise_id: s.exercise.id,
           sets: s.sets,
@@ -818,6 +846,7 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
       customExercises.forEach((c) => {
         if (!c.name.trim()) return;
         items.push({
+          ...keepId(c),
           program_id: programId,
           exercise_id: null,
           custom_name: c.name.trim(),
@@ -831,12 +860,30 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
         });
       });
 
-      if (items.length > 0) {
+      // Edição: exercícios mantidos são atualizados na mesma linha (o checklist já marcado continua ligado a eles);
+      // só os que saíram são removidos, e as marcações deles ficam guardadas com a versão em que foram feitas.
+      const kept = items.filter((i) => i.id);
+      const fresh = items.filter((i) => !i.id);
+      if (isEditing) {
+        let del = (supabase as any).from("exercise_program_items").delete().eq("program_id", programId);
+        if (kept.length) del = del.not("id", "in", `(${kept.map((i) => i.id).join(",")})`);
+        const { error: deleteError } = await del;
+        if (deleteError) throw deleteError;
+        for (const { id, ...row } of kept) {
+          const { error: upError } = await (supabase as any).from("exercise_program_items").update(row).eq("id", id).eq("program_id", programId);
+          if (upError) throw upError;
+        }
+      }
+      if (fresh.length > 0) {
         const { error: itemsError } = await (supabase as any)
           .from("exercise_program_items")
-          .insert(items);
+          .insert(fresh);
         if (itemsError) throw itemsError;
       }
+
+      // Cada salvamento vira uma versão (sem duplicar quando nada mudou).
+      const { error: versionError } = await (supabase as any).rpc("snapshot_hep_version", { _program_id: programId });
+      if (versionError) console.warn("[hep] version snapshot failed", versionError);
 
       // Dose planejada automática no microciclo (próximos 7 dias)
       try {
@@ -851,13 +898,12 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
       void draft.discard();
 
       // Notify the patient that a new HEP is available (push, resolved by email)
-      if (!isEditing) {
+      if (!isEditing && patientId) {
         try {
           const { data: patientRow } = await (supabase as any)
             .from("patients")
             .select("email")
-            .eq("professional_id", professionalId)
-            .ilike("full_name", patientName)
+            .eq("id", patientId)
             .maybeSingle();
           const email = patientRow?.email;
           if (email) {
@@ -1467,7 +1513,7 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
               summary={loadSummary}
               regionLabel={(r) => regionLabels[r]?.[language] || regionLabels[r]?.pt || r}
               professionalId={professionalId}
-              patientName={patientName}
+              patientId={patientId}
               editProgramId={editProgramId}
               clinicId={clinicId}
             />

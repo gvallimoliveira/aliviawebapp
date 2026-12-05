@@ -2205,7 +2205,7 @@ export type Database = {
         Row: {
           completed_at: string
           created_at: string
-          exercise_item_id: string
+          exercise_item_id: string | null
           exercise_name: string | null
           id: string
           program_id: string
@@ -2216,7 +2216,7 @@ export type Database = {
         Insert: {
           completed_at?: string
           created_at?: string
-          exercise_item_id: string
+          exercise_item_id?: string | null
           exercise_name?: string | null
           id?: string
           program_id: string
@@ -2226,7 +2226,7 @@ export type Database = {
         Update: {
           completed_at?: string
           created_at?: string
-          exercise_item_id?: string
+          exercise_item_id?: string | null
           exercise_name?: string | null
           id?: string
           program_id?: string

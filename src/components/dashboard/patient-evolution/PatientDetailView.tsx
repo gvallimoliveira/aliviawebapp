@@ -334,6 +334,10 @@ export default function PatientDetailView(props: any) {
   const hiddenCycleCount = allAssessments.length - cycleAssessments(allAssessments, drawerAssessment).length;
   const [cycleCheckins, setCycleCheckins] = React.useState<{ date: string; pain: number }[]>([]);
   const checkinPatientId = patient?.patientRecord?.id || null;
+  // Programa vinculado a um cadastro pertence só a esse cadastro; o nome vale apenas para programas antigos sem vínculo.
+  const ownsHep = (h: any) => h.patient_id
+    ? h.patient_id === checkinPatientId
+    : (h.patient_name || "").toLowerCase().trim() === (patient?.name || "").toLowerCase().trim();
   React.useEffect(() => {
     let cancelled = false;
     if (!checkinPatientId || isDemo) { setCycleCheckins([]); return; }
@@ -1034,7 +1038,7 @@ export default function PatientDetailView(props: any) {
         assessment={latestWithDiagnosis || latestAssessment}
         assessments={patient.assessments || []}
         latestAssessmentId={latestWithDiagnosis?.id ?? patient?.assessments?.[0]?.id ?? null}
-        heps={(hepHistory || []).filter((h: any) => (h.patient_name || "").toLowerCase().trim() === (patient.name || "").toLowerCase().trim())}
+        heps={(hepHistory || []).filter(ownsHep)}
         isDemo={isDemo}
         onOpenAssessmentSummary={() => { setRecordSummaryOpen(false); setSummaryDialogOpen(true); }}
       />
@@ -1183,7 +1187,7 @@ export default function PatientDetailView(props: any) {
 
       <Dialog open={reassignOpen} onOpenChange={setReassignOpen}><DialogContent className="max-w-md"><DialogHeader><DialogTitle>Atribuir fisioterapeuta</DialogTitle><DialogDescription>Todas as avaliações deste paciente passarão a ser do fisio escolhido. O paciente pode atender com mais de um — basta repetir o processo quando trocar de profissional.</DialogDescription></DialogHeader><div className="space-y-2 max-h-[50vh] overflow-y-auto">{clinicTherapists.map((p: any) => <button key={p.id} type="button" onClick={() => setReassignTargetId(p.id)} className={`w-full text-left p-3 rounded-md border transition-colors ${reassignTargetId === p.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}><div className="flex items-center gap-2"><UserCog className="h-4 w-4 text-muted-foreground" /><span className="font-medium text-sm">{p.full_name}</span></div></button>)}{clinicTherapists.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Nenhum fisioterapeuta ativo na clínica.</p>}</div><DialogFooter><Button variant="outline" onClick={() => setReassignOpen(false)} disabled={reassigning}>Cancelar</Button><Button onClick={() => patient && handleReassignPatient(patient.assessments.map((a: any) => a.id), reassignTargetId, patient.patientRecord?.id ?? null)} disabled={!reassignTargetId || reassigning}>{reassigning ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar"}</Button></DialogFooter></DialogContent></Dialog>
 
-      <CreateExerciseProgramModal open={hepModalOpen} onOpenChange={(open) => { setHepModalOpen(open); if (!open) setEditingHepId(null); }} professionalId={professionalId} patientName={patient.name} assessmentId={latestWithDiagnosis?.id} editProgramId={editingHepId} clinicId={clinicId} demoMode={isDemo} />
+      <CreateExerciseProgramModal open={hepModalOpen} onOpenChange={(open) => { setHepModalOpen(open); if (!open) setEditingHepId(null); }} professionalId={professionalId} patientName={patient.name} patientId={patient?.patientRecord?.id ?? null} assessmentId={latestWithDiagnosis?.id} editProgramId={editingHepId} clinicId={clinicId} demoMode={isDemo} />
 
       <ReassessmentConfigDialog
         open={reassessConfigOpen}
@@ -1692,7 +1696,7 @@ export default function PatientDetailView(props: any) {
       {/* Programas de exercícios enviados (ferramenta — desce após o bloco clínico) */}
       <div id="sec-hep" className="scroll-mt-24">
       {(() => {
-        const patientHeps = hepHistory.filter((h: any) => (h.patient_name || "").toLowerCase().trim() === (patient.name || "").toLowerCase().trim());
+        const patientHeps = hepHistory.filter(ownsHep);
         if (patientHeps.length === 0) return null;
         const origin = getPublicOrigin();
         return <Card><CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Dumbbell className="h-4 w-4 text-primary" /> Programas de Exercícios Enviados</CardTitle><CardDescription className="text-xs">{patientHeps.length} programa(s) criado(s)</CardDescription></CardHeader><CardContent className="space-y-2">{patientHeps.map((hep: any) => { const link = `${origin}/hep/${hep.token}`; const isExpired = new Date(hep.expires_at) < new Date(); return <div key={hep.id} className="flex items-center justify-between gap-3 p-2.5 rounded-lg border bg-muted/30"><div className="min-w-0 flex-1"><p className="text-xs font-medium text-foreground truncate">{new Date(hep.created_at).toLocaleDateString("pt-BR")}{hep.notes && <span className="text-muted-foreground ml-2">— {hep.notes}</span>}</p><p className="text-[10px] text-muted-foreground truncate">{link}</p></div><div className="flex items-center gap-1 shrink-0">{isExpired && <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30">Expirado</Badge>}<Button variant="ghost" size="icon" className="h-7 w-7" title="Editar programa" onClick={() => handleEditHep(hep.id)}><Pencil className="h-3.5 w-3.5" /></Button><Button variant="ghost" size="icon" className="h-7 w-7" title="Copiar link" onClick={() => { navigator.clipboard.writeText(link); toast({ title: "Link copiado!" }); }}><Copy className="h-3.5 w-3.5" /></Button><Button variant="ghost" size="icon" className="h-7 w-7" title="Abrir link" onClick={() => window.open(link, "_blank")}><ExternalLink className="h-3.5 w-3.5" /></Button><Button variant="ghost" size="icon" className="h-7 w-7" title="Enviar via WhatsApp" onClick={() => shareTextNowOrOpenWhatsApp(`Seu programa de exercícios: ${link}`, "Programa de exercícios")}><Share2 className="h-3.5 w-3.5" /></Button>{!readOnly && patient.email && <Button variant="ghost" size="icon" className="h-7 w-7" title={language === "pt" ? "Enviar via chat interno" : "Send via internal chat"} onClick={() => handleSendHepViaChat(link, patient.email)}><MessageCircle className="h-3.5 w-3.5" /></Button>}<Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" title="Excluir programa" disabled={deletingHepId === hep.id} onClick={() => { if (confirm("Tem certeza que deseja excluir este programa de exercícios?")) handleDeleteHep(hep.id); }}>{deletingHepId === hep.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}</Button></div></div>; })}</CardContent></Card>;

@@ -397,8 +397,8 @@ Responda APENAS em JSON válido no formato:
         const n = numOf(s);
         const hold = n != null && /min/.test(s) ? n * 60 : n != null && /(\d\s*s\b|seg|sec|''|")/.test(s) ? n : null;
         const reps = hold == null ? n : null;
-        const intensity = hold != null ? (hold <= 6 ? "high" : hold <= 15 ? "moderate" : "light")
-          : reps != null ? (reps <= 4 ? "high" : reps <= 12 ? "moderate" : "light") : null;
+        // Esforço não é inferido de repetições nem do tempo de isometria: padrão moderado até o profissional escolher.
+        const intensity = hold != null || reps != null ? "moderate" : null;
         if (intensity) setsByInt[intensity] += setsN * weight;
         const work = reps != null ? setsN * reps * 3 : setsN * (hold || 0);
         const rest = intensity ? Math.max(0, setsN - 1) * REST[intensity] : 0;

@@ -1,7 +1,8 @@
 /**
  * Cálculo local e determinístico de volume/intensidade de um programa HEP.
- * Volume = repetições totais (séries × reps); intensidade = reps por série
- * (ou segundos de isometria). Nunca consome IA.
+ * Volume = repetições totais (séries × reps); intensidade = esforço escolhido
+ * pelo profissional em cada exercício (padrão moderado), nunca inferido das
+ * repetições nem do tempo de isometria. Nunca consome IA.
  */
 
 export type Intensity = "light" | "moderate" | "high";
@@ -17,6 +18,8 @@ export interface HepLoadItem {
   loadType?: string | null; // "kg" | "bodyweight" | "band"
   /** Objetivo da biblioteca: strengthening | stabilization | proprioception | mobility | stretching */
   category?: string | null;
+  /** Esforço escolhido pelo profissional. Sem escolha (registros antigos) = moderado. */
+  effort?: Intensity | string | null;
 }
 
 export interface ParsedItem extends HepLoadItem {
@@ -67,10 +70,9 @@ export function parseFrequency(v: string): number {
   return Math.max(1, Math.min(7, Math.round(n)));
 }
 
-export function intensityOf(reps: number | null, hold: number | null): Intensity | null {
-  if (hold != null) return hold <= 6 ? "high" : hold <= 15 ? "moderate" : "light";
-  if (reps != null) return reps <= 4 ? "high" : reps <= 12 ? "moderate" : "light";
-  return null;
+/** Esforço do exercício: só o que o profissional escolheu; ausente ou inválido = moderado. */
+export function effortOf(v?: string | null): Intensity {
+  return v === "light" || v === "high" ? v : "moderate";
 }
 
 /** Volume por exercício: total de repetições (isometria: séries como equivalente). */
@@ -110,7 +112,7 @@ export function parseItem(it: HepLoadItem): ParsedItem {
   const kg = it.loadType === "kg" && it.loadKg ? Number(it.loadKg) : 0;
   const totalReps = reps != null ? Math.round(setsN * reps) : 0;
   const tut = hold != null ? Math.round(setsN * hold) : 0;
-  const intensity = intensityOf(reps, hold);
+  const intensity = setsN > 0 ? effortOf(it.effort) : null;
   const work = reps != null ? setsN * reps * 3 : tut;
   const rest = intensity ? Math.max(0, setsN - 1) * REST_S[intensity] : 0;
   const loadWeight = loadWeightOf(it.category);
@@ -219,6 +221,8 @@ export function weeklyJump(prevSets: number, nextSets: number): number | null {
 
 /** Teto de aumento por região entre programas. Valor padrão, pendente de validação clínica. */
 export const REGION_PROGRESSION_CAP_PCT = 10;
+/** Aumento mínimo, em séries semanais efetivas, para o alerta por região. Pendente de validação clínica. */
+export const REGION_PROGRESSION_MIN_SETS = 3;
 
 /** Número em PT-BR (vírgula decimal). */
 export const fmtPt = (n: number, digits = 1) => n.toLocaleString("pt-BR", { maximumFractionDigits: digits });
@@ -243,14 +247,14 @@ export interface HepComparison {
 const nameKey = (s: string) => (s || "").trim().toLowerCase();
 
 /** Compara o programa atual com o anterior do mesmo paciente. Só descreve; nunca altera o programa. */
-export function compareHep(prev: HepLoadSummary, cur: HepLoadSummary, capPct = REGION_PROGRESSION_CAP_PCT): HepComparison {
+export function compareHep(prev: HepLoadSummary, cur: HepLoadSummary, capPct = REGION_PROGRESSION_CAP_PCT, minSets = REGION_PROGRESSION_MIN_SETS): HepComparison {
   const prevMap = new Map(prev.byRegion.map((r) => [r.region, r.weeklySets]));
   const curMap = new Map(cur.byRegion.map((r) => [r.region, r.weeklySets]));
   const regions: HepRegionDelta[] = [...new Set([...curMap.keys(), ...prevMap.keys()])].map((region) => {
     const p = prevMap.get(region) || 0;
     const c = curMap.get(region) || 0;
     const pct = p > 0 ? Math.round(((c - p) / p) * 100) : null;
-    return { region, prev: p, cur: c, pct, overCap: pct != null && pct > capPct };
+    return { region, prev: p, cur: c, pct, overCap: pct != null && pct > capPct && c - p >= minSets };
   });
   const prevNames = new Set(prev.items.map((i) => nameKey(i.name)).filter(Boolean));
   const curNames = new Set(cur.items.map((i) => nameKey(i.name)).filter(Boolean));
@@ -264,9 +268,63 @@ export function compareHep(prev: HepLoadSummary, cur: HepLoadSummary, capPct = R
 }
 
 /** Texto da variação de uma região em relação ao programa anterior. */
-export function regionDeltaLabel(d: HepRegionDelta | undefined, hasPrevious: boolean): string | null {
+export function regionDeltaLabel(d: HepRegionDelta | undefined, hasPrevious: boolean, since = "o programa anterior"): string | null {
   if (!hasPrevious || !d) return null;
-  if (d.pct == null) return "nova neste programa";
+  if (d.pct == null) return since === "o programa anterior" ? "nova neste programa" : "nova nesta versão";
   if (d.pct === 0) return "sem mudança";
-  return `${d.pct > 0 ? "+" : "−"}${Math.abs(d.pct)}% desde o programa anterior`;
+  return `${d.pct > 0 ? "+" : "−"}${Math.abs(d.pct)}% desde ${since}`;
+}
+
+/** Há alguma diferença de dose entre as duas prescrições? */
+export function hepChanged(c: HepComparison): boolean {
+  return c.regions.some((r) => r.prev !== r.cur) || c.minutes.prev !== c.minutes.cur || c.targetRpe.prev !== c.targetRpe.cur || c.added.length > 0 || c.removed.length > 0;
+}
+
+/** Item gravado em uma versão do programa (exercise_program_versions.snapshot). */
+export interface HepSnapshotItem {
+  name?: string | null;
+  region?: string | null;
+  category?: string | null;
+  sets?: string | null;
+  reps?: string | null;
+  frequency?: string | null;
+  load_kg?: number | null;
+  load_type?: string | null;
+  effort?: string | null;
+}
+
+export function summarizeSnapshot(items: HepSnapshotItem[] | null | undefined): HepLoadSummary {
+  return summarizeHep((items || []).map((i) => ({
+    name: i.name || "",
+    region: i.region || "general",
+    sets: i.sets || "",
+    reps: i.reps || "",
+    frequency: i.frequency || "",
+    loadKg: i.load_kg ?? null,
+    loadType: i.load_type ?? null,
+    category: i.category ?? null,
+    effort: i.effort ?? null,
+  })));
+}
+
+export interface HepBaseline {
+  kind: "version" | "program";
+  /** Número da versão (kind = version). */
+  versionNo?: number;
+  /** Data ISO em que a referência foi salva. */
+  date?: string | null;
+  summary: HepLoadSummary;
+}
+
+/**
+ * Escolhe a referência da comparação. Candidatos vêm do mais recente para o mais antigo
+ * (versões do mesmo programa, depois o programa anterior do mesmo paciente).
+ * Se a prescrição atual é idêntica ao mais recente (nada foi alterado desde o último
+ * salvamento), compara com o que veio antes dele.
+ */
+export function pickBaseline(cur: HepLoadSummary, candidates: HepBaseline[]): HepBaseline | null {
+  const list = candidates.filter((c) => c.summary.items.length > 0);
+  if (!list.length) return null;
+  if (list.length > 1 && !hepChanged(compareHep(list[0].summary, cur))) return list[1];
+  return list[0];
 }

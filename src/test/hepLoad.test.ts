@@ -1,25 +1,34 @@
 import { describe, it, expect } from "vitest";
-import { parseItem, summarizeHep, parseReps, parseFrequency, weeklyRegionVolume, compareHep, regionDeltaLabel, fmtPt } from "@/lib/hepLoad";
+import { parseItem, summarizeHep, summarizeSnapshot, parseReps, parseFrequency, weeklyRegionVolume, compareHep, pickBaseline, regionDeltaLabel, fmtPt } from "@/lib/hepLoad";
 
 const base = { name: "x", region: "knee", frequency: "3x/semana" };
 
 describe("hepLoad", () => {
-  it("3x10 e 10x3 têm o mesmo volume e intensidades diferentes", () => {
+  it("repetições não definem a intensidade: 3x10 e 10x3 são moderados sem escolha", () => {
     const a = parseItem({ ...base, sets: "3", reps: "10" });
     const b = parseItem({ ...base, sets: "10", reps: "3" });
     expect(a.totalReps).toBe(30);
     expect(b.totalReps).toBe(30);
-    expect(a.volume).toBe("moderate");
-    expect(b.volume).toBe("moderate");
     expect(a.intensity).toBe("moderate");
-    expect(b.intensity).toBe("high");
+    expect(b.intensity).toBe("moderate");
   });
 
-  it("isometria por tempo", () => {
+  it("tempo de isometria não define a intensidade; só o esforço escolhido", () => {
     expect(parseReps("30s")).toEqual({ reps: null, hold: 30 });
-    expect(parseItem({ ...base, sets: "3", reps: "5s" }).intensity).toBe("high");
-    expect(parseItem({ ...base, sets: "3", reps: "10 seg" }).intensity).toBe("moderate");
-    expect(parseItem({ ...base, sets: "3", reps: "30s" }).intensity).toBe("light");
+    expect(parseItem({ ...base, sets: "3", reps: "5s" }).intensity).toBe("moderate");
+    expect(parseItem({ ...base, sets: "3", reps: "30s" }).intensity).toBe("moderate");
+    expect(parseItem({ ...base, sets: "3", reps: "30s", effort: "high" }).intensity).toBe("high");
+    expect(parseItem({ ...base, sets: "3", reps: "5s", effort: "light" }).intensity).toBe("light");
+  });
+
+  it("esforço escolhido alimenta o esforço alvo: Leve 5,5 · Moderado 7 · Intenso 8,5", () => {
+    const one = (effort?: string) => summarizeHep([{ ...base, sets: "3", reps: "10", effort }]);
+    expect(one("light").targetRpe).toBe(5.5);
+    expect(one().targetRpe).toBe(7);
+    expect(one("moderate").targetRpe).toBe(7);
+    expect(one("high").targetRpe).toBe(8.5);
+    expect(one("high").hasHigh).toBe(true);
+    expect(one().hasHigh).toBe(false);
   });
 
   it("volume de carga e séries semanais por região", () => {
@@ -49,7 +58,7 @@ describe("hepLoad", () => {
     ]);
     expect(s.weeklySets).toBe(15);
     expect(s.targetRpe).toBe(7);
-    const l = summarizeHep([{ ...base, sets: "2", reps: "20", category: "strengthening" }]);
+    const l = summarizeHep([{ ...base, sets: "2", reps: "20", category: "strengthening", effort: "light" }]);
     expect(l.targetRpe).toBe(5.5);
   });
 });
@@ -91,11 +100,40 @@ describe("comparação com o programa anterior", () => {
     expect(c.removed).toEqual(["Ponte"]);
   });
 
+  const one = (sets: string, freq = "1x/semana") => summarizeHep([{ name: "A", region: "knee", sets, reps: "10", frequency: freq }]);
+
   it("aumento de exatamente 10% não alerta; redução nunca alerta", () => {
-    const a = summarizeHep([{ name: "A", region: "knee", sets: "10", reps: "10", frequency: "1x/semana" }]);
-    const b = summarizeHep([{ name: "A", region: "knee", sets: "11", reps: "10", frequency: "1x/semana" }]);
-    expect(compareHep(a, b).regions[0]).toMatchObject({ pct: 10, overCap: false });
-    expect(compareHep(b, a).regions[0].overCap).toBe(false);
+    expect(compareHep(one("30"), one("33")).regions[0]).toMatchObject({ pct: 10, overCap: false });
+    expect(compareHep(one("33"), one("30")).regions[0].overCap).toBe(false);
+  });
+
+  it("alerta exige mais de 10% E pelo menos 3 séries efetivas a mais", () => {
+    // 9 → 10 séries: +11%, mas só 1 série a mais → sem alerta
+    expect(compareHep(one("3", "3x/semana"), one("5", "2x/semana")).regions[0]).toMatchObject({ prev: 9, cur: 10, pct: 11, overCap: false });
+    // 9 → 11: +22%, 2 séries → sem alerta
+    expect(compareHep(one("9"), one("11")).regions[0].overCap).toBe(false);
+    // 9 → 12: +33%, 3 séries → alerta
+    expect(compareHep(one("9"), one("12")).regions[0]).toMatchObject({ pct: 33, overCap: true });
+    // 40 → 43: 3 séries, mas só +8% → sem alerta
+    expect(compareHep(one("40"), one("43")).regions[0].overCap).toBe(false);
+  });
+
+  it("os dois limites do alerta são parâmetros", () => {
+    expect(compareHep(one("9"), one("10"), 10, 1).regions[0].overCap).toBe(true);
+    expect(compareHep(one("9"), one("12"), 50, 3).regions[0].overCap).toBe(false);
+  });
+
+  it("edição compara com a última versão salva; sem alteração, com a anterior a ela", () => {
+    const snap = (sets: string) => summarizeSnapshot([{ name: "A", region: "knee", sets, reps: "10", frequency: "1x/semana", effort: "moderate" }]);
+    const v2 = { kind: "version" as const, versionNo: 2, summary: snap("4") };
+    const v1 = { kind: "version" as const, versionNo: 1, summary: snap("3") };
+    const prevProgram = { kind: "program" as const, summary: snap("2") };
+    expect(pickBaseline(one("5"), [v2, v1, prevProgram])?.versionNo).toBe(2);
+    expect(pickBaseline(one("4"), [v2, v1, prevProgram])?.versionNo).toBe(1);
+    expect(pickBaseline(one("4"), [v2, prevProgram])?.kind).toBe("program");
+    expect(pickBaseline(one("4"), [v2])?.versionNo).toBe(2);
+    expect(pickBaseline(one("4"), [])).toBeNull();
+    expect(regionDeltaLabel(compareHep(v2.summary, one("5")).regions[0], true, "a versão 2")).toBe("+25% desde a versão 2");
   });
 
   it("números com vírgula decimal", () => {
