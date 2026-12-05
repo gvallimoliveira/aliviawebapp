@@ -18,7 +18,7 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
   // A capture can move the card to another test: name where the last one landed so it is never a guess.
   const savedTest = justSaved ? state.tests[justSaved.index] : undefined;
   const savedCapture = justSaved && savedTest?.[justSaved.side];
-  return <section className="mt-5 border-t border-border pt-3" aria-label={s('compare_title')}>
+  return <section className="mt-1 border-t border-border pt-3" aria-label={s('compare_title')}>
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5" role="group" aria-label={s('compare_tests')}>
         {state.tests.map((item, index) => <Button key={item.id} type="button" size="sm" variant={index === state.active ? 'secondary' : 'ghost'} aria-pressed={index === state.active} onClick={() => onChange(selectTest(state, index))} className={cn('h-9 gap-1.5 px-2.5 transition-shadow duration-300', justSaved?.index === index && 'ring-2 ring-primary/40')}>

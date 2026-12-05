@@ -107,13 +107,13 @@ export default function InclinometerPage() {
       </div>
     </header>
     <div className="mx-auto max-w-md px-5 pt-5">
-      <div className="mb-5 flex items-end justify-between gap-2">
+      <div className={`flex items-end justify-between gap-2 ${comparison.enabled ? 'mb-3' : 'mb-5'}`}>
         <div><p className="mb-1 text-xs font-medium text-primary">Aliv.iA · {s('free')}{ready && !user ? ` · ${s('no_login')}` : ''}</p><h1 className="text-2xl font-semibold">{s('title')}</h1></div>
         {ready && (user
           ? <span className="flex items-center gap-1 pb-1 text-xs text-muted-foreground"><CircleCheck className="h-3.5 w-3.5 text-primary" />{s('signed_in')}</span>
           : <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5"><Link to={signInPath} title={s('sign_in_hint')}><LogIn className="h-4 w-4" />{s('sign_in')}</Link></Button>)}
       </div>
-      <div className="mb-4 grid grid-cols-2 rounded-lg border border-border p-1" role="group" aria-label={s('view')}>
+      <div className={`grid grid-cols-2 rounded-lg border border-border p-1 ${comparison.enabled ? 'mb-2' : 'mb-4'}`} role="group" aria-label={s('view')}>
         {([true, false] as const).map(enabled => <Button key={String(enabled)} type="button" size="sm" variant={comparison.enabled === enabled ? 'secondary' : 'ghost'} aria-pressed={comparison.enabled === enabled} onClick={() => storeComparison({ ...comparison, enabled })}>{s(enabled ? 'view_compare' : 'view_free')}</Button>)}
       </div>
       <Inclinometer onCapture={capture} continuous={comparison.enabled} />
