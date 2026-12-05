@@ -501,3 +501,10 @@
 - [x] Ajuda compartilhada de PRO/clínica em pt/en/es atualizada; cálculos e dados clínicos intocados.
 - [x] 19 regressões aprovadas; fluxo autenticado em 440×667 e 1280×1800 confirmou dose sem kg, 3×6 @4kg, isometria @4kg, elástico, peso corporal e recarga sem gravação; nenhum erro de página.
 - Limites: caso reproduzido em edição não salva de programa da clínica, não no programa original da Victoria; sessão PRO própria não disponível; publicação e aparelho físico não exercitados.
+
+## Coerência do resumo HEP e confirmações
+- [x] Mesmo rótulo “Esforço alvo” no resumo e na Dose; regiões novas identificadas no resumo e na Dose com o mesmo comparativo, sem mudar cálculos.
+- [x] Conferido seletor Leve/Moderado/Intenso em exercício e reflexo na análise; Moderado é padrão quando não escolhido, não inferência por repetições/isometria.
+- [x] 29 testes aprovados: identidade por ID/homônimos, versões, checklist após edição/remoção, esforço e dose. Banco real: 44/46 programas vinculados por ID e FK do checklist ON DELETE SET NULL; 2 legados sem vínculo permanecem sem comparação nominal.
+- [x] Clínica autenticada, programa real aberto em 440×667 e 1280×1800: esforço escolhido, Quadril/Tornozelo “Nova”, Dose e retorno, recarga sem persistir alterações experimentais; sem overflow/erros e compilação aprovada.
+- Limites: preservação do checklist após salvar testada em banco isolado, não com edição clínica real; publicação e aparelho físico não exercitados.

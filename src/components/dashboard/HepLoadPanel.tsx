@@ -109,7 +109,7 @@ const HepLoadPanel = ({ summary, regionLabel, professionalId, patientId, editPro
   const regionRows = (all = false) => (all ? regions : regions.slice(0, 3)).map((r) => {
     const delta = cmp?.regions.find((d) => d.region === r.region);
     return <div key={r.region} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-1">
-      <span className="text-sm break-words">{regionLabel(r.region)}</span>
+      <span className="text-sm break-words">{regionLabel(r.region)}{delta && delta.prev === 0 && delta.cur > 0 && <span className="ml-2 text-xs text-muted-foreground">{text.newRegion}</span>}</span>
       <span className="text-sm font-semibold tabular-nums">{fmt(r.weeklySets)}{delta?.pct != null && delta.prev !== delta.cur && <span className="ml-2 text-xs font-normal text-muted-foreground">{delta.pct > 0 ? "+" : ""}{delta.pct}%</span>}</span>
       <div className="col-span-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${r.weeklySets / maxSets * 100}%` }} /></div>
     </div>;
@@ -134,7 +134,7 @@ const HepLoadPanel = ({ summary, regionLabel, professionalId, patientId, editPro
           <p className="text-xs text-muted-foreground">{text.sets}</p>
         </div>
         <div className="min-w-0 pl-3 space-y-1">
-          <p className="text-xs text-muted-foreground">{text.effort}</p>
+          <p className="text-xs text-muted-foreground">{text.target}</p>
           <div className="min-h-7 flex items-center">{summary.predominant ? <Badge variant="secondary" className={`${TONE[summary.predominant]} border-0 text-xs`}>{intensity(summary.predominant)}</Badge> : <span>—</span>}</div>
           <p className="text-xs text-muted-foreground">{summary.targetRpe != null ? `${fmt(summary.targetRpe)}/10` : "—"}</p>
         </div>
