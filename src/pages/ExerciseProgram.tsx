@@ -439,9 +439,9 @@ const ExerciseProgram = () => {
           </div>
           <div className="flex items-center gap-1 shrink-0">
             {showPatientLinks && (
-              <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={openPanel} data-testid="hep-panel-button">
+              <Button variant="outline" size="sm" className="gap-1.5 px-2 text-xs sm:px-3" onClick={openPanel} aria-label={t("panel_open")} data-testid="hep-panel-button">
                 <UserRound className="h-3.5 w-3.5" />
-                {t("panel_open")}
+                <span className="hidden sm:inline">{t("panel_open")}</span>
               </Button>
             )}
             <Button

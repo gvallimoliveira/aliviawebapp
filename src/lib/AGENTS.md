@@ -35,3 +35,4 @@
 - Composite readiness comes only from `_shared/readinessScore.ts`, re-exported by periodization and used by check-in notifications, so patient charts, professional recovery and push scores never diverge; it is derived, never persisted over raw answers.
 
 - Manual HEP dosage selectors share `hepDosage.ts` validation and preserve the existing reps-or-seconds string contract, including untouched legacy values, so patient display, templates and load math remain compatible.
+- HEP link ↔ patient panel: `/hep/:token` always opens the list without sign-in; its extras come only from `get_hep_patient_context` (identity by the linked assessment, else one single same-scope name match; namesakes return nothing) and never block the list. The check-in link is created there only with load monitoring enabled. The panel gets program tokens only through `get_my_exercise_program_links`.
