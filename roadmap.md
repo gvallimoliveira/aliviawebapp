@@ -495,3 +495,9 @@
 - [x] Três indicadores em faixa horizontal, prévia de até três regiões e dois aumentos; listas, comparação e fórmulas na janela com rolagem interna. Cálculos e salvamento preservados.
 - [x] Ajuda pt/en/es; 19 regressões aprovadas, compilação limpa. Clínica autenticada → programa salvo → resumo → três abas → retorno ao exercício conferidos em 440/1280px; alerta de +16% e +6 séries simulado por edição não salva, recarga confirmou volume original 38. Janela em 440×667 sem rolagem lateral, EN/ES conferidos.
 - Limites desta revisão visual: publicação e aparelho físico não executados; programa não salvo, nenhuma nova versão clínica criada; sessão própria PRO ativo não disponível.
+
+## Carga nominal na análise HEP
+- [x] Retirar tonelagem da aba Dose e mostrar kg prescritos por exercício, também em isometria; elástico e peso corporal preservados.
+- [x] Ajuda compartilhada de PRO/clínica em pt/en/es atualizada; cálculos e dados clínicos intocados.
+- [x] 19 regressões aprovadas; fluxo autenticado em 440×667 e 1280×1800 confirmou dose sem kg, 3×6 @4kg, isometria @4kg, elástico, peso corporal e recarga sem gravação; nenhum erro de página.
+- Limites: caso reproduzido em edição não salva de programa da clínica, não no programa original da Victoria; sessão PRO própria não disponível; publicação e aparelho físico não exercitados.

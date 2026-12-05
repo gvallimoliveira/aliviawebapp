@@ -176,7 +176,6 @@ const HepLoadPanel = ({ summary, regionLabel, professionalId, patientId, editPro
                   <div><dt className="text-muted-foreground">{text.target}</dt><dd className="text-lg font-semibold">{summary.targetRpe == null ? "—" : `${fmt(summary.targetRpe)}/10`}</dd></div>
                   <div><dt className="text-muted-foreground">{text.duration}</dt><dd className="text-lg font-semibold">~{summary.durationMin}</dd></div>
                   {summary.targetRpe != null && <div><dt className="text-muted-foreground">{text.internal}</dt><dd className="font-semibold">{fmt(Math.round(summary.durationMin * summary.targetRpe))} {text.ua}</dd></div>}
-                  {summary.volumeLoad > 0 && <div><dt className="text-muted-foreground">{text.kg}</dt><dd className="font-semibold">{fmt(summary.volumeLoad)} kg</dd></div>}
                 </dl>
                 <div className="space-y-2"><h4 className="text-sm font-semibold">{text.regions} · {text.weeklySets}</h4>{regionRows(true)}</div>
                 <details className="border-t pt-3 text-sm"><summary className="cursor-pointer flex items-center gap-2 font-medium"><Info className="h-4 w-4 text-muted-foreground" />{text.methods}</summary><div className="space-y-3 pt-3 text-muted-foreground"><p>{text.weightHelp}</p><p>{text.effortHelp}</p><p>{text.internalHelp}</p><p>{text.thresholdHelp}</p></div></details>
@@ -196,7 +195,7 @@ const HepLoadPanel = ({ summary, regionLabel, professionalId, patientId, editPro
               <TabsContent value="exercises" className="divide-y">
                 {summary.items.map((p, i) => <div key={i} className="py-3 space-y-2">
                   <div className="flex items-start gap-2 justify-between"><Button type="button" variant="link" className="h-auto whitespace-normal break-words p-0 text-left justify-start" onClick={() => { setDetailsOpen(false); window.setTimeout(() => jumpToExercise(p.name), 150); }}>{p.name || text.exercises}<ChevronRight className="h-3.5 w-3.5 shrink-0 ml-1" /></Button>{p.intensity && <Badge variant="secondary" className={`${TONE[p.intensity]} border-0 shrink-0`}>{intensity(p.intensity, true)}</Badge>}</div>
-                  <p className="text-sm tabular-nums">{p.setsN} × {p.holdS != null ? `${fmt(p.holdS)} s` : `${fmt(p.repsN ?? 0)} ${text.reps}`}{p.volumeLoad ? ` · ${fmt(p.volumeLoad)} kg` : p.loadType === "band" ? ` · ${text.band}` : p.loadType === "bodyweight" ? ` · ${text.bodyweight}` : ""}</p>
+                  <p className="text-sm tabular-nums">{p.setsN} × {p.holdS != null ? `${fmt(p.holdS)} s` : `${fmt(p.repsN ?? 0)} ${text.reps}`}{p.loadType === "kg" && p.loadKg != null && Number.isFinite(p.loadKg) && p.loadKg > 0 ? ` @ ${fmt(p.loadKg)} kg` : p.loadType === "band" ? ` · ${text.band}` : p.loadType === "bodyweight" ? ` · ${text.bodyweight}` : ""}</p>
                   <p className="text-xs text-muted-foreground">{regionLabel(p.region)} · {p.loadWeight === 0 ? text.mobility : p.loadWeight === 0.5 ? text.stabilization : `${fmt(p.weeklySets)} ${text.weeklySets}`}</p>
                 </div>)}
               </TabsContent>
