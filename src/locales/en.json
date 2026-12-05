@@ -1,4 +1,11 @@
 {
+  "hep.dosage.sets": "Sets",
+  "hep.dosage.repetitions": "Repetitions",
+  "hep.dosage.isometry": "Isometry (time)",
+  "hep.dosage.not_applicable": "Not applicable",
+  "hep.dosage.no_isometry": "No isometry",
+  "support.pro.faq.hep_dosage.q": "How do I set sets, repetitions and isometry in a manual HEP?",
+  "support.pro.faq.hep_dosage.a": "For library and custom exercises, select 1 to 5 sets and 1 to 25 repetitions. For time-based dosing, select an isometric hold of 5 to 60 seconds, in one-second increments: this replaces repetition-based dosing. To return to repetitions, select a number in that selector. Existing doses, including ranges and other hold times, remain unchanged until you edit them. Frequency, load and observations remain independent.",
   "progression.saved_language": "Review preserved in its original language",
   "progression.language_pt": "Portuguese",
   "progression.language_en": "English",

@@ -1,4 +1,11 @@
 {
+  "hep.dosage.sets": "Series",
+  "hep.dosage.repetitions": "Repeticiones",
+  "hep.dosage.isometry": "Isometría (tiempo)",
+  "hep.dosage.not_applicable": "No corresponde",
+  "hep.dosage.no_isometry": "Sin isometría",
+  "support.pro.faq.hep_dosage.q": "¿Cómo dosificar series, repeticiones e isometría en el HEP manual?",
+  "support.pro.faq.hep_dosage.a": "En ejercicios de la biblioteca y manuales, seleccione de 1 a 5 series y de 1 a 25 repeticiones. Para dosificar por tiempo, seleccione una isometría de 5 a 60 segundos, de segundo en segundo: sustituye la dosificación por repeticiones. Para volver a las repeticiones, elija un número en ese selector. Las dosis anteriores, incluidas las franjas y otros tiempos, se conservan hasta que las modifique. Frecuencia, carga y observaciones siguen siendo independientes.",
   "progression.saved_language": "Revisión conservada en su idioma original",
   "progression.language_pt": "Portugués",
   "progression.language_en": "Inglés",

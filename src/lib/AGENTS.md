@@ -33,3 +33,5 @@
 
 - Patient history calculates composite readiness only with an explicit accompanied flag using `readinessScore`; raw PSR stays distinct and the composite has its own percentage axis, because self-service must not receive readiness advice.
 - Composite readiness comes only from `_shared/readinessScore.ts`, re-exported by periodization and used by check-in notifications, so patient charts, professional recovery and push scores never diverge; it is derived, never persisted over raw answers.
+
+- Manual HEP dosage selectors share `hepDosage.ts` validation and preserve the existing reps-or-seconds string contract, including untouched legacy values, so patient display, templates and load math remain compatible.

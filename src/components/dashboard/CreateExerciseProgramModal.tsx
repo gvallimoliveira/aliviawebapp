@@ -28,6 +28,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { isFallbackVip } from "@/lib/vipEmails";
 import { summarizeHep, spreadSessionDates, loadLevelFromTargetRpe } from "@/lib/hepLoad";
 import HepLoadPanel from "./HepLoadPanel";
+import HepDosageFields from "./HepDosageFields";
 
 interface SavedTemplate {
   id: string;
@@ -1373,19 +1374,10 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <div>
-                        <Label className="text-[10px]">Séries</Label>
-                        <Input value={c.sets} onChange={(e) => updateCustom(c.tempId, "sets", e.target.value)} className="h-8 text-xs" />
-                      </div>
-                      <div>
-                        <Label className="text-[10px]">Repetições ou tempo (ex.: 30s)</Label>
-                        <Input value={c.reps} onChange={(e) => updateCustom(c.tempId, "reps", e.target.value)} className="h-8 text-xs" />
-                      </div>
-                      <div>
-                        <Label className="text-[10px]">Frequência</Label>
-                        <Input value={c.frequency} onChange={(e) => updateCustom(c.tempId, "frequency", e.target.value)} className="h-8 text-xs" />
-                      </div>
+                    <HepDosageFields sets={c.sets} reps={c.reps} onChange={(field, value) => updateCustom(c.tempId, field, value)} />
+                    <div>
+                      <Label className="text-[10px]">Frequência</Label>
+                      <Input value={c.frequency} onChange={(e) => updateCustom(c.tempId, "frequency", e.target.value)} className="h-8 text-xs" />
                     </div>
                     {renderLoadFields(c, (f, v) => updateCustom(c.tempId, f as keyof CustomExercise, v))}
                     <Input
@@ -1450,19 +1442,10 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
                         <X className="h-3.5 w-3.5" />
                       </Button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <div>
-                        <Label className="text-[10px]">Séries</Label>
-                        <Input value={s.sets} onChange={(e) => updateSelected(s.exercise.id, "sets", e.target.value)} className="h-8 text-xs" />
-                      </div>
-                      <div>
-                        <Label className="text-[10px]">Repetições ou tempo (ex.: 30s)</Label>
-                        <Input value={s.reps} onChange={(e) => updateSelected(s.exercise.id, "reps", e.target.value)} className="h-8 text-xs" />
-                      </div>
-                      <div>
-                        <Label className="text-[10px]">Frequência</Label>
-                        <Input value={s.frequency} onChange={(e) => updateSelected(s.exercise.id, "frequency", e.target.value)} className="h-8 text-xs" />
-                      </div>
+                    <HepDosageFields sets={s.sets} reps={s.reps} onChange={(field, value) => updateSelected(s.exercise.id, field, value)} />
+                    <div>
+                      <Label className="text-[10px]">Frequência</Label>
+                      <Input value={s.frequency} onChange={(e) => updateSelected(s.exercise.id, "frequency", e.target.value)} className="h-8 text-xs" />
                     </div>
                     {renderLoadFields(s, (f, v) => updateSelected(s.exercise.id, f, v))}
                     <Input

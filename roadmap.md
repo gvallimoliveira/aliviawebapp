@@ -1,5 +1,10 @@
 # Roadmap
 
+## Seletores de dosagem no HEP manual
+- [x] Séries 1–5, repetições 1–25 e isometria 5–60s (segundo a segundo), preservando doses antigas. Isometria usa o contrato existente de dosagem por tempo, alternativa às repetições.
+- [x] Ajuda pt/en/es; 9 testes aprovados e compilação limpa. Edição real aberta na clínica, valores antigos preservados e seletores exercitados em 440/1280px, sem erros ou overflow.
+- Limites: não salvo programa clínico de teste; salvamento/reabertura final, sessão PRO própria e publicação não exercitados.
+
 ## Prontidão em crise de dor
 - [x] Aplicar modulação proporcional por dor da queixa, preservando respostas e autônomo sem prontidão.
 - [x] 79 testes aprovados; crises 7/8/9/10 nos gráficos em 440/1280px e 7/15/30 dias, autônomo sem prontidão e EN/ES conferidos. Histórico salvo aberto e recarregado; sem alterar respostas. Ajuda compartilhada pt/en/es atualizada; compilação aprovada.
