@@ -6760,6 +6760,7 @@ export type Database = {
         }[]
       }
       get_hep_clinic_branding: { Args: { _token: string }; Returns: Json }
+      get_hep_patient_context: { Args: { _token: string }; Returns: Json }
       get_hep_professional: {
         Args: { _token: string }
         Returns: {
@@ -6867,6 +6868,13 @@ export type Database = {
           kind: string
           name: string
           provider_id: string
+        }[]
+      }
+      get_my_exercise_program_links: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          program_id: string
+          token: string
         }[]
       }
       get_my_exercise_program_providers: {

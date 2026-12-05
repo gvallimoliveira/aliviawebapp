@@ -1,4 +1,13 @@
 {
+  "exercise_checklist.open_program": "Open full program with videos",
+  "exercise_checklist.how_to": "How to do it",
+  "exercise_checklist.pro_note": "Guidance from your physiotherapist",
+  "exercise_checklist.no_details": "This exercise has no video or guidance recorded here.",
+  "exercise_checklist.find_video": "See the video in the full program",
+  "support.patient.faq.hep_panel_link.q": "How do I open my exercises with video and do the check-in without searching for the link on WhatsApp?",
+  "support.patient.faq.hep_panel_link.a": "In your panel, under Today's Exercises, the play button next to each exercise shows the video and guidance, and \"Open full program with videos\" takes you to the program your physiotherapist sent. On the exercise link, \"Do today's check-in\" opens the check-in directly, without a password, when your physiotherapist monitors your load. \"My panel\" is optional: the e-mail on your record is already filled in and you only enter the password (or create one on first access). The exercise link keeps opening without a password.",
+  "support.pro.faq.hep_patient_access.q": "Does the patient need a password to open the exercise link?",
+  "support.pro.faq.hep_patient_access.a": "No. The link opens straight on the exercise list. There the patient finds a shortcut to the day's check-in (when load monitoring is enabled for that patient in the record) and the optional entry to the personal panel, with the e-mail from the record already filled in. For the e-mail to be filled in, the program must be linked to an assessment or to a single record with that name; with namesakes the field stays blank. In the panel, the patient also opens the full program and videos without depending on WhatsApp.",
   "hep.dosage.sets": "Sets",
   "hep.dosage.repetitions": "Repetitions",
   "hep.dosage.isometry": "Isometry (time)",

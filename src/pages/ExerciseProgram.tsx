@@ -5,10 +5,13 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Dumbbell, Play, Clock, ChevronDown, ChevronUp, Globe, ArrowLeft } from "lucide-react";
+import { Loader2, Dumbbell, Play, Clock, ChevronDown, ChevronUp, Globe, ArrowLeft, Activity, UserRound } from "lucide-react";
 import logoAlivia from "@/assets/logo-alivia.png";
 import ClinicBrandHeader, { type ClinicLinkBranding } from "@/components/ClinicBrandHeader";
 import { clinicAssessmentTheme } from "@/lib/clinicAssessmentTheme";
+import { useAuth } from "@/contexts/AuthContext";
+import HepAccessDialog from "@/components/hep/HepAccessDialog";
+import { readHepPatientContext, type HepPatientContext } from "@/lib/hepVideo";
 
 interface ExerciseItem {
   id: string;
@@ -74,6 +77,23 @@ const ExerciseProgram = () => {
   const [expired, setExpired] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [expandedVideo, setExpandedVideo] = useState<string | null>(null);
+  const { user } = useAuth();
+  // Optional extras for the patient of this link (check-in shortcut, sign-in with the e-mail on record).
+  // The exercise list never waits for it: a failed lookup only hides the shortcuts.
+  const [patientContext, setPatientContext] = useState<HepPatientContext | null>(null);
+  const [accessOpen, setAccessOpen] = useState(false);
+
+  useEffect(() => {
+    if (!token || token === "demo-shoulder") return;
+    let cancelled = false;
+    (supabase as any).rpc("get_hep_patient_context", { _token: token }).then(
+      ({ data, error }: { data: unknown; error: unknown }) => {
+        if (!cancelled && !error) setPatientContext(readHepPatientContext(data));
+      },
+      () => { /* shortcuts stay hidden */ },
+    );
+    return () => { cancelled = true; };
+  }, [token]);
   // Per-item resolved video override (when the original is broken/blocked).
   // Key = item.id, value = { videoId, title } or null while loading, false if failed.
   const [resolvedVideos, setResolvedVideos] = useState<Record<string, { videoId: string; title?: string } | false | "loading">>({});
@@ -351,6 +371,13 @@ const ExerciseProgram = () => {
       watch_video: { pt: "Ver vídeo", en: "Watch video", es: "Ver video" },
       hide_video: { pt: "Ocultar vídeo", en: "Hide video", es: "Ocultar video" },
       search_youtube: { pt: "Buscar no YouTube", en: "Search on YouTube", es: "Buscar en YouTube" },
+      checkin_cta: { pt: "Fazer o check-in de hoje", en: "Do today's check-in", es: "Hacer el check-in de hoy" },
+      panel_open: { pt: "Meu painel", en: "My panel", es: "Mi panel" },
+      panel_login: { pt: "Entrar no meu painel", en: "Sign in to my panel", es: "Entrar en mi panel" },
+      panel_signup: { pt: "Criar acesso ao meu painel", en: "Create access to my panel", es: "Crear acceso a mi panel" },
+      done_title: { pt: "Terminou por hoje?", en: "Done for today?", es: "¿Terminó por hoy?" },
+      done_checkin: { pt: "Registre como você está e o esforço da sessão. Leva menos de um minuto e seu fisioterapeuta acompanha.", en: "Record how you feel and the session effort. It takes less than a minute and your physiotherapist follows it.", es: "Registre cómo está y el esfuerzo de la sesión. Lleva menos de un minuto y su fisioterapeuta lo acompaña." },
+      done_panel: { pt: "No seu painel você marca os exercícios feitos e vê sua evolução. É opcional: este link continua abrindo sem senha.", en: "In your panel you tick the exercises done and see your progress. It is optional: this link keeps opening without a password.", es: "En su panel marca los ejercicios hechos y ve su evolución. Es opcional: este enlace sigue abriendo sin contraseña." },
       video_unavailable: { pt: "Vídeo indisponível? Buscar alternativa", en: "Video unavailable? Search alternative", es: "¿Video no disponible? Buscar alternativa" },
     };
     return map[key]?.[language] || map[key]?.pt || key;
@@ -377,6 +404,11 @@ const ExerciseProgram = () => {
       </div>
     );
   }
+
+  const showPatientLinks = token !== "demo-shoulder";
+  const checkinPath = patientContext?.checkinToken ? `/carga/${patientContext.checkinToken}` : null;
+  const openPanel = () => { if (user) navigate("/dashboard"); else setAccessOpen(true); };
+  const panelLabel = user ? t("panel_open") : patientContext?.email && !patientContext.hasAccount ? t("panel_signup") : t("panel_login");
 
   // Group items by category
   const grouped = items.reduce<Record<string, ExerciseItem[]>>((acc, item) => {
@@ -406,6 +438,12 @@ const ExerciseProgram = () => {
             </span>}
           </div>
           <div className="flex items-center gap-1 shrink-0">
+            {showPatientLinks && (
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={openPanel} data-testid="hep-panel-button">
+                <UserRound className="h-3.5 w-3.5" />
+                {t("panel_open")}
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -457,6 +495,13 @@ const ExerciseProgram = () => {
             {t("prepared_by")} <span className="font-medium">{program?.professional?.full_name}</span>
           </p>
         </div>
+
+        {checkinPath && (
+          <Button variant="outline" className="w-full gap-2" onClick={() => navigate(checkinPath)} data-testid="hep-checkin-top">
+            <Activity className="h-4 w-4" />
+            {t("checkin_cta")}
+          </Button>
+        )}
 
         {program?.notes && (
           <Card className="bg-primary/5 border-primary/20">
@@ -578,12 +623,41 @@ const ExerciseProgram = () => {
           </div>
         ))}
 
+        {showPatientLinks && (
+          <Card className="border-primary/20 bg-primary/5" data-testid="hep-session-actions">
+            <CardContent className="space-y-3 px-4 py-4">
+              <p className="text-sm font-semibold text-foreground">{t("done_title")}</p>
+              {checkinPath && <p className="text-xs leading-relaxed text-muted-foreground">{t("done_checkin")}</p>}
+              <p className="text-xs leading-relaxed text-muted-foreground">{t("done_panel")}</p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                {checkinPath && (
+                  <Button className="flex-1 gap-2" onClick={() => navigate(checkinPath)}>
+                    <Activity className="h-4 w-4" />
+                    {t("checkin_cta")}
+                  </Button>
+                )}
+                <Button variant={checkinPath ? "outline" : "default"} className="flex-1 gap-2" onClick={openPanel}>
+                  <UserRound className="h-4 w-4" />
+                  {panelLabel}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="text-center pt-4">
           <p className="text-[10px] text-muted-foreground">
             Powered by <span className="font-semibold">Aliv.iA</span>
           </p>
         </div>
       </main>
+      <HepAccessDialog
+        open={accessOpen}
+        onOpenChange={setAccessOpen}
+        context={patientContext}
+        patientName={program?.patient_name || ""}
+        language={language}
+      />
     </div>
   );
 };

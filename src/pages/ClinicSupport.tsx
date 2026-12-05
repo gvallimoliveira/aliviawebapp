@@ -735,6 +735,14 @@ const ClinicSupport = () => {
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.patient.faq.self_checkin.q")}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.patient.faq.self_checkin.a")}</AccordionContent>
             </AccordionItem>
+            <AccordionItem value="hep-patient-access">
+              <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.pro.faq.hep_patient_access.q")}</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.pro.faq.hep_patient_access.a")}</AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="hep-panel-link">
+              <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.patient.faq.hep_panel_link.q")}</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.patient.faq.hep_panel_link.a")}</AccordionContent>
+            </AccordionItem>
             <AccordionItem value="hep-dosage">
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.pro.faq.hep_dosage.q")}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.pro.faq.hep_dosage.a")}</AccordionContent>

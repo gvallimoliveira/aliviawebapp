@@ -1,4 +1,13 @@
 {
+  "exercise_checklist.open_program": "Abrir programa completo con videos",
+  "exercise_checklist.how_to": "Cómo hacerlo",
+  "exercise_checklist.pro_note": "Orientación de su fisioterapeuta",
+  "exercise_checklist.no_details": "Este ejercicio no tiene video ni orientación registrados aquí.",
+  "exercise_checklist.find_video": "Ver el video en el programa completo",
+  "support.patient.faq.hep_panel_link.q": "¿Cómo abro mis ejercicios con video y hago el check-in sin buscar el enlace en WhatsApp?",
+  "support.patient.faq.hep_panel_link.a": "En su panel, en Ejercicios del Día, el botón de reproducción junto a cada ejercicio muestra el video y la orientación, y \"Abrir programa completo con videos\" lleva al programa enviado por su fisioterapeuta. En el enlace de ejercicios, \"Hacer el check-in de hoy\" abre el check-in directamente, sin contraseña, cuando su fisioterapeuta acompaña su carga. \"Mi panel\" es opcional: el correo de su registro ya viene completado y solo informa la contraseña (o crea una en el primer acceso). El enlace de ejercicios sigue abriendo sin contraseña.",
+  "support.pro.faq.hep_patient_access.q": "¿El paciente necesita contraseña para abrir el enlace de ejercicios?",
+  "support.pro.faq.hep_patient_access.a": "No. El enlace abre directamente en la lista de ejercicios. Allí el paciente encuentra un atajo al check-in del día (cuando el control de carga del paciente está activado en la ficha) y la entrada opcional al panel personal, con el correo de la ficha ya completado. Para que el correo venga completado, el programa debe estar vinculado a una evaluación o a un único registro con ese nombre; con homónimos el campo queda en blanco. En el panel, el paciente también abre el programa completo y los videos sin depender de WhatsApp.",
   "hep.dosage.sets": "Series",
   "hep.dosage.repetitions": "Repeticiones",
   "hep.dosage.isometry": "Isometría (tiempo)",

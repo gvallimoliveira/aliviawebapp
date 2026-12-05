@@ -6,7 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Dumbbell, CheckCircle2, Trophy, ChevronDown } from "lucide-react";
+import { Dumbbell, CheckCircle2, Trophy, ChevronDown, Play, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { youtubeEmbedUrl, youtubeVideoId } from "@/lib/hepVideo";
 import { groupByCareProvider } from "@/lib/careProviders";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -19,13 +23,20 @@ interface ProgramWithItems {
   providerKey: string;
   providerName: string;
   assessmentId: string | null;
-  items: {
-    id: string;
-    name: string;
-    sets: string;
-    reps: string;
-    frequency: string;
-  }[];
+  /** Token of the patient's own exercise link; null when the server did not return one. */
+  token: string | null;
+  items: ChecklistItem[];
+}
+
+interface ChecklistItem {
+  id: string;
+  name: string;
+  sets: string;
+  reps: string;
+  frequency: string;
+  description: string;
+  observations: string;
+  videoId: string | null;
 }
 
 interface Props {
@@ -53,6 +64,7 @@ const ExerciseChecklist = ({
   const [completedToday, setCompletedToday] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [allDone, setAllDone] = useState(false);
+  const [detail, setDetail] = useState<{ item: ChecklistItem; token: string | null } | null>(null);
 
   const today = new Date().toISOString().split("T")[0];
 
@@ -61,10 +73,14 @@ const ExerciseChecklist = ({
 
     // Get ONLY programs that belong to this user (via assessment user_id, patient_email,
     // or matching patient record by email). Uses a security-definer RPC to enforce ownership.
-    const [{ data: myPrograms, error: rpcErr }, { data: owners }] = await Promise.all([
+    const [{ data: myPrograms, error: rpcErr }, { data: owners }, { data: links }] = await Promise.all([
       (supabase as any).rpc("get_my_active_exercise_programs"),
       (supabase as any).rpc("get_my_exercise_program_providers"),
+      (supabase as any).rpc("get_my_exercise_program_links"),
     ]);
+    const tokenByProgram = new Map<string, string>(
+      ((links as any[]) || []).filter((l) => typeof l?.token === "string" && l.token).map((l) => [l.program_id, l.token]),
+    );
     const ownerByProgram = new Map<string, { kind: string; provider_id: string; provider_name: string | null }>(
       ((owners as any[]) || []).map((o) => [o.program_id, o]),
     );
@@ -82,8 +98,8 @@ const ExerciseChecklist = ({
     const { data: items } = await (supabase as any)
       .from("exercise_program_items")
       .select(`
-        id, sets, reps, frequency, sort_order, custom_name, program_id,
-        exercise:exercise_library(name_pt, name_en, name_es)
+        id, sets, reps, frequency, sort_order, custom_name, custom_video_url, observations, program_id,
+        exercise:exercise_library(name_pt, name_en, name_es, description_pt, description_en, description_es, video_url)
       `)
       .in("program_id", programIds);
 
@@ -104,6 +120,7 @@ const ExerciseChecklist = ({
           : `professional:${p.professional_id}`,
         providerName: ownerByProgram.get(p.program_id)?.provider_name || p.professional_name || "",
         assessmentId: p.assessment_id || null,
+        token: tokenByProgram.get(p.program_id) || null,
         items: (itemsByProgram.get(p.program_id) || [])
 
           .sort((a: any, b: any) => a.sort_order - b.sort_order)
@@ -117,6 +134,13 @@ const ExerciseChecklist = ({
             sets: item.sets,
             reps: item.reps,
             frequency: item.frequency,
+            description: (item.custom_name ? "" : (
+              language === "en" ? (item.exercise?.description_en || item.exercise?.description_pt) :
+              language === "es" ? (item.exercise?.description_es || item.exercise?.description_pt) :
+              item.exercise?.description_pt
+            )) || "",
+            observations: item.observations || "",
+            videoId: youtubeVideoId(item.exercise ? item.exercise.video_url : item.custom_video_url),
           })),
       }))
       .filter((p) => p.items.length > 0);
@@ -341,6 +365,16 @@ const ExerciseChecklist = ({
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4 space-y-1">
+            {prog.token && (
+              <Link
+                to={`/hep/${prog.token}`}
+                className="mb-1 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-primary hover:underline"
+                data-testid="open-full-program"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {t("exercise_checklist.open_program") || "Abrir programa completo com vídeos"}
+              </Link>
+            )}
             {prog.items.map((item) => {
               const done = completedToday.has(item.id);
               return (
@@ -368,6 +402,16 @@ const ExerciseChecklist = ({
                   {done && (
                     <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
                   )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0 text-primary"
+                    aria-label={`${t("exercise_checklist.how_to") || "Como fazer"}: ${item.name}`}
+                    onClick={(e) => { e.stopPropagation(); setDetail({ item, token: prog.token }); }}
+                  >
+                    <Play className="h-4 w-4" />
+                  </Button>
                 </motion.div>
               );
             })}
@@ -377,6 +421,52 @@ const ExerciseChecklist = ({
         </section>
         );
       })}
+      <Dialog open={detail !== null} onOpenChange={(o) => { if (!o) setDetail(null); }}>
+        <DialogContent className="max-h-[85vh] max-w-md overflow-y-auto">
+          {detail && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{detail.item.name}</DialogTitle>
+                <DialogDescription>
+                  {detail.item.sets}×{detail.item.reps} · {detail.item.frequency}
+                </DialogDescription>
+              </DialogHeader>
+              {detail.item.videoId && (
+                <div className="aspect-video overflow-hidden rounded-lg bg-muted">
+                  <iframe
+                    src={youtubeEmbedUrl(detail.item.videoId)}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    title={detail.item.name}
+                  />
+                </div>
+              )}
+              {detail.item.description && <p className="text-sm leading-relaxed text-muted-foreground">{detail.item.description}</p>}
+              {detail.item.observations && (
+                <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-foreground">
+                  <span className="font-medium">{t("exercise_checklist.pro_note") || "Orientação do seu fisioterapeuta"}: </span>
+                  {detail.item.observations}
+                </p>
+              )}
+              {!detail.item.videoId && !detail.item.description && !detail.item.observations && (
+                <p className="text-sm text-muted-foreground">{t("exercise_checklist.no_details") || "Este exercício não tem vídeo ou orientação cadastrados aqui."}</p>
+              )}
+              {detail.token && (
+                <Button asChild variant="outline" className="w-full gap-2">
+                  <Link to={`/hep/${detail.token}`}>
+                    <ExternalLink className="h-4 w-4" />
+                    {detail.item.videoId
+                      ? (t("exercise_checklist.open_program") || "Abrir programa completo com vídeos")
+                      : (t("exercise_checklist.find_video") || "Ver vídeo no programa completo")}
+                  </Link>
+                </Button>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
