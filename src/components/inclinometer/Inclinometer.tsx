@@ -34,7 +34,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
     try { await navigator.clipboard.writeText(`${value}°`); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }
     catch { setHelp(true); }
   };
-  return <section className={continuous ? 'space-y-2' : 'space-y-4'} aria-label={s('title')}>
+  return <section className={continuous ? 'space-y-1' : 'space-y-4'} aria-label={s('title')}>
     {targetLabel && <p className="text-sm font-medium text-primary break-words">{targetLabel}</p>}
     <div className="flex items-center justify-between gap-2">
       <div className="flex rounded-lg border border-border p-1" role="group" aria-label={s('mode')}>
