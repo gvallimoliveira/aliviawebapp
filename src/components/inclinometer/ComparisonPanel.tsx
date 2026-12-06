@@ -26,8 +26,8 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
   return <section className="mt-1 border-t border-border pt-1" aria-label={s('compare_title')}>
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto" role="group" aria-label={s('compare_tests')}>
-        {state.tests.map((item, index) => <Button key={item.id} type="button" size="sm" variant="ghost" aria-pressed={index === state.active} onClick={() => onChange(selectTest(state, index))} title={shortName(item)} aria-label={`${s('compare_test')} ${item.id}${item.label ? ` · ${s(`test_full_${item.label}`)}` : ''}`} className={cn('h-7 shrink-0 gap-1.5 border-2 px-2.5', selectionClass(index === state.active))}>
-          {item.id}
+        {state.tests.map((item, index) => <Button key={item.id} type="button" size="sm" variant="ghost" aria-pressed={index === state.active} onClick={() => onChange(selectTest(state, index))} title={shortName(item)} aria-label={`${s('compare_test')} ${item.id}${item.label ? ` · ${s(`test_full_${item.label}`)}` : ''}`} className={cn('h-7 shrink-0 gap-1 border-2 px-2 text-xs', selectionClass(index === state.active))}>
+          {s('compare_test')} {item.id}
           <span className="flex gap-0.5" data-testid={`test-progress-${item.id}`}>
             {(['left', 'right'] as const).map(side => <span key={side} className={cn('h-1.5 w-1.5 rounded-full', item[side] ? 'bg-primary' : 'bg-muted-foreground/30')}><span className="sr-only">{`${s(`compare_${side}`)}: ${item[side] ? `${item[side].degrees}°` : '—'}`}</span></span>)}
           </span>
