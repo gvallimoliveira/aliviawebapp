@@ -7,6 +7,11 @@ import SignedCard from './SignedCard';
 import { addTest, canAddTest, compareSides, jointOf, JOINTS, labelTest, movementOf, TEST_LABELS, selectSide, selectTest, withJoint, withMovement, type ComparisonState, type ComparisonTest, type JointMovement } from './comparisonTests';
 import type { MeasurementSide } from './temporaryMeasurements';
 
+// Keep selection independent of sticky touch hover and capture feedback.
+const selectionClass = (selected: boolean) => selected
+  ? 'border-primary bg-primary/10 font-semibold text-primary hover:bg-primary/10 hover:text-primary active:bg-primary/10 active:text-primary'
+  : 'border-border/60 bg-transparent text-muted-foreground hover:bg-muted/40 hover:text-foreground active:bg-muted/40 active:text-foreground';
+
 export default function ComparisonPanel({ state, onChange, onRemove, justSaved, storageFailed }: { state: ComparisonState; onChange: (next: ComparisonState) => void; onRemove: () => void; justSaved: { index: number; side: MeasurementSide } | null; storageFailed: boolean }) {
   const { t } = useLanguage();
   const s = (key: string) => t(`inclinometer.${key}`);
@@ -21,7 +26,7 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
   return <section className="mt-1 border-t border-border pt-1" aria-label={s('compare_title')}>
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto" role="group" aria-label={s('compare_tests')}>
-        {state.tests.map((item, index) => <Button key={item.id} type="button" size="sm" variant={index === state.active ? 'secondary' : 'ghost'} aria-pressed={index === state.active} onClick={() => onChange(selectTest(state, index))} title={shortName(item)} aria-label={`${s('compare_test')} ${item.id}${item.label ? ` · ${s(`test_full_${item.label}`)}` : ''}`} className={cn('h-7 shrink-0 gap-1.5 px-2.5 transition-shadow duration-300', justSaved?.index === index && 'ring-2 ring-primary/40')}>
+        {state.tests.map((item, index) => <Button key={item.id} type="button" size="sm" variant="ghost" aria-pressed={index === state.active} onClick={() => onChange(selectTest(state, index))} title={shortName(item)} aria-label={`${s('compare_test')} ${item.id}${item.label ? ` · ${s(`test_full_${item.label}`)}` : ''}`} className={cn('h-7 shrink-0 gap-1.5 border-2 px-2.5', selectionClass(index === state.active))}>
           {item.id}
           <span className="flex gap-0.5" data-testid={`test-progress-${item.id}`}>
             {(['left', 'right'] as const).map(side => <span key={side} className={cn('h-1.5 w-1.5 rounded-full', item[side] ? 'bg-primary' : 'bg-muted-foreground/30')}><span className="sr-only">{`${s(`compare_${side}`)}: ${item[side] ? `${item[side].degrees}°` : '—'}`}</span></span>)}
@@ -45,18 +50,18 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
       </AlertDialog>
     </div>
     <div className="mt-1 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={s('test_label_choose')}>
-      <Button type="button" size="sm" variant={!test.label ? 'secondary' : 'ghost'} aria-pressed={!test.label} onClick={() => onChange(labelTest(state))} className="h-7 shrink-0 px-2.5 text-xs">{s('test_label_general')}</Button>
+      <Button type="button" size="sm" variant="ghost" aria-pressed={!test.label} onClick={() => onChange(labelTest(state))} className={cn('h-7 shrink-0 border-2 px-2.5 text-xs', selectionClass(!test.label))}>{s('test_label_general')}</Button>
       {TEST_LABELS.map(label => {
         // Flexion/extension stay selected while a joint is named; the chip then shows the joint's short name.
         const active = isMovement(label) ? movement === label : test.label === label;
         const shown = active && test.label ? test.label : label;
-        return <Button key={label} type="button" size="sm" variant={active ? 'secondary' : 'outline'} aria-pressed={active} title={s(`test_full_${shown}`)} aria-label={s(`test_full_${shown}`)} onClick={() => { if (!active) onChange(labelTest(state, isMovement(label) ? withMovement(test.label, label) : label)); }} className="h-7 shrink-0 px-2.5 text-xs">{s(`test_label_${shown}`)}</Button>;
+        return <Button key={label} type="button" size="sm" variant="ghost" aria-pressed={active} title={s(`test_full_${shown}`)} aria-label={s(`test_full_${shown}`)} onClick={() => { if (!active) onChange(labelTest(state, isMovement(label) ? withMovement(test.label, label) : label)); }} className={cn('h-7 shrink-0 border-2 px-2.5 text-xs', selectionClass(active))}>{s(`test_label_${shown}`)}</Button>;
       })}
     </div>
     {/* Optional second tap, shown only for flexion/extension: names the joint without adding a step to the rest. */}
     {movement && <div className="-mt-1 flex items-center gap-1.5" role="group" aria-label={s('joint_choose')} data-testid="joint-choice">
       <span className="text-[11px] text-muted-foreground">{s('joint_choose')}</span>
-      {JOINTS.map(joint => { const on = jointOf(test.label) === joint; return <button key={joint} type="button" aria-pressed={on} onClick={() => onChange(labelTest(state, withJoint(test.label, joint)))} className={cn('h-7 rounded-full border px-2.5 text-[11px] transition-colors', on ? 'border-primary/50 bg-primary/10 font-medium text-primary' : 'border-border text-muted-foreground hover:text-foreground')}>{s(`joint_${joint}`)}</button>; })}
+      {JOINTS.map(joint => { const on = jointOf(test.label) === joint; return <button key={joint} type="button" aria-pressed={on} onClick={() => onChange(labelTest(state, withJoint(test.label, joint)))} className={cn('h-7 rounded-full border-2 px-2.5 text-[11px] transition-colors', selectionClass(on))}>{s(`joint_${joint}`)}</button>; })}
     </div>}
     <SignedCard testId="comparison-card">
       <div className="grid grid-cols-2 gap-2">
