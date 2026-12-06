@@ -106,9 +106,9 @@ export default function InclinometerPage() {
         {!standalone && <Button type="button" variant="ghost" size="sm" onClick={() => void install()} className="gap-2"><Download className="h-4 w-4" />{s('shortcut')}</Button>}
       </div>
     </header>
-    <div className="mx-auto max-w-md px-5 pt-5">
+    <div className={`mx-auto max-w-md px-5 ${comparison.enabled ? 'pt-3' : 'pt-5'}`}>
       <div className={`flex items-end justify-between gap-2 ${comparison.enabled ? 'mb-3' : 'mb-5'}`}>
-        <div><p className="mb-1 text-xs font-medium text-primary">Aliv.iA · {s('free')}{ready && !user ? ` · ${s('no_login')}` : ''}</p><h1 className="text-2xl font-semibold">{s('title')}</h1></div>
+        <div>{!comparison.enabled && <p className="mb-1 text-xs font-medium text-primary">Aliv.iA · {s('free')}{ready && !user ? ` · ${s('no_login')}` : ''}</p>}<h1 className="text-2xl font-semibold">{s('title')}</h1></div>
         {ready && (user
           ? <span className="flex items-center gap-1 pb-1 text-xs text-muted-foreground"><CircleCheck className="h-3.5 w-3.5 text-primary" />{s('signed_in')}</span>
           : <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5"><Link to={signInPath} title={s('sign_in_hint')}><LogIn className="h-4 w-4" />{s('sign_in')}</Link></Button>)}

@@ -48,7 +48,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
       </div>
     </div>
     {mode === 'rotation' && <p className="text-center text-xs text-muted-foreground">{s('rotation_hint')}</p>}
-    <div data-testid="inclinometer-face" data-stable={liveStable ? 'true' : 'false'} className={cn('inclinometer-face relative flex min-h-[230px] flex-col items-center justify-center overflow-hidden rounded-lg border bg-card transition-[border-color,box-shadow] duration-300', continuous && display === 'digital' ? 'pt-16 pb-3' : 'py-5', liveStable ? 'border-primary/70 shadow-[0_0_0_4px_hsl(var(--primary)/0.16)]' : 'border-border')} aria-live="off">
+    <div data-testid="inclinometer-face" data-stable={liveStable ? 'true' : 'false'} className={cn('inclinometer-face relative flex min-h-[230px] flex-col items-center justify-center overflow-hidden rounded-lg border bg-card py-5 transition-[border-color,box-shadow] duration-300', liveStable ? 'border-primary/70 shadow-[0_0_0_4px_hsl(var(--primary)/0.16)]' : 'border-border')} aria-live="off">
       <div className="absolute left-4 top-3 flex items-center gap-2 text-xs text-muted-foreground">
         <span className={cn('h-2 w-2 rounded-full', usableHeld ? 'bg-primary' : sensor.stable ? 'bg-primary' : 'bg-muted-foreground/40')} />
         {s(usableHeld ? 'held' : sensor.stable ? 'stable' : active ? sensor.angle == null ? 'position' : sensor.away ? 'off_plane' : 'moving' : 'waiting')}
@@ -66,7 +66,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
         {value != null && <line x1="150" y1="155" x2={150 - Math.cos(value * Math.PI / 180) * 105} y2={155 - Math.sin(value * Math.PI / 180) * 105} stroke="currentColor" strokeWidth="3" strokeLinecap="round" />}
         <circle cx="150" cy="155" r="6" fill="currentColor" />
       </svg> : null}
-      <div className={cn('font-mono font-medium tabular-nums leading-none text-foreground', display === 'digital' ? continuous ? 'text-8xl' : 'text-7xl sm:text-8xl' : 'text-4xl')} data-testid="angle-reading">{value == null ? '—' : value}<span className="text-primary">°</span></div>
+      <div className={cn('font-mono font-medium tabular-nums leading-none text-foreground', display === 'digital' ? 'text-7xl sm:text-8xl' : 'text-4xl')} data-testid="angle-reading">{value == null ? '—' : value}<span className="text-primary">°</span></div>
       <p className="mt-3 text-xs text-muted-foreground">{sensor.reference === 'vertical' ? s('vertical') : active && !sensor.calibrated ? s('uncalibrated') : <>{s('peak')}: {Math.round(sensor.peak)}°</>}</p>
     </div>
     {!active && !usableHeld ? <div className="space-y-2">
