@@ -26,9 +26,9 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
           const capture = test[side];
           const selected = state.side === side;
           return <Button key={side} type="button" variant="ghost" aria-pressed={selected} data-testid={`compare-${side}`} onClick={() => onChange(selectSide(state, side))}
-            className={cn('block h-auto min-h-14 whitespace-normal rounded-md px-2 py-1 text-left transition-[background-color,box-shadow] duration-300', selected && 'bg-primary/10', justSaved?.index === state.active && justSaved.side === side && 'ring-2 ring-primary/40')}>
+            className={cn('block h-auto min-h-14 whitespace-normal rounded-md border-2 px-2 py-0.5 text-left text-foreground transition-colors hover:text-foreground', selected ? 'border-primary bg-primary/10 hover:bg-primary/10 active:bg-primary/10' : 'border-border/60 bg-transparent hover:bg-muted/40 active:bg-muted/40')}>
             <span className="flex items-center justify-between gap-1">
-              <span className="flex items-center gap-1 text-xs text-muted-foreground"><span className={cn('h-2 w-2 shrink-0 rounded-full', selected ? 'bg-primary' : 'bg-muted-foreground/30')} />{s(`compare_${side}`)}</span>
+              <span className={cn('flex items-center gap-1 text-xs font-semibold', selected ? 'text-primary' : 'text-muted-foreground')}><span className={cn('h-2 w-2 shrink-0 rounded-full', selected ? 'bg-primary' : 'bg-muted-foreground/30')} />{s(`compare_${side}`)}</span>
               <span className="shrink-0 font-mono text-3xl font-medium tabular-nums leading-none">{capture ? <>{capture.degrees}<span className="text-primary">°</span></> : '—'}</span>
             </span>
             <span className="mt-1 block min-h-4 text-[11px] leading-tight text-muted-foreground">{capture ? `${s(capture.mode)} · ${s(capture.reference === 'vertical' ? 'vertical' : 'from_zero')}` : selected ? s('compare_next') : ''}</span>
