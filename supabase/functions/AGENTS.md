@@ -1,5 +1,5 @@
 - PhysioTech entitlement lives only in `_shared/physiotechEntitlement.ts`; SSO, report receiver and checkout share it so limits never diverge.
-- PhysioTech PDFs share physiotechFiles.ts for validated permanent copies by patient ID; report-file signs local files and checks document deletion authority, preventing expired-source dependencies.
+- PhysioTech PDFs share physiotechFiles.ts for validated permanent copies by patient ID; report-file streams local files under the current caller and checks document deletion authority, preventing expired-source dependencies.
 - PhysioTech SSO loads use local loads.ts, parity-tested against periodization.ts, São Paulo dates and existing merged sRPE rows; bounded optional reads never break issue/checkin.
 - PhysioTech SSO maps non-email patient identifiers to null via patientMetadata.ts without changing stored records; optional contact must not invalidate patient-linked login.
 - Clinical impression adds PhysioTech reports only via generate-clinical-impression/physiotechContext.ts; absent/failed reads add no block, keeping prompt and cache unchanged.
@@ -21,3 +21,5 @@
 
 - Patient quarterly Premium follows the non-annual path of `_shared/cancellationPolicy.ts`: full refund inside the 7-day window, otherwise renewal ends at period end with no pro-rata refund, so it never undercuts the single purchase; admin guided cancellation reaches a patient by account id (`user_id`), finding the subscription only through `listOwnedCustomers`. Inside the first 7 days of a first purchase `assessmentAllowance` opens 2 assessments (`more_assessments_at`), so the package cannot be used up and then refunded in full.
 - Patient referral ("Indique e Ganhe") lives in `_shared/referralRewards.ts`: checkout stamps only validated codes and the buyer's own reward id, the webhook records a pending reward and consumes a used one only on confirmed payment, and `settleReferralRewards` (access check, checkout, daily `push-cron`) releases rewards after the refund window, enforces the cap and sets the discount on the referrer's own Premium subscription found through `listOwnedCustomers`, so a prize never burns on an abandoned checkout nor lands on a PRO/clinic subscription.
+
+- Pending questionnaire submissions use the shared specialtyQuestionnaires catalog and strict complete answers; scores are computed server-side and only a pending-row conditional update may notify completion.

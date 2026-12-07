@@ -515,3 +515,13 @@
 - [x] Zoom liberado na página inicial; gesto do inclinômetro preservado. Demonstrações fora do sitemap; datas existentes dos artigos preservadas. 11 regressões e navegador 440/1280 px aprovados; sem tag Google ou erros JS.
 - [ ] Google Tag Manager GTM-PGC7L5S3: usuário escolheu não instalar medição agora; aguarda nova autorização e ID G- do GA4.
 - [ ] Publicação e confirmação pelo Google Search Console: aguardam publicação e conexão de leitura.
+
+## Segurança — oito achados selecionados
+- [x] Questionários: pontuação pelo catálogo compartilhado no servidor, respostas completas/válidas e um vencedor por envio. Função implantada; rejeições reais 400/404 e percurso 440/1280 com fixtures; sem gravação clínica.
+- [x] Laudos PhysioTech: resposta autenticada com PDF, sem URL assinada; permissão revalidada a cada requisição. Função implantada, 401 real, revogação e abertura da tela cobertas por testes. PDF real de conta autorizada e iPhone físico não exercitados.
+- [ ] Senha literal retirada da migração antiga; achado segue ativo até o titular confirmar rotação. Não alterada a conta nem sessões existentes.
+- [ ] Convites Studio e consumo de créditos: aguarda confirmação de aprovação explícita por conta (2 achados).
+- [ ] Premium concedido e pedidos de agendamento: aguarda confirmação para substituir autorização por e-mail por conta aprovada (2 achados).
+- [ ] Conclusão acadêmica: aguarda confirmação para exigir questionário antes de conceder pontos.
+
+- Verificação deste lote: 43 testes aprovados, compilação limpa; frontend ainda não publicado. Nenhum achado fora dos oito selecionados foi alterado.

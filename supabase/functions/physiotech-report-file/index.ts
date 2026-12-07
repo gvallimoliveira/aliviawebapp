@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireUser } from "../_shared/caller-auth.ts";
 import { persistReportPdf, reportSource } from "../_shared/physiotechFiles.ts";
+import { authorizedReportFileResponse } from "./fileResponse.ts";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 Deno.serve(async (req) => {
@@ -44,10 +45,6 @@ Deno.serve(async (req) => {
       }
       fileId = attachment.fileId;
     }
-    const { data: file } = await caller.from("patient_files").select("file_path").eq("id", fileId).single();
-    if (!file) return json({ error: "forbidden" }, 403);
-    const { data, error } = await caller.storage.from("patient-files").createSignedUrl(file.file_path, 300);
-    if (error || !data?.signedUrl) return json({ error: "pdf_unavailable" }, 422);
-    return json({ ok: true, url: data.signedUrl });
+    return await authorizedReportFileResponse(caller, fileId, cors);
   } catch (e) { return json({ error: e instanceof Error ? e.message : "internal" }, 422); }
 });

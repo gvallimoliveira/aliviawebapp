@@ -1,5 +1,3 @@
-UPDATE auth.users
-SET encrypted_password = crypt('parceiroalivia', gen_salt('bf')),
-    email_confirmed_at = COALESCE(email_confirmed_at, now()),
-    updated_at = now()
-WHERE LOWER(email) = 'eletrocampbell@gmail.com';
+-- Retired: historical account password assignment removed.
+-- Password changes must use the authenticated recovery/admin API, never migration literals.
+-- Already-applied credentials require rotation by the account holder.

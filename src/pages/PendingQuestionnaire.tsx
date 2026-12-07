@@ -10,7 +10,6 @@ import { Loader2, CheckCircle2, Heart, Footprints } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   getSpecialtyQuestionnaire,
-  scoreSpecialtyQuestionnaire,
   type SpecQuestionnaire,
 } from "@/data/specialtyQuestionnaires";
 import SpecialtyScaleInput from "@/components/assessment/SpecialtyScaleInput";
@@ -69,9 +68,8 @@ export default function PendingQuestionnaire() {
     }
     setSubmitting(true);
     try {
-      const score = scoreSpecialtyQuestionnaire(q.id, answers);
       const { data, error: err } = await supabase.functions.invoke("submit-pending-questionnaire", {
-        body: { action: "submit", token, answers, score },
+        body: { action: "submit", token, answers },
       });
       if (err) throw err;
       if (data?.error) throw new Error(data.error);

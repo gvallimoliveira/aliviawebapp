@@ -40,11 +40,15 @@ const PhysioTechReportsSection = ({ patientId, readOnly }: { patientId?: string 
     setBusy(report.id);
     try {
       const { data, error } = await supabase.functions.invoke("physiotech-report-file", { body: { reportId: report.id, action } });
-      if (error || !data?.ok) throw new Error(data?.error || "Arquivo indisponível");
+      if (error) throw error;
       if (action === "open") {
-        if (tab) { tab.opener = null; tab.location.href = data.url; }
-        else window.location.assign(data.url);
+        if (!(data instanceof Blob) || data.type !== "application/pdf") throw new Error("Arquivo indisponível");
+        const url = URL.createObjectURL(data);
+        if (tab) { tab.opener = null; tab.location.href = url; }
+        else window.location.assign(url);
+        window.setTimeout(() => URL.revokeObjectURL(url), 300_000);
       } else {
+        if (!data?.ok) throw new Error(data?.error || "Arquivo indisponível");
         setDeleteTarget(null);
         window.dispatchEvent(new Event("patient-files-changed"));
       }

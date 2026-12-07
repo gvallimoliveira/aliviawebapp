@@ -2,11 +2,14 @@
 // Used by the patient when receiving a link from the professional.
 //
 // POST { action: "load", token }   -> returns { questionnaire }
-// POST { action: "submit", token, answers, score } -> persists and marks completed
+// POST { action: "submit", token, answers } -> validates and computes score on the server
 
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+
+import { z } from "https://esm.sh/zod@3.25.76";
+import { submitQuestionnaireAnswers } from "./submission.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,7 +20,14 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const body = await req.json();
+    const parsed = z.object({
+      action: z.enum(["load", "submit"]), token: z.string().min(8).max(256),
+      answers: z.record(z.number().finite()).optional(),
+    }).safeParse(await req.json());
+    if (!parsed.success) return new Response(JSON.stringify({ error: "invalid_request" }), {
+      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+    const body = parsed.data;
     const { action, token } = body;
 
     if (!token || typeof token !== "string" || token.length < 8) {
@@ -59,31 +69,10 @@ serve(async (req) => {
     }
 
     if (action === "submit") {
-      if (pending.status === "completed") {
-        return new Response(JSON.stringify({ error: "already_completed" }), {
-          status: 409,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const { answers, score } = body;
-      const { error: upErr } = await supabase
-        .from("pending_questionnaires")
-        .update({
-          status: "completed",
-          answers: answers ?? {},
-          score: score ?? null,
-          completed_at: new Date().toISOString(),
-          completed_via: "patient_link",
-        })
-        .eq("id", pending.id);
-
-      if (upErr) {
-        console.error("submit update error", upErr);
-        return new Response(JSON.stringify({ error: "update_failed" }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+      const result = await submitQuestionnaireAnswers(supabase, pending, body.answers);
+      if (!result.ok) return new Response(JSON.stringify({ error: result.error }), {
+        status: result.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
 
       // Notify the professional / clinic team that the patient answered.
       try {
