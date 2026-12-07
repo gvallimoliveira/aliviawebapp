@@ -53,3 +53,28 @@ export async function persistReportPdf(admin: any, patient: any, sender: string,
   }
   return { fileId: data.id as string, path };
 }
+/** Matches only this integration's persisted PDFs; other shared files keep their existing flow. */
+export const isPhysiotechFilePath = (path: string) => /(?:^|\/)physiotech_[0-9a-f-]+\.pdf$/i.test(path);
+
+/** Revocable compatibility links mirror both report and file read policies on every open. */
+// deno-lint-ignore no-explicit-any
+export async function physiotechSharerCanRead(admin: any, userId: string | null, filePath: string): Promise<boolean> {
+  if (!userId) return false;
+  const { data: account, error: authError } = await admin.auth.admin.getUserById(userId);
+  if (authError || !account?.user || (account.user.banned_until && new Date(account.user.banned_until).getTime() > Date.now())) return false;
+  const { data: file, error } = await admin.from("patient_files").select("id,clinic_id,professional_id").eq("file_path", filePath).maybeSingle();
+  if (error || !file) return false;
+  const { data: report, error: reportError } = await admin.from("physiotech_reports").select("patient_id").eq("file_id", file.id).maybeSingle();
+  if (reportError || !report) return false;
+  const { data: reportAllowed, error: reportAccessError } = await admin.rpc("can_access_patient", { _patient_id: report.patient_id, _user_id: userId });
+  if (reportAccessError || reportAllowed !== true) return false;
+  if (file.clinic_id) {
+    const { data, error: accessError } = await admin.rpc("is_clinic_member", { _user_id: userId, _clinic_id: file.clinic_id });
+    return !accessError && data === true;
+  }
+  if (!file.professional_id) return false;
+  const { data: pro, error: proError } = await admin.from("professionals").select("user_id").eq("id", file.professional_id).maybeSingle();
+  if (proError || pro?.user_id !== userId) return false;
+  const { data: active, error: activeError } = await admin.rpc("has_active_pro_subscription", { _professional_id: file.professional_id });
+  return !activeError && active === true;
+}

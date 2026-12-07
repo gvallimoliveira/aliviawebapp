@@ -1,6 +1,7 @@
 // Public short-link redirector for shared patient files/photos.
 // URL: <project>.supabase.co/functions/v1/s/<slug>
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { isPhysiotechFilePath, physiotechSharerCanRead } from "../_shared/physiotechFiles.ts";
 import { safeOrigin } from "../_shared/caller-auth.ts";
 
 const corsHeaders = {
@@ -91,6 +92,7 @@ const htmlResponse = (kind: ErrorKind, status: number) =>
 
 async function creatorStillHasAccess(supabase: any, createdBy: string | null, filePath: string): Promise<boolean> {
   if (!createdBy) return false;
+  if (isPhysiotechFilePath(filePath)) return physiotechSharerCanRead(supabase, createdBy, filePath);
   let row: { clinic_id: string | null; professional_id: string | null } | null = null;
   for (const table of ["patient_photos", "patient_files"]) {
     const { data } = await supabase.from(table).select("clinic_id, professional_id").eq("file_path", filePath).maybeSingle();

@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireUser } from "../_shared/caller-auth.ts";
 import { persistReportPdf, reportSource } from "../_shared/physiotechFiles.ts";
+import { legacyReportLink } from "./legacyLink.ts";
 import { authorizedReportFileResponse } from "./fileResponse.ts";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -10,7 +11,7 @@ Deno.serve(async (req) => {
   const auth = await requireUser(req, cors);
   if (auth instanceof Response) return auth;
   try {
-    const { reportId, pdfUrl, action } = await req.json();
+    const { reportId, pdfUrl, action, delivery } = await req.json();
     const caller = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") || "" } } });
     const { data: report } = await caller.from("physiotech_reports").select("*").eq("id", reportId).maybeSingle();
     if (!report) return json({ error: "not_found" }, 404);
@@ -45,6 +46,7 @@ Deno.serve(async (req) => {
       }
       fileId = attachment.fileId;
     }
-    return await authorizedReportFileResponse(caller, fileId, cors);
+    if (delivery === "inline") return await authorizedReportFileResponse(caller, fileId, cors);
+    return json(await legacyReportLink(caller, admin, fileId, auth.userId, Deno.env.get("SUPABASE_URL")!));
   } catch (e) { return json({ error: e instanceof Error ? e.message : "internal" }, 422); }
 });

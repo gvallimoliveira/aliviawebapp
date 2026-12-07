@@ -23,3 +23,5 @@
 - Patient referral ("Indique e Ganhe") lives in `_shared/referralRewards.ts`: checkout stamps only validated codes and the buyer's own reward id, the webhook records a pending reward and consumes a used one only on confirmed payment, and `settleReferralRewards` (access check, checkout, daily `push-cron`) releases rewards after the refund window, enforces the cap and sets the discount on the referrer's own Premium subscription found through `listOwnedCustomers`, so a prize never burns on an abandoned checkout nor lands on a PRO/clinic subscription.
 
 - Pending questionnaire submissions use the shared specialtyQuestionnaires catalog and strict complete answers; scores are computed server-side and only a pending-row conditional update may notify completion.
+
+- PhysioTech old-client JSON responses use short_links through s with per-open report/file permission checks in physiotechSharerCanRead; new clients request inline PDF bytes. Never fall back to signed storage on relay failure.

@@ -23,7 +23,7 @@ describe("opening an authenticated report", () => {
     await waitFor(() => expect(tab.location.href).toBe("blob:local-test-report"));
     expect(tab.opener).toBeNull();
     expect(createObjectURL).toHaveBeenCalledTimes(1);
-    expect(invoke).toHaveBeenCalledWith("physiotech-report-file", { body: { reportId: "test-report", action: "open" } });
+    expect(invoke).toHaveBeenCalledWith("physiotech-report-file", { body: { reportId: "test-report", action: "open", delivery: "inline" } });
   });
   it("rejects old URL-only responses instead of navigating to a bearer link", async () => {
     const tab = { opener: {}, location: { href: "" }, close: vi.fn() };

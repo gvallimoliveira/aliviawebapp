@@ -39,7 +39,7 @@ const PhysioTechReportsSection = ({ patientId, readOnly }: { patientId?: string 
     const tab = action === "open" ? window.open("", "_blank") : null;
     setBusy(report.id);
     try {
-      const { data, error } = await supabase.functions.invoke("physiotech-report-file", { body: { reportId: report.id, action } });
+      const { data, error } = await supabase.functions.invoke("physiotech-report-file", { body: { reportId: report.id, action, ...(action === "open" ? { delivery: "inline" } : {}) } });
       if (error) throw error;
       if (action === "open") {
         if (!(data instanceof Blob) || data.type !== "application/pdf") throw new Error("Arquivo indisponível");
