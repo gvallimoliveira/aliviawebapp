@@ -87,6 +87,7 @@
   },
   {
     "path": "/clinica/demo",
+    "sitemap": false,
     "title": "Demo Clínica — Aliv.iA",
     "description": "Explore o painel de uma clínica de fisioterapia no Aliv.iA Clinic com dados fictícios: agenda da equipe, prontuários, indicadores e pesquisa de satisfação.",
     "text": "Demonstração interativa do Aliv.iA Clinic com dados fictícios, sem cadastro. Mostra a agenda da equipe, a lista de pacientes e prontuários, os indicadores de gestão, as mensagens e a pesquisa de satisfação (NPS). Nada do que é feito na demonstração é gravado.\n\nPara usar com a sua equipe, o Aliv.iA Clinic tem teste de 15 dias, sem cartão.",
@@ -94,6 +95,7 @@
   },
   {
     "path": "/profissionais/demo",
+    "sitemap": false,
     "title": "Demo Profissional — Aliv.iA",
     "description": "Explore o painel profissional Aliv.iA com pacientes simulados, agenda, insights e mensagens.",
     "text": "Demonstração interativa do painel do fisioterapeuta no Aliv.iA, com pacientes simulados e sem cadastro: prontuário, avaliações, agenda, insights e mensagens. Nada do que é feito na demonstração é gravado.\n\nO plano PRO tem teste de 7 dias grátis, com cartão.",
@@ -101,6 +103,7 @@
   },
   {
     "path": "/para-pacientes/demo",
+    "sitemap": false,
     "title": "Demo Premium — Aliv.iA",
     "description": "Veja como funciona o painel Premium do paciente Aliv.iA com autoavaliações, diário de dor e exercícios.",
     "text": "Demonstração interativa do painel do paciente no Aliv.iA, com dados fictícios e sem cadastro: autoavaliações, diário de dor, comparativos e exercícios. Não substitui consulta nem avaliação presencial.",

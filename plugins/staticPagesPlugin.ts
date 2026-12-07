@@ -55,8 +55,8 @@ export function renderStaticPage(html: string, s: Snapshot): string {
   } else {
     set(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${url}" />`);
     set(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" />`);
-    // Content pages may be zoomed; the home file doubles as the app shell and keeps the lock.
-    if (!s.keepZoomLock && s.path !== "/") html = html.replace(/(<meta name="viewport" content="[^"]*?),\s*maximum-scale=[\d.]+/, "$1");
+    // Public content, including the home page, must allow browser zoom.
+    if (!s.keepZoomLock) html = html.replace(/(<meta name="viewport" content="[^"]*?),\s*maximum-scale=[\d.]+/, "$1");
   }
   // The fallback guard only belongs to the file served for unknown and private routes.
   if (s.path !== "/") html = html.replace(FALLBACK_SCRIPT, "");
@@ -72,7 +72,10 @@ const INCLINOMETER: Snapshot = { path: "/inclinometro", title: "Inclinômetro | 
 
 /** iOS shortcut discovery must not depend on executing the application. */
 export function renderInclinometerHead(html: string, snapshot: Snapshot = INCLINOMETER): string {
-  return renderStaticPage(html, { ...snapshot, path: "/inclinometro", keepZoomLock: true })
+  // Preserve the measurement surface's existing gesture behaviour only here.
+  const toolHtml = html.replace(/<meta name="viewport" content="[^"]*"[^>]*>/, (tag) =>
+    tag.includes("maximum-scale") ? tag : tag.replace('content="', 'content="maximum-scale=1.0, '));
+  return renderStaticPage(toolHtml, { ...snapshot, path: "/inclinometro", keepZoomLock: true })
     .replace(/<script\b[^>]*id="app-shortcut-head"[^>]*>[\s\S]*?<\/script>/, "")
     .replace("</head>", `    <link rel="manifest" href="/inclinometer-manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/inclinometer-icon-v2-180.png" />

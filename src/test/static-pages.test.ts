@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { blogSnapshots, buildSitemap, renderInclinometerHead, renderStaticPage } from "../../plugins/staticPagesPlugin";
 
@@ -34,9 +35,10 @@ describe("static public pages", () => {
     expect(renderStaticPage(base, snap)).not.toContain("fallback-robots");
     expect(renderStaticPage(base, { ...snap, path: "/" })).toContain("fallback-robots");
   });
-  it("lets content pages zoom but keeps the lock on the app shell and the measuring tool", () => {
+  it("lets all public content zoom and keeps only the measuring tool lock", () => {
     expect(renderStaticPage(base, snap)).not.toContain("maximum-scale");
-    expect(renderStaticPage(base, { ...snap, path: "/" })).toContain("maximum-scale=1.0");
+    expect(renderStaticPage(base, { ...snap, path: "/" })).not.toContain("maximum-scale");
+    expect(renderInclinometerHead(base.replace(", maximum-scale=1.0", ""))).toContain("maximum-scale=1.0");
     expect(renderInclinometerHead(base)).toContain("maximum-scale=1.0");
   });
   it("gives the inclinometer its usage text and its own shortcut identity", () => {
@@ -63,6 +65,16 @@ describe("blog articles and sitemap", () => {
     const html = renderStaticPage(base, { ...article, title: "</script><b>" });
     expect(html).toContain('<script type="application/ld+json">');
     expect(html).not.toContain("</script><b>");
+  });
+  it("excludes the three demo routes without inventing dates for landings", () => {
+    const pages = JSON.parse(fs.readFileSync("seo/page-snapshots.json", "utf8"));
+    const xml = buildSitemap(pages);
+    for (const route of ["/clinica/demo", "/profissionais/demo", "/para-pacientes/demo"]) {
+      expect(pages.find((p: { path: string }) => p.path === route).sitemap).toBe(false);
+      expect(xml).not.toContain(`<loc>https://aliviawebapp.com.br${route}</loc>`);
+    }
+    expect(xml).toContain("https://aliviawebapp.com.br/profissionais</loc>");
+    expect(xml).not.toContain("<lastmod>");
   });
   it("lists indexable pages only, dating just the articles", () => {
     const xml = buildSitemap([snap, { ...snap, path: "/studio", noindex: true }, { ...snap, path: "/links", sitemap: false }, article]);

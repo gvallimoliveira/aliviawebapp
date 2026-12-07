@@ -510,3 +510,8 @@
 - [x] 29 testes aprovados: identidade por ID/homônimos, versões, checklist após edição/remoção, esforço e dose. Banco real: 44/46 programas vinculados por ID e FK do checklist ON DELETE SET NULL; 2 legados sem vínculo permanecem sem comparação nominal.
 - [x] Clínica autenticada, programa real aberto em 440×667 e 1280×1800: esforço escolhido, Quadril/Tornozelo “Nova”, Dose e retorno, recarga sem persistir alterações experimentais; sem overflow/erros e compilação aprovada.
 - Limites: preservação do checklist após salvar testada em banco isolado, não com edição clínica real; publicação e aparelho físico não exercitados.
+
+## SEO e medição Google
+- [x] Zoom liberado na página inicial; gesto do inclinômetro preservado. Demonstrações fora do sitemap; datas existentes dos artigos preservadas. 11 regressões e navegador 440/1280 px aprovados; sem tag Google ou erros JS.
+- [ ] Google Tag Manager GTM-PGC7L5S3: usuário escolheu não instalar medição agora; aguarda nova autorização e ID G- do GA4.
+- [ ] Publicação e confirmação pelo Google Search Console: aguardam publicação e conexão de leitura.
