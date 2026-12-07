@@ -297,10 +297,21 @@ serve(async (req) => {
     if (action === "list_granted_premium") {
       const { data, error } = await supabaseClient
         .from("granted_premium_users")
-        .select("id, email, granted_at, notes")
+        .select("id, email, granted_at, notes, user_id")
         .order("granted_at", { ascending: false });
       if (error) throw error;
-      return new Response(JSON.stringify({ granted: data || [] }), {
+      const { data: codes } = await supabaseClient
+        .from("benefit_claim_codes").select("grant_id, code, failed_attempts").eq("kind", "premium");
+      // deno-lint-ignore no-explicit-any
+      const byGrant = new Map((codes || []).map((c: any) => [c.grant_id, c]));
+      // deno-lint-ignore no-explicit-any
+      const granted = (data || []).map(({ user_id, ...g }: any) => ({
+        ...g,
+        linked: !!user_id,
+        claim_code: byGrant.get(g.id)?.code ?? null,
+        claim_locked: (byGrant.get(g.id)?.failed_attempts ?? 0) >= 5,
+      }));
+      return new Response(JSON.stringify({ granted }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -326,7 +337,9 @@ serve(async (req) => {
         }
         throw error;
       }
-      return new Response(JSON.stringify({ granted: data }), {
+      const { data: issued } = await supabaseClient
+        .from("benefit_claim_codes").select("code").eq("kind", "premium").eq("grant_id", data.id).maybeSingle();
+      return new Response(JSON.stringify({ granted: data, linked: !!data.user_id, claim_code: issued?.code ?? null }), {
         status: 201, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

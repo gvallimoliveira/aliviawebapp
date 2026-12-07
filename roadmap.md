@@ -525,3 +525,11 @@
 - [ ] Conclusão acadêmica: aguarda confirmação para exigir questionário antes de conceder pontos.
 
 - Verificação deste lote: 53 testes aprovados, compilação limpa; frontend ainda não publicado. Nenhum achado fora dos oito selecionados foi alterado.
+
+## Segurança — código de concessão e quiz acadêmico
+- [x] Premium concedido e convite do Studio: benefício preso à conta; e-mail sem conta recebe código gerado na concessão, pedido uma vez após entrar; 5 erros bloqueiam e quem concedeu gera novo código. Concessões e membros atuais mantidos.
+- [x] Trilhas acadêmicas: quiz corrigido pelo servidor; módulo só conclui com 70% no quiz daquele módulo; travas de pontos e selos passaram a valer para contas comuns.
+- [x] 7 testes das regras; Admin, trilhas e diálogo de ativação (440/1280) conferidos com a sessão do admin e respostas simuladas no diálogo; funções implantadas.
+- [ ] Não exercitado: conta nova real digitando o código; quiz real respondido até concluir módulo; telas não publicadas (versão publicada antiga não mostra o diálogo nem o botão do quiz).
+- [ ] Pedido de agendamento por e-mail do paciente e plano do Studio concedido por e-mail: decisão pendente.
+- [ ] Senha da conta eletrocampbell@gmail.com: titular precisa trocar.

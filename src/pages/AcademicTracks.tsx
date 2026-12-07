@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Loader2, ArrowLeft, GraduationCap, CheckCircle2, Sparkles, Route as RouteIcon, User } from "lucide-react";
 import { toast } from "sonner";
 import { awardBadgesIfEligible } from "@/lib/academicNiche";
+import { QUIZ_PASS_PCT, moduleQuizKey, passedModuleKeys } from "@/lib/academicQuizGate";
 
 type Track = { id: string; slug: string; title: string; niche: string; description: string | null; total_modules: number };
 type Module = { id: string; track_id: string; order_index: number; title: string; summary: string | null; suggested_command: string | null };
@@ -25,16 +26,21 @@ export default function AcademicTracks() {
   const [progress, setProgress] = useState<Set<string>>(new Set());
   const [openTrack, setOpenTrack] = useState<string | null>(null);
   const [completing, setCompleting] = useState<string | null>(null);
+  // Módulos cujo quiz foi aprovado (corrigido pelo servidor): chave trilha:ordem.
+  const [quizPassed, setQuizPassed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!user) return;
     (async () => {
       const sb = supabase as any;
-      const [{ data: tr }, { data: mods }, { data: prog }] = await Promise.all([
+      const [{ data: tr }, { data: mods }, { data: prog }, { data: passes }, { data: quizzes }] = await Promise.all([
         sb.from("academic_tracks").select("*").order("title"),
         sb.from("academic_track_modules").select("*").order("order_index"),
         sb.from("academic_user_progress").select("module_id").eq("user_id", user.id),
+        sb.from("academic_quiz_passes").select("quiz_id").eq("user_id", user.id),
+        sb.from("academic_fixed_quizzes").select("id, track_id, order_index"),
       ]);
+      setQuizPassed(passedModuleKeys(quizzes || [], passes || []));
       const byTrack: Record<string, Module[]> = {};
       (mods || []).forEach((m: Module) => {
         if (!byTrack[m.track_id]) byTrack[m.track_id] = [];
@@ -52,9 +58,16 @@ export default function AcademicTracks() {
     setCompleting(mod.id);
     try {
       const sb = supabase as any;
-      await sb.from("academic_user_progress").insert({
+      const { error: progressError } = await sb.from("academic_user_progress").insert({
         user_id: user.id, track_id: track.id, module_id: mod.id, xp_earned: 30,
       });
+      if (progressError) {
+        if (String(progressError.message).includes("quiz_not_passed")) {
+          toast.error(`Acerte pelo menos ${QUIZ_PASS_PCT}% no quiz deste módulo para concluir.`);
+          return;
+        }
+        throw progressError;
+      }
       await sb.from("academic_xp_log").insert({
         user_id: user.id, source: "track_module", source_ref: `${track.slug}:${mod.order_index}`, niche: track.niche, xp: 30,
       });
@@ -78,6 +91,10 @@ export default function AcademicTracks() {
     } finally {
       setCompleting(null);
     }
+  };
+
+  const takeQuiz = (track: Track) => {
+    navigate(`/agente?seed=${encodeURIComponent(`/quiz ${track.niche}`)}`);
   };
 
   const studyWithMentor = (track: Track, mod: Module) => {
@@ -112,7 +129,7 @@ export default function AcademicTracks() {
           <RouteIcon className="h-7 w-7 text-primary" />
           <div>
             <h1 className="text-2xl font-bold">Trilhas de Conhecimento</h1>
-            <p className="text-sm text-muted-foreground">Estude por nicho com módulos sequenciais. Cada módulo concluído rende +30 XP rumo a "Mestre do Nicho".</p>
+            <p className="text-sm text-muted-foreground">Estude por nicho com módulos sequenciais. Cada módulo é concluído depois de acertar pelo menos 70% no quiz dele e rende +30 XP rumo a "Mestre do Nicho".</p>
           </div>
         </div>
 
@@ -146,6 +163,7 @@ export default function AcademicTracks() {
                     <div className="space-y-2 pt-2 border-t border-border/40">
                       {list.map((m) => {
                         const completed = progress.has(m.id);
+                        const passed = quizPassed.has(moduleQuizKey(m.track_id, m.order_index));
                         return (
                           <div key={m.id} className="rounded-lg border border-border/50 p-3">
                             <div className="flex items-center gap-2 mb-1">
@@ -158,16 +176,27 @@ export default function AcademicTracks() {
                               <Button size="sm" variant="outline" className="gap-1.5 h-8" onClick={() => studyWithMentor(t, m)}>
                                 <GraduationCap className="h-3.5 w-3.5" /> Aula com Mentor
                               </Button>
-                              <Button
-                                size="sm"
-                                className="gap-1.5 h-8"
-                                disabled={completed || completing === m.id}
-                                onClick={() => completeModule(t, m)}
-                              >
-                                {completing === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                                {completed ? "Concluído" : "Marcar como concluído"}
-                              </Button>
+                              {completed || passed ? (
+                                <Button
+                                  size="sm"
+                                  className="gap-1.5 h-8"
+                                  disabled={completed || completing === m.id}
+                                  onClick={() => completeModule(t, m)}
+                                >
+                                  {completing === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                                  {completed ? "Concluído" : "Marcar como concluído"}
+                                </Button>
+                              ) : (
+                                <Button size="sm" className="gap-1.5 h-8" onClick={() => takeQuiz(t)}>
+                                  <Sparkles className="h-3.5 w-3.5" /> Fazer o quiz
+                                </Button>
+                              )}
                             </div>
+                            {!completed && !passed && (
+                              <p className="mt-2 text-[11px] text-muted-foreground">
+                                Conclui com {QUIZ_PASS_PCT}% de acerto no quiz deste módulo. Os quizzes seguem a ordem dos módulos.
+                              </p>
+                            )}
                           </div>
                         );
                       })}

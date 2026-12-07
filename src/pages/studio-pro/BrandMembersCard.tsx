@@ -10,9 +10,9 @@ import { normalizeInviteEmail } from "./brandSharing";
 /**
  * PESSOAS COM ACESSO À MARCA
  *
- * Visível apenas para quem criou a marca. O convite é por e-mail e funciona
- * antes do cadastro: quando aquela pessoa entra no Studio com o mesmo e-mail,
- * a marca já aparece no hub dela com acesso completo (criar, editar, baixar).
+ * Visível apenas para quem criou a marca. O convite é por e-mail: quem já tem
+ * conta recebe o acesso na hora; quem ainda não tem informa, uma vez, o código
+ * mostrado aqui logo depois de criar a conta (um e-mail igual não basta).
  */
 
 type Member = {
@@ -28,6 +28,7 @@ const BrandMembersCard = ({ brandId }: { brandId: string }) => {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [codes, setCodes] = useState<Record<string, { code: string; locked: boolean }>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -38,6 +39,8 @@ const BrandMembersCard = ({ brandId }: { brandId: string }) => {
       .order("created_at", { ascending: true });
     if (error) console.error("[studio-pro] brand members", error);
     setMembers((data as Member[]) ?? []);
+    const { data: codeRows } = await supabase.rpc("get_studio_member_claim_codes", { p_brand_id: brandId });
+    setCodes(Object.fromEntries(((codeRows as { member_id: string; code: string; locked: boolean }[]) ?? []).map((c) => [c.member_id, c])));
     setLoading(false);
   }, [brandId]);
 
@@ -65,7 +68,13 @@ const BrandMembersCard = ({ brandId }: { brandId: string }) => {
       return;
     }
     setEmail("");
-    toast.success("Acesso liberado. A marca aparece para essa pessoa ao entrar no Studio.");
+    toast.success("Acesso liberado. Se a pessoa ainda não tem conta, envie a ela o código mostrado na lista.");
+    await load();
+  };
+
+  const newCode = async (id: string) => {
+    const { error } = await supabase.rpc("regenerate_benefit_code", { p_kind: "studio_brand", p_grant_id: id });
+    if (error) toast.error("Não foi possível gerar um novo código.");
     await load();
   };
 
@@ -110,6 +119,34 @@ const BrandMembersCard = ({ brandId }: { brandId: string }) => {
                   {m.user_id ? "acesso ativo" : "aguardando o primeiro acesso"} · desde{" "}
                   {new Date(m.created_at).toLocaleDateString("pt-BR")}
                 </p>
+                {!m.user_id && codes[m.id] && (
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {codes[m.id].locked ? (
+                      <>
+                        Código bloqueado por tentativas erradas.{" "}
+                        <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => newCode(m.id)}>
+                          Gerar novo código
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        Código de ativação:{" "}
+                        <button
+                          type="button"
+                          className="rounded-md border border-primary/40 bg-primary/5 px-1.5 py-0.5 font-mono text-xs tracking-widest text-primary"
+                          aria-label={`Copiar código de ${m.email}`}
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(codes[m.id].code);
+                            toast.success("Código copiado.");
+                          }}
+                        >
+                          {codes[m.id].code}
+                        </button>{" "}
+                        — envie à pessoa; será pedido uma vez após ela criar a conta.
+                      </>
+                    )}
+                  </p>
+                )}
               </div>
               <Button
                 variant="ghost"

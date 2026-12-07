@@ -78,6 +78,36 @@ export type Database = {
           },
         ]
       }
+      academic_quiz_passes: {
+        Row: {
+          passed_at: string
+          quiz_id: string
+          score_pct: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          passed_at?: string
+          quiz_id: string
+          score_pct: number
+          user_id: string
+        }
+        Update: {
+          passed_at?: string
+          quiz_id?: string
+          score_pct?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academic_quiz_passes_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "academic_fixed_quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       academic_quiz_results: {
         Row: {
           correct: number
@@ -1334,6 +1364,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      benefit_claim_codes: {
+        Row: {
+          code: string
+          created_at: string
+          email: string
+          failed_attempts: number
+          grant_id: string
+          id: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          email: string
+          failed_attempts?: number
+          grant_id: string
+          id?: string
+          kind: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          email?: string
+          failed_attempts?: number
+          grant_id?: string
+          id?: string
+          kind?: string
+        }
+        Relationships: []
       }
       blog_posts: {
         Row: {
@@ -2596,26 +2657,32 @@ export type Database = {
       }
       granted_premium_users: {
         Row: {
+          claimed_at: string | null
           email: string
           granted_at: string
           granted_by: string | null
           id: string
           notes: string | null
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          claimed_at?: string | null
           email: string
           granted_at?: string
           granted_by?: string | null
           id?: string
           notes?: string | null
+          user_id?: string | null
         }
         Update: {
+          claimed_at?: string | null
           email?: string
           granted_at?: string
           granted_by?: string | null
           id?: string
           notes?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -6278,6 +6345,10 @@ export type Database = {
       }
     }
     Functions: {
+      academic_privileged_caller: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       admin_ai_credit_rollout: {
         Args: { _enabled?: boolean; _tiers?: Json }
         Returns: Json
@@ -6365,6 +6436,11 @@ export type Database = {
         }
         Returns: string
       }
+      benefit_account_for_email: { Args: { _email: string }; Returns: string }
+      benefit_sync_code: {
+        Args: { _email: string; _grant: string; _kind: string; _needs: boolean }
+        Returns: undefined
+      }
       can_access_assessment_addenda: {
         Args: { _assessment_id: string; _pro_only?: boolean; _user_id: string }
         Returns: boolean
@@ -6413,6 +6489,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      claim_benefit_code: { Args: { p_code: string }; Returns: Json }
       claim_patient_progression: {
         Args: {
           p_assessment_id: string
@@ -7085,6 +7162,14 @@ export type Database = {
           weeks_in_phase: number
         }[]
       }
+      get_studio_member_claim_codes: {
+        Args: { p_brand_id: string }
+        Returns: {
+          code: string
+          locked: boolean
+          member_id: string
+        }[]
+      }
       get_support_tickets_admin: {
         Args: { _include_archived?: boolean }
         Returns: {
@@ -7172,6 +7257,13 @@ export type Database = {
           provider_id: string
         }[]
       }
+      my_pending_benefit_claims: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          kind: string
+          locked: boolean
+        }[]
+      }
       purge_expired_clinic_trial: {
         Args: { _clinic_id: string }
         Returns: boolean
@@ -7189,6 +7281,10 @@ export type Database = {
         Returns: boolean
       }
       referral_code_exists: { Args: { _code: string }; Returns: boolean }
+      regenerate_benefit_code: {
+        Args: { p_grant_id: string; p_kind: string }
+        Returns: string
+      }
       register_video_links: { Args: { _items: Json }; Returns: Json }
       renew_clinic_invitation: {
         Args: { _invitation_id: string }
@@ -7324,6 +7420,15 @@ export type Database = {
       }
       studio_photo_limit_for: { Args: { _user: string }; Returns: number }
       studio_plan_allowance: { Args: { p_plan: string }; Returns: number }
+      submit_academic_quiz: {
+        Args: { p_answers: Json; p_thread_id?: string; p_topic: string }
+        Returns: {
+          correct: number
+          passed: boolean
+          score_pct: number
+          total: number
+        }[]
+      }
       try_direct_clinic_add: {
         Args: {
           _clinic_id: string

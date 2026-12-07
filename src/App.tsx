@@ -23,6 +23,7 @@ import RealtimeNotifier from "@/components/RealtimeNotifier";
 import PushSubscriptionKeeper from "@/components/PushSubscriptionKeeper";
 import ManualAssessmentResumer from "@/components/dashboard/ManualAssessmentResumer";
 import PasskeyEnrollPrompt from "@/components/auth/PasskeyEnrollPrompt";
+import BenefitClaimPrompt from "@/components/auth/BenefitClaimPrompt";
 import ProfessionalLanding from "@/pages/cinematic/ProfessionalLandingShell";
 import { LANDING_LAYOUT } from "@/lib/landingLayout";
 import AiCreditMonitor from "@/components/AiCreditMonitor";
@@ -148,6 +149,7 @@ const App = () => {
               <PushSubscriptionKeeper />
               <ManualAssessmentResumer />
               <PasskeyEnrollPrompt />
+              <BenefitClaimPrompt />
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
                   <Route path="/" element={<Gateway />} />

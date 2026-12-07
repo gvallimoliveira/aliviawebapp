@@ -166,9 +166,7 @@ const StudioProApp = () => {
   const load = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    // Convite por e-mail feito antes do cadastro: casa com a conta no 1º acesso.
-    const { error: claimError } = await supabase.rpc("claim_studio_brand_invites");
-    if (claimError) console.error("[studio-pro] claim brand invites", claimError);
+    // Convites pendentes são ativados pelo código (BenefitClaimPrompt), não pelo e-mail.
     const [{ data: creditRow, error: creditError }, { data: brandRows, error: brandError }, { data: artRows }] =
       await Promise.all([
         supabase.rpc("ensure_studio_credits"),

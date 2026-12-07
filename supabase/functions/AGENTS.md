@@ -25,3 +25,6 @@
 - Pending questionnaire submissions use the shared specialtyQuestionnaires catalog and strict complete answers; scores are computed server-side and only a pending-row conditional update may notify completion.
 
 - PhysioTech old-client JSON responses use short_links through s with per-open report/file permission checks in physiotechSharerCanRead; new clients request inline PDF bytes. Never fall back to signed storage on relay failure.
+
+- Email-keyed grants (granted Premium, Studio brand invites) bind to an account via `benefit_claim_codes`: an existing account binds at grant time, a new one only through `claim_benefit_code`; entitlement checks read `user_id`, never an email match, because sign-up does not verify email ownership. New email-keyed benefits must follow this.
+- Academic modules need a server-graded pass (`submit_academic_quiz` → `academic_quiz_passes`, 70% mirrored in `academicQuizGate.ts`); academic guards bypass only via `academic_privileged_caller` (session_user/service role), since `current_user` inside a SECURITY DEFINER trigger is always the owner.

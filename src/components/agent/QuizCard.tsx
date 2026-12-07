@@ -8,6 +8,7 @@ import { CheckCircle2, XCircle, GraduationCap, RefreshCw, User } from "lucide-re
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { detectNiche, awardBadgesIfEligible } from "@/lib/academicNiche";
+import { quizAnswerPayload } from "@/lib/academicQuizGate";
 
 type Question = {
   type: "multiple_choice" | "open";
@@ -52,15 +53,23 @@ export default function QuizCard({ quiz, threadId }: { quiz: Quiz; threadId?: st
       try {
         const uid = (await supabase.auth.getUser()).data.user?.id;
         if (!uid) return;
-        await (supabase as any).from("academic_quiz_results").insert({
-          user_id: uid,
-          thread_id: threadId || null,
-          topic: quiz.topic.slice(0, 200),
-          total_questions: mcTotal,
-          correct: score,
-          score_pct: pct,
+        // The server grades fixed quizzes from the answers; only its result unlocks a module.
+        const { data: graded, error: gradeError } = await (supabase as any).rpc("submit_academic_quiz", {
+          p_topic: quiz.topic, p_answers: quizAnswerPayload(answers), p_thread_id: threadId || null,
         });
-        const xp = score * 10;
+        const serverResult = !gradeError && Array.isArray(graded) ? graded[0] : null;
+        if (!serverResult) {
+          // Quiz outside the fixed library: recorded as before, without unlocking modules.
+          await (supabase as any).from("academic_quiz_results").insert({
+            user_id: uid,
+            thread_id: threadId || null,
+            topic: quiz.topic.slice(0, 200),
+            total_questions: mcTotal,
+            correct: score,
+            score_pct: pct,
+          });
+        }
+        const xp = (serverResult ? Number(serverResult.correct) : score) * 10;
         const niche = detectNiche(quiz.topic);
         if (xp > 0) {
           await (supabase as any).from("academic_xp_log").insert({

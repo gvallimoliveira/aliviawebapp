@@ -84,8 +84,9 @@ export async function paidAiDenied(
     const { data: account } = await admin.auth.admin.getUserById(userId);
     const user = account?.user;
     const email = (user?.email || "").toLowerCase().trim();
-    if (email) {
-      const { data: granted } = await admin.from("granted_premium_users").select("id").ilike("email", email).maybeSingle();
+    {
+      // Granted Premium follows the bound account, never an email match.
+      const { data: granted } = await admin.from("granted_premium_users").select("id").eq("user_id", userId).limit(1).maybeSingle();
       if (granted) return null;
     }
 

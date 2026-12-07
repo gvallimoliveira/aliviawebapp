@@ -263,12 +263,13 @@ serve(async (req) => {
         });
       }
 
-      // Check Premium granted by admin (B2C, by email — for non-professionals)
-      if (normalizedEmail) {
+      // Premium granted by admin (B2C): only the account bound to the grant, never an email match.
+      {
         const { data: grantedByEmail } = await supabaseClient
           .from("granted_premium_users")
           .select("id")
-          .ilike("email", normalizedEmail)
+          .eq("user_id", user.id)
+          .limit(1)
           .maybeSingle();
 
         if (grantedByEmail) {

@@ -32,6 +32,9 @@ interface GrantedPremiumEntry {
   email: string;
   granted_at: string;
   notes: string | null;
+  linked?: boolean;
+  claim_code?: string | null;
+  claim_locked?: boolean;
 }
 
 interface PartnerManagementProps {
@@ -92,6 +95,12 @@ const PartnerManagement = ({ language }: PartnerManagementProps) => {
     granted_removed: "Acesso revogado.",
     no_granted: "Nenhum e-mail com Premium liberado.",
     granted_remove: "Revogar",
+    granted_linked: "Conta vinculada",
+    granted_code: "Código de ativação",
+    granted_code_hint: "Envie este código à pessoa. Ele será pedido uma vez, logo após ela criar a conta com este e-mail.",
+    granted_code_locked: "Código bloqueado por tentativas erradas. Gere um novo código.",
+    granted_code_new: "Gerar novo código",
+    granted_code_copied: "Código copiado.",
   } : {
     title: "Partners — Access Management",
     desc: "Manage PRO, Clinic and Premium access for professional partners",
@@ -128,6 +137,12 @@ const PartnerManagement = ({ language }: PartnerManagementProps) => {
     granted_removed: "Access revoked.",
     no_granted: "No email with granted Premium.",
     granted_remove: "Revoke",
+    granted_linked: "Account linked",
+    granted_code: "Activation code",
+    granted_code_hint: "Send this code to the person. It is asked once, right after they create the account with this email.",
+    granted_code_locked: "Code locked after wrong attempts. Issue a new code.",
+    granted_code_new: "Issue new code",
+    granted_code_copied: "Code copied.",
   };
 
   const loadPartners = useCallback(async () => {
@@ -206,6 +221,12 @@ const PartnerManagement = ({ language }: PartnerManagementProps) => {
     } finally {
       setAddingGranted(false);
     }
+  };
+
+  const handleNewGrantedCode = async (id: string) => {
+    const { error } = await supabase.rpc("regenerate_benefit_code", { p_kind: "premium", p_grant_id: id });
+    if (error) toast({ title: t.error, description: error.message, variant: "destructive" });
+    loadGranted();
   };
 
   const handleRemoveGranted = async (id: string) => {
@@ -451,10 +472,30 @@ const PartnerManagement = ({ language }: PartnerManagementProps) => {
           ) : (
             <div className="space-y-2">
               {granted.map((g) => (
-                <div key={g.id} className="flex items-center justify-between rounded-md border border-border bg-card p-3">
-                  <div className="flex items-center gap-2">
-                    <Crown className="h-4 w-4 text-amber-500" />
-                    <span className="text-sm font-medium text-foreground">{g.email}</span>
+                <div key={g.id} className="flex items-start justify-between gap-3 rounded-md border border-border bg-card p-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Crown className="h-4 w-4 shrink-0 text-amber-500" />
+                      <span className="truncate text-sm font-medium text-foreground">{g.email}</span>
+                    </div>
+                    {g.claim_code ? (
+                      <div className="space-y-0.5 pl-6">
+                        <button
+                          type="button"
+                          className="rounded-md border border-primary/40 bg-primary/5 px-2 py-0.5 font-mono text-sm tracking-widest text-primary"
+                          aria-label={`${t.granted_code} ${g.email}`}
+                          onClick={() => { void navigator.clipboard?.writeText(g.claim_code!); toast({ description: t.granted_code_copied }); }}
+                        >
+                          {g.claim_code}
+                        </button>
+                        <p className="text-[11px] text-muted-foreground">{g.claim_locked ? t.granted_code_locked : t.granted_code_hint}</p>
+                        <button type="button" className="text-[11px] text-primary underline-offset-2 hover:underline" onClick={() => handleNewGrantedCode(g.id)}>
+                          {t.granted_code_new}
+                        </button>
+                      </div>
+                    ) : g.linked ? (
+                      <p className="pl-6 text-[11px] text-muted-foreground">{t.granted_linked}</p>
+                    ) : null}
                   </div>
                   <Button
                     variant="ghost"
