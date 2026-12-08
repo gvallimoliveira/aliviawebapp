@@ -1,118 +1,55 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import CreditsSufficiency from "@/components/CreditsSufficiency";
-import { motion } from "framer-motion";
-import { ArrowRight, Check } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { PRO_PLAN_ANNUAL_PRICE, PRO_PLAN_PRICE } from "@/constants/pricing";
-import { PRICING_INCLUDES, fadeUp } from "../content";
+import { PRO_PLAN_ANNUAL_PRICE, PRO_PLAN_ANNUAL_TOTAL, PRO_PLAN_PRICE } from "@/constants/pricing";
 import { useProfessionalCta } from "../useProfessionalCta";
+import { journeyCopy } from "../journeyCopy";
 
 const PricingSection = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const c = journeyCopy(language);
   const { handleCTA } = useProfessionalCta();
-  const [billing, setBilling] = useState<"monthly" | "annual">("annual");
+  const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
   const [loading, setLoading] = useState<null | "trial" | "now">(null);
   const go = (trial: boolean) => {
     setLoading(trial ? "trial" : "now");
     void handleCTA(billing, trial).finally(() => setLoading(null));
   };
-
-  const priceFormatted = billing === "monthly"
-    ? `R$${PRO_PLAN_PRICE}`
-    : `R$${PRO_PLAN_ANNUAL_PRICE.toFixed(2).replace(".", ",")}`;
-
+  const annualNote = language === "en" ? `R$ ${PRO_PLAN_ANNUAL_TOTAL}/year · equivalent to R$ ${PRO_PLAN_ANNUAL_PRICE}/month · save 31%` : language === "es" ? `R$ ${PRO_PLAN_ANNUAL_TOTAL}/año · equivale a R$ ${PRO_PLAN_ANNUAL_PRICE}/mes · ahorra 31%` : `R$ ${PRO_PLAN_ANNUAL_TOTAL}/ano · equivale a R$ ${PRO_PLAN_ANNUAL_PRICE}/mês · economize 31%`;
   return (
-    <section id="pricing" className="py-16 md:py-20 bg-muted/30">
-      <div className="container max-w-xl mx-auto px-4">
-        <motion.h2
-          initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} custom={0}
-          className="text-3xl md:text-4xl font-bold text-foreground text-center mb-12"
-        >
-          {t("b2b.pricing_title")}
-        </motion.h2>
-
-        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.15 }} variants={fadeUp} custom={1}>
-          <Card className="border-primary/30 shadow-lg relative bg-primary/[0.02]">
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
-                {t("b2b.early_cta_desc")}
-              </span>
-            </div>
-
-            <CardContent className="p-6 md:p-8 pt-8 text-center">
-              <div className="inline-flex items-center rounded-full border border-border bg-muted/50 p-1 mb-5">
-                <button
-                  onClick={() => setBilling("monthly")}
-                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
-                    billing === "monthly"
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {t("b2b.plan_monthly")}
-                </button>
-                <button
-                  onClick={() => setBilling("annual")}
-                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all flex items-center gap-1.5 ${
-                    billing === "annual"
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {t("b2b.plan_annual")}
-                  <Badge className={`text-[10px] px-1.5 py-0 ${
-                    billing === "annual"
-                      ? "bg-primary-foreground/20 text-primary-foreground border-primary-foreground/30"
-                      : "bg-emerald-500/10 text-emerald-600 border-emerald-200"
-                  }`}>
-                    {t("b2b.save_30")}
-                  </Badge>
-                </button>
-              </div>
-
-              <div className="text-4xl font-bold text-foreground mb-1">
-                {priceFormatted}
-                <span className="text-lg font-normal text-muted-foreground">/{t("b2b.per_month")}</span>
-              </div>
-              {billing === "annual" && (
-                <p className="text-xs text-muted-foreground mb-1">{t("b2b.billed_annually")}</p>
-              )}
-              <p className="text-xs text-muted-foreground mb-6">
-                {billing === "monthly" ? t("b2b.cta_cancel") : t("b2b.annual_no_refund")}
-              </p>
-
-              <CreditsSufficiency plan="pro" annual={billing === "annual"} className="mb-6" />
-              <ul className="text-left space-y-3 mb-8">
-                {PRICING_INCLUDES.map((key, i) => (
-                  <motion.li
-                    key={key}
-                    initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.6 }} variants={fadeUp} custom={i}
-                    className="flex items-start gap-2 text-sm text-foreground"
-                  >
-                    <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                    {t(key)}
-                  </motion.li>
-                ))}
-              </ul>
-
-              <Button type="button" onClick={() => go(false)} disabled={loading !== null} size="lg" className="w-full rounded-xl gap-2 text-base">
-                {t("b2b.subscribe_now_cta")}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-              <p className="text-xs text-muted-foreground mt-2 mb-4">{t("b2b.subscribe_now_note")}</p>
-              <Button type="button" variant="outline" onClick={() => go(true)} disabled={loading !== null} className="w-full rounded-xl h-auto min-h-10 whitespace-normal py-2">
-                {t("b2b.trial_cta")}
-              </Button>
-              <p className="text-xs text-muted-foreground mt-2">{t("b2b.trial_cta_note")}</p>
-            </CardContent>
-          </Card>
-        </motion.div>
+    <section id="pricing" data-testid="pro-journey-pricing" className="scroll-mt-20 bg-muted/30 py-14 md:py-20">
+      <div className="container mx-auto max-w-2xl px-4">
+        <p className="mb-3 text-sm font-semibold text-primary">07 · {language === "pt" ? "Preço e teste" : language === "en" ? "Pricing and trial" : "Precio y prueba"}</p>
+        <h2 className="mb-7 text-3xl font-bold">{c.priceTitle}</h2>
+        <div className="rounded-2xl border border-primary/30 bg-card p-6 md:p-8">
+          <div className="mb-6 inline-flex rounded-full border border-border bg-muted/40 p-1">
+            <Button variant={billing === "monthly" ? "default" : "ghost"} aria-pressed={billing === "monthly"} className="rounded-full" onClick={() => setBilling("monthly")}>{t("b2b.plan_monthly")}</Button>
+            <Button variant={billing === "annual" ? "default" : "ghost"} aria-pressed={billing === "annual"} className="rounded-full" onClick={() => setBilling("annual")}>{t("b2b.plan_annual")}</Button>
+          </div>
+          <p className="text-4xl font-bold">R$ {billing === "monthly" ? PRO_PLAN_PRICE : PRO_PLAN_ANNUAL_TOTAL}<span className="text-base font-normal text-muted-foreground">/{billing === "monthly" ? t("b2b.per_month") : language === "en" ? "year" : language === "es" ? "año" : "ano"}</span></p>
+          <p className="mt-3 text-sm font-medium text-primary">{annualNote}</p>
+          <p className="mt-5 text-sm leading-relaxed text-muted-foreground">{c.included}</p>
+          <Dialog>
+            <DialogTrigger asChild><Button variant="link" className="mt-3 h-auto whitespace-normal px-0 text-sm">{c.ai}</Button></DialogTrigger>
+            <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl">
+              <DialogTitle>{c.ai}</DialogTitle>
+              <DialogDescription>{c.decision}</DialogDescription>
+              <CreditsSufficiency plan="pro" annual={billing === "annual"} />
+            </DialogContent>
+          </Dialog>
+          <p className="mt-5 text-xs leading-relaxed text-muted-foreground">{t("b2b.annual_no_refund")}</p>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{language === "pt" ? "Cancelar a renovação não gera reembolso automático; direitos legais preservados." : language === "en" ? "Canceling renewal does not automatically issue a refund; statutory rights are preserved." : "Cancelar la renovación no genera reembolso automático; se preservan los derechos legales."}</p>
+          <Button onClick={() => go(true)} disabled={loading !== null} size="lg" className="mt-7 w-full rounded-xl">{c.trial}</Button>
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{c.trialTerms}</p>
+          <Button variant="link" onClick={() => go(false)} disabled={loading !== null} className="mt-3 h-auto whitespace-normal px-0 text-sm">{t("b2b.subscribe_now_cta")}</Button>
+          <p className="text-xs text-muted-foreground">{t("b2b.subscribe_now_note")}</p>
+        </div>
+        <Link className="mt-5 block text-sm text-primary underline" to="/academico">{c.academic} →</Link>
       </div>
     </section>
   );
 };
-
 export default PricingSection;

@@ -49,9 +49,9 @@ const tools = [
     icon: BookOpen,
     title: { pt: "Biblioteca de Evidências por Nicho", en: "Evidence Library by Niche", es: "Biblioteca de Evidencia por Nicho" },
     desc: {
-      pt: "Consulte artigos selecionados por nicho no Agente Clínico, com filtros de ano, nota PEDro quando disponível e favoritos. A nota não se aplica a todos os tipos de estudo. Apoia estudos, fichamentos e discussão de casos; confira as fontes antes de citar.",
-      en: "Browse papers selected by niche in the Clinical Agent, with year filters, PEDro scores when available and favorites. The score does not apply to every study type. Supports study, reading notes and case discussions; check sources before citing.",
-      es: "Consulta artículos seleccionados por especialidad en el Agente Clínico, con filtros de año, puntuación PEDro cuando esté disponible y favoritos. No se aplica a todos los tipos de estudio. Apoya el estudio y la discusión de casos; revisa las fuentes antes de citar.",
+      pt: "Consulte artigos selecionados por nicho no Agente Clínico, com filtros de ano e favoritos. Apoia estudos, fichamentos e discussão de casos; confira as fontes antes de citar.",
+      en: "Browse papers selected by niche in the Clinical Agent, with year filters and favorites. Supports study, reading notes and case discussions; check sources before citing.",
+      es: "Consulta artículos seleccionados por especialidad en el Agente Clínico, con filtros de año y favoritos. Apoya el estudio y la discusión de casos; revisa las fuentes antes de citar.",
     },
   },
   {

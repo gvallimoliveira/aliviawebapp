@@ -1,5 +1,11 @@
 # Roadmap
 
+## Landing PRO — oito blocos aprovados (08/12, 20h03)
+- [x] Textos pt/en/es, oito blocos, prova entre consultas, STEPS técnico/leigo e mensal R$ 97 / anual R$ 804 com capacidade de IA em janela.
+- [x] Nota PEDro removida das landings e ajudas públicas; ferramenta interna preservada. Snapshot PRO e FAQ sincronizados.
+- [x] Navegador 1280/440: oito blocos, preços, IA, demonstração, FAQ/JSON-LD e ausência de rolagem lateral. EN/ES e páginas públicas conferidas; entrada do teste preserva mensal/trial sem cobrança. 17 testes aprovados; sem entrega de prints por bloco.
+- [ ] Publicação aguarda conferência do Guilherme.
+
 ## Liberação ao concluir avaliação/reavaliação (pedido de 08/12, 18h35)
 - [x] Confirmação depois de salvar avaliações novas e pré-avaliações concluídas; “Agora não” mantém privada e “Liberar resumo” afeta somente o ID salvo. Edição de concluída não repete o aviso; falha mantém privada e permite tentar de novo.
 - [x] Mesma RPC e sincronia dos controles existentes; encadeamento com questionários pendentes preservado. Ajuda pt/en/es e suporte da clínica atualizados.
@@ -42,7 +48,8 @@
 
 ## Landing do PRO e da clínica (pendente, aguardando prioridade)
 - [x] Bloco "acompanhamento entre as consultas" nas três páginas.
-- [ ] Enxugar a página do PRO (16 seções) e reservar espaço para o vídeo demonstrativo no topo.
+- [x] Página PRO enxugada para oito blocos (decisão acima).
+- [ ] Vídeo demonstrativo no topo aguarda o arquivo/link do Guilherme.
 
 ## Régua clínica da autoavaliação Premium
 - [x] Quatro modelos fixos para semanas 1, 2, 4 e 6, em pt/en/es, com nome e região avaliada, sem IA ou conteúdo comercial; regra de parada e limites de progressão preservados.

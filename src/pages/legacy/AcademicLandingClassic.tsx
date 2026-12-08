@@ -414,7 +414,6 @@ const AcademicLandingClassic = () => {
                 </div>
                 <div className="flex flex-wrap gap-2 mb-4 text-xs">
                   <span className="rounded-md border border-border bg-background px-2 py-1 flex items-center gap-1"><Filter className="h-3 w-3" /> {language === "pt" ? "Ano: 2020+" : language === "en" ? "Year: 2020+" : "Año: 2020+"}</span>
-                  <span className="rounded-md border border-border bg-background px-2 py-1 flex items-center gap-1"><Filter className="h-3 w-3" /> {language === "pt" ? "PEDro: qualquer" : language === "en" ? "PEDro: any" : "PEDro: cualquiera"}</span>
                 </div>
                 <div className="space-y-2">
                   {[
@@ -431,7 +430,6 @@ const AcademicLandingClassic = () => {
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground mt-4 leading-relaxed">{t("evidence.pedro_note")}</p>
               </div>
 
               {/* Bullets */}
@@ -445,8 +443,8 @@ const AcademicLandingClassic = () => {
                     },
                     {
                       icon: Filter,
-                      title: language === "pt" ? "Filtros de ano e nota PEDro" : language === "en" ? "Year and PEDro score filters" : "Filtros de año y nota PEDro",
-                      desc: language === "pt" ? "Filtre por ano e consulte a nota PEDro quando disponível. A nota não se aplica a todos os tipos de estudo." : language === "en" ? "Filter by year and consult the PEDro score when available. The score does not apply to every study type." : "Filtra por año y consulta la puntuación PEDro cuando esté disponible. No se aplica a todos los tipos de estudio.",
+                      title: language === "pt" ? "Filtros de ano" : language === "en" ? "Year filters" : "Filtros de año",
+                      desc: language === "pt" ? "Filtre por ano e consulte as referências para aprofundar sua leitura." : language === "en" ? "Filter by year and consult references to explore your reading." : "Filtra por año y consulta las referencias para profundizar tu lectura.",
                     },
                     {
                       icon: Star,

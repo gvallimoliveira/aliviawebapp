@@ -63,7 +63,7 @@ describe("blog articles and sitemap", () => {
   });
   it("embeds the article data in the page head without breaking out of the script", () => {
     const html = renderStaticPage(base, { ...article, title: "</script><b>" });
-    expect(html).toContain('<script type="application/ld+json">');
+    expect(html).toContain('<script type="application/ld+json" data-seo="jsonld">');
     expect(html).not.toContain("</script><b>");
   });
   it("excludes the three demo routes without inventing dates for landings", () => {

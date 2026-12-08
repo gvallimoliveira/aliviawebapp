@@ -61,7 +61,7 @@ export function renderStaticPage(html: string, s: Snapshot): string {
   // The fallback guard only belongs to the file served for unknown and private routes.
   if (s.path !== "/") html = html.replace(FALLBACK_SCRIPT, "");
   for (const data of s.jsonLd ?? []) {
-    html = html.replace("</head>", `    <script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n  </head>`);
+    html = html.replace("</head>", `    <script type="application/ld+json" data-seo="jsonld">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n  </head>`);
   }
   if (!s.text.trim()) return html;
   const body = s.text.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("\n");

@@ -44,7 +44,7 @@ const EvidenceStrip = () => {
 };
 
 /** Patient report vs. what the record shows between visits. */
-export const ReportVsDataSection = () => {
+export const ReportVsDataSection = ({ bare = false }: { bare?: boolean } = {}) => {
   const tx = useTx();
   const rows: { label: L; said: L; shown: L; detail: L }[] = [
     {
@@ -67,12 +67,12 @@ export const ReportVsDataSection = () => {
     },
   ];
   return (
-    <section className="py-16 md:py-20">
+    <section className={bare ? "mt-10 border-t border-border pt-8" : "py-16 md:py-20"}>
       <div className="container mx-auto max-w-4xl px-4">
         <p className="mb-3 text-center text-sm font-medium text-primary">{tx({ pt: "Relato do paciente × métricas no Aliv.iA", en: "Patient account × metrics in Aliv.iA", es: "Relato del paciente × métricas en Aliv.iA" })}</p>
-        <h2 className="mb-4 text-center text-3xl font-bold leading-tight text-foreground md:text-4xl">
-          {tx({ pt: "Entenda o que aconteceu entre as consultas.", en: "Understand what happened between visits.", es: "Entiende qué pasó entre las consultas." })}
-        </h2>
+        <h3 className="mb-4 text-center text-2xl font-bold leading-tight text-foreground">
+          {tx({ pt: "O que o paciente diz e o que ele registrou", en: "What patients say and what they logged", es: "Lo que el paciente dice y lo que registró" })}
+        </h3>
         <p className="mx-auto mb-10 max-w-2xl text-center text-muted-foreground">
           {tx({
             pt: "Na consulta, o paciente conta como passou a semana. No Aliv.iA, as notas de dor, de recuperação e os registros de exercício ajudam você a aprofundar essa conversa, com datas e números.",
@@ -108,7 +108,7 @@ export const ReportVsDataSection = () => {
           {tx({ pt: "Os dados dependem do que o paciente responde e registra pelo celular, sem baixar app. Eles complementam a escuta e a avaliação clínica — não são uma medição automática.", en: "Data depends on what the patient answers and logs on their phone, with no app to install. It complements listening and clinical assessment — it is not automatic measurement.", es: "Los datos dependen de lo que el paciente responde y registra en el celular, sin descargar app. Complementan la escucha y la evaluación clínica: no son una medición automática." })}
         </p>
         <div className="mt-4 text-center"><SimulatedTag /></div>
-        <EvidenceStrip />
+        {!bare && <EvidenceStrip />}
       </div>
     </section>
   );

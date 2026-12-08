@@ -773,7 +773,7 @@ const ClinicalAgent = () => {
               </p>
 
               <ul className="text-sm text-muted-foreground space-y-1.5">
-                <li className="flex gap-2"><Sparkles className="h-4 w-4 text-primary mt-0.5 shrink-0" /> Discussão clínica com base em estudos com DOI/PMID e crivo PEDro validados</li>
+                <li className="flex gap-2"><Sparkles className="h-4 w-4 text-primary mt-0.5 shrink-0" /> Discussão clínica com estudos e referências DOI/PMID para você conferir</li>
                 <li className="flex gap-2"><BookOpen className="h-4 w-4 text-primary mt-0.5 shrink-0" /> Citações verificáveis das evidências</li>
                 <li className="flex gap-2"><UserPlus className="h-4 w-4 text-primary mt-0.5 shrink-0" /> Geração de HEP personalizada</li>
               </ul>

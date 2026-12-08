@@ -242,7 +242,7 @@ const categories: ToolCategory[] = [
         key: "evidence_library",
         icon: BookOpen,
         title: "Biblioteca de Evidências por Nicho",
-        desc: "Consulte artigos selecionados por nicho dentro do Agente Clínico, com referências bibliográficas, filtros de ano, nota PEDro quando disponível e favoritos. A PEDro avalia aspectos metodológicos de ensaios clínicos; não se aplica a todos os tipos de estudo. N/A não é nota zero e não garante nem descarta qualidade. Identificador confirmado não substitui leitura crítica. Disponível para Acadêmico assinante/parceiro acadêmico, PRO e Clínica.",
+        desc: "Consulte artigos selecionados por nicho dentro do Agente Clínico, com referências bibliográficas, filtros de ano e favoritos. Identificador confirmado não substitui leitura crítica. Disponível para Acadêmico assinante/parceiro acadêmico, PRO e Clínica.",
       },
       {
         key: "ai_credits_control",
