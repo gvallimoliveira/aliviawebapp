@@ -1,5 +1,14 @@
 # Roadmap
 
+## Ajustes do Claude antes de publicar (08/12)
+- [x] "Liberar ao paciente" por avaliação, desligado por padrão (antigas não liberadas); só quem atende libera; paciente lê "Hipótese clínica do seu fisioterapeuta" com a nota de não diagnóstico (pt/en/es).
+- [x] Check-in só aparece em Hoje com o controle de carga ativado.
+- [x] Contas de demonstração: Paula Mendes, Marina Duarte e Carla Nunes nos aliases do Gmail do Guilherme; limpeza em scripts/cleanup-demo-paula-mendes.sql.
+- [x] Bloco "Entre as consultas" em /profissionais, /clinica e /para-pacientes (pt/en/es), 1280 e 440 px sem rolagem lateral.
+- [ ] Guilherme: publicar. A regra de liberação já vale no banco; o botão só chega aos profissionais com a publicação.
+- [ ] Não exercitado: botão de liberação no navegador com conta profissional real (Paula não tem assinatura); telas EN/ES; painel das pacientes em 440 px.
+- [ ] Pendências do pedido original do Claude: "link para uma demonstração" no lugar de "vídeos" na aba Hoje; linha do tempo de fases com 6 degraus (o app tem 4 + opcional + alta).
+
 ## Fase STEPS visível ao paciente e card de condições
 - [x] Card "Minhas condições": região pela área de atenção ou ADM quando não há dor; "Acompanhamento preventivo" / "Sem nota de dor registrada" no lugar do traço (pt/en/es).
 - [x] Selo STEPS no topo do prontuário: marca a fase sem ativar o controle de carga, no mesmo plano do macrociclo; reabre após alta; sugestão apenas destacada.
@@ -8,7 +17,7 @@
 - [ ] Não exercitado com conta real: selo no prontuário e cartão do paciente no navegador (sem senha das contas); conferir em 440 px após publicar.
 
 ## Landing do PRO e da clínica (pendente, aguardando prioridade)
-- [ ] Bloco "acompanhamento entre as consultas" nas duas páginas.
+- [x] Bloco "acompanhamento entre as consultas" nas três páginas.
 - [ ] Enxugar a página do PRO (16 seções) e reservar espaço para o vídeo demonstrativo no topo.
 
 ## Régua clínica da autoavaliação Premium
