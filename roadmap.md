@@ -1,11 +1,16 @@
 # Roadmap
 
+## E-mails de autenticação Aliv.iA
+- [x] Adaptar os seis modelos e assuntos para português com identidade Aliv.iA, preservando links e códigos.
+- [x] Seis modelos renderizados e conferidos em 440/1280px, logotipo público, sem rolagem lateral; links/código preservados e verificação Deno aprovada. Modelos implantados.
+- [ ] DNS verificado e envio/abertura reais Gmail/Hotmail; confirmação do paciente permanece desligada.
+
 ## Confirmação da conta do paciente (e-mail como padrão)
 - [x] E-mail de confirmação automático para a conta pendente, com reenvio; links recebidos e "Confirmar conta" como reserva.
 - [x] Quadro "Acesso do paciente pelo aplicativo" no cadastro (adicionar/editar): liberação por 7 dias antes de a conta existir, cancelável; ícone "i" no quadro e no aviso do paciente.
 - [x] Chave liga/desliga em Admin → Pacientes; desligada, tudo como antes. Ajuda pt/en/es.
 - [x] 16 testes das regras; aviso em 440 px, cadastro em 1280/440 e Admin conferidos com respostas simuladas (regra segue desligada).
-- [ ] Guilherme: publicar e então ligar a chave no Admin. Até lá o achado do pedido de agendamento segue aberto.
+- [ ] Guilherme: publicar, verificar domínio e testar Gmail/Hotmail antes de ligar a chave no Admin. Até lá o achado do pedido de agendamento segue aberto.
 - [ ] Não exercitado: e-mail real chegando e toque no link (Gmail e Hotmail), limite de envios por hora do remetente padrão, liberação/confirmação reais gravadas, telas EN/ES.
 
 ## Seletores de dosagem no HEP manual
