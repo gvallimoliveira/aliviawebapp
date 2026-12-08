@@ -47,7 +47,7 @@ const proTools = [
   { key: "agenda_start", icon: NotebookPen },
   { key: "theme", icon: Palette },
   { key: "load_monitoring_opt_in", icon: Gauge },
-  { key: "patient_daily_care", icon: Heart },
+  { key: "patient_daily_care", icon: Heart }, // Includes the optional release confirmation shown after saving an assessment.
   { key: "clinic_overview", icon: BarChart3 }, // Localized help covers authenticated trial resumption, checkout and record preservation.
   { key: "care_services", icon: NotebookPen }, // Localized help covers requests and attendance confirmed by saved evolution in open appointments.
   { key: "custom_link", icon: Link2 },

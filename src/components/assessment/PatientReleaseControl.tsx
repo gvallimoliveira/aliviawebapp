@@ -8,6 +8,7 @@ import {
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { ASSESSMENT_RELEASE_EVENT, setAssessmentPatientRelease } from "@/lib/assessmentRelease";
 
 interface Props {
   assessment: { id: string; patient_released?: boolean | null };
@@ -15,9 +16,6 @@ interface Props {
   /** Uma linha discreta, para viver dentro do cartão da hipótese no prontuário. */
   compact?: boolean;
 }
-
-/** Mantém em sincronia os controles da mesma avaliação abertos em telas diferentes. */
-const RELEASE_EVENT = "alivia:assessment-release-changed";
 
 /**
  * Care-team switch that decides whether the patient sees this assessment in the
@@ -57,23 +55,19 @@ const PatientReleaseControl = ({ assessment, onChanged, compact }: Props) => {
       const d = (e as CustomEvent).detail;
       if (d?.id === assessment.id) { setReleased(!!d.released); setReady(true); }
     };
-    window.addEventListener(RELEASE_EVENT, onOther);
-    return () => window.removeEventListener(RELEASE_EVENT, onOther);
+    window.addEventListener(ASSESSMENT_RELEASE_EVENT, onOther);
+    return () => window.removeEventListener(ASSESSMENT_RELEASE_EVENT, onOther);
   }, [assessment.id]);
 
   const save = async (next: boolean) => {
     setSaving(true);
-    const { error } = await (supabase.rpc as any)("set_assessment_patient_release", {
-      _assessment_id: assessment.id,
-      _released: next,
-    });
+    const { error } = await setAssessmentPatientRelease(assessment.id, next);
     setSaving(false);
     if (error) {
       toast({ title: t("assessment.release.error"), variant: "destructive" });
       return;
     }
     setReleased(next);
-    window.dispatchEvent(new CustomEvent(RELEASE_EVENT, { detail: { id: assessment.id, released: next } }));
     toast({ title: t(next ? "assessment.release.released_toast" : "assessment.release.hidden_toast") });
     onChanged?.(next);
   };

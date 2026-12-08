@@ -1,6 +1,8 @@
 import { useRegistrationPending } from "@/hooks/useRegistrationPending";
 import { WORK_DEMAND_IDS, workDemandLabel, formatParticipationContext, parseWorkDemands, toggleWorkDemand } from "@/lib/participationContext";
 import RegistrationRequiredDialog from "@/components/dashboard/RegistrationRequiredDialog";
+import PatientReleaseOnSaveDialog from "@/components/assessment/PatientReleaseOnSaveDialog";
+import { shouldOfferReleaseAfterSave } from "@/lib/assessmentRelease";
 import AssessmentPurposeFields, { purposeCopy } from "@/components/assessment/AssessmentPurposeFields";
 import PainMap from "@/components/assessment/PainMap";
 import { isPreventiveAssessment, normalizeAssessmentPurpose, manualPurposeSteps, preventiveReasoningContext, type PurposeData } from "@/lib/assessmentPurpose";
@@ -400,6 +402,12 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   const [pendingCount, setPendingCount] = useState<{ total: number; pending: number } | null>(null);
   // ID da avaliação salva — usado pelo botão "Baixar PDF resumo" no diálogo de envio.
   const [pendingSavedAssessmentId, setPendingSavedAssessmentId] = useState<string | null>(null);
+  const [releaseAfterSave, setReleaseAfterSave] = useState<{
+    assessmentId: string;
+    createdGeneralPending: number;
+    createdSpecialtyPending: number;
+    navigateAfter: boolean;
+  } | null>(null);
   const [generatingSummaryPdf, setGeneratingSummaryPdf] = useState(false);
   const [specialtyApplied, setSpecialtyApplied] = useState<SpecialtyAppliedResult[]>([]);
   const specialtyPanelRef = useRef<SpecialtyPanelHandle | null>(null);
@@ -1902,26 +1910,22 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
       closeManualAssessmentSession();
       if (savedId) onSaved?.(savedId);
 
-      // Se há pendências (gerais ou de especialidade), gera o link único e
-      // abre o diálogo de compartilhamento ANTES de fechar o modal para que o
-      // fisio copie/envie de uma vez.
-      if (savedId && (createdGeneralPending > 0 || createdSpecialtyPending > 0)) {
-        try {
-          const longUrl = `${getPublicOrigin()}/avaliacao/pendentes/${savedId}`;
-          const shortUrl = await createShortAppLink(longUrl);
-          setPendingShareUrl(shortUrl || longUrl);
-          setPendingSavedAssessmentId(savedId);
-          setPendingShareOpen(true);
-          // Não fecha o modal — usuário fecha após copiar o link.
-          return;
-        } catch (err) {
-          console.warn("pending share link generation failed", err);
-        }
+      // A liberação só é oferecida depois que a avaliação já está salva.
+      // Novas avaliações e pré-avaliações concluídas recebem o lembrete; uma
+      // simples edição de avaliação concluída não reabre essa decisão.
+      if (savedId && shouldOfferReleaseAfterSave(editAssessment)) {
+        setReleaseAfterSave({
+          assessmentId: savedId,
+          createdGeneralPending,
+          createdSpecialtyPending,
+          navigateAfter,
+        });
+        return;
       }
 
-      onOpenChange(false);
-      resetForm();
-      if (navigateAfter && savedId && !isEditing) navigate(`/assessment/view/${savedId}?from=professional`);
+      if (savedId) {
+        await finishSavedAssessment(savedId, createdGeneralPending, createdSpecialtyPending, navigateAfter);
+      }
 
     } catch (err: any) {
       console.error("Save assessment error:", err);
@@ -1942,12 +1946,39 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setMechanismAnswers(createEmptyMechanismAnswers());
     setQuestionnaireResults([]); setDeferQuestionnaires(false);
     setPendingShareUrl(null); setPendingShareOpen(false); setPendingCount(null);
+    setReleaseAfterSave(null);
     setFunctionalTests(""); setClinicalImpression(""); setAiClinicalImpression(null);
     setDiagnosisText(""); setTreatmentText(""); setAiDiagnosis(null); setAiTreatment(null);
     aiDiagnosisBaselineRef.current = "";
     setSpecialtyApplied([]);
     setExternalSource(null);
     setAdditionalExternalInfo("");
+  };
+
+  const finishSavedAssessment = async (
+    savedId: string,
+    createdGeneralPending: number,
+    createdSpecialtyPending: number,
+    navigateAfter: boolean,
+  ) => {
+    // Se há pendências (gerais ou de especialidade), gera o link único e abre
+    // o compartilhamento depois da decisão de liberação, antes de fechar.
+    if (createdGeneralPending > 0 || createdSpecialtyPending > 0) {
+      try {
+        const longUrl = `${getPublicOrigin()}/avaliacao/pendentes/${savedId}`;
+        const shortUrl = await createShortAppLink(longUrl);
+        setPendingShareUrl(shortUrl || longUrl);
+        setPendingSavedAssessmentId(savedId);
+        setPendingShareOpen(true);
+        return;
+      } catch (err) {
+        console.warn("pending share link generation failed", err);
+      }
+    }
+
+    onOpenChange(false);
+    resetForm();
+    if (navigateAfter && !isEditing) navigate(`/assessment/view/${savedId}?from=professional`);
   };
 
   const stepLabels = isPt
@@ -3406,6 +3437,24 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+
+    <PatientReleaseOnSaveDialog
+      open={!!releaseAfterSave}
+      assessmentId={releaseAfterSave?.assessmentId || ""}
+      patientName={patientName}
+      onFinished={() => {
+        const pending = releaseAfterSave;
+        setReleaseAfterSave(null);
+        if (pending) {
+          void finishSavedAssessment(
+            pending.assessmentId,
+            pending.createdGeneralPending,
+            pending.createdSpecialtyPending,
+            pending.navigateAfter,
+          );
+        }
+      }}
+    />
 
     {/* Diálogo pós-save: link de questionários pendentes pronto para envio */}
     <AlertDialog

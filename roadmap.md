@@ -1,5 +1,11 @@
 # Roadmap
 
+## Liberação ao concluir avaliação/reavaliação (pedido de 08/12, 18h35)
+- [x] Confirmação depois de salvar avaliações novas e pré-avaliações concluídas; “Agora não” mantém privada e “Liberar resumo” afeta somente o ID salvo. Edição de concluída não repete o aviso; falha mantém privada e permite tentar de novo.
+- [x] Mesma RPC e sincronia dos controles existentes; encadeamento com questionários pendentes preservado. Ajuda pt/en/es e suporte da clínica atualizados.
+- [x] Navegador: no computador, POST 201 antes da pergunta e “Agora não” sem chamada de liberação; no celular 440 px, liberação RPC 200, resumo reaberto como visível e sem rolagem lateral. Banco: primeira avaliação privada e segunda liberada, com autor correto.
+- [ ] Visão do paciente não exercitada: a conta técnica ficou na confirmação de e-mail obrigatória; não contornamos a regra. Edição de concluída e cadeia com questionários pendentes cobertas apenas em código/testes unitários, não no navegador.
+
 ## Liberação da avaliação: atalho na hipótese e antigas liberadas (pedido de 08/12, 17h30)
 - [x] Atalho "Liberar ao paciente" no cartão da hipótese do prontuário, em sincronia com o controle do resumo; exercitado no navegador (liberar, recarregar, recolher) em 1280 e 440 px.
 - [x] 146 avaliações de profissional/clínica já existentes religadas; novas seguem nascendo desligadas. Exceção: a 3ª avaliação da Marina de demonstração continua oculta.
