@@ -10,6 +10,7 @@ import logoAlivia from "@/assets/logo-alivia.png";
 import ClinicBrandHeader, { type ClinicLinkBranding } from "@/components/ClinicBrandHeader";
 import { clinicAssessmentTheme } from "@/lib/clinicAssessmentTheme";
 import { useAuth } from "@/contexts/AuthContext";
+import { rememberPatientLinkProof } from "@/lib/patientLinkProof";
 import HepAccessDialog from "@/components/hep/HepAccessDialog";
 import { readHepPatientContext, type HepPatientContext } from "@/lib/hepVideo";
 
@@ -85,6 +86,8 @@ const ExerciseProgram = () => {
 
   useEffect(() => {
     if (!token || token === "demo-shoulder") return;
+    // Opening the link the professional sent is the proof that links this account to the record.
+    rememberPatientLinkProof({ kind: "hep", value: token });
     let cancelled = false;
     (supabase as any).rpc("get_hep_patient_context", { _token: token }).then(
       ({ data, error }: { data: unknown; error: unknown }) => {

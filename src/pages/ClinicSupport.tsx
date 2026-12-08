@@ -783,6 +783,10 @@ const ClinicSupport = () => {
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.pro.tool.acl_preoperative.title")}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.pro.tool.acl_preoperative.desc")}</AccordionContent>
             </AccordionItem>
+            <AccordionItem value="faq-patient-account-link">
+              <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.pro.faq.patient_account_link.q")}</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.pro.faq.patient_account_link.a")}</AccordionContent>
+            </AccordionItem>
             {faqKeys.map((faq, i) => (
               <AccordionItem key={i} value={`faq-${i}`}>
                 <AccordionTrigger className="text-left text-base font-medium text-foreground">

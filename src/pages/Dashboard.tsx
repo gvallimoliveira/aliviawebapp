@@ -23,6 +23,8 @@ import { usePainConditions } from "@/hooks/usePainConditions";
 import UpgradeBanner from "@/components/dashboard/UpgradeBanner";
 
 import ConfirmEmailBanner from "@/components/dashboard/ConfirmEmailBanner";
+import PatientLinkPendingBanner from "@/components/dashboard/PatientLinkPendingBanner";
+import { PATIENT_LINK_VERIFIED } from "@/lib/patientLinkProof";
 
 import ClinicContextSelector from "@/components/dashboard/ClinicContextSelector";
 import ClinicActivationScreen from "@/components/dashboard/ClinicActivationScreen";
@@ -170,6 +172,14 @@ const Dashboard = () => {
   const [professional, setProfessional] = useState<any>(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const patientCare = usePatientCare(user?.id, authReady && activeContext === "personal");
+  // The account was just linked to a care record: read the patient data again, once.
+  const [linkVersion, setLinkVersion] = useState(0);
+  const reloadPatientCare = patientCare.reload;
+  useEffect(() => {
+    const onLinked = () => { setLinkVersion((v) => v + 1); reloadPatientCare(); };
+    window.addEventListener(PATIENT_LINK_VERIFIED, onLinked);
+    return () => window.removeEventListener(PATIENT_LINK_VERIFIED, onLinked);
+  }, [reloadPatientCare]);
   const [activeTab, setActiveTab] = useState<string>(() => {
     // Restore tab from URL first, then sessionStorage (survives short
     // mobile background→foreground reloads), default to "health".
@@ -592,7 +602,7 @@ const Dashboard = () => {
     return () => {
       cancelled = true;
     };
-  }, [authReady, user?.id, navigate, tabFromUrl]);
+  }, [authReady, user?.id, navigate, tabFromUrl, linkVersion]);
 
   // Reset tab on context change or URL params — but preserve the current
   // tab (from URL or sessionStorage) when it's still valid for the new
@@ -948,6 +958,7 @@ const Dashboard = () => {
           </Card>
         )}
         <ConfirmEmailBanner user={user} />
+        {activeContext === "personal" && <PatientLinkPendingBanner userId={user?.id} />}
         {profile?.professional_register_skipped && !professional && (
           <Card className="border-primary/30 bg-primary/5">
             <CardContent className="py-4 px-4 flex items-start gap-3">

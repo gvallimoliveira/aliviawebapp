@@ -67,6 +67,7 @@ import PainMechanismBadge from "@/components/assessment/PainMechanismBadge";
 import MechanismEvolutionCard from "./MechanismEvolutionCard";
 import SpecialtyResultsCard from "./SpecialtyResultsCard";
 import MeasurementReportButton from "./MeasurementReportButton";
+import { PatientAccountLinkNotice } from "./PatientAccountLink";
 
 import HealthGeneralCard from "./HealthGeneralCard";
 import DifferentialDiagnosisPanel from "./DifferentialDiagnosisPanel";
@@ -815,6 +816,7 @@ export default function PatientDetailView(props: any) {
             ) : null}
           </div>
           <p className="text-sm text-muted-foreground flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" /> {patient.email}<span className="mx-1">•</span>{patient.assessments.length} {t("pro.assessments_count")}</p>
+          {!isDemo && <PatientAccountLinkNotice email={patient.email} clinicId={clinicId} professionalId={professionalId} />}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {(latestWithDiagnosis || latestAssessment) && <Button variant="ghost" size="sm" className="gap-1.5 shrink-0 text-primary hover:text-primary hover:bg-primary/10" onClick={() => setRecordSummaryOpen(true)}><Sparkles className="h-4 w-4" /> {language === "pt" ? "Resumo" : language === "es" ? "Resumen" : "Summary"}</Button>}

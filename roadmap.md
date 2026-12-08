@@ -531,5 +531,8 @@
 - [x] Trilhas acadêmicas: quiz corrigido pelo servidor; módulo só conclui com 70% no quiz daquele módulo; travas de pontos e selos passaram a valer para contas comuns.
 - [x] 7 testes das regras; Admin, trilhas e diálogo de ativação (440/1280) conferidos com a sessão do admin e respostas simuladas no diálogo; funções implantadas.
 - [ ] Não exercitado: conta nova real digitando o código; quiz real respondido até concluir módulo; telas não publicadas (versão publicada antiga não mostra o diálogo nem o botão do quiz).
-- [ ] Pedido de agendamento por e-mail do paciente e plano do Studio concedido por e-mail: decisão pendente.
+- [x] Vínculo do paciente sem código: prova pelo link de exercícios/avaliação (guardada no aparelho e reaplicada ao entrar), confirmação pelo profissional/clínica no prontuário e na lista, convite para criar conta ao final da avaliação por link, aviso no painel do paciente, ajuda pt/en/es. 9 testes; painel real respondendo após a mudança; avisos conferidos em 440/1280 com respostas simuladas.
+- [ ] Ligar a exigência do vínculo (`patient_link_enforced`) depois que as telas forem publicadas; antes de ligar, vincular as contas criadas no intervalo. Até lá o achado do pedido de agendamento continua ativo.
+- [ ] Não exercitado: conta nova real abrindo link real; confirmação real em prontuário; EN/ES na tela.
+- [ ] Plano do Studio concedido por e-mail (`studio_granted_access`): mesmo furo, fora da lista de achados; decisão pendente.
 - [ ] Senha da conta eletrocampbell@gmail.com: titular precisa trocar.

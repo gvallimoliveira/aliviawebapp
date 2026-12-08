@@ -11,6 +11,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { rememberPatientLinkProof } from "@/lib/patientLinkProof";
+import PatientAccountInvite from "@/components/assessment/PatientAccountInvite";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import RedFlagScreening from "@/components/assessment/RedFlagScreening";
@@ -116,6 +118,9 @@ const ProfessionalAssessment = () => {
   // Link genérico (público) => escopo só local e SEMPRE amarrado à identidade
   // informada (e-mail/nome), nunca ao dispositivo.
   const baseScopeKey = `pro:${professionalId}:${patientToken || reassessmentId || "anon"}:${stepsParam || "full"}`;
+  // Kept on this device so a later sign-in links the account to this patient record.
+  useEffect(() => { if (patientToken) rememberPatientLinkProof({ kind: "patientToken", value: patientToken }); }, [patientToken]);
+  useEffect(() => { if (assessmentId) rememberPatientLinkProof({ kind: "assessment", value: assessmentId }); }, [assessmentId]);
   const isGenericLink = !isSyncableScope(baseScopeKey);
   const [identityScope, setIdentityScope] = useState<string | null>(null);
   const progressScopeKey = isGenericLink ? identityScope || baseScopeKey : baseScopeKey;
@@ -1104,6 +1109,8 @@ const ProfessionalAssessment = () => {
             <p className="text-muted-foreground max-w-md mx-auto">
               {t("pro.thankyou_desc").replace("{name}", professional?.full_name || "")}
             </p>
+
+            <PatientAccountInvite />
 
             <div className="pt-4">
               <Button onClick={() => navigate("/")} variant="outline" className="rounded-xl">

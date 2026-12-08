@@ -121,8 +121,12 @@ serve(async (req) => {
       const jwt = authHeader.replace(/^Bearer\s+/i, "");
       if (!jwt) return json({ error: "unauthorized" }, 401);
       const { data: userData, error: userErr } = await supabase.auth.getUser(jwt);
-      const email = userData?.user?.email?.toLowerCase().trim();
-      if (userErr || !email) return json({ error: "unauthorized" }, 401);
+      if (userErr || !userData?.user?.email) return json({ error: "unauthorized" }, 401);
+      // The account e-mail finds the patient record only after the account proved it is the patient's.
+      const { data: linkedEmail, error: linkErr } = await supabase.rpc("patient_link_email", { _user_id: userData.user.id });
+      if (linkErr) return json({ error: "patient_lookup_failed" }, 500);
+      const email = typeof linkedEmail === "string" ? linkedEmail : "";
+      if (!email) return json({ token: null }, 200);
 
       const result = await getPatientCheckinLink(supabase, email);
       return json(result.body, result.status);

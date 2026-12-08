@@ -3202,6 +3202,31 @@ export type Database = {
           },
         ]
       }
+      patient_account_links: {
+        Row: {
+          confirmed_by: string | null
+          email: string
+          method: string
+          user_id: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_by?: string | null
+          email: string
+          method: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          confirmed_by?: string | null
+          email?: string
+          method?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: []
+      }
       patient_announcements: {
         Row: {
           archived: boolean
@@ -6516,6 +6541,10 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["clinic_role"] }
         Returns: number
       }
+      confirm_patient_account: {
+        Args: { _clinic_id: string; _email: string; _professional_id: string }
+        Returns: string
+      }
       consume_studio_generation: {
         Args: { p_amount?: number }
         Returns: {
@@ -7011,6 +7040,10 @@ export type Database = {
           topic: string
         }[]
       }
+      get_patient_account_link_status: {
+        Args: { _clinic_id: string; _email: string; _professional_id: string }
+        Returns: string
+      }
       get_patient_adherence_scores: {
         Args: { _clinic_id?: string; _professional_id?: string }
         Returns: {
@@ -7069,6 +7102,12 @@ export type Database = {
           logo_url: string
           professional_id: string
           professional_user_id: string
+        }[]
+      }
+      get_pending_patient_account_links: {
+        Args: { _clinic_id: string; _professional_id: string }
+        Returns: {
+          email: string
         }[]
       }
       get_professional_all_patients: {
@@ -7257,12 +7296,33 @@ export type Database = {
           provider_id: string
         }[]
       }
+      my_patient_link_email: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      my_patient_link_status: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       my_pending_benefit_claims: {
         Args: Record<PropertyKey, never>
         Returns: {
           kind: string
           locked: boolean
         }[]
+      }
+      patient_link_email: { Args: { _user_id: string }; Returns: string }
+      patient_link_enforced: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      patient_link_mark: {
+        Args: { _by: string; _method: string; _user_id: string }
+        Returns: undefined
+      }
+      patient_link_scope_has_email: {
+        Args: { _clinic_id: string; _email: string; _professional_id: string }
+        Returns: boolean
       }
       purge_expired_clinic_trial: {
         Args: { _clinic_id: string }
@@ -7440,6 +7500,15 @@ export type Database = {
       }
       user_has_active_pro_subscription: {
         Args: { _user_id: string }
+        Returns: boolean
+      }
+      verify_patient_link_by_assessment: {
+        Args: { _assessment_id: string }
+        Returns: boolean
+      }
+      verify_patient_link_by_hep: { Args: { _token: string }; Returns: boolean }
+      verify_patient_link_by_patient_token: {
+        Args: { _token: string }
         Returns: boolean
       }
     }

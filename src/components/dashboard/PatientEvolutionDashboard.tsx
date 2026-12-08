@@ -6,6 +6,7 @@ import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import SessionNotesSection from "./SessionNotesSection";
 import PatientListView from "./patient-evolution/PatientListView";
 import PatientDetailView from "./patient-evolution/PatientDetailView";
+import { PendingPatientAccountsNotice } from "./patient-evolution/PatientAccountLink";
 import { ClinicalImpressionCard, TreatmentPaidRetry, TreatmentUnlockCTA, normalizeTestResults } from "./patient-evolution/shared";
 import { questionnaires } from "@/data/questionnaireData";
 import { regionsByView } from "@/components/assessment/painMapData";
@@ -1293,6 +1294,8 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
   // Patient list view
   if (!patient) {
     return (
+      <>
+      {!isDemo && <PendingPatientAccountsNotice clinicId={clinicId} professionalId={professionalId} />}
       <PatientListView
         t={t}
         language={language}
@@ -1349,6 +1352,7 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
         deletingPatient={deletingPatient}
         handleDeletePatient={handleDeletePatient}
       />
+      </>
     );
   }
 
