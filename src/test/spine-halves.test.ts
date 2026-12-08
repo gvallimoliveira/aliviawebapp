@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { clickableRegionsByView, expandWholeSpineRegions, getAllRegions, regionsByView, spineWholeOf, SPINE_HALVES } from "@/components/assessment/painMapData";
+import { clickableRegionsByView, expandWholeSpineRegions, spineCounterparts, getAllRegions, regionsByView, spineWholeOf, SPINE_HALVES } from "@/components/assessment/painMapData";
 import { computePainExtent, suggestDistribution } from "@/lib/painExtent";
 import { resolveCluster } from "@/lib/painConditions";
 import { getApplicableQuestionnaires } from "@/data/questionnaireData";
 import { getTestsForRegions } from "@/data/functionalTestsData";
 import { spineRegionsFrom } from "@/lib/spineBiomechanics";
 import { formatPainRegions } from "../../supabase/functions/_shared/transactional-email-templates/followUpContent";
+
+import { keepManualRegions, manualGroupOf } from "@/lib/manualRegionList";
 
 const halves = Object.values(SPINE_HALVES).flat();
 
@@ -63,5 +65,20 @@ describe("posterior spine split into left and right", () => {
     expect(formatPainRegions(["lower_back_left"], "pt")).toBe("região lombar esquerda");
     expect(formatPainRegions(["cervical_post_right"], "pt")).toBe("região cervical direita");
     expect(formatPainRegions(["thoracic_post_left"], "en")).toBe("left thoracic region");
+  });
+
+  it("keeps a half marked by the patient when the professional opens the manual list", () => {
+    expect(keepManualRegions(halves)).toEqual(halves);
+    expect(manualGroupOf("cervical_post_left")).toBe("head_neck");
+    for (const h of ["thoracic_post_left", "thoracic_post_right", "lower_back_left", "lower_back_right"]) expect(manualGroupOf(h)).toBe("trunk");
+    for (const whole of Object.keys(SPINE_HALVES)) expect(manualGroupOf(whole)).toBeTruthy();
+    // vistas laterais seguem fora da lista
+    expect(manualGroupOf("cervical_left")).toBeNull();
+  });
+
+  it("never keeps a whole spine region together with its own halves", () => {
+    expect(spineCounterparts("lower_back_left")).toEqual(["lower_back"]);
+    expect(spineCounterparts("lower_back")).toEqual(["lower_back_left", "lower_back_right"]);
+    expect(spineCounterparts("left_knee")).toEqual([]);
   });
 });

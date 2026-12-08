@@ -89,9 +89,9 @@ export const clickableRegionsByView: Record<View, ClickableRegion[]> = {
     { id: "left_shoulder_back", label_pt: "Ombro Esq. (post.)", label_en: "L. Shoulder (post.)",
       d: "M55,87 L59,97 C54,82 41,91 38,117 L60,118 C60,80 66,94 59,89 L62,94 Z" },
     { id: "right_shoulder_back", label_pt: "Ombro Dir. (post.)", label_en: "R. Shoulder (post.)",
-      d: "M128,78 L138,86 C140,66 144,91 153,124 L127,115 C140,80 117,95 133,80 L122,83 Z" },
+      d: "M128,78 L138,86 C145,82 144,91 153,124 L127,115 C137,86 117,95 133,80 L122,83 Z" },
     { id: "thoracic_post_left", label_pt: "Torácica Esq.", label_en: "L. Thoracic",
-      d: "M98,81 L98,146 L62,145 L56,88 L76,80 L96,81 Z" },
+      d: "M98,81 L98,146 L64,146 L61,86 L76,80 L96,81 Z" },
     { id: "thoracic_post_right", label_pt: "Torácica Dir.", label_en: "R. Thoracic",
       d: "M98,81 L110,80 L119,81 L132,80 L131,147 L98,146 Z" },
     { id: "lower_back_left", label_pt: "Lombar Esq.", label_en: "L. Lower Back",
@@ -163,7 +163,7 @@ export const clickableRegionsByView: Record<View, ClickableRegion[]> = {
     { id: "forearm_left", label_pt: "Antebraço (lat. esq.)", label_en: "Forearm (left lat.)",
       d: "M121,166 L153,160 L156,213 L122,214 Z" },
     { id: "hand_left", label_pt: "Mão (lat. esq.)", label_en: "Hand (left lat.)",
-      d: "M119,214 L178,214 L182,234 C184,244 182,250 178,254 C174,254 168,254 122,249 Z" },
+      d: "M121,205 L148,199 L167,235 C165,243 156,246 152,249 C138,249 128,250 110,235 Z" },
     { id: "thoracic_left", label_pt: "Torácica (lat. esq.)", label_en: "Thoracic (left)",
       d: "M93,130 L95,152 L69,159 L57,128 Z" },
     { id: "lumbar_left", label_pt: "Lombar (lat. esq.)", label_en: "Lumbar (left)",
@@ -174,13 +174,13 @@ export const clickableRegionsByView: Record<View, ClickableRegion[]> = {
     { id: "thigh_left", label_pt: "Coxa (lat. esq.)", label_en: "Thigh (left lat.)",
       d: "M12,223 L87,217 L84,288 L35,287 Z" },
     { id: "knee_left", label_pt: "Joelho (lat. esq.)", label_en: "Knee (left lat.)",
-      d: "M66,284 L134,284 L130,310 L70,310Z" },
+      d: "M33,290 L86,286 L86,308 L40,311 Z" },
     { id: "shin_left", label_pt: "Perna (lat. esq.)", label_en: "Leg (left lat.)",
       d: "M43,307 L93,299 L92,394 L51,391 Z" },
     { id: "ankle_left", label_pt: "Tornozelo (lat. esq.)", label_en: "Ankle (left lat.)",
       d: "M74,380 L124,380 L122,396 L76,396Z" },
     { id: "foot_left", label_pt: "Pé (lat. esq.)", label_en: "Foot (left lat.)",
-      d: "M76,396 L84,391 L96,397 C109,403 102,412 99,413 C93,412 81,414 56,410 C32,410 20,423 16,400 Z" },
+      d: "M70,387 L89,385 L96,397 C109,403 102,412 99,413 C93,412 81,414 56,410 C32,410 20,423 16,400 Z" },
 
   ],
 
@@ -197,7 +197,7 @@ export const clickableRegionsByView: Record<View, ClickableRegion[]> = {
     { id: "arm_right", label_pt: "Braço (lat. dir.)", label_en: "Arm (right lat.)",
       d: "M60,112 L88,130 L60,156 L34,136 Z" },
     { id: "elbow_right", label_pt: "Cotovelo (lat. dir.)", label_en: "Elbow (right lat.)",
-      d: "M34,136 L52,140 L57,175 L29,168 Z" },
+      d: "M31,148 L48,149 L57,175 L29,168 Z" },
     { id: "forearm_right", label_pt: "Antebraço (lat. dir.)", label_en: "Forearm (right lat.)",
       d: "M25,171 L57,175 L47,222 L26,214 Z" },
     { id: "hand_right", label_pt: "Mão (lat. dir.)", label_en: "Hand (right lat.)",
@@ -209,9 +209,9 @@ export const clickableRegionsByView: Record<View, ClickableRegion[]> = {
     { id: "hip_right", label_pt: "Quadril (lat. dir.)", label_en: "Hip (right lat.)",
       d: "M78,186 L121,199 L141,228 L63,233 Z" },
     { id: "thigh_right", label_pt: "Coxa (lat. dir.)", label_en: "Thigh (right lat.)",
-      d: "M64,208 L142,208 L134,284 L68,284Z" },
+      d: "M69,229 L130,216 L128,295 L83,296 Z" },
     { id: "knee_right", label_pt: "Joelho (lat. dir.)", label_en: "Knee (right lat.)",
-      d: "M74,288 L124,291 L116,323 L71,318 Z" },
+      d: "M80,294 L120,299 L116,323 L71,318 Z" },
     { id: "shin_right", label_pt: "Perna (lat. dir.)", label_en: "Leg (right lat.)",
       d: "M72,310 L108,324 L100,402 L65,399 Z" },
     { id: "ankle_right", label_pt: "Tornozelo (lat. dir.)", label_en: "Ankle (right lat.)",
@@ -224,7 +224,7 @@ export const clickableRegionsByView: Record<View, ClickableRegion[]> = {
 /**
  * Regiões inteiras da coluna posterior. Deixaram de ser clicáveis no mapa (foram
  * divididas em esquerda/direita), mas seguem válidas: avaliações antigas, a lista
- * da avaliação manual (lado vem pelos refinamentos) e importações externas as usam.
+ * da avaliação manual (ao lado das metades, para dor central ou bilateral) e importações externas as usam.
  */
 export const wholeSpineRegions: ClickableRegion[] = [
   { id: "cervical", label_pt: "Cervical (posterior)", label_en: "Cervical (posterior)",
@@ -248,6 +248,12 @@ const HALF_TO_WHOLE: Record<string, string> = Object.fromEntries(
 
 /** Metade posterior da coluna → região inteira; demais ids voltam nulos. */
 export const spineWholeOf = (id: string): string | null => HALF_TO_WHOLE[id] ?? null;
+
+/** Ids que não convivem com este na mesma seleção: a região inteira para uma metade, as metades para a inteira. */
+export const spineCounterparts = (id: string): string[] => {
+  const whole = HALF_TO_WHOLE[id];
+  return whole ? [whole] : SPINE_HALVES[id] ?? [];
+};
 
 /** Troca a região inteira pelas duas metades, para o mapa clicável. Devolve a mesma lista quando nada muda. */
 export function expandWholeSpineRegions(ids: string[]): string[] {

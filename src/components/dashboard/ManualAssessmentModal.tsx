@@ -33,7 +33,8 @@ import { questionnaires, getApplicableQuestionnaires, type QuestionnaireResult }
 import { selectKneeInstrument, kneeReasonLabel, KNEE_REGION_IDS, KNEE_INSTRUMENT_IDS, type KneeInstrumentId } from "@/lib/kneeQuestionnaireSelection";
 import { createShortAppLink } from "@/lib/shortLink";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
-import { regionsByView } from "@/components/assessment/painMapData";
+import { regionsByView, spineCounterparts, spineWholeOf } from "@/components/assessment/painMapData";
+import { REGION_GROUPS_DEF, SIMPLIFIED_EXCLUDED_IDS, type RegionGroup } from "@/lib/manualRegionList";
 import QuestionnaireStep from "@/components/assessment/QuestionnaireStep";
 import QuestionnaireAnswersView from "@/components/assessment/QuestionnaireAnswersView";
 import { useVoiceRecorderSession } from "@/contexts/VoiceRecorderContext";
@@ -120,58 +121,6 @@ const DemoShield = ({
     </div>
   );
 };
-
-// ─── Body region grouping: proximal → distal, alphabetical within each group ───
-type RegionGroup = { key: string; label_pt: string; label_en: string; ids: string[] };
-
-const REGION_GROUPS_DEF: { key: string; label_pt: string; label_en: string; match: (id: string) => boolean }[] = [
-  { key: "head_neck", label_pt: "Cabeça e Pescoço", label_en: "Head & Neck",
-    match: (id) => id.startsWith("head") || id.startsWith("cervical") },
-  { key: "trunk", label_pt: "Tronco (Tórax / Abdômen / Coluna)", label_en: "Trunk (Chest / Abdomen / Spine)",
-    match: (id) => ["chest", "abdomen", "thoracic", "lower_back"].includes(id) || id.startsWith("thoracic_") || id.startsWith("lumbar_") },
-  { key: "upper_proximal", label_pt: "Membro Superior — Proximal (Ombro / Braço)", label_en: "Upper Limb — Proximal (Shoulder / Arm)",
-    match: (id) => id.includes("shoulder") || (id.includes("arm") && !id.includes("forearm")) },
-  { key: "upper_distal", label_pt: "Membro Superior — Distal (Cotovelo / Antebraço / Mão)", label_en: "Upper Limb — Distal (Elbow / Forearm / Hand)",
-    match: (id) => id.includes("elbow") || id.includes("forearm") || id.includes("hand") },
-  { key: "pelvis_hip", label_pt: "Pelve e Quadril (incl. Glúteo)", label_en: "Pelvis & Hip (incl. Gluteal)",
-    match: (id) => id.includes("hip") || id.includes("gluteal") || id.includes("sij") || id.includes("sacr") },
-  { key: "lower_proximal", label_pt: "Membro Inferior — Proximal (Coxa / Joelho)", label_en: "Lower Limb — Proximal (Thigh / Knee)",
-    match: (id) => id.includes("thigh") || id.includes("knee") },
-  { key: "lower_distal", label_pt: "Membro Inferior — Distal (Perna / Panturrilha / Tornozelo / Pé)", label_en: "Lower Limb — Distal (Leg / Calf / Ankle / Foot)",
-    match: (id) => id.includes("shin") || id.includes("calf") || id.includes("ankle") || id.includes("foot") },
-];
-
-/**
- * IDs excluídos da tabela de seleção simplificada (1ª etapa do mapa).
- * Remove vistas laterais (left/right) e duplicatas da vista posterior
- * que já são cobertas pela vista frontal + refinamento anatômico.
- */
-const SIMPLIFIED_EXCLUDED_IDS = new Set<string>([
-  // Vista lateral esquerda
-  "head_left", "cervical_left", "shoulder_left", "arm_left", "elbow_left",
-  "forearm_left", "hand_left", "thoracic_left", "lumbar_left", "hip_left",
-  "thigh_left", "knee_left", "shin_left", "ankle_left", "foot_left",
-  // Vista lateral direita
-  "head_right", "cervical_right", "shoulder_right", "arm_right", "elbow_right",
-  "forearm_right", "hand_right", "thoracic_right", "lumbar_right", "hip_right",
-  "thigh_right", "knee_right", "shin_right", "ankle_right", "foot_right",
-  // Vista posterior — duplicatas de cabeça e membros
-  // (mantemos `cervical` da vista posterior, pois "dor cervical" é anatomicamente
-  // posterior/postero-lateral; `cervical_front` permanece na lista como
-  // "Pescoço (anterior)" para queixas antero-laterais.)
-  "head_back",
-  // Metades posteriores da coluna: na lista o lado vem pelos refinamentos da região inteira.
-  "cervical_post_left", "cervical_post_right", "thoracic_post_left", "thoracic_post_right",
-  "lower_back_left", "lower_back_right",
-  "left_shoulder_back", "right_shoulder_back",
-  "left_arm_back", "right_arm_back",
-  "left_elbow_back", "right_elbow_back",
-  "left_forearm_back", "right_forearm_back",
-  "left_hand_back", "right_hand_back",
-  "left_knee_back", "right_knee_back",
-  "left_ankle_back", "right_ankle_back",
-  "left_foot_back", "right_foot_back",
-]);
 
 interface ManualAssessmentModalProps {
   open: boolean;
@@ -665,6 +614,9 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     return ax ? (isPt ? ax.label_pt : ax.label_en) : value;
   };
 
+  // Metade da coluna já diz o lado no próprio nome: não repete a pergunta de lado.
+  const refinableRegions = painRegions.filter((id) => !spineWholeOf(id));
+
   const toggleRegion = (id: string) => {
     if (demoMode) {
       // In demo mode, clicking any region toggles the mock pain regions as a group.
@@ -674,24 +626,29 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
       return;
     }
     setPainRegions((prev) => {
-      const next = prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id];
+      // Coluna: região inteira e suas metades não convivem — marcar uma solta a outra,
+      // para a mesma queixa não ser contada duas vezes.
+      const dropped = prev.includes(id) ? [id] : spineCounterparts(id).filter((r) => prev.includes(r));
+      const next = prev.includes(id)
+        ? prev.filter((r) => r !== id)
+        : [...prev.filter((r) => !dropped.includes(r)), id];
       setPainScoresPerRegion((m) => {
         const out = { ...m };
         if (next.includes(id) && out[id] === undefined) out[id] = painScore;
-        if (!next.includes(id)) delete out[id];
+        for (const r of dropped) delete out[r];
         return out;
       });
       setPainTypesPerRegion((m) => {
         const out = { ...m };
         if (next.includes(id) && out[id] === undefined && painType) out[id] = painType;
-        if (!next.includes(id)) delete out[id];
+        for (const r of dropped) delete out[r];
         return out;
       });
-      // Limpa refinamentos quando a região é desmarcada
+      // Limpa refinamentos das regiões desmarcadas
       setPainRegionRefinements((m) => {
-        if (next.includes(id)) return m;
+        if (!dropped.some((r) => m[r])) return m;
         const out = { ...m };
-        delete out[id];
+        for (const r of dropped) delete out[r];
         return out;
       });
       // Sugere automaticamente "enviar depois" quando há 3+ regiões.
@@ -2440,7 +2397,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                 {/* Refinamento anatômico aparece NO TOPO assim que houver
                     regiões marcadas — evita que fique escondido abaixo da
                     lista de seleção. */}
-                {painRegions.length > 0 && (
+                {refinableRegions.length > 0 && (
                   <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-3">
                     <div>
                       <Label className="text-xs font-semibold text-foreground">
@@ -2453,7 +2410,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                       </p>
                     </div>
                     <div className="space-y-2">
-                      {painRegions.map((id) => {
+                      {refinableRegions.map((id) => {
                         const lbl = regionLabelMap[id];
                         const axes = getRefinementAxes(id);
                         const group = getRegionGroup(id);
