@@ -9,7 +9,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { setSeo, setOrganizationJsonLd } from "@/lib/seo";
-import LgpdBadge from "@/components/LgpdBadge";
 import logoAlivia from "@/assets/logo-alivia.png";
 import guilhermePhoto from "@/assets/guilherme-founder.jpeg";
 import AppVersionBadge from "@/components/AppVersionBadge";
@@ -379,7 +378,7 @@ const GatewayModern = () => {
                 </li>
                 <li className="flex items-start gap-2 text-sm text-foreground">
                   <BookOpen className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
-                  {language === "pt" ? "Trilhas clínicas e biblioteca de evidências" : language === "es" ? "Rutas clínicas y biblioteca de evidencia" : "Clinical tracks and evidence library"}
+                  {language === "pt" ? "Trilhas clínicas" : language === "es" ? "Rutas clínicas" : "Clinical tracks"}
                 </li>
                 <li className="flex items-start gap-2 text-sm text-foreground">
                   <Lightbulb className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
@@ -429,7 +428,7 @@ const GatewayModern = () => {
 
       </main>
 
-      <LgpdBadge />
+      <p data-testid="home-data-note" className="relative z-10 container mx-auto max-w-3xl px-4 py-8 text-center text-sm text-muted-foreground">{t("gateway.data_note")}</p>
 
       <Footer />
     </div>

@@ -47,6 +47,8 @@ const BLOG_FALLBACK = path.resolve(__dirname, "../seo/blog-posts.json");
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const FALLBACK_SCRIPT = /\s*<script\b[^>]*id="fallback-robots"[^>]*>[\s\S]*?<\/script>/;
 const JSON_LD_SCRIPT = /\s*<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/g;
+/** Publisher node every page graph carries, so `publisher`/`author` references resolve on the page itself. */
+export const ORGANIZATION = { "@type": "Organization", "@id": `${SITE}/#organization`, name: SITE_NAME, url: `${SITE}/`, logo: `${SITE}/favicon.png` };
 const canonical = (p: string) => (p === "/" ? `${SITE}/` : `${SITE}${p}`);
 const breadcrumb = (items: [string, string][]) => ({
   "@type": "BreadcrumbList",
@@ -94,7 +96,8 @@ export function renderStaticPage(html: string, s: Snapshot): string {
   // One JSON-LD block per page: the home keeps the one written in index.html.
   if (s.path !== "/" || s.jsonLd?.length) html = html.replace(JSON_LD_SCRIPT, "");
   if (s.jsonLd?.length) {
-    const graph = { "@context": "https://schema.org", "@graph": s.jsonLd };
+    const hasOrg = s.jsonLd.some((n) => (n as { "@id"?: string })?.["@id"] === ORGANIZATION["@id"]);
+    const graph = { "@context": "https://schema.org", "@graph": hasOrg ? s.jsonLd : [ORGANIZATION, ...s.jsonLd] };
     html = html.replace("</head>", `    <script type="application/ld+json" data-seo="jsonld">${JSON.stringify(graph).replace(/</g, "\\u003c")}</script>\n  </head>`);
   }
   const body = s.body ?? textBody(s);
@@ -186,6 +189,9 @@ export function blogIndexPage(index: Snapshot, posts: BlogRow[]): Snapshot {
   };
 }
 
+/** Paths the fallback guard leaves indexable. */
+export const publicPaths = (pages: Snapshot[]) => pages.filter((s) => !s.noindex).map((s) => s.path);
+
 export function buildSitemap(pages: Snapshot[]): string {
   const rows = pages.filter((s) => !s.noindex && s.sitemap !== false).map((s) =>
     `  <url><loc>${canonical(s.path)}</loc>${s.lastmod ? `<lastmod>${s.lastmod}</lastmod>` : ""}</url>`);
@@ -246,8 +252,8 @@ export function staticPagesPlugin(): Plugin {
       const indexPath = path.join(outDir, "index.html");
       if (!fs.existsSync(indexPath) || !fs.existsSync(SNAPSHOTS)) return;
       const pages = await allSnapshots();
-      // Routes with a file of their own are never treated as unknown by the fallback guard.
-      const base = fs.readFileSync(indexPath, "utf8").replace("/*__PUBLIC_PATHS__*/", pages.map((s) => JSON.stringify(s.path)).join(","));
+      // Only indexable pages are public for the fallback guard; noindex pages carry their own robots tag.
+      const base = fs.readFileSync(indexPath, "utf8").replace("/*__PUBLIC_PATHS__*/", publicPaths(pages).map((p) => JSON.stringify(p)).join(","));
       for (const s of pages) {
         const target = s.path === "/" ? indexPath : path.join(outDir, s.path, "index.html");
         fs.mkdirSync(path.dirname(target), { recursive: true });

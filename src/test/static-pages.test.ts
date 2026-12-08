@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blogSnapshots, buildSitemap, pagesWith, renderInclinometerHead, renderStaticPage, type BlogRow, type Snapshot } from "../../plugins/staticPagesPlugin";
+import { ORGANIZATION, blogSnapshots, buildSitemap, pagesWith, publicPaths, renderInclinometerHead, renderStaticPage, type BlogRow, type Snapshot } from "../../plugins/staticPagesPlugin";
 import { INDEXABLE_PATHS, NOINDEX_FOLLOW_PATHS, canonicalFor, robotsFor } from "@/lib/publicRoutes";
 import { PRO_PLAN_PRICE, PRO_PLAN_ANNUAL_TOTAL, PREMIUM_QUARTERLY_PRICE } from "@/constants/pricing";
 
@@ -35,7 +35,7 @@ describe("static public pages", () => {
     const withBase = base.replace("</head>", '<script type="application/ld+json">{"@type":"Organization"}</script></head>');
     const html = renderStaticPage(withBase, { ...snap, jsonLd: [{ "@type": "SoftwareApplication" }, { "@type": "BreadcrumbList" }] });
     expect(html.match(/application\/ld\+json/g)).toHaveLength(1);
-    expect(html).toContain('"@graph":[{"@type":"SoftwareApplication"},{"@type":"BreadcrumbList"}]');
+    expect(html).toContain('{"@type":"SoftwareApplication"},{"@type":"BreadcrumbList"}]');
     expect(renderStaticPage(withBase, snap)).not.toContain("application/ld+json");
     expect(renderStaticPage(withBase, { ...snap, path: "/" }).match(/application\/ld\+json/g)).toHaveLength(1);
   });
@@ -109,6 +109,30 @@ describe("blog articles and sitemap", () => {
     expect(xml).toContain("<loc>https://aliviawebapp.com.br/blog/a</loc><lastmod>2026-03-06</lastmod>");
     expect(xml).not.toContain("/studio");
     expect(xml).not.toContain("/links");
+  });
+});
+
+describe("noindex pages and publisher node", () => {
+  const base = '<html><head><title>x</title><meta name="robots" content="index, follow" /></head><body><div id="root"></div></body></html>';
+  it("keeps demos, Studio, professional signup and /links out of the public list and the sitemap", () => {
+    const snapshots = JSON.parse(fs.readFileSync("seo/page-snapshots.json", "utf8")) as Snapshot[];
+    const hidden = ["/profissionais/demo", "/clinica/demo", "/para-pacientes/demo", "/studio", "/studio-pro", "/professional/register", "/links"];
+    const xml = buildSitemap(snapshots);
+    for (const route of hidden) {
+      const page = snapshots.find((s) => s.path === route)!;
+      expect(publicPaths(snapshots)).not.toContain(route);
+      expect(xml).not.toContain(`${route}</loc>`);
+      expect(renderStaticPage(base, page)).toContain('<meta name="robots" content="noindex, follow" />');
+      expect(robotsFor(route)).toBe("noindex, follow");
+    }
+  });
+  it("adds the Organization node to every page graph exactly once", () => {
+    const page = { path: "/clinica", title: "t", description: "d", text: "", jsonLd: [{ "@type": "WebPage", publisher: { "@id": ORGANIZATION["@id"] } }] };
+    const graph = JSON.parse(renderStaticPage(base, page).match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)![1])["@graph"];
+    expect(graph.filter((n: { "@id"?: string }) => n["@id"] === "https://aliviawebapp.com.br/#organization")).toHaveLength(1);
+    expect(graph[0]).toMatchObject({ "@type": "Organization", name: "Aliv.iA", url: "https://aliviawebapp.com.br/", logo: "https://aliviawebapp.com.br/favicon.png" });
+    const twice = JSON.parse(renderStaticPage(base, { ...page, jsonLd: [ORGANIZATION, ...page.jsonLd] }).match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)![1])["@graph"];
+    expect(twice).toHaveLength(2);
   });
 });
 

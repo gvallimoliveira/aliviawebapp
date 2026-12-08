@@ -6,11 +6,13 @@ export const SITE_URL = "https://aliviawebapp.com.br";
 
 export const INDEXABLE_PATHS = [
   "/", "/profissionais", "/clinica", "/para-pacientes", "/academico", "/blog", "/inclinometro",
-  "/suporte", "/clinica/suporte", "/academico/suporte", "/privacidade", "/termos", "/links",
+  "/suporte", "/clinica/suporte", "/academico/suporte", "/privacidade", "/termos",
 ] as const;
 
-/** Demonstrations: readable and followable, but not search results. */
-export const NOINDEX_FOLLOW_PATHS = ["/para-pacientes/demo", "/profissionais/demo", "/clinica/demo"] as const;
+/** Demonstrations, Studio entry pages, professional signup and the link hub: followable, but not search results. */
+export const NOINDEX_FOLLOW_PATHS = [
+  "/para-pacientes/demo", "/profissionais/demo", "/clinica/demo", "/studio", "/studio-pro", "/professional/register", "/links",
+] as const;
 
 export type RobotsValue = "index, follow" | "noindex, follow" | "noindex, nofollow";
 

@@ -27,7 +27,7 @@ const ProfessionalLandingBody = () => {
       </section>
       <section data-testid="pro-journey-during" className="bg-muted/30 py-14 md:py-20">
         <div className={`${sectionClass} grid gap-8 md:grid-cols-2`}>
-          <div><p className="mb-3 text-sm font-semibold text-primary">03 · {c.during}</p><h2 className="text-3xl font-bold">{c.duringTitle}</h2><p className="mt-5 leading-relaxed text-muted-foreground">{c.duringBody}</p><p className="mt-6 border-l-2 border-primary pl-4 text-sm font-medium">“{c.complement}”</p></div>
+          <div><p className="mb-3 text-sm font-semibold text-primary">03 · {c.during}</p><h2 className="text-3xl font-bold">{c.duringTitle}</h2><p className="mt-5 leading-relaxed text-muted-foreground">{c.duringBody}</p><p className="mt-5 leading-relaxed text-muted-foreground">{c.complement}</p></div>
           <div className="rounded-2xl border border-border bg-card p-6"><List items={journeyItems("during", language)} /></div>
         </div>
       </section>

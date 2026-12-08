@@ -612,4 +612,6 @@
 - [ ] Parte 2: JSON-LD completo por página (FAQPage clínica/pacientes/inclinômetro, MedicalWebPage, autor), correções de texto das páginas de venda, seção "Como medir" + FAQ do inclinômetro, página de autor e referências do blog, checklist de imagens. Aguarda conferência da Parte 1.
 - [ ] Parte 3: medição (GA4 com aceite de cookies, eventos, UTMs, pixel). Aguarda o ID G-… do Guilherme.
 - Premium trimestral (R$ 197): decisão do Guilherme em 08/12 — não alterar nada.
-- Limite conhecido: a hospedagem responde 200 para endereço inexistente (sem status 404 real).
+- [x] Ajustes da Parte 1 (08/12): textos da página inicial, demos/Studio/cadastro profissional/links fora da busca, Organization em todo JSON-LD, frase de /profissionais sem aspas. Aguarda conferência para publicar.
+- Limite conhecido: a hospedagem responde 200 para endereço inexistente e não processa `_headers`/X-Robots-Tag; `404.html` não é documentado. O script do arquivo inicial continua sendo o mecanismo.
+- [ ] /studio não abre na prévia de desenvolvimento (peça indefinida ao montar); abre no site gerado. Origem não investigada.
