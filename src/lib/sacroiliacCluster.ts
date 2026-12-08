@@ -30,6 +30,8 @@ const SIJ_REGION_IDS = [
   "left_gluteal",
   "gluteal",
   "lower_back",
+  "lower_back_left",
+  "lower_back_right",
   "lumbar",
   "right_hip",
   "left_hip",

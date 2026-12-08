@@ -228,8 +228,10 @@ export const formatPainRegions = (value: unknown, language: unknown): string => 
   if (!Array.isArray(value)) return ''
   const regions = value.slice(0, 8).flatMap((entry) => {
     if (typeof entry !== 'string' || entry.length > 80) return []
-    const side = entry.startsWith('left_') ? 'left' : entry.startsWith('right_') ? 'right' : null
-    const withoutSide = entry.replace(/^(left|right)_/, '')
+    // Metades posteriores da coluna trazem o lado no fim do id.
+    const half = entry.match(/^(?:(cervical|thoracic)_post|(lower_back))_(left|right)$/)
+    const side = half ? (half[3] as 'left' | 'right') : entry.startsWith('left_') ? 'left' : entry.startsWith('right_') ? 'right' : null
+    const withoutSide = half ? (half[1] ?? half[2]) : entry.replace(/^(left|right)_/, '')
     const raw = withoutSide === 'lower_back' ? withoutSide : withoutSide.replace(/_(back|front|ant|post)$/, '')
     const base = baseRegions[raw]?.[lang]
     if (!base) return []

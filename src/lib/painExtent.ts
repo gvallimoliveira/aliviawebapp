@@ -81,6 +81,9 @@ const GROUP_PATTERNS: [RegExp, BodyPartGroup][] = [
   [/foot|heel|plantar/, "foot"],
 ];
 
+/** Metades posteriores da coluna no mapa de dor (ver `SPINE_HALVES` em painMapData). */
+const SPINE_HALF = /^(cervical|thoracic)_post_(left|right)$|^lower_back_(left|right)$/;
+
 const SIDE_PATTERNS: [RegExp, "left" | "right"][] = [
   [/(^|_)left(_|$)|_left$|^left_/, "left"],
   [/(^|_)right(_|$)|_right$|^right_/, "right"],
@@ -125,15 +128,23 @@ export function computePainExtent(regions: string[] | null | undefined): PainExt
     };
   }
 
-  const segments = new Map<string, BodyPartGroup>();
+  // Metade posterior da coluna (esq./dir.) conta como o mesmo segmento central com meia
+  // superfície: marcar os dois lados equivale à antiga região inteira, sem inflar a extensão.
+  const segments = new Map<string, number>();
   for (const id of ids) {
     const { group, side } = describeRegion(id);
-    segments.set(`${group}:${side}`, group);
+    const full = GROUP_SURFACE_WEIGHT[group];
+    if (SPINE_HALF.test(id.toLowerCase())) {
+      const key = `${group}:central`;
+      segments.set(key, Math.min(full, (segments.get(key) ?? 0) + full / 2));
+    } else {
+      segments.set(`${group}:${side}`, full);
+    }
   }
 
   let raw = 0;
-  for (const group of segments.values()) {
-    raw += GROUP_SURFACE_WEIGHT[group];
+  for (const weight of segments.values()) {
+    raw += weight;
   }
   const surfacePercent = Math.round(Math.min(raw, 100) * 10) / 10;
 

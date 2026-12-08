@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { purposeCopy } from "./AssessmentPurposeFields";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
@@ -6,7 +6,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { regionsByView, getAllRegions, type View, type ClickableRegion } from "./painMapData";
+import { clickableRegionsByView as regionsByView, expandWholeSpineRegions, getAllRegions, type View, type ClickableRegion } from "./painMapData";
 import PainMapPathEditor from "./PainMapPathEditor";
 import { ENABLE_PAINMAP_V2 } from "@/lib/featureFlags";
 import { computePainExtent } from "@/lib/painExtent";
@@ -37,6 +37,13 @@ const PainMap = ({ selectedRegions, onRegionsChange, purpose = "pain" }: PainMap
   const [debugMode, setDebugMode] = useState(false);
   const [editedRegions, setEditedRegions] = useState<Record<View, ClickableRegion[]>>({ ...regionsByView });
   const [selectedEditRegion, setSelectedEditRegion] = useState<string | null>(null);
+
+  // Registro antigo com a coluna inteira marcada: no mapa vira as duas metades, para o lado poder ser ajustado.
+  useEffect(() => {
+    const expanded = expandWholeSpineRegions(selectedRegions);
+    if (expanded !== selectedRegions) onRegionsChange(expanded);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedRegions]);
 
   const toggleRegion = (regionId: string) => {
     if (selectedRegions.includes(regionId)) {

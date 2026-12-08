@@ -14,7 +14,8 @@ export interface ClickableRegion {
 // container as the SVG so coordinates match pixel-perfectly.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const regionsByView: Record<View, ClickableRegion[]> = {
+/** Regiões clicáveis do mapa (o que o editor de debug salva e o paciente toca). */
+export const clickableRegionsByView: Record<View, ClickableRegion[]> = {
 
   // ═══════════════════════════════════════════════════════════════════════════
   // FRONT VIEW
@@ -80,16 +81,23 @@ export const regionsByView: Record<View, ClickableRegion[]> = {
   back: [
     { id: "head_back", label_pt: "Cabeça (post.)", label_en: "Head (post.)",
       d: "M97,14 C86,14 78,14 78,22 C74,41 78,51 89,57 L111,52 C116,36 116,32 111,27 C113,20 108,17 100,15 Z" },
-    { id: "cervical", label_pt: "Cervical (posterior)", label_en: "Cervical (posterior)",
-      d: "M81,53 L109,55 L114,82 L79,82 Z" },
+    // Coluna posterior dividida na linha média (x=98): esquerda do paciente = esquerda da imagem.
+    { id: "cervical_post_left", label_pt: "Cervical Esq. (post.)", label_en: "L. Cervical (post.)",
+      d: "M81,53 L98,54 L98,82 L79,82 Z" },
+    { id: "cervical_post_right", label_pt: "Cervical Dir. (post.)", label_en: "R. Cervical (post.)",
+      d: "M98,54 L109,55 L114,82 L98,82 Z" },
     { id: "left_shoulder_back", label_pt: "Ombro Esq. (post.)", label_en: "L. Shoulder (post.)",
-      d: "M55,87 L49,81 C60,66 41,91 41,108 L72,112 C60,80 66,94 65,82 L71,91 Z" },
+      d: "M55,87 L59,97 C54,82 41,91 38,117 L60,118 C60,80 66,94 59,89 L62,94 Z" },
     { id: "right_shoulder_back", label_pt: "Ombro Dir. (post.)", label_en: "R. Shoulder (post.)",
       d: "M128,78 L138,86 C140,66 144,91 153,124 L127,115 C140,80 117,95 133,80 L122,83 Z" },
-    { id: "thoracic", label_pt: "Torácica", label_en: "Thoracic",
-      d: "M89,75 L106,79 L119,81 L132,80 L131,147 L69,143 L68,80 L75,84 Z" },
-    { id: "lower_back", label_pt: "Lombar", label_en: "Lower Back",
-      d: "M67,152 L129,152 L131,189 L69,187 Z" },
+    { id: "thoracic_post_left", label_pt: "Torácica Esq.", label_en: "L. Thoracic",
+      d: "M98,81 L98,146 L62,145 L56,88 L76,80 L96,81 Z" },
+    { id: "thoracic_post_right", label_pt: "Torácica Dir.", label_en: "R. Thoracic",
+      d: "M98,81 L110,80 L119,81 L132,80 L131,147 L98,146 Z" },
+    { id: "lower_back_left", label_pt: "Lombar Esq.", label_en: "L. Lower Back",
+      d: "M67,152 L98,152 L98,188 L69,187 Z" },
+    { id: "lower_back_right", label_pt: "Lombar Dir.", label_en: "R. Lower Back",
+      d: "M98,152 L129,152 L131,189 L98,188 Z" },
     { id: "left_sij", label_pt: "Sacroilíaca Esquerda", label_en: "Left Sacroiliac (SIJ)",
       d: "M87,188 L99,188 L99,210 L91,205 Z" },
     { id: "right_sij", label_pt: "Sacroilíaca Direita", label_en: "Right Sacroiliac (SIJ)",
@@ -133,9 +141,9 @@ export const regionsByView: Record<View, ClickableRegion[]> = {
     { id: "right_ankle_back", label_pt: "Tornozelo Dir. (post.)", label_en: "R. Ankle (post.)",
       d: "M112,380 L130,376 L132,392 L114,396Z" },
     { id: "left_foot_back", label_pt: "Pé Esq. (post.)", label_en: "L. Foot (post.)",
-      d: "M88,392 L93,389 L97,430 C80,420 74,422 82,420 C60,416 75,408 83,398 Z" },
+      d: "M88,392 L93,389 L90,431 C80,420 74,422 82,420 C70,416 75,408 83,398 Z" },
     { id: "right_foot_back", label_pt: "Pé Dir. (post.)", label_en: "R. Foot (post.)",
-      d: "M103,386 L108,397 L117,403 C142,408 110,420 134,420 C104,435 101,430 97,410 Z" },
+      d: "M103,386 L108,397 L117,403 C117,409 110,420 117,419 C104,435 101,430 97,410 Z" },
   ],
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -211,6 +219,46 @@ export const regionsByView: Record<View, ClickableRegion[]> = {
     { id: "foot_right", label_pt: "Pé (lat. dir.)", label_en: "Foot (right lat.)",
       d: "M76,402 L109,410 L126,414 C132,414 128,420 120,424 C108,428 90,426 67,430 C68,414 64,406 68,400 Z" },
   ],
+};
+
+/**
+ * Regiões inteiras da coluna posterior. Deixaram de ser clicáveis no mapa (foram
+ * divididas em esquerda/direita), mas seguem válidas: avaliações antigas, a lista
+ * da avaliação manual (lado vem pelos refinamentos) e importações externas as usam.
+ */
+export const wholeSpineRegions: ClickableRegion[] = [
+  { id: "cervical", label_pt: "Cervical (posterior)", label_en: "Cervical (posterior)",
+    d: "M81,53 L109,55 L114,82 L79,82 Z" },
+  { id: "thoracic", label_pt: "Torácica", label_en: "Thoracic",
+    d: "M96,81 L110,80 L119,81 L132,80 L131,147 L62,145 L56,88 L76,80 Z" },
+  { id: "lower_back", label_pt: "Lombar", label_en: "Lower Back",
+    d: "M67,152 L129,152 L131,189 L69,187 Z" },
+];
+
+/** Região inteira → [metade esquerda, metade direita]. */
+export const SPINE_HALVES: Record<string, [string, string]> = {
+  cervical: ["cervical_post_left", "cervical_post_right"],
+  thoracic: ["thoracic_post_left", "thoracic_post_right"],
+  lower_back: ["lower_back_left", "lower_back_right"],
+};
+
+const HALF_TO_WHOLE: Record<string, string> = Object.fromEntries(
+  Object.entries(SPINE_HALVES).flatMap(([whole, halves]) => halves.map((h) => [h, whole])),
+);
+
+/** Metade posterior da coluna → região inteira; demais ids voltam nulos. */
+export const spineWholeOf = (id: string): string | null => HALF_TO_WHOLE[id] ?? null;
+
+/** Troca a região inteira pelas duas metades, para o mapa clicável. Devolve a mesma lista quando nada muda. */
+export function expandWholeSpineRegions(ids: string[]): string[] {
+  if (!ids.some((id) => SPINE_HALVES[id])) return ids;
+  return Array.from(new Set(ids.flatMap((id) => SPINE_HALVES[id] ?? [id])));
+}
+
+/** Todas as regiões conhecidas (clicáveis + inteiras da coluna): rótulos e desenho de qualquer registro. */
+export const regionsByView: Record<View, ClickableRegion[]> = {
+  ...clickableRegionsByView,
+  back: [...wholeSpineRegions, ...clickableRegionsByView.back],
 };
 
 /** Helper to get all regions across all views for chip display */

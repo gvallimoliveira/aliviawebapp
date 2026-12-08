@@ -72,7 +72,7 @@ export function spineRegionsFrom(regions: string[]): { cervical: boolean; thorac
   const r = regions || [];
   const cervical = r.some((id) => id.startsWith("cervical") || id === "neck");
   const thoracolumbar = r.some(
-    (id) => id === "thoracic" || id === "lower_back" || id.startsWith("thoracic_") || id.startsWith("lumbar_"),
+    (id) => id === "thoracic" || id.startsWith("lower_back") || id.startsWith("thoracic_") || id.startsWith("lumbar_"),
   );
   return { cervical, thoracolumbar };
 }

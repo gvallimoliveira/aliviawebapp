@@ -812,9 +812,9 @@ export const questionnaires: QuestionnaireDefinition[] = [
     reference: "Fairbank JCT, Pynsent PB. The Oswestry Disability Index. Spine. 2000;25(22):2940-2953.",
     regionMapping: [
       // Ids reais do mapa de dor (frente/costas/laterais) + aliases legados.
-      "lower_back", "upper_back", "sacral",
+      "lower_back", "lower_back_left", "lower_back_right", "upper_back", "sacral",
       "lumbar_left", "lumbar_right",
-      "thoracic", "thoracic_left", "thoracic_right",
+      "thoracic", "thoracic_left", "thoracic_right", "thoracic_post_left", "thoracic_post_right",
       "sacrum", "left_sij", "right_sij",
       "right_gluteal", "left_gluteal",
     ],
@@ -1029,7 +1029,7 @@ export const questionnaires: QuestionnaireDefinition[] = [
     reference: "Vernon H, Mior S. J Manipulative Physiol Ther. 1991;14(7):409-15.",
     regionMapping: [
       "cervical", "cervical_front", "cervical_left", "cervical_right",
-      "cervical_back",
+      "cervical_back", "cervical_post_left", "cervical_post_right",
       "head", "head_back", "head_left", "head_right",
     ],
     scoringDirection: "higher_worse",
@@ -1389,6 +1389,8 @@ export const psfsQuestionnaire: QuestionnaireDefinition = {
     "lower_back", "upper_back", "sacral", "lumbar_left", "lumbar_right",
     "thoracic", "thoracic_left", "thoracic_right", "sacrum",
     "cervical", "cervical_front", "cervical_left", "cervical_right", "cervical_back",
+    "cervical_post_left", "cervical_post_right", "thoracic_post_left", "thoracic_post_right",
+    "lower_back_left", "lower_back_right",
   ],
   scoringDirection: "higher_better",
   subscaleLabels: { activities: { pt: "Atividades do dia a dia", en: "Daily activities" } },

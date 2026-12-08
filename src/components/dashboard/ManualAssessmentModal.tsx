@@ -160,6 +160,9 @@ const SIMPLIFIED_EXCLUDED_IDS = new Set<string>([
   // posterior/postero-lateral; `cervical_front` permanece na lista como
   // "Pescoço (anterior)" para queixas antero-laterais.)
   "head_back",
+  // Metades posteriores da coluna: na lista o lado vem pelos refinamentos da região inteira.
+  "cervical_post_left", "cervical_post_right", "thoracic_post_left", "thoracic_post_right",
+  "lower_back_left", "lower_back_right",
   "left_shoulder_back", "right_shoulder_back",
   "left_arm_back", "right_arm_back",
   "left_elbow_back", "right_elbow_back",
@@ -624,7 +627,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     // Ordem importa: testar prefixos/ids mais específicos primeiro.
     if (id === "cervical_front") return "cervical_anterior";
     if (id.startsWith("cervical")) return "cervical_posterior";
-    if (id === "lower_back" || id.includes("lumbar")) return "lumbar";
+    if (id.startsWith("lower_back") || id.includes("lumbar")) return "lumbar";
     if (id.includes("thoracic")) return "thoracic";
     if (id.startsWith("head")) return "head";
     if (id === "chest" || id === "abdomen") return "trunk_axial";

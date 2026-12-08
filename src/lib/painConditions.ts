@@ -55,6 +55,13 @@ const REGION_TO_CLUSTER: Record<string, [string, ("right" | "left")?]> = {
   head: ["head"],
   neck: ["cervical"],
   cervical: ["cervical"],
+  // Metades posteriores: mesma condição da coluna (sem lado), para não partir o histórico.
+  cervical_post_left: ["cervical"],
+  cervical_post_right: ["cervical"],
+  thoracic_post_left: ["thoracic"],
+  thoracic_post_right: ["thoracic"],
+  lower_back_left: ["lumbar"],
+  lower_back_right: ["lumbar"],
   upper_back: ["thoracic"],
   thoracic: ["thoracic"],
   mid_back: ["thoracic"],

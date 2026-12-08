@@ -378,7 +378,7 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
   const ankleRegions = ["right_ankle", "left_ankle", "right_ankle_back", "left_ankle_back", "ankle_side"];
   const hipRegions = ["right_hip", "left_hip", "right_hip_back", "left_hip_back", "hip_side"];
   const shoulderRegionsAll = ["right_shoulder", "left_shoulder", "right_shoulder_back", "left_shoulder_back", "shoulder_side"];
-  const cervicalRegions = ["cervical", "cervical_front", "cervical_left", "cervical_right"];
+  const cervicalRegions = ["cervical", "cervical_front", "cervical_left", "cervical_right", "cervical_post_left", "cervical_post_right"];
   const elbowRegions = ["right_elbow", "left_elbow", "right_elbow_back", "left_elbow_back", "elbow_left", "elbow_right"];
 
   const getSelectedSingleRegionType = (): string | null => {
