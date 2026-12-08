@@ -17,6 +17,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import AdminDashboard from "@/components/admin/AdminDashboard";
 import ProfessionalManagement from "@/components/admin/ProfessionalManagement";
 import PartnerManagement from "@/components/admin/PartnerManagement";
+import PatientLinkEnforcementCard from "@/components/admin/PatientLinkEnforcementCard";
 import BlogManagement from "@/components/admin/BlogManagement";
 import SupportTicketManagement from "@/components/admin/SupportTicketManagement";
 import LeadManagement from "@/components/admin/LeadManagement";
@@ -474,6 +475,7 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="patients">
+            <div className="mb-6"><PatientLinkEnforcementCard language={language} /></div>
             <PatientUserManagement language={language} />
           </TabsContent>
 

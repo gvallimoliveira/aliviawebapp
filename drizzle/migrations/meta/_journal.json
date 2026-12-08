@@ -820,6 +820,27 @@
       "when": 1796688257983,
       "tag": "0116_patient_link_existing_account_only_if_older",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796692839584,
+      "tag": "0117_patient_link_email_and_preauthorization",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796693038868,
+      "tag": "0118_patient_link_email_strict_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796693107586,
+      "tag": "0119_patient_link_email_margin",
+      "breakpoints": true
     }
   ]
 }

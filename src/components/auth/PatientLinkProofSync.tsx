@@ -5,11 +5,23 @@ import {
   PATIENT_LINK_PROOF_ADDED, PATIENT_LINK_VERIFIED, PROOF_RPC,
   forgetPatientLinkProofs, readPatientLinkProofs, type PatientLinkProof,
 } from "@/lib/patientLinkProof";
+import { sessionProvesEmail } from "@/lib/patientLinkEmail";
 
-/** After sign-in, replays the link proofs kept on this device so the patient record follows the account. */
+/** After sign-in, confirms the account by the e-mail link it came from or by the link proofs kept on this device. */
 const PatientLinkProofSync = () => {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const userId = user?.id;
+  const cameFromEmail = sessionProvesEmail(session?.access_token);
+
+  useEffect(() => {
+    if (!userId || !cameFromEmail) return;
+    let active = true;
+    // deno-lint-ignore no-explicit-any
+    (supabase.rpc as any)("verify_patient_link_by_email").then(({ data, error }: { data: unknown; error: unknown }) => {
+      if (active && !error && data === true) window.dispatchEvent(new Event(PATIENT_LINK_VERIFIED));
+    });
+    return () => { active = false; };
+  }, [userId, cameFromEmail]);
 
   useEffect(() => {
     if (!userId) return;

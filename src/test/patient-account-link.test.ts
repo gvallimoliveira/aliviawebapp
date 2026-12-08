@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { mergeProof, type PatientLinkProof } from "@/lib/patientLinkProof";
+import { cooldownLeft, LINK_EMAIL_COOLDOWN_MS, sessionProvesEmail } from "@/lib/patientLinkEmail";
 
 const PRO_USER = "00000000-0000-0000-0000-0000000000a0";
 const OTHER_PRO_USER = "00000000-0000-0000-0000-0000000000b0";
@@ -12,11 +13,19 @@ const NEWCOMER = "00000000-0000-0000-0000-000000000011"; // account created afte
 const OLD_ACCOUNT = "00000000-0000-0000-0000-000000000022";
 const GOOGLE = "00000000-0000-0000-0000-000000000033";
 const ASSESSMENT = "00000000-0000-0000-0000-0000000000a1";
+const EMAILER = "00000000-0000-0000-0000-000000000044"; // confirms through the e-mail link
+const SWAPPER = "00000000-0000-0000-0000-000000000055"; // signs in by link, then takes a patient's e-mail
+const RELEASED = "00000000-0000-0000-0000-000000000066"; // account created after the care team released the e-mail
+const LATE = "00000000-0000-0000-0000-000000000077";
 
 let db: PGlite;
 const as = (uid: string) => db.exec(`SET test.uid = '${uid}'`);
 const scalar = async <T>(sql: string) => Object.values((await db.query<Record<string, T>>(sql)).rows[0])[0];
 const count = (fn: string) => scalar<number>(`SELECT count(*)::int FROM public.${fn}`);
+/** Session claims: how the account signed in and when (seconds from now). */
+const signedInBy = (method: string, secondsFromNow: number) =>
+  db.exec(`SELECT set_config('test.jwt', jsonb_build_object('amr', jsonb_build_array(jsonb_build_object(
+    'method', '${method}', 'timestamp', floor(extract(epoch from now()))::bigint + (${secondsFromNow}))))::text, false)`);
 
 beforeAll(async () => {
   db = new PGlite();
@@ -24,6 +33,9 @@ beforeAll(async () => {
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
     CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
+    CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.jwt', true), '')::jsonb $$;
+    CREATE TABLE auth.identities(user_id uuid, provider text, identity_data jsonb);
+    CREATE FUNCTION public.is_admin(_user_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT _user_id = '${PRO_USER}'::uuid $$;
     CREATE TABLE auth.users(id uuid PRIMARY KEY, email text, raw_app_meta_data jsonb DEFAULT '{"providers":["email"]}', created_at timestamptz DEFAULT now());
     CREATE TABLE public.app_config(key text PRIMARY KEY, value jsonb, updated_at timestamptz DEFAULT now());
     CREATE TABLE public.clinics(id uuid, name text, logo_url text);
@@ -49,11 +61,15 @@ beforeAll(async () => {
     $fn$;
     INSERT INTO auth.users(id, email) VALUES ('${PRO_USER}','pro@x.com'), ('${OTHER_PRO_USER}','outro@x.com'), ('${OLD_ACCOUNT}','antigo@x.com');
     INSERT INTO auth.users(id, email, raw_app_meta_data) VALUES ('${GOOGLE}','google@x.com','{"providers":["google"]}');
+    INSERT INTO auth.identities VALUES ('${GOOGLE}','google','{"email":"google@x.com"}');
     INSERT INTO public.professionals VALUES ('${PRO}','Dr. A',null,true,'${PRO_USER}'), ('${OTHER_PRO}','Dr. B',null,true,'${OTHER_PRO_USER}');
   `);
   await db.exec(readFileSync("drizzle/migrations/0102_patient_care_endings.sql", "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0115_patient_account_link_proof.sql", "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0116_patient_link_existing_account_only_if_older.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0117_patient_link_email_and_preauthorization.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0118_patient_link_email_strict_order.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0119_patient_link_email_margin.sql", "utf8"));
   // The professional registers the patients; only "antigo" already has an account at that moment.
   await db.exec(`
     INSERT INTO public.assessments(id, patient_email, professional_id) VALUES ('${ASSESSMENT}','maria@x.com','${PRO}');
@@ -143,5 +159,121 @@ describe("conta criada com o e-mail de um paciente cadastrado", () => {
     list = mergeProof(list, { kind: "assessment", value: "curto" });
     expect(list).toHaveLength(12);
     expect(list.filter((p) => p.value === "token-numero-19")).toHaveLength(1);
+  });
+});
+
+describe("confirmação por e-mail (caminho padrão)", () => {
+  it("só o acesso pelo link aberto depois do pedido confirma a conta", async () => {
+    await db.exec(`
+      INSERT INTO public.patients(email, full_name, professional_id) VALUES ('carla@x.com','Carla','${PRO}');
+      INSERT INTO auth.users(id, email, created_at) VALUES ('${EMAILER}','carla@x.com', now() + interval '1 minute');
+    `);
+    await as(EMAILER);
+    await signedInBy("otp", 30);
+    expect(await scalar(`SELECT public.verify_patient_link_by_email()`)).toBe(false); // nothing was requested
+    expect(await scalar(`SELECT public.request_patient_link_email()`)).toBe("pending");
+    await signedInBy("password", 30);
+    expect(await scalar(`SELECT public.verify_patient_link_by_email()`)).toBe(false); // password proves nothing
+    await signedInBy("otp", -3600);
+    expect(await scalar(`SELECT public.verify_patient_link_by_email()`)).toBe(false); // link opened before the request
+    expect(await count("get_my_care_providers()")).toBe(0);
+    await signedInBy("otp", 30);
+    expect(await scalar(`SELECT public.verify_patient_link_by_email()`)).toBe(true);
+    expect(await scalar(`SELECT public.my_patient_link_status()`)).toBe("verified");
+    expect(await count("get_my_care_providers()")).toBe(1);
+  });
+
+  it("entrar pelo link com o próprio e-mail e depois assumir o e-mail de um paciente não confirma", async () => {
+    await db.exec(`
+      INSERT INTO public.patients(email, full_name, professional_id) VALUES ('dora@x.com','Dora','${PRO}');
+      INSERT INTO auth.users(id, email, created_at) VALUES ('${SWAPPER}','eu@x.com', now() + interval '1 minute');
+    `);
+    await as(SWAPPER);
+    await signedInBy("otp", 2); // even with the sign-in clock slightly ahead
+    expect(await scalar(`SELECT public.request_patient_link_email()`)).toBe("none"); // no record for this e-mail
+    await db.exec(`UPDATE auth.users SET email = 'dora@x.com' WHERE id = '${SWAPPER}'`);
+    expect(await scalar(`SELECT public.request_patient_link_email()`)).toBe("pending");
+    expect(await scalar(`SELECT public.verify_patient_link_by_email()`)).toBe(false);
+    expect(await count("get_my_care_providers()")).toBe(0);
+  });
+
+  it("o aparelho reconhece a sessão vinda do e-mail e respeita o intervalo de reenvio", () => {
+    const token = (amr: unknown) => `x.${btoa(JSON.stringify({ amr })).replace(/\+/g, "-").replace(/\//g, "_")}.y`;
+    expect(sessionProvesEmail(token([{ method: "otp", timestamp: 1 }]))).toBe(true);
+    expect(sessionProvesEmail(token([{ method: "password", timestamp: 1 }]))).toBe(false);
+    expect(sessionProvesEmail("quebrado")).toBe(false);
+    expect(sessionProvesEmail(null)).toBe(false);
+    expect(cooldownLeft(1000, 1000 + LINK_EMAIL_COOLDOWN_MS - 1)).toBe(1);
+    expect(cooldownLeft(1000, 1000 + LINK_EMAIL_COOLDOWN_MS)).toBe(0);
+  });
+});
+
+describe("liberação pelo cadastro do paciente (reserva)", () => {
+  it("só a equipe do paciente libera; a conta criada no prazo já vê o acompanhamento", async () => {
+    await db.exec(`INSERT INTO public.patients(email, full_name, professional_id) VALUES ('nova@x.com','Nova','${PRO}')`);
+    await as(OTHER_PRO_USER);
+    await expect(db.query(`SELECT public.authorize_patient_account('nova@x.com', NULL, '${PRO}')`)).rejects.toThrow(/not allowed/);
+    expect(await scalar(`SELECT public.get_patient_account_access('nova@x.com', NULL, '${PRO}') ->> 'enforced'`)).toBe("false");
+    await as(PRO_USER);
+    expect(await scalar(`SELECT public.get_patient_account_access('nova@x.com', NULL, '${PRO}') ->> 'status'`)).toBe("no_account");
+    expect(await scalar(`SELECT public.get_patient_account_access('ainda-nao-salvo@x.com', NULL, '${PRO}') ->> 'status'`)).toBe("new");
+    expect(await scalar(`SELECT public.authorize_patient_account('nova@x.com', NULL, '${PRO}')`)).toBe("authorized");
+    expect(await scalar(`SELECT public.get_patient_account_access('nova@x.com', NULL, '${PRO}') ->> 'status'`)).toBe("authorized");
+    await db.exec(`INSERT INTO auth.users(id, email, created_at) VALUES ('${RELEASED}','nova@x.com', now() + interval '1 minute')`);
+    expect(await scalar(`SELECT public.get_patient_account_access('nova@x.com', NULL, '${PRO}') ->> 'status'`)).toBe("linked");
+    expect(await scalar(`SELECT public.revoke_patient_account_authorization('nova@x.com', NULL, '${PRO}')`)).toBe(false);
+    await as(RELEASED);
+    expect(await scalar(`SELECT public.my_patient_link_status()`)).toBe("verified");
+    expect(await count("get_my_care_providers()")).toBe(1);
+  });
+
+  it("liberação vencida ou cancelada não vale, e conta já existente exige a confirmação explícita", async () => {
+    await db.exec(`UPDATE public.patient_link_preauthorizations SET created_at = now() - interval '10 days', expires_at = now() - interval '3 days' WHERE email = 'nova@x.com'`);
+    await as(RELEASED);
+    expect(await scalar(`SELECT public.my_patient_link_status()`)).toBe("pending");
+    expect(await count("get_my_care_providers()")).toBe(0);
+    await as(PRO_USER);
+    expect(await scalar(`SELECT public.get_patient_account_access('nova@x.com', NULL, '${PRO}') ->> 'status'`)).toBe("pending");
+    expect(await scalar(`SELECT public.authorize_patient_account('nova@x.com', NULL, '${PRO}')`)).toBe("account_exists");
+    await db.exec(`INSERT INTO public.patients(email, full_name, professional_id) VALUES ('tarde@x.com','Tarde','${PRO}')`);
+    expect(await scalar(`SELECT public.authorize_patient_account('tarde@x.com', NULL, '${PRO}')`)).toBe("authorized");
+    expect(await scalar(`SELECT public.revoke_patient_account_authorization('tarde@x.com', NULL, '${PRO}')`)).toBe(true);
+    await db.exec(`INSERT INTO auth.users(id, email, created_at) VALUES ('${LATE}','tarde@x.com', now() + interval '1 minute')`);
+    await as(LATE);
+    expect(await scalar(`SELECT public.my_patient_link_status()`)).toBe("pending");
+  });
+
+  it("entrada com Google só dispensa a confirmação quando o e-mail do Google é o da conta", async () => {
+    await db.exec(`DELETE FROM public.patient_account_links WHERE user_id = '${GOOGLE}';
+      UPDATE auth.identities SET identity_data = '{"email":"outro@gmail.com"}' WHERE user_id = '${GOOGLE}'`);
+    await as(GOOGLE);
+    expect(await count("get_my_care_providers()")).toBe(0);
+    await db.exec(`UPDATE auth.identities SET identity_data = '{"email":"google@x.com"}' WHERE user_id = '${GOOGLE}'`);
+    expect(await count("get_my_care_providers()")).toBe(1);
+  });
+});
+
+describe("chave do administrador", () => {
+  it("só o administrador altera; desligar devolve o comportamento antigo e religar não perdoa quem estava pendente", async () => {
+    await as(OTHER_PRO_USER);
+    await expect(db.query(`SELECT public.admin_set_patient_link_enforced(false)`)).rejects.toThrow(/not allowed/);
+    await as(PRO_USER);
+    expect(await scalar(`SELECT public.admin_set_patient_link_enforced(false) ->> 'enforced'`)).toBe("false");
+    await as(LATE);
+    expect(await scalar(`SELECT public.my_patient_link_status()`)).toBe("verified");
+    expect(await count("get_my_care_providers()")).toBe(1);
+    await as(PRO_USER);
+    // First arming through the switch keeps whoever already saw the care record.
+    expect(await scalar(`SELECT public.admin_set_patient_link_enforced(true) ->> 'enforced'`)).toBe("true");
+    await as(LATE);
+    expect(await count("get_my_care_providers()")).toBe(1);
+    await db.exec(`DELETE FROM public.patient_account_links WHERE user_id = '${LATE}'`);
+    await as(PRO_USER);
+    await db.query(`SELECT public.admin_set_patient_link_enforced(false)`);
+    await db.query(`SELECT public.admin_set_patient_link_enforced(true)`);
+    await as(LATE);
+    expect(await scalar(`SELECT public.my_patient_link_status()`)).toBe("pending");
+    await as(PRO_USER);
+    expect(Number(await scalar(`SELECT public.admin_patient_link_overview() ->> 'waiting'`))).toBeGreaterThan(0);
   });
 });

@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { demoPatientScope, getDemoPatientRows, removeDemoPatient, saveDemoPatient } from "@/lib/demoPatientRegistration";
 
 const mocks = vi.hoisted(() => ({ from: vi.fn(), update: vi.fn(), toast: vi.fn(), insert: vi.fn() }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: mocks.from } }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { from: mocks.from, rpc: vi.fn().mockResolvedValue({ data: { enforced: false, status: "new" }, error: null }) },
+}));
 vi.mock("@/lib/patientRegistration", () => ({ updatePatientRegistration: mocks.update }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "viewer" } }) }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "pt" }) }));

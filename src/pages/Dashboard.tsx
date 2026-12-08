@@ -958,7 +958,7 @@ const Dashboard = () => {
           </Card>
         )}
         <ConfirmEmailBanner user={user} />
-        {activeContext === "personal" && <PatientLinkPendingBanner userId={user?.id} />}
+        {activeContext === "personal" && <PatientLinkPendingBanner userId={user?.id} email={user?.email} />}
         {profile?.professional_register_skipped && !professional && (
           <Card className="border-primary/30 bg-primary/5">
             <CardContent className="py-4 px-4 flex items-start gap-3">

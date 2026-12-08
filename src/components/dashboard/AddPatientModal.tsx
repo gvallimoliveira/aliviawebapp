@@ -16,6 +16,8 @@ import { formatCpf, formatPhone } from "@/utils/masks";
 import { updatePatientRegistration } from "@/lib/patientRegistration";
 import { useAuth } from "@/contexts/AuthContext";
 import { demoPatientScope, saveDemoPatient } from "@/lib/demoPatientRegistration";
+import { PatientAccountAccessField, authorizePatientAccount } from "./patient-evolution/PatientAccountLink";
+import { PATIENT_ACCOUNT_LINK_TEXTS } from "@/constants/patientAccountLinkTexts";
 
 export interface PatientToEdit {
   id: string;
@@ -102,12 +104,16 @@ const AddPatientModal = ({
   const [frequency, setFrequency] = useState("");
   const [referral, setReferral] = useState("");
   const [saving, setSaving] = useState(false);
+  // Release of the app access for a new or changed e-mail; applied only after the registration is saved.
+  const [releaseAccess, setReleaseAccess] = useState(false);
+  const accessTexts = (PATIENT_ACCOUNT_LINK_TEXTS[language as keyof typeof PATIENT_ACCOUNT_LINK_TEXTS] ?? PATIENT_ACCOUNT_LINK_TEXTS.pt).pro;
 
   // viewMode: "view" => somente leitura, "edit" => formulário editável
   const [viewMode, setViewMode] = useState<"view" | "edit">(readOnly ? "view" : "edit");
 
   useEffect(() => {
     setViewMode(readOnly ? "view" : "edit");
+    setReleaseAccess(false);
   }, [readOnly, open]);
 
   // Pre-fill when editing
@@ -190,6 +196,13 @@ const AddPatientModal = ({
       const savedName = nextName;
       const savedEmail = nextEmail || "";
 
+      if (releaseAccess && nextEmail) {
+        const released = await authorizePatientAccount(nextEmail, { clinicId, professionalId });
+        setReleaseAccess(false);
+        if (released === "authorized") toast({ title: accessTexts.released });
+        else toast({ title: released === "account_exists" ? accessTexts.accountExists : accessTexts.releaseError, variant: released === "error" ? "destructive" : undefined });
+      }
+
       if (!isEdit && onCreateManualAssessment) {
         toast({
           title: tr("Paciente adicionado!", "Patient added!", "¡Paciente agregado!"),
@@ -264,6 +277,12 @@ const AddPatientModal = ({
       </div>
       <ReadRow icon={<Cake className="h-4 w-4" />} label={tr("Data de nascimento", "Date of birth", "Fecha de nacimiento")} value={formatDateDisplay(birthDate)} />
       <ReadRow icon={<Mail className="h-4 w-4" />} label="Email" value={email || tr("Não informado", "Not informed", "No informado")} />
+      {!demoMode && !!editPatient?.email && (
+        <PatientAccountAccessField
+          email={editPatient.email} savedEmail={editPatient.email} clinicId={clinicId} professionalId={professionalId}
+          releaseOnSave={false} onReleaseOnSaveChange={() => undefined}
+        />
+      )}
       <ReadRow icon={<Phone className="h-4 w-4" />} label={tr("Telefone", "Phone", "Teléfono")} value={phone || tr("Não informado", "Not informed", "No informado")} />
       <ReadRow icon={<IdCard className="h-4 w-4" />} label="CPF" value={cpf || tr("Não informado", "Not informed", "No informado")} />
       <ReadRow icon={<MapPin className="h-4 w-4" />} label={tr("Endereço", "Address", "Dirección")} value={address || tr("Não informado", "Not informed", "No informado")} />
@@ -336,6 +355,12 @@ const AddPatientModal = ({
       <div>
         <Label className="text-xs">Email</Label>
         <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="paciente@email.com" className="mt-1 text-sm h-9" />
+        {!demoMode && (
+          <PatientAccountAccessField
+            email={email} savedEmail={editPatient?.email} clinicId={clinicId} professionalId={professionalId}
+            releaseOnSave={releaseAccess} onReleaseOnSaveChange={setReleaseAccess}
+          />
+        )}
       </div>
       <div>
         <Label className="text-xs">{tr("Telefone celular", "Phone", "Teléfono")}</Label>

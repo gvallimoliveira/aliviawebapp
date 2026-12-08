@@ -3473,6 +3473,59 @@ export type Database = {
           },
         ]
       }
+      patient_link_email_requests: {
+        Row: {
+          email: string
+          requested_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+          requested_at?: string
+          user_id: string
+        }
+        Update: {
+          email?: string
+          requested_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      patient_link_preauthorizations: {
+        Row: {
+          authorized_by: string
+          clinic_id: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          professional_id: string | null
+          revoked_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          authorized_by: string
+          clinic_id?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          professional_id?: string | null
+          revoked_at?: string | null
+        }
+        Update: {
+          authorized_by?: string
+          clinic_id?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          professional_id?: string | null
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
       patient_photos: {
         Row: {
           category: string
@@ -6417,12 +6470,17 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_patient_link_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_purge_user_data:
         | { Args: { _email?: string; _user_id: string }; Returns: Json }
         | {
             Args: { _caller?: string; _email?: string; _user_id: string }
             Returns: Json
           }
+      admin_set_patient_link_enforced: { Args: { _on: boolean }; Returns: Json }
       admin_set_professional_marketplace_hidden: {
         Args: { _hidden: boolean; _professional_id: string }
         Returns: boolean
@@ -6459,6 +6517,10 @@ export type Database = {
           _service_id: string
           _time: string
         }
+        Returns: string
+      }
+      authorize_patient_account: {
+        Args: { _clinic_id: string; _email: string; _professional_id: string }
         Returns: string
       }
       benefit_account_for_email: { Args: { _email: string }; Returns: string }
@@ -7040,6 +7102,10 @@ export type Database = {
           topic: string
         }[]
       }
+      get_patient_account_access: {
+        Args: { _clinic_id: string; _email: string; _professional_id: string }
+        Returns: Json
+      }
       get_patient_account_link_status: {
         Args: { _clinic_id: string; _email: string; _professional_id: string }
         Returns: string
@@ -7320,8 +7386,13 @@ export type Database = {
         Args: { _by: string; _method: string; _user_id: string }
         Returns: undefined
       }
+      patient_link_proven: { Args: { _user_id: string }; Returns: boolean }
       patient_link_scope_has_email: {
         Args: { _clinic_id: string; _email: string; _professional_id: string }
+        Returns: boolean
+      }
+      patient_link_scope_staff: {
+        Args: { _clinic_id: string; _professional_id: string }
         Returns: boolean
       }
       purge_expired_clinic_trial: {
@@ -7358,6 +7429,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      request_patient_link_email: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       reset_chat_addon_period_if_needed: {
         Args: { _user_id: string }
         Returns: undefined
@@ -7376,6 +7451,10 @@ export type Database = {
       revert_assessment_red_flags_dismissal: {
         Args: { _assessment_id: string }
         Returns: undefined
+      }
+      revoke_patient_account_authorization: {
+        Args: { _clinic_id: string; _email: string; _professional_id: string }
+        Returns: boolean
       }
       save_assessment_progress: {
         Args: {
@@ -7504,6 +7583,10 @@ export type Database = {
       }
       verify_patient_link_by_assessment: {
         Args: { _assessment_id: string }
+        Returns: boolean
+      }
+      verify_patient_link_by_email: {
+        Args: Record<PropertyKey, never>
         Returns: boolean
       }
       verify_patient_link_by_hep: { Args: { _token: string }; Returns: boolean }

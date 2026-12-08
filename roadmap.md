@@ -1,5 +1,13 @@
 # Roadmap
 
+## Confirmação da conta do paciente (e-mail como padrão)
+- [x] E-mail de confirmação automático para a conta pendente, com reenvio; links recebidos e "Confirmar conta" como reserva.
+- [x] Quadro "Acesso do paciente pelo aplicativo" no cadastro (adicionar/editar): liberação por 7 dias antes de a conta existir, cancelável; ícone "i" no quadro e no aviso do paciente.
+- [x] Chave liga/desliga em Admin → Pacientes; desligada, tudo como antes. Ajuda pt/en/es.
+- [x] 16 testes das regras; aviso em 440 px, cadastro em 1280/440 e Admin conferidos com respostas simuladas (regra segue desligada).
+- [ ] Guilherme: publicar e então ligar a chave no Admin. Até lá o achado do pedido de agendamento segue aberto.
+- [ ] Não exercitado: e-mail real chegando e toque no link (Gmail e Hotmail), limite de envios por hora do remetente padrão, liberação/confirmação reais gravadas, telas EN/ES.
+
 ## Seletores de dosagem no HEP manual
 - [x] Séries 1–5, repetições 1–25 e isometria 5–60s (segundo a segundo), preservando doses antigas. Isometria usa o contrato existente de dosagem por tempo, alternativa às repetições.
 - [x] Ajuda pt/en/es; 9 testes aprovados e compilação limpa. Edição real aberta na clínica, valores antigos preservados e seletores exercitados em 440/1280px, sem erros ou overflow.
