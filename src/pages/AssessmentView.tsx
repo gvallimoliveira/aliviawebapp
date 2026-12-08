@@ -558,6 +558,7 @@ const AssessmentView = () => {
             pdfLoading={pdfLoading}
             whatsappLoading={whatsappLoading}
             professionalContext={!viewerIsLinkedPatient && !!(assessment.professional_id || assessment.clinic_id || assessment.type === "professional")}
+            patientOfCareTeam={viewerIsLinkedPatient}
             onAssessmentUpdated={() => setReloadKey((k) => k + 1)}
           />
         </main>

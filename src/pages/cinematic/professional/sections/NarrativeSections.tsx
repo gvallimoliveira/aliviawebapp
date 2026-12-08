@@ -1,5 +1,6 @@
 import { ArrowRight, Check, Smartphone, Camera, FileUp, Link2, ShieldCheck, X, MessageCircle, BarChart3 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import BetweenSessionsBlock from "@/components/landing/BetweenSessionsBlock";
 
 type L = { pt: string; en: string; es: string };
 const useTx = () => {
@@ -150,13 +151,12 @@ export const ContrastSection = () => {
   );
 };
 
-/** Real workflow grouped in three moments (shorter on mobile than 6 steps). */
+/** Real workflow in three moments; the third ("between visits") is the shared positioning block. */
 export const RoutineSection = () => {
   const tx = useTx();
   const moments: { n: string; title: L; items: L }[] = [
     { n: "01", title: { pt: "Antes da consulta", en: "Before the visit", es: "Antes de la consulta" }, items: { pt: "Pré-avaliação por link: anamnese, mapa de dor, nota de dor, questionários validados e triagem de sinais de alerta chegam organizados no seu painel.", en: "Pre-assessment link: history, pain map, pain score, validated questionnaires and red-flag screening arrive organized in your panel.", es: "Enlace de preevaluación: anamnesis, mapa de dolor, nota de dolor, cuestionarios validados y cribado de señales de alerta llegan organizados." } },
     { n: "02", title: { pt: "Na consulta", en: "During the visit", es: "En la consulta" }, items: { pt: "Avaliação guiada, hipótese clínica preliminar com STEPS e D.I.F.I. para você revisar, e relatório em PDF com a sua marca.", en: "Guided assessment, preliminary clinical hypothesis with STEPS and D.I.F.I. for your review, and a PDF report with your brand.", es: "Evaluación guiada, hipótesis clínica preliminar con STEPS y D.I.F.I. para tu revisión, e informe PDF con tu marca." } },
-    { n: "03", title: { pt: "Entre as consultas", en: "Between visits", es: "Entre consultas" }, items: { pt: "Programa de exercícios, check-in de prontidão, controle de carga, evolução no prontuário e reavaliação expressa.", en: "Exercise program, readiness check-in, load monitoring, progress notes and express reassessment.", es: "Programa de ejercicios, check-in de disposición, control de carga, evolución y reevaluación exprés." } },
   ];
   return (
     <section id="how" className="py-16 md:py-20">
@@ -164,7 +164,7 @@ export const RoutineSection = () => {
         <h2 className="mb-10 text-center text-3xl font-bold text-foreground md:text-4xl">
           {tx({ pt: "Como funciona na sua rotina", en: "How it works in your routine", es: "Cómo funciona en tu rutina" })}
         </h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {moments.map((m) => (
             <div key={m.n} className="rounded-2xl border border-border bg-card p-6">
               <p className="mb-2 text-3xl font-bold text-primary">{m.n}</p>
@@ -172,6 +172,9 @@ export const RoutineSection = () => {
               <p className="text-sm leading-relaxed text-muted-foreground">{tx(m.items)}</p>
             </div>
           ))}
+          <div className="md:col-span-2">
+            <BetweenSessionsBlock audience="professional" bare />
+          </div>
         </div>
         <p className="mt-6 text-center text-sm font-medium text-foreground">
           {tx({ pt: "A decisão clínica é sempre sua.", en: "The clinical decision is always yours.", es: "La decisión clínica siempre es tuya." })}

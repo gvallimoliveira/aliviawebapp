@@ -1233,6 +1233,9 @@ export type Database = {
           pain_score: number | null
           patient_email: string | null
           patient_name: string | null
+          patient_released: boolean
+          patient_released_at: string | null
+          patient_released_by: string | null
           payment_status: string | null
           pending_upgrade_data: Json | null
           professional_id: string | null
@@ -1272,6 +1275,9 @@ export type Database = {
           pain_score?: number | null
           patient_email?: string | null
           patient_name?: string | null
+          patient_released?: boolean
+          patient_released_at?: string | null
+          patient_released_by?: string | null
           payment_status?: string | null
           pending_upgrade_data?: Json | null
           professional_id?: string | null
@@ -1310,6 +1316,9 @@ export type Database = {
           pain_score?: number | null
           patient_email?: string | null
           patient_name?: string | null
+          patient_released?: boolean
+          patient_released_at?: string | null
+          patient_released_by?: string | null
           payment_status?: string | null
           pending_upgrade_data?: Json | null
           professional_id?: string | null
@@ -7039,6 +7048,9 @@ export type Database = {
           pain_score: number | null
           patient_email: string | null
           patient_name: string | null
+          patient_released: boolean
+          patient_released_at: string | null
+          patient_released_by: string | null
           payment_status: string | null
           pending_upgrade_data: Json | null
           professional_id: string | null
@@ -7086,6 +7098,9 @@ export type Database = {
           pain_score: number | null
           patient_email: string | null
           patient_name: string | null
+          patient_released: boolean
+          patient_released_at: string | null
+          patient_released_by: string | null
           payment_status: string | null
           pending_upgrade_data: Json | null
           professional_id: string | null
@@ -7557,6 +7572,10 @@ export type Database = {
       seed_demo_patient: {
         Args: { _actor: string; _bundle: Json; _clinic: string }
         Returns: Json
+      }
+      set_assessment_patient_release: {
+        Args: { _assessment_id: string; _released: boolean }
+        Returns: boolean
       }
       set_patient_load_monitoring: {
         Args: {

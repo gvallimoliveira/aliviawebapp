@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import BetweenSessionsBlock from "@/components/landing/BetweenSessionsBlock";
 import { Loader2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import Header from "@/components/Header";
@@ -239,6 +240,7 @@ const PatientLandingCinematic = () => {
         <Reveal><MethodologySection /></Reveal>
         <Reveal><HowItWorksSection /></Reveal>
         <Reveal scale><UpgradeFlowSection /></Reveal>
+        <BetweenSessionsBlock audience="patient" />
         <ClosingCta />
         <Reveal><FaqSection /></Reveal>
         <Reveal><SocialSection /></Reveal>

@@ -26,12 +26,15 @@ export async function getPatientCheckinLink(
     .from("patients")
     .select("id")
     .ilike("email", email)
+    // The check-in is part of load monitoring: it only opens for a record whose care team turned it on.
+    .eq("load_monitoring_enabled", true)
     .limit(1)
     .maybeSingle();
 
   if (patientError) return { status: 500, body: { error: "patient_lookup_failed" } };
-  // Self-service/new accounts need not be registered as a professional's patient.
-  // This is an expected empty state, and must never create a patient or a link.
+  // Self-service/new accounts need not be registered as a professional's patient, and a linked
+  // patient without load monitoring has no check-in. Both are expected empty states, and must
+  // never create a patient or a link.
   if (!patient?.id) return { status: 200, body: { token: null } };
 
   const { data: existing, error: linkError } = await supabase

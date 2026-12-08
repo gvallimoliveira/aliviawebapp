@@ -15,6 +15,7 @@ import { questionnaires, type QuestionnaireResult } from "@/data/questionnaireDa
 import { functionalTests } from "@/data/functionalTestsData";
 import { getSeverityColor } from "./QuestionnaireResultCard";
 import DismissRedFlagDialog from "./DismissRedFlagDialog";
+import PatientReleaseControl from "./PatientReleaseControl";
 import RomTable, { sanitizeRomRows } from "./RomTable";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -29,6 +30,10 @@ interface AssessmentSummaryViewProps {
   embedded?: boolean;
   professionalContext?: boolean;
   onAssessmentUpdated?: () => void;
+  /** Care team viewing outside the professional route (e.g. the record dialog). */
+  releaseControl?: boolean;
+  /** Patient reading an assessment the care team released to the patient panel. */
+  patientOfCareTeam?: boolean;
 }
 
 function getRegionLabel(id: string, isPt: boolean): string {
@@ -64,7 +69,7 @@ function getConfidenceBadge(conf: string | undefined, isPt: boolean) {
 
 const AssessmentSummaryView = ({
   assessment, onBack, onDownloadPdf, onShareWhatsApp, pdfLoading, whatsappLoading, embedded,
-  professionalContext, onAssessmentUpdated,
+  professionalContext, onAssessmentUpdated, releaseControl, patientOfCareTeam,
 }: AssessmentSummaryViewProps) => {
   const { language, t } = useLanguage();
   const { toast } = useToast();
@@ -219,6 +224,11 @@ const AssessmentSummaryView = ({
         </div>
       </div>
 
+      {(professionalContext || releaseControl) && !patientOfCareTeam && (assessment.professional_id || assessment.clinic_id)
+        && !assessment.user_id && /^[0-9a-f-]{36}$/i.test(String(assessment.id)) && (
+        <PatientReleaseControl assessment={assessment} onChanged={() => onAssessmentUpdated?.()} />
+      )}
+
       {/* Hypothesis */}
       {displayHypothesis && (
         <section className={`rounded-2xl border p-4 space-y-2 ${
@@ -229,19 +239,26 @@ const AssessmentSummaryView = ({
           <div className="flex items-center gap-2 flex-wrap">
             <Brain className={`h-4 w-4 ${hypothesisSuppressed ? "text-amber-700" : "text-primary"}`} />
             <h4 className="text-sm font-semibold text-foreground">
-              {isPt ? "Hipótese clínica preliminar (IA)" : "Preliminary clinical hypothesis (AI)"}
+              {patientOfCareTeam
+                ? t("assessment.patient.hypothesis_title")
+                : (isPt ? "Hipótese clínica preliminar (IA)" : "Preliminary clinical hypothesis (AI)")}
             </h4>
             {hypothesisSuppressed ? (
               <Badge variant="outline" className="text-[10px] ml-auto bg-amber-100 text-amber-800 border-amber-300">
                 {isPt ? "Sob ressalva — requer aval médico" : "Under reservation — requires medical clearance"}
               </Badge>
-            ) : (
+            ) : !patientOfCareTeam && (
               <Badge variant="outline" className={`text-[10px] ml-auto ${confidence.cls}`}>
                 {isPt ? "Confiança" : "Confidence"}: {confidence.label}
               </Badge>
             )}
           </div>
-          {hypothesisSuppressed && (
+          {hypothesisSuppressed && patientOfCareTeam && (
+            <p className="text-[11px] text-amber-900 bg-amber-100/60 rounded p-2 leading-relaxed">
+              {t("assessment.patient.reservation_note")}
+            </p>
+          )}
+          {hypothesisSuppressed && !patientOfCareTeam && (
             <p className="text-[11px] text-amber-900 bg-amber-100/60 rounded p-2 leading-relaxed">
               {isPt
                 ? "A hipótese abaixo NÃO deve ser usada para definir conduta enquanto o sinal de alerta não for avaliado por um médico. Após liberação médica, dispense a red flag no botão abaixo para liberar o uso clínico."
@@ -249,6 +266,11 @@ const AssessmentSummaryView = ({
             </p>
           )}
           <p className="text-sm text-foreground leading-relaxed">{displayHypothesis}</p>
+          {patientOfCareTeam && (
+            <p className="text-xs text-muted-foreground leading-relaxed" data-testid="patient-hypothesis-note">
+              {t("assessment.patient.hypothesis_note")}
+            </p>
+          )}
           {diagnosis.summary && (
             <p className="text-xs text-muted-foreground leading-relaxed pt-1 border-t border-primary/10">
               {diagnosis.summary}
@@ -274,8 +296,10 @@ const AssessmentSummaryView = ({
             <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
           )}
           <p className={`text-xs ${redFlagsDetected ? (isDismissed ? "text-sky-900" : "text-amber-900") : "text-emerald-800"}`}>
-            <strong>Red flags:</strong>{" "}
-            {redFlagsDetected
+            <strong>{patientOfCareTeam ? t("assessment.patient.red_flags_label") : "Red flags:"}</strong>{" "}
+            {patientOfCareTeam
+              ? t(redFlagsDetected ? "assessment.patient.red_flags_found" : "assessment.patient.red_flags_none")
+              : redFlagsDetected
               ? (isPt
                   ? "sinais de alerta identificados durante a avaliação."
                   : "warning signs identified during the assessment.")

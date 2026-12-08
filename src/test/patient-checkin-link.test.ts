@@ -10,7 +10,7 @@ function mockClient(
   insertError: { message: string } | null = null,
 ) {
   const patientQuery = {
-    select: vi.fn().mockReturnThis(), ilike: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(), ilike: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue(patient),
   };
   const linkQuery = {
@@ -39,6 +39,14 @@ describe("patient dashboard check-in link", () => {
     await getPatientCheckinLink(client, "signed-in@example.com");
     expect(patientQuery.ilike).toHaveBeenCalledWith("email", "signed-in@example.com");
     expect(patientQuery.limit).toHaveBeenCalledWith(1);
+  });
+
+  it("only looks for a patient record with load monitoring turned on by the care team", async () => {
+    // A linked patient without load monitoring comes back as no record: no check-in, no link created.
+    const { client, patientQuery, linkQuery } = mockClient({ data: null, error: null });
+    expect(await getPatientCheckinLink(client, "linked-no-load@example.com")).toEqual({ status: 200, body: { token: null } });
+    expect(patientQuery.eq).toHaveBeenCalledWith("load_monitoring_enabled", true);
+    expect(linkQuery.insert).not.toHaveBeenCalled();
   });
 
   for (const id of ["solo-patient", "clinic-patient"]) {

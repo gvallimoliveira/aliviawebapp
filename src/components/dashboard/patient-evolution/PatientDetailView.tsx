@@ -1166,6 +1166,7 @@ export default function PatientDetailView(props: any) {
               <AssessmentSummaryView
                 assessment={summaryTarget}
                 embedded
+                releaseControl={!isDemo && !readOnly}
                 onDownloadPdf={() => onDownloadPdf?.(summaryTarget)}
                 onShareWhatsApp={() => onShareWhatsApp?.(summaryTarget)}
               />

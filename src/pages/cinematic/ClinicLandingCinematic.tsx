@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
+import BetweenSessionsBlock from "@/components/landing/BetweenSessionsBlock";
 import { useAuth } from "@/contexts/AuthContext";
 import { setSeo, setOrganizationJsonLd, setSoftwareJsonLd } from "@/lib/seo";
 import { supabase } from "@/integrations/supabase/client";
@@ -431,6 +432,8 @@ const ClinicLandingCinematic = () => {
             </div>
           </div>
         </section>
+
+        <BetweenSessionsBlock audience="clinic" />
 
         {/* ============ FEATURES POR CATEGORIA (recolhido por padrão) ============ */}
         <section className="py-16 px-4 bg-muted/30">

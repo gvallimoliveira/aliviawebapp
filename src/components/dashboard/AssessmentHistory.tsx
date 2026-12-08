@@ -246,7 +246,7 @@ const AssessmentHistory = ({
                                 : "bg-secondary text-secondary-foreground border-border"
                             }`}
                           >
-                            {a.type === "premium" ? "Premium" : t("compare.basic")}
+                            {a.professional_id || a.clinic_id ? t("history.care_team") : a.type === "premium" ? "Premium" : t("compare.basic")}
                           </Badge>
                           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <Calendar className="h-3 w-3" />
