@@ -27,7 +27,7 @@ export const regionsByView: Record<View, ClickableRegion[]> = {
     { id: "right_shoulder", label_pt: "Ombro Direito", label_en: "Right Shoulder",
       d: "M72,71 L76,72 C62,70 40,85 40,104 L59,103 C60,80 69,77 76,70 L78,70 Z" },
     { id: "left_shoulder", label_pt: "Ombro Esquerdo", label_en: "Left Shoulder",
-      d: "M135,80 L140,77 C140,72 150,76 158,105 L138,107 C140,80 131,78 131,77 L125,78 Z" },
+      d: "M143,81 L151,87 C141,83 159,93 158,105 L138,107 C142,93 133,84 141,85 L136,79 Z" },
     { id: "chest", label_pt: "Tórax / Peitoral", label_en: "Chest",
       d: "M84,76 L104,81 L122,81 L132,80 L129,146 L69,141 L68,80 L78,78 Z" },
     { id: "right_arm", label_pt: "Braço Direito", label_en: "Right Arm",
@@ -69,9 +69,9 @@ export const regionsByView: Record<View, ClickableRegion[]> = {
     { id: "left_ankle", label_pt: "Tornozelo Esquerdo", label_en: "Left Ankle",
       d: "M103,379 L120,381 L122,393 L105,400 Z" },
     { id: "right_foot", label_pt: "Pé Direito", label_en: "Right Foot",
-      d: "M84,393 L103,393 L98,417 C91,427 74,422 66,420 C77,414 58,408 78,401 Z" },
+      d: "M84,393 L96,394 L98,417 C91,427 74,422 76,420 C77,414 70,409 78,401 Z" },
     { id: "left_foot", label_pt: "Pé Esquerdo", label_en: "Left Foot",
-      d: "M114,399 L132,392 L138,398 C142,408 140,416 134,420 C126,422 116,429 108,416 Z" },
+      d: "M107,394 L117,388 L127,400 C127,413 130,417 130,420 C126,422 116,429 108,416 Z" },
   ],
 
   // ═══════════════════════════════════════════════════════════════════════════
