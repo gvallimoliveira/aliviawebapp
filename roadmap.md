@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Liberação da avaliação: atalho na hipótese e antigas liberadas (pedido de 08/12, 17h30)
-- [ ] Atalho "Liberar ao paciente" no campo da hipótese do prontuário (onde o profissional concorda ou sobrescreve), mantendo o controle do resumo.
-- [ ] Avaliações de profissional/clínica já existentes passam a liberadas; novas continuam nascendo desligadas.
-- [ ] Ajuda pt/en/es, memória e testes da regra.
+- [x] Atalho "Liberar ao paciente" no cartão da hipótese do prontuário, em sincronia com o controle do resumo; exercitado no navegador (liberar, recarregar, recolher) em 1280 e 440 px.
+- [x] 146 avaliações de profissional/clínica já existentes religadas; novas seguem nascendo desligadas. Exceção: a 3ª avaliação da Marina de demonstração continua oculta.
+- [x] Ajuda pt/en/es, memória e testes da regra.
+- [ ] Não exercitado: atalho em conta de clínica e telas EN/ES.
 
 ## STEPS de 6 degraus alinhado ao macrociclo (decisão de 08/12)
 - [x] Banco: degrau no plano, histórico com autor, só quem atende muda (secretária não), indicador de degrau parado e previsão de alta pelo degrau.
