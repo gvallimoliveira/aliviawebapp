@@ -7016,6 +7016,53 @@ export type Database = {
           title: string
         }[]
       }
+      get_my_assessment: {
+        Args: { _assessment_id: string }
+        Returns: {
+          anamnesis_data: Json | null
+          archived_at: string | null
+          clinic_id: string | null
+          created_at: string
+          diagnosis: Json | null
+          external_import_data: Json | null
+          final_hypothesis: string | null
+          final_hypothesis_at: string | null
+          final_hypothesis_by: string | null
+          id: string
+          import_batch_id: string | null
+          needs_reimpression: boolean
+          original_assessment_id: string | null
+          paid_at: string | null
+          pain_extent: number | null
+          pain_mechanism: Json | null
+          pain_regions: string[] | null
+          pain_score: number | null
+          patient_email: string | null
+          patient_name: string | null
+          payment_status: string | null
+          pending_upgrade_data: Json | null
+          professional_id: string | null
+          red_flags: Json | null
+          red_flags_dismissed_at: string | null
+          red_flags_dismissed_by: string | null
+          red_flags_dismissed_by_name: string | null
+          red_flags_dismissed_reason: string | null
+          redo_used: boolean | null
+          reviewed_at: string | null
+          status: string
+          test_results: Json | null
+          treatment_plan: Json | null
+          type: string
+          updated_at: string
+          user_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "assessments"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_my_assessments: {
         Args: Record<PropertyKey, never>
         Returns: {

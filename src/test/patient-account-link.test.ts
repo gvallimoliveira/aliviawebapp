@@ -70,6 +70,7 @@ beforeAll(async () => {
   await db.exec(readFileSync("drizzle/migrations/0117_patient_link_email_and_preauthorization.sql", "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0118_patient_link_email_strict_order.sql", "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0119_patient_link_email_margin.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0121_patient_open_linked_assessment.sql", "utf8"));
   // The professional registers the patients; only "antigo" already has an account at that moment.
   await db.exec(`
     INSERT INTO public.assessments(id, patient_email, professional_id) VALUES ('${ASSESSMENT}','maria@x.com','${PRO}');
@@ -144,6 +145,22 @@ describe("conta criada com o e-mail de um paciente cadastrado", () => {
     expect(await count(`get_pending_patient_account_links(NULL, '${PRO}')`)).toBe(0);
     await as(NEWCOMER);
     expect(await count("get_my_assessments()")).toBe(1);
+  });
+
+  it("abrir uma avaliação feita pelo profissional segue a mesma regra da lista", async () => {
+    await as(NEWCOMER); // confirmed above
+    expect(await count(`get_my_assessment('${ASSESSMENT}')`)).toBe(1);
+    await as(OLD_ACCOUNT); // another patient's account
+    expect(await count(`get_my_assessment('${ASSESSMENT}')`)).toBe(0);
+    await db.exec(`SET test.uid = ''`); // signed out
+    expect(await count(`get_my_assessment('${ASSESSMENT}')`)).toBe(0);
+    await db.exec(`DELETE FROM public.patient_account_links WHERE user_id = '${NEWCOMER}'`);
+    await as(NEWCOMER); // same e-mail, link not proven
+    expect(await count(`get_my_assessment('${ASSESSMENT}')`)).toBe(0);
+    await as(PRO_USER);
+    await db.query(`SELECT public.confirm_patient_account('maria@x.com', NULL, '${PRO}')`);
+    await as(NEWCOMER);
+    expect(await count(`get_my_assessment('${ASSESSMENT}')`)).toBe(1);
   });
 
   it("trocar o e-mail da conta desfaz o vínculo comprovado", async () => {

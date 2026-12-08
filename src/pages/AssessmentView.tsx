@@ -144,6 +144,8 @@ const AssessmentView = () => {
   };
   const [assessment, setAssessment] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  // Patient opening a record the care team made for their e-mail: always the patient view, never pro tools.
+  const [viewerIsLinkedPatient, setViewerIsLinkedPatient] = useState(false);
   const canEditFinalHypothesis = useCanEditFinalHypothesis(assessment);
   const [showTreatment, setShowTreatment] = useState(false);
   const [unlockLoading, setUnlockLoading] = useState(false);
@@ -414,21 +416,30 @@ const AssessmentView = () => {
     }
 
     if (user) {
-      supabase
-        .from("assessments")
-        .select("*")
-        .eq("id", id)
-        .single()
-        .then(({ data, error }) => {
-          if (error || !data) {
-            navigate(backUrl);
-          } else {
-            setAssessment(normalizeAssessment(data));
-          }
-          setLoading(false);
-        });
+      let cancelled = false;
+      (async () => {
+        // Own record or professional/clinic scope: read directly. A patient's linked record
+        // (made by the care team for the account e-mail) is only reachable through the scoped RPC.
+        const { data } = await supabase.from("assessments").select("*").eq("id", id).maybeSingle();
+        let row: any = data;
+        let asLinkedPatient = false;
+        if (!row) {
+          const { data: linked } = await (supabase.rpc as any)("get_my_assessment", { _assessment_id: id });
+          row = Array.isArray(linked) ? linked[0] : linked;
+          asLinkedPatient = !!row;
+        }
+        if (cancelled) return;
+        if (!row) {
+          navigate(backUrl);
+        } else {
+          setViewerIsLinkedPatient(asLinkedPatient);
+          setAssessment(normalizeAssessment(row));
+        }
+        setLoading(false);
+      })();
+      return () => { cancelled = true; };
     }
-  }, [user, id, navigate, reloadKey]);
+  }, [user?.id, id, navigate, reloadKey]);
 
   const scrollToTreatment = () => {
     setShowTreatment(true);
@@ -459,8 +470,8 @@ const AssessmentView = () => {
   // AND the current authenticated user being the owner of that context (not the patient).
   const hasFromParam = searchParams.get("from") === "professional";
   const belongsToProContext = !!(assessment?.professional_id || assessment?.clinic_id);
-  const viewerIsProOwner = !!user && belongsToProContext && user.id !== (assessment as any)?.user_id;
-  const isProfessionalView = hasFromParam || viewerIsProOwner;
+  const viewerIsProOwner = !viewerIsLinkedPatient && !!user && belongsToProContext && user.id !== (assessment as any)?.user_id;
+  const isProfessionalView = !viewerIsLinkedPatient && (hasFromParam || viewerIsProOwner);
   if (!isProfessionalView) {
     return (
       <div className="min-h-screen bg-background">
@@ -546,7 +557,7 @@ const AssessmentView = () => {
             onShareWhatsApp={handleShareWhatsApp}
             pdfLoading={pdfLoading}
             whatsappLoading={whatsappLoading}
-            professionalContext={!!(assessment.professional_id || assessment.clinic_id || assessment.type === "professional")}
+            professionalContext={!viewerIsLinkedPatient && !!(assessment.professional_id || assessment.clinic_id || assessment.type === "professional")}
             onAssessmentUpdated={() => setReloadKey((k) => k + 1)}
           />
         </main>
@@ -721,7 +732,7 @@ const AssessmentView = () => {
               onShareWhatsApp={handleShareWhatsApp}
               pdfLoading={pdfLoading}
               whatsappLoading={whatsappLoading}
-              professionalContext={!!(assessment.professional_id || assessment.clinic_id || assessment.type === "professional")}
+              professionalContext={!viewerIsLinkedPatient && !!(assessment.professional_id || assessment.clinic_id || assessment.type === "professional")}
               onAssessmentUpdated={() => setReloadKey((k) => k + 1)}
             />
           </TabsContent>
