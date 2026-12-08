@@ -14,7 +14,7 @@
 - Agenda evolution saves only scoped `session_notes` by appointment_id (patient key = email, else exact name); never create assessments; excludes personal commitments; legacy assessment-linked notes stay read-only.
 - Check-in reopening locks existing patient/day readiness until explicit editing; the existing unique patient/date upsert keeps one daily response. Dose displays retain perceived load for zero-target sessions without inventing a target or adherence verdict.
 - Record alerts retain dismissal audits; health caveats share healthHistory and latest-day/manual precedence, without new risk math/AI.
-- Record-summary STEPS prioritizes fetched completed status before macro-cycle fallback; preserve history.
+- STEPS: defined in `stepsPhase.ts`, stored as the plan's step; see periodization AGENTS.md.
 - Clinic demos: viewer-scoped fixtures, local math, no live writes/AI; match latest assessment/safety or stay empty.
 - Demo load history receives the same local sessions/check-ins as the record; demo STEPS use five clinical phases plus terminal discharge, never a discharge cycle. Demo insights derive signals from those fixtures, not stale hand-entered percentages.
 
