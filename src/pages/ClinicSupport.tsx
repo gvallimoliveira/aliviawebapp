@@ -722,6 +722,10 @@ const ClinicSupport = () => {
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.patient.faq.weekly_progression.q")}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.patient.faq.weekly_progression.a")}</AccordionContent>
             </AccordionItem>
+            <AccordionItem value="personal-followup-emails">
+              <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.patient.faq.followup_emails.q")}</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.patient.faq.followup_emails.a")}</AccordionContent>
+            </AccordionItem>
             {/* Shared personal-history help; clinic-linked care is unchanged. */}
             <AccordionItem value="personal-checkin-history">
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.patient.faq.checkin_history.q")}</AccordionTrigger>

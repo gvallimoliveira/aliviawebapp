@@ -1,5 +1,11 @@
 # Roadmap
 
+## Régua clínica da autoavaliação Premium
+- [x] Quatro modelos fixos para semanas 1, 2, 4 e 6, em pt/en/es, com nome e região avaliada, sem IA ou conteúdo comercial; regra de parada e limites de progressão preservados.
+- [x] Reutilizar os 23 agendamentos futuros e a rotina diária existente; remetente oficial, chave de idempotência por envio, descadastro sem nova tentativa, limite de envio sem marcar falha e falhas antigas sem reagendamento.
+- [x] 76 testes aprovados; compilação Deno e build limpos; 12 prévias locais em pt/en/es sem caracteres corrompidos, overflow ou endereços antigos; capturas em 440/1280 conferidas. Suporte do paciente nos três idiomas e suporte da clínica verificados. Funções implantadas, acessos externos bloqueados e nenhum envio real disparado nos testes.
+- [ ] Conferir o primeiro lote real elegível na rotina de 10/12/2026 às 09h (Brasília) e sua leitura no Gmail/Hotmail; domínio novo pede volume baixo e aquecimento nas primeiras 2–4 semanas. Publicação das telas de ajuda pendente.
+
 ## E-mails de autenticação Aliv.iA
 - [x] Adaptar os seis modelos e assuntos para português com identidade Aliv.iA, preservando links e códigos.
 - [x] Seis modelos renderizados e conferidos em 440/1280px, logotipo público, sem rolagem lateral; links/código preservados e verificação Deno aprovada. Modelos implantados.

@@ -14,6 +14,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { rememberPatientLinkProof } from "@/lib/patientLinkProof";
 import PatientAccountInvite from "@/components/assessment/PatientAccountInvite";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { useToast } from "@/hooks/use-toast";
 import RedFlagScreening from "@/components/assessment/RedFlagScreening";
 import RedFlagAlert from "@/components/assessment/RedFlagAlert";
@@ -448,7 +449,7 @@ const ProfessionalAssessment = () => {
     }
   };
 
-  const updateAssessment = async (id: string, updates: Record<string, any>) => {
+  const updateAssessment = async (id: string, updates: Database["public"]["Tables"]["assessments"]["Update"]) => {
     try {
       const { error } = await supabase.from("assessments").update(updates).eq("id", id).setHeader("x-assessment-id", id);
       if (error) console.error("Update error:", error);

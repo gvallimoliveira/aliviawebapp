@@ -2584,6 +2584,7 @@ export type Database = {
           assessment_id: string
           created_at: string
           email: string
+          failure_reason: string | null
           id: string
           scheduled_for: string
           sent_at: string | null
@@ -2596,6 +2597,7 @@ export type Database = {
           assessment_id: string
           created_at?: string
           email: string
+          failure_reason?: string | null
           id?: string
           scheduled_for: string
           sent_at?: string | null
@@ -2607,6 +2609,7 @@ export type Database = {
           assessment_id?: string
           created_at?: string
           email?: string
+          failure_reason?: string | null
           id?: string
           scheduled_for?: string
           sent_at?: string | null

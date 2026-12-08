@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import DsrAccountPanel from "@/components/admin/DsrAccountPanel";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -188,7 +189,7 @@ const AdminLgpdCenter = () => {
   const updateStatus = async (row: DsrRow, status: string) => {
     setSavingId(row.id);
     const note = notes[row.id]?.trim();
-    const payload: Record<string, unknown> = { status };
+    const payload: Database["public"]["Tables"]["data_subject_requests"]["Update"] = { status };
     if (status === "completed" || status === "rejected") {
       payload.handled_at = new Date().toISOString();
       const { data: auth } = await supabase.auth.getUser();

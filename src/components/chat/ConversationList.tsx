@@ -611,7 +611,7 @@ const ConversationList = ({ mode, professionalId, clinicId = null, staffUserId, 
       const field = mode === "patient" ? "hidden_by_patient" : "hidden_by_professional";
       await supabase
         .from("conversations")
-        .update({ [field]: true })
+        .update(field === "hidden_by_patient" ? { hidden_by_patient: true } : { hidden_by_professional: true })
         .eq("id", convId);
       setConversations((prev) => prev.filter((c) => c.id !== convId));
       if (activeConvId === convId) {

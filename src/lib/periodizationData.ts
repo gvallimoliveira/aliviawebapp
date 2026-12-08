@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { CLEARANCE_TEMPLATE, MACRO_PHASES, localISODate } from "@/lib/periodization";
 
 export interface PeriodizationPlan {
@@ -365,7 +366,7 @@ export async function savePlannedDose(opts: {
   notes?: string | null;
   source?: string;
 }): Promise<void> {
-  const payload: Record<string, unknown> = {
+  const payload: Database["public"]["Tables"]["periodization_sessions"]["Update"] = {
     patient_id: opts.patientId,
     plan_id: opts.planId ?? null,
     session_date: opts.sessionDate,

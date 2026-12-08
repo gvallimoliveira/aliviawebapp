@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { preparePhoto } from "@/lib/preparePhoto";
 
 /**
@@ -233,7 +234,7 @@ export type PhotoPatch = {
 } & Partial<PhotoFraming>;
 
 export const updatePhoto = async (id: string, patch: PhotoPatch) => {
-  const row: Record<string, unknown> = {};
+  const row: Database["public"]["Tables"]["studio_photos"]["Update"] = {};
   if (patch.label !== undefined) row.label = patch.label;
   if (patch.description !== undefined) row.description = patch.description;
   if (patch.usage !== undefined) row.usage = patch.usage;
