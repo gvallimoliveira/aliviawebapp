@@ -6,6 +6,7 @@ import { ArrowRightLeft, Layers, Loader2, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import InsightCardShell from "./InsightCardShell";
 import PhaseQuickChangeDialog from "./PhaseQuickChangeDialog";
+import { isMaintenancePhase } from "@/lib/periodization";
 import { useInsightDismissals } from "./useInsightDismissals";
 
 interface Props {
@@ -57,7 +58,7 @@ const StepsPhaseCard = ({ clinicId, professionalId, dismissForTeam = false }: Pr
     })();
     return () => { cancelled = true; };
   }, [load]);
-  const stalled = useMemo(() => visible.filter((r) => r.weeks_in_phase >= 4), [visible]);
+  const stalled = useMemo(() => visible.filter((r) => r.weeks_in_phase >= 4 && !isMaintenancePhase(r.phase_name)), [visible]);
 
   const infoContent = (
     <div className="space-y-2 text-sm">
@@ -114,7 +115,7 @@ const StepsPhaseCard = ({ clinicId, professionalId, dismissForTeam = false }: Pr
           <div className="space-y-2 max-h-[384px] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]">
             {visible.map((r) => {
               const pct = r.total_phases > 0 ? Math.round(((r.sort_order + 1) / r.total_phases) * 100) : 0;
-              const isStalled = r.weeks_in_phase >= 4;
+              const isStalled = r.weeks_in_phase >= 4 && !isMaintenancePhase(r.phase_name);
               return (
                 <div
                   key={r.patient_id}

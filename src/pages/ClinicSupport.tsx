@@ -326,7 +326,7 @@ const categories: ToolCategory[] = [
         key: "insights_steps",
         icon: TrendingUp,
         title: "Fase do tratamento (STEPS)",
-        desc: "Mostra a fase atual do macrociclo de cada plano ativo e há quantas semanas o paciente está nela. Quem passa de 4 semanas na mesma fase aparece destacado para revisão dos critérios de saída. Toque no paciente para mudar a fase ou registrar a Alta (encerra o plano) direto do insight. A alta também aparece como fase no Resumo do prontuário, preservando as fases anteriores no histórico. A fase também pode ser marcada pelo selo STEPS ao lado do nome do paciente, no topo do prontuário, sem ativar o controle de carga; é a mesma fase do macrociclo e fica visível ao paciente vinculado, em Minha Evolução.",
+        desc: "Mostra a fase atual do macrociclo de cada plano ativo e há quantas semanas o paciente está nela. Quem passa de 4 semanas na mesma fase aparece destacado para revisão dos critérios de saída. Toque no paciente para mudar a fase ou registrar a Alta (encerra o plano) direto do insight. A alta também aparece como fase no Resumo do prontuário, preservando as fases anteriores no histórico. A fase também pode ser marcada pelo selo STEPS ao lado do nome do paciente, no topo do prontuário, sem ativar o controle de carga; é a mesma fase do macrociclo e fica visível ao paciente vinculado, em Minha Evolução. Para quem segue sem queixa ativa existe a fase opcional \"Acompanhamento e prevenção\": ela só entra no plano quando é marcada e não conta como fase parada.",
       },
       {
         key: "insights_reactivation",

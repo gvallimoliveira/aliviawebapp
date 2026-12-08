@@ -301,6 +301,21 @@ export const DISCHARGE_PHASE = {
   goal: "Critérios atingidos — encerramento do ciclo de tratamento",
 } as const;
 
+/**
+ * Fase extraoficial "6b": alternativa à Alta para quem segue sem queixa ativa,
+ * em manutenção e prevenção. Não entra no modelo de plano: o ciclo só é criado
+ * quando o profissional a marca, e não conta como fase parada nos insights.
+ */
+export const MAINTENANCE_PHASE = {
+  key: "maintenance",
+  name: "Acompanhamento e prevenção",
+  goal: "Sem queixa ativa — manutenção e prevenção de recidiva",
+} as const;
+
+export function isMaintenancePhase(name: string | null | undefined): boolean {
+  return !!name && name.trim().toLowerCase() === MAINTENANCE_PHASE.name.toLowerCase();
+}
+
 /** Fases que só se aplicam a parte dos pacientes (atleta/esporte/alta demanda). */
 export const OPTIONAL_MACRO_PHASE_KEYS = ["power", "rts"] as const;
 
@@ -308,7 +323,7 @@ export const OPTIONAL_MACRO_PHASE_KEYS = ["power", "rts"] as const;
 export function isOptionalMacroPhase(name: string | null | undefined): boolean {
   if (!name) return false;
   const n = name.toLowerCase();
-  return MACRO_PHASES.some((p) => p.optional && p.name.toLowerCase() === n);
+  return isMaintenancePhase(name) || MACRO_PHASES.some((p) => p.optional && p.name.toLowerCase() === n);
 }
 
 /** Blocos padrão de mesociclo. */

@@ -5,9 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, GraduationCap, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { DISCHARGE_PHASE, MACRO_PHASES } from "@/lib/periodization";
+import { DISCHARGE_PHASE, MACRO_PHASES, MAINTENANCE_PHASE, isMaintenancePhase } from "@/lib/periodization";
 import type { PeriodizationCycle } from "@/lib/periodizationData";
-import { dischargePlan, fetchCycles, reopenPlan, setCurrentMacroPhase } from "@/lib/periodizationData";
+import { dischargePlan, fetchCycles, markMaintenancePhase, reopenPlan, setCurrentMacroPhase } from "@/lib/periodizationData";
 
 interface Props {
   open: boolean;
@@ -95,6 +95,28 @@ const PhaseQuickChangeDialog = ({ open, onOpenChange, planId, ensurePlan, discha
     }
   };
 
+  /** Fase opcional de acompanhamento e prevenção: o ciclo nasce só quando é marcada. */
+  const pickMaintenance = async () => {
+    setSavingId("maintenance");
+    try {
+      let targetPlan = planId;
+      if (!targetPlan) {
+        if (!ensurePlan) throw new Error(t("Plano do paciente indisponível.", "Patient plan unavailable.", "Plan del paciente no disponible."));
+        targetPlan = await ensurePlan();
+      } else if (discharged) {
+        await reopenPlan(targetPlan);
+      }
+      await markMaintenancePhase(targetPlan);
+      toast({ title: t(`Fase atual: ${MAINTENANCE_PHASE.name}`, "Current phase: Follow-up and prevention", "Fase actual: Seguimiento y prevención") });
+      onChanged();
+      onOpenChange(false);
+    } catch (e: any) {
+      toast({ title: t("Não foi possível mudar a fase", "Could not change the phase", "No se pudo cambiar la fase"), description: e?.message, variant: "destructive" });
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const discharge = async () => {
     setSavingId("discharge");
     try {
@@ -163,6 +185,22 @@ const PhaseQuickChangeDialog = ({ open, onOpenChange, planId, ensurePlan, discha
                 )}
               </div>
             ))}
+            {!macros.some((m) => isMaintenancePhase(m.name)) && (
+              <div className="flex items-center gap-2 rounded-lg border border-dashed border-border/60 p-2.5">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium flex items-center gap-2 flex-wrap">
+                    {t(MAINTENANCE_PHASE.name, "Follow-up and prevention", "Seguimiento y prevención")}
+                    <Badge variant="outline" className="text-[10px]">{t("opcional", "optional", "opcional")}</Badge>
+                    {suggestedPhaseName === MAINTENANCE_PHASE.name && <Badge variant="outline" className="text-[10px] border-primary/40 text-primary">{t("sugerida pela avaliação", "suggested by the assessment", "sugerida por la evaluación")}</Badge>}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">{t(MAINTENANCE_PHASE.goal, "No active complaint — maintenance and prevention of recurrence", "Sin molestia activa — mantenimiento y prevención de recaídas")}</p>
+                </div>
+                <Button type="button" size="sm" variant="outline" className="h-7 rounded-xl text-[11px] shrink-0" disabled={savingId !== null} onClick={pickMaintenance} data-testid="mark-maintenance">
+                  {savingId === "maintenance" ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3 mr-1" />}
+                  {t("Marcar", "Mark", "Marcar")}
+                </Button>
+              </div>
+            )}
             {planId && !discharged && <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 p-2.5 space-y-2">
               <div className="flex items-center gap-2">
                 <GraduationCap className="h-4 w-4 text-emerald-700 shrink-0" />

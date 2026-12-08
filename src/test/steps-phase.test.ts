@@ -28,6 +28,12 @@ describe("fase STEPS do paciente", () => {
     expect(v).toMatchObject({ title: "Alta", discharged: true, position: null });
   });
 
+  it("acompanhamento e prevenção aparece com texto próprio e sem posição na escada", () => {
+    const v = patientStepsView(row({ phase_name: "Acompanhamento e prevenção", phase_position: 5, total_phases: 5 }) as any, "pt");
+    expect(v).toMatchObject({ title: "Acompanhamento e prevenção", position: null, total: null, discharged: false });
+    expect(v?.focus).toContain("prevenir");
+  });
+
   it("fase renomeada pelo profissional aparece como escrita, sem explicação inventada", () => {
     const v = patientStepsView(row({ phase_name: "Pré-temporada" }) as any, "pt");
     expect(v).toMatchObject({ title: "Pré-temporada", focus: null });
@@ -41,9 +47,13 @@ describe("sugestão de fase ao profissional", () => {
     expect(suggestStepsPhaseName({ pain_score: 5 })).toBeNull();
   });
 
-  it("prevenção e dor não medida ficam sem sugestão", () => {
+  it("avaliação de prevenção sugere acompanhamento e prevenção, mesmo com nota de dor antiga", () => {
+    expect(suggestStepsPhaseName({ pain_score: null, anamnesis_data: { assessmentPurpose: "prevention" } })).toBe("Acompanhamento e prevenção");
+    expect(suggestStepsPhaseName({ pain_score: 8, anamnesis_data: { assessmentPurpose: "prevention" } })).toBe("Acompanhamento e prevenção");
+  });
+
+  it("dor não medida fica sem sugestão", () => {
     expect(suggestStepsPhaseName({ pain_score: null })).toBeNull();
-    expect(suggestStepsPhaseName({ pain_score: 8, anamnesis_data: { assessmentPurpose: "prevention" } })).toBeNull();
     expect(suggestStepsPhaseName(null)).toBeNull();
   });
 });

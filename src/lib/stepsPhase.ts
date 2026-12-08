@@ -5,10 +5,10 @@
  * periodization_cycles); aqui ficam apenas a leitura para o paciente e a
  * sugestão oferecida ao profissional. Nada aqui grava dados.
  */
-import { DISCHARGE_PHASE, MACRO_PHASES } from "@/lib/periodization";
+import { DISCHARGE_PHASE, MACRO_PHASES, MAINTENANCE_PHASE, isMaintenancePhase } from "@/lib/periodization";
 
 export type StepsLang = "pt" | "en" | "es";
-export type StepsPhaseKey = "healing" | "hypertrophy" | "power" | "rts" | "discharge";
+export type StepsPhaseKey = "healing" | "hypertrophy" | "power" | "rts" | "maintenance" | "discharge";
 
 /** Evento disparado quando a fase atual ou a alta mudam, para as telas abertas se atualizarem. */
 export const STEPS_PHASE_EVENT = "alivia:steps-phase-changed";
@@ -23,6 +23,7 @@ export function stepsPhaseKey(name: string | null | undefined): StepsPhaseKey | 
   if (!name) return null;
   const n = norm(name);
   if (n === norm(DISCHARGE_PHASE.name)) return "discharge";
+  if (isMaintenancePhase(name)) return "maintenance";
   const found = MACRO_PHASES.find((p) => norm(p.name) === n);
   return (found?.key as StepsPhaseKey) ?? null;
 }
@@ -61,6 +62,14 @@ export const PATIENT_PHASE_TEXT: Record<StepsPhaseKey, { title: Record<StepsLang
       "O foco agora é treinar as exigências do seu esporte ou da sua atividade.",
       "The focus now is to train the demands of your sport or activity.",
       "El foco ahora es entrenar las exigencias de tu deporte o actividad.",
+    ),
+  },
+  maintenance: {
+    title: T("Acompanhamento e prevenção", "Follow-up and prevention", "Seguimiento y prevención"),
+    focus: T(
+      "Sem queixa ativa no momento: o foco é manter o que você conquistou e prevenir novas lesões.",
+      "No active complaint right now: the focus is to keep what you have gained and prevent new injuries.",
+      "Sin molestia activa por ahora: el foco es mantener lo que lograste y prevenir nuevas lesiones.",
     ),
   },
   discharge: {
@@ -107,7 +116,8 @@ export function patientStepsView(row: PatientStepsRow, lang: StepsLang = "pt"): 
   if (!name) return null;
   const phaseKey = stepsPhaseKey(name);
   const text = phaseKey ? PATIENT_PHASE_TEXT[phaseKey] : null;
-  const position = row.phase_position && row.total_phases && row.phase_position <= row.total_phases ? row.phase_position : null;
+  // A fase de acompanhamento não é uma etapa da escada: aparece sem "5 de 5".
+  const position = phaseKey !== "maintenance" && row.phase_position && row.total_phases && row.phase_position <= row.total_phases ? row.phase_position : null;
   return {
     key,
     // Fase com nome próprio do profissional aparece como ele escreveu, sem explicação inventada.
@@ -120,13 +130,14 @@ export function patientStepsView(row: PatientStepsRow, lang: StepsLang = "pt"): 
 }
 
 /**
- * Sugestão para o profissional, nunca gravada nem mostrada ao paciente: só o
- * caso inequívoco (dor alta na última avaliação) aponta a fase de proteção.
- * Prevenção, dor não medida e dor moderada ficam sem sugestão.
+ * Sugestão para o profissional, nunca gravada nem mostrada ao paciente: só os
+ * casos inequívocos — avaliação de prevenção aponta acompanhamento e prevenção;
+ * dor alta na última avaliação aponta a fase de proteção. Dor não medida e
+ * dor moderada ficam sem sugestão.
  */
 export function suggestStepsPhaseName(assessment: { pain_score?: number | null; anamnesis_data?: any } | null | undefined): string | null {
   if (!assessment) return null;
-  if (assessment.anamnesis_data?.assessmentPurpose === "prevention") return null;
+  if (assessment.anamnesis_data?.assessmentPurpose === "prevention") return MAINTENANCE_PHASE.name;
   const pain = assessment.pain_score;
   if (typeof pain !== "number" || Number.isNaN(pain)) return null;
   return pain >= SUGGEST_HEALING_MIN_PAIN ? MACRO_PHASES[0].name : null;
