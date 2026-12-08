@@ -1,13 +1,21 @@
 # Roadmap
 
+## Liberação da avaliação: atalho na hipótese e antigas liberadas (pedido de 08/12, 17h30)
+- [ ] Atalho "Liberar ao paciente" no campo da hipótese do prontuário (onde o profissional concorda ou sobrescreve), mantendo o controle do resumo.
+- [ ] Avaliações de profissional/clínica já existentes passam a liberadas; novas continuam nascendo desligadas.
+- [ ] Ajuda pt/en/es, memória e testes da regra.
+
 ## STEPS de 6 degraus alinhado ao macrociclo (decisão de 08/12)
-- [ ] Banco: degrau no plano, histórico, só quem atende muda, migração dos planos com fase marcada, indicadores e previsão de alta pelo degrau.
-- [ ] Painel do paciente: "Fase do seu tratamento · n/6", nome de leigo, frase, quem definiu e quando, barra de 6, aviso de ordem; sem prazo.
-- [ ] Prontuário: seletor "Degrau do STEPS" com confirmação, histórico, aviso "migrado, revise"; macrociclo só sugere o degrau.
-- [ ] Insight de degrau parado, resumo do prontuário, ajuda pt/en/es, contas Marina (4/6) e Carla.
-- [ ] "Abrir programa completo" / "Ver demonstração" e remover a frase "o tratamento está funcionando".
-- [ ] Prints da Marina, da Carla e do seletor. Publicar só após conferência do Guilherme.
-- [ ] Adiado pelo Guilherme: degrau do STEPS nos relatórios em PDF (outra rodada).
+- [x] Banco: degrau no plano, histórico com autor, só quem atende muda (secretária não), indicador de degrau parado e previsão de alta pelo degrau.
+- [x] Migração: 15 planos (degrau 1: 1, degrau 2: 1, degrau 4: 7, degrau 5: 3, degrau 6: 2, Acompanhamento e prevenção: 1); 14 com o aviso "revise"; 2 planos com fase de nome próprio e 4 sem fase marcada ficaram sem degrau.
+- [x] Painel do paciente: "Fase do seu tratamento · n/6", nome de leigo, frase, quem definiu e quando, barra de 6 e aviso de ordem; sem prazo. Conferido como Marina (4/6) e Carla em 1280 e 440 px.
+- [x] Prontuário: seletor "Degrau do STEPS" com confirmação, histórico e aviso "migrado, revise"; exercitado no navegador (voltar, recarregar, avançar, histórico). Macrociclo só sugere o degrau.
+- [x] Insight de degrau parado, resumo do prontuário e ajuda pt/en/es.
+- [x] "Abrir programa completo" / "Ver demonstração" só onde há link; frase "o tratamento está funcionando" removida.
+- [ ] Guilherme: conferir os prints e publicar.
+- [ ] Não exercitado no navegador: sugestão do degrau ao marcar fase no macrociclo, insight de degraus, aviso "revisar" no selo, clínica (terapeuta/secretária) e telas EN/ES. Regras cobertas por testes.
+- [ ] Adiado pelo Guilherme: degrau do STEPS nos relatórios em PDF (hoje nenhum PDF mostra a fase).
+- [ ] Decisão pendente: a "Diretriz da semana" segue lendo o tempo na fase do macrociclo (referência de semanas e critério de saída só existem lá).
 
 ## Ajustes do Claude antes de publicar (08/12)
 - [x] "Liberar ao paciente" por avaliação, desligado por padrão (antigas não liberadas); só quem atende libera; paciente lê "Hipótese clínica do seu fisioterapeuta" com a nota de não diagnóstico (pt/en/es).
@@ -16,7 +24,7 @@
 - [x] Bloco "Entre as consultas" em /profissionais, /clinica e /para-pacientes (pt/en/es), 1280 e 440 px sem rolagem lateral.
 - [ ] Guilherme: publicar. A regra de liberação já vale no banco; o botão só chega aos profissionais com a publicação.
 - [ ] Não exercitado: botão de liberação no navegador com conta profissional real (Paula não tem assinatura); telas EN/ES; painel das pacientes em 440 px.
-- [ ] Pendências do pedido original do Claude: "link para uma demonstração" no lugar de "vídeos" na aba Hoje; linha do tempo de fases com 6 degraus (o app tem 4 + opcional + alta).
+- [x] Pendências do pedido original do Claude resolvidas na decisão dos 6 degraus (acima).
 
 ## Fase STEPS visível ao paciente e card de condições
 - [x] Card "Minhas condições": região pela área de atenção ou ADM quando não há dor; "Acompanhamento preventivo" / "Sem nota de dor registrada" no lugar do traço (pt/en/es).

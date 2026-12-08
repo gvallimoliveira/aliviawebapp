@@ -24,6 +24,7 @@ import { findPendingPreAssessment } from "@/lib/preAssessmentContinuation";
 import ExternalAssessmentUploadModal from "../ExternalAssessmentUploadModal";
 import AddPatientModal, { type PatientToEdit } from "../AddPatientModal";
 import FinalHypothesisEditor from "../FinalHypothesisEditor";
+import PatientReleaseControl from "@/components/assessment/PatientReleaseControl";
 import PatientFilesSection from "../PatientFilesSection";
 import PhysioTechReportsSection from "./PhysioTechReportsSection";
 import PatientStrengthSection from "./PatientStrengthSection";
@@ -165,6 +166,10 @@ const DiagnosticHypothesisBlock = ({ assessment, isDemo, treatmentInvite, isHist
               setLocalFinalAt(newValue ? new Date().toISOString() : null);
             }}
           />
+        )}
+        {/* Atalho da liberação: a hipótese é o dado mais sensível, e é aqui que o profissional concorda ou sobrescreve. */}
+        {canEdit && !isDemo && (assessment.professional_id || assessment.clinic_id) && (
+          <PatientReleaseControl compact assessment={assessment} />
         )}
         {treatmentInvite}
       </CardContent>

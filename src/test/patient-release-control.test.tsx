@@ -4,7 +4,10 @@ import PatientReleaseControl from "@/components/assessment/PatientReleaseControl
 import { LanguageProvider } from "@/contexts/LanguageContext";
 
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
+const saved = vi.hoisted(() => ({ value: { data: { patient_released: true }, error: null } as any }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { rpc, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(saved.value) }) }) }) },
+}));
 
 const show = (released: boolean) =>
   render(<LanguageProvider><PatientReleaseControl assessment={{ id: "a-1", patient_released: released }} /></LanguageProvider>);
@@ -38,5 +41,33 @@ describe("botão Liberar ao paciente", () => {
     fireEvent.click(screen.getByRole("switch"));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_assessment_patient_release", { _assessment_id: "a-1", _released: false }));
     expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("atalho do prontuário: sem o dado na linha, lê o valor salvo e nunca mostra desligado por suposição", async () => {
+    saved.value = { data: { patient_released: true }, error: null };
+    render(<LanguageProvider><PatientReleaseControl compact assessment={{ id: "a-2" }} /></LanguageProvider>);
+    expect(screen.getByTestId("patient-release-quick")).toBeTruthy();
+    expect((screen.getByRole("switch") as HTMLButtonElement).disabled).toBe(true); // travado até ler
+    await waitFor(() => expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true"));
+    expect((screen.getByRole("switch") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("atalho do prontuário: leitura que falha mantém o controle travado", async () => {
+    saved.value = { data: null, error: { message: "offline" } };
+    render(<LanguageProvider><PatientReleaseControl compact assessment={{ id: "a-3" }} /></LanguageProvider>);
+    await Promise.resolve();
+    expect((screen.getByRole("switch") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("liberar no atalho atualiza o controle do resumo da mesma avaliação", async () => {
+    render(<LanguageProvider>
+      <PatientReleaseControl compact assessment={{ id: "a-1", patient_released: false }} />
+      <PatientReleaseControl assessment={{ id: "a-1", patient_released: false }} />
+    </LanguageProvider>);
+    fireEvent.click(screen.getAllByRole("switch")[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Liberar" }));
+    await waitFor(() => expect(screen.getAllByRole("switch").map((x) => x.getAttribute("aria-checked"))).toEqual(["true", "true"]));
   });
 });
