@@ -7,7 +7,10 @@
  * 3. Dentro do cluster, a avaliação entra no mesmo episódio se estiver a <= 180 dias
  *    da última avaliação do episódio OU se a hipótese for semelhante. Senão, abre
  *    um novo episódio ("Lombar — episódio 2").
- * 4. Avaliações sem região vão para o grupo "Geral".
+ * 4. Sem região de dor (avaliação preventiva ou sem queixa dolorosa), a região
+ *    vem das áreas de atenção registradas (historyRegions) e, na falta delas,
+ *    das articulações medidas na ADM. Só sem nenhuma pista vai para "Geral".
+ *    Essas regiões nunca viram região dolorosa: servem apenas para nomear o card.
  */
 
 export const GENERAL_CONDITION_KEY = "general";
@@ -116,6 +119,8 @@ export interface PainCondition {
   latestPainScore: number | null;
   firstPainScore: number | null;
   isActive: boolean;
+  /** A avaliação mais recente é de prevenção/acompanhamento sem dor: não há nota de dor a exibir. */
+  preventive: boolean;
 }
 
 const normalize = (s: string) =>
@@ -158,6 +163,43 @@ export function resolveCluster(regions?: string[] | null): { clusterId: string; 
   return null;
 }
 
+/** Palavras que identificam a articulação medida na ADM (nomes livres, sem acento). */
+const ROM_KEYWORDS: Array<[RegExp, string]> = [
+  [/cervical|pescoco|neck/, "cervical"],
+  [/lombar|lumbar/, "lumbar"],
+  [/torac|thorac/, "thoracic"],
+  [/ombro|shoulder|hombro/, "shoulder"],
+  [/cotovelo|elbow|codo/, "elbow"],
+  [/punho|wrist|muneca/, "wrist"],
+  [/quadril|hip|cadera/, "hip"],
+  [/joelho|knee|rodilla/, "knee"],
+  [/tornozelo|ankle|tobillo|dorsiflex/, "ankle"],
+];
+
+const isPreventive = (a: PainConditionAssessment) => a?.anamnesis_data?.assessmentPurpose === "prevention";
+
+/**
+ * Região de acompanhamento da avaliação: dor informada primeiro; sem ela, as
+ * áreas de atenção e depois a ADM medida. Uma única região de ADM é exigida
+ * para não nomear o card por uma articulação entre várias.
+ */
+export function resolveAssessmentCluster(a: PainConditionAssessment): { clusterId: string; side?: "right" | "left" } | null {
+  const byPain = resolveCluster(a.pain_regions);
+  if (byPain) return byPain;
+  const history = a?.anamnesis_data?.historyRegions;
+  const byHistory = resolveCluster(Array.isArray(history) ? history : null);
+  if (byHistory) return byHistory;
+  const rom = a?.anamnesis_data?.romTable;
+  if (!Array.isArray(rom)) return null;
+  const found = new Set<string>();
+  for (const row of rom) {
+    const joint = typeof row?.joint === "string" ? normalize(row.joint) : "";
+    const hit = joint && ROM_KEYWORDS.find(([re]) => re.test(joint));
+    if (hit) found.add(hit[1]);
+  }
+  return found.size === 1 ? { clusterId: [...found][0] } : null;
+}
+
 export function clusterLabel(clusterId: string, side: "right" | "left" | undefined, lang: Lang = "pt"): string {
   const def = CLUSTERS[clusterId];
   const base = def ? def.labels[lang] : clusterId;
@@ -185,7 +227,7 @@ export function groupAssessmentsByCondition(
   // agrupa por cluster+lado
   const buckets = new Map<string, PainConditionAssessment[]>();
   for (const a of valid) {
-    const c = resolveCluster(a.pain_regions);
+    const c = resolveAssessmentCluster(a);
     const bucketKey = c ? `${c.clusterId}${c.side ? `-${c.side}` : ""}` : GENERAL_CONDITION_KEY;
     const arr = buckets.get(bucketKey) || [];
     arr.push(a);
@@ -279,5 +321,6 @@ function buildCondition(
     latestPainScore: scored.length ? (scored[0].pain_score as number) : null,
     firstPainScore: scoredAsc.length ? (scoredAsc[0].pain_score as number) : null,
     isActive: (now - new Date(latest.created_at).getTime()) / 86400000 <= INACTIVE_AFTER_DAYS,
+    preventive: isPreventive(latest),
   };
 }

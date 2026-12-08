@@ -5,14 +5,21 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, GraduationCap, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { DISCHARGE_PHASE } from "@/lib/periodization";
+import { DISCHARGE_PHASE, MACRO_PHASES } from "@/lib/periodization";
 import type { PeriodizationCycle } from "@/lib/periodizationData";
-import { dischargePlan, fetchCycles, setCurrentMacroPhase } from "@/lib/periodizationData";
+import { dischargePlan, fetchCycles, reopenPlan, setCurrentMacroPhase } from "@/lib/periodizationData";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  planId: string;
+  /** Nulo quando o paciente ainda não tem plano: as fases padrão são listadas e o plano nasce ao marcar. */
+  planId: string | null;
+  /** Cria o plano (e o cadastro, se faltar) só quando o profissional marca uma fase. */
+  ensurePlan?: () => Promise<string>;
+  /** O plano recebeu alta: marcar uma fase volta a tratá-lo. */
+  discharged?: boolean;
+  /** Fase sugerida pela última avaliação; apenas destacada, nunca marcada sozinha. */
+  suggestedPhaseName?: string | null;
   patientName: string;
   /** Chamada após uma mudança bem-sucedida para o card recarregar. */
   onChanged: () => void;
@@ -23,7 +30,7 @@ interface Props {
  * do macrociclo (ou registrar a Alta) sem sair da aba Insights e abrir o
  * prontuário. Usa as mesmas funções do prontuário — nenhuma regra duplicada.
  */
-const PhaseQuickChangeDialog = ({ open, onOpenChange, planId, patientName, onChanged }: Props) => {
+const PhaseQuickChangeDialog = ({ open, onOpenChange, planId, ensurePlan, discharged, suggestedPhaseName, patientName, onChanged }: Props) => {
   const { toast } = useToast();
   const { language } = useLanguage();
   const lang = language as "pt" | "en" | "es";
@@ -39,6 +46,12 @@ const PhaseQuickChangeDialog = ({ open, onOpenChange, planId, patientName, onCha
     let cancelled = false;
     setLoading(true);
     setConfirmingDischarge(false);
+    if (!planId) {
+      // Sem plano ainda: mostra as fases padrão do STEPS sem gravar nada.
+      setMacros(MACRO_PHASES.map((p, i) => ({ id: `template:${p.key}`, plan_id: "", parent_id: null, level: "macro", name: p.name, goal: p.goal, exit_criteria: null, start_date: null, end_date: null, sort_order: i })));
+      setLoading(false);
+      return;
+    }
     fetchCycles(planId)
       .then((cycles) => {
         if (cancelled) return;
@@ -53,7 +66,18 @@ const PhaseQuickChangeDialog = ({ open, onOpenChange, planId, patientName, onCha
   const pick = async (cycle: PeriodizationCycle) => {
     setSavingId(cycle.id);
     try {
-      await setCurrentMacroPhase(planId, cycle.id);
+      let targetPlan = planId;
+      let targetCycle = cycle.id;
+      if (!targetPlan) {
+        if (!ensurePlan) throw new Error(t("Plano do paciente indisponível.", "Patient plan unavailable.", "Plan del paciente no disponible."));
+        targetPlan = await ensurePlan();
+        const created = (await fetchCycles(targetPlan)).find((c) => c.level === "macro" && c.name === cycle.name);
+        if (!created) throw new Error(t("Fase não encontrada no plano.", "Phase not found in the plan.", "Fase no encontrada en el plan."));
+        targetCycle = created.id;
+      } else if (discharged) {
+        await reopenPlan(targetPlan);
+      }
+      await setCurrentMacroPhase(targetPlan, targetCycle);
       toast({
         title: t(`Fase atual: ${cycle.name}`, `Current phase: ${cycle.name}`, `Fase actual: ${cycle.name}`),
         description: t(
@@ -74,6 +98,7 @@ const PhaseQuickChangeDialog = ({ open, onOpenChange, planId, patientName, onCha
   const discharge = async () => {
     setSavingId("discharge");
     try {
+      if (!planId) return;
       await dischargePlan(planId);
       toast({
         title: t("Alta registrada", "Discharge recorded", "Alta registrada"),
@@ -118,11 +143,12 @@ const PhaseQuickChangeDialog = ({ open, onOpenChange, planId, patientName, onCha
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate flex items-center gap-2">
                     {m.name}
-                    {m.is_current && <Badge className="text-[10px]">{t("atual", "current", "actual")}</Badge>}
+                    {m.is_current && !discharged && <Badge className="text-[10px]">{t("atual", "current", "actual")}</Badge>}
+                    {!m.is_current && suggestedPhaseName === m.name && <Badge variant="outline" className="text-[10px] border-primary/40 text-primary">{t("sugerida pela avaliação", "suggested by the assessment", "sugerida por la evaluación")}</Badge>}
                   </p>
                   {m.goal && <p className="text-[11px] text-muted-foreground truncate">{m.goal}</p>}
                 </div>
-                {!m.is_current && (
+                {(!m.is_current || discharged) && (
                   <Button
                     type="button"
                     size="sm"
@@ -137,7 +163,7 @@ const PhaseQuickChangeDialog = ({ open, onOpenChange, planId, patientName, onCha
                 )}
               </div>
             ))}
-            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 p-2.5 space-y-2">
+            {planId && !discharged && <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 p-2.5 space-y-2">
               <div className="flex items-center gap-2">
                 <GraduationCap className="h-4 w-4 text-emerald-700 shrink-0" />
                 <div className="flex-1 min-w-0">
@@ -179,7 +205,8 @@ const PhaseQuickChangeDialog = ({ open, onOpenChange, planId, patientName, onCha
                   {t("Registrar alta e encerrar plano", "Record discharge and close plan", "Registrar alta y cerrar plan")}
                 </Button>
               )}
-            </div>
+            </div>}
+            {discharged && <p className="text-[11px] text-muted-foreground">{t("Este paciente recebeu alta. Marcar uma fase reabre o tratamento.", "This patient was discharged. Marking a phase reopens treatment.", "Este paciente recibió el alta. Marcar una fase reabre el tratamiento.")}</p>}
           </div>
         )}
       </DialogContent>

@@ -71,12 +71,21 @@ beforeAll(async () => {
   await db.exec(readFileSync("drizzle/migrations/0118_patient_link_email_strict_order.sql", "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0119_patient_link_email_margin.sql", "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0121_patient_open_linked_assessment.sql", "utf8"));
+  await db.exec(`
+    CREATE TABLE public.periodization_plans(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), patient_id uuid, status text DEFAULT 'active', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+    CREATE TABLE public.periodization_cycles(id uuid DEFAULT gen_random_uuid(), plan_id uuid, level text, name text, sort_order int, is_current boolean DEFAULT false, marked_current_at timestamptz);
+  `);
+  await db.exec(readFileSync("drizzle/migrations/0122_patient_steps_phase.sql", "utf8"));
   // The professional registers the patients; only "antigo" already has an account at that moment.
   await db.exec(`
     INSERT INTO public.assessments(id, patient_email, professional_id) VALUES ('${ASSESSMENT}','maria@x.com','${PRO}');
     INSERT INTO public.patients(email, full_name, professional_id, assessment_token) VALUES
       ('maria@x.com','Maria','${PRO}','personal-token-of-maria-1'), ('antigo@x.com','Antigo','${PRO}',null), ('google@x.com','G','${PRO}',null);
     INSERT INTO auth.users(id, email, created_at) VALUES ('${NEWCOMER}','maria@x.com', now() + interval '1 minute');
+    WITH pl AS (INSERT INTO public.periodization_plans(patient_id) SELECT id FROM public.patients WHERE email = 'maria@x.com' RETURNING id)
+    INSERT INTO public.periodization_cycles(plan_id, level, name, sort_order, is_current)
+      SELECT pl.id, 'macro', v.name, v.ord, v.cur FROM pl, (VALUES ('Cicatrização tecidual',0,false),('Hipertrofia e força',1,true),('Potência e transição',2,false)) v(name, ord, cur);
+    INSERT INTO public.periodization_plans(patient_id) SELECT id FROM public.patients WHERE email = 'antigo@x.com';
   `);
 });
 
@@ -86,6 +95,21 @@ describe("conta criada com o e-mail de um paciente cadastrado", () => {
     expect(await count("get_my_assessments()")).toBe(1);
     expect(await count("get_my_care_providers()")).toBe(1);
     expect(await scalar(`SELECT public.my_patient_link_status()`)).toBe("verified");
+    // Fase STEPS: só a marcada pelo profissional, com a posição dela no plano.
+    const phase = (await db.query<any>(`SELECT * FROM public.get_my_steps_phases()`)).rows;
+    expect(phase).toHaveLength(1);
+    expect(phase[0]).toMatchObject({ kind: "professional", provider_id: PRO, phase_name: "Hipertrofia e força", phase_position: 2, total_phases: 3, discharged: false });
+  });
+
+  it("fase STEPS: plano sem fase marcada não mostra nada; alta aparece como alta; sem login nada", async () => {
+    await as(OLD_ACCOUNT);
+    expect(await count("get_my_steps_phases()")).toBe(0);
+    await db.exec(`UPDATE public.periodization_plans SET status = 'completed' WHERE patient_id = (SELECT id FROM public.patients WHERE email = 'antigo@x.com')`);
+    const rows = (await db.query<any>(`SELECT * FROM public.get_my_steps_phases()`)).rows;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ discharged: true, phase_name: null });
+    await db.exec(`SET test.uid = ''`);
+    expect(await count("get_my_steps_phases()")).toBe(0);
   });
 
   it("com a proteção ligada, a conta nova não vê nada até provar o vínculo", async () => {
@@ -94,6 +118,7 @@ describe("conta criada com o e-mail de um paciente cadastrado", () => {
     expect(await count("get_my_assessments()")).toBe(0);
     expect(await count("get_my_care_providers()")).toBe(0);
     expect(await scalar(`SELECT public.my_patient_link_status()`)).toBe("pending");
+    expect(await count("get_my_steps_phases()")).toBe(0);
   });
 
   it("uma nova avaliação ou regravar o cadastro não liga sozinho a conta criada depois", async () => {

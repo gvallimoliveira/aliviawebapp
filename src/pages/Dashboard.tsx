@@ -18,6 +18,7 @@ import WelcomeSection from "@/components/dashboard/WelcomeSection";
 import QuickActions from "@/components/dashboard/QuickActions";
 import AssessmentHistory from "@/components/dashboard/AssessmentHistory";
 import ConditionOverviewCards from "@/components/dashboard/ConditionOverviewCards";
+import PatientStepsPhaseCard from "@/components/dashboard/PatientStepsPhaseCard";
 import ConditionSelector from "@/components/dashboard/ConditionSelector";
 import { usePainConditions } from "@/hooks/usePainConditions";
 import UpgradeBanner from "@/components/dashboard/UpgradeBanner";
@@ -837,6 +838,8 @@ const Dashboard = () => {
       )}
       {!patientCare.linked && <UpgradeBanner premiumAccess={premiumAccess} premiumLoading={premiumLoading} professional={professional} />}
       {canUseSelfCheckin({ linked: patientCare.linked, hasPremium: !!premiumAccess?.has_access || !!premiumAccess?.subscription_active, subscriptionType: premiumAccess?.subscription_type, checkinUntil: premiumAccess?.checkin_until }) && <SelfCheckinCard subscription={isPremiumSubscriber(premiumAccess?.subscription_type)} />}
+
+      {patientCare.linked && <PatientStepsPhaseCard providers={patientCare.providers} providerKey={careSelection} />}
 
       {/* Minhas condições — um acompanhamento por região/diagnóstico */}
       <ConditionOverviewCards

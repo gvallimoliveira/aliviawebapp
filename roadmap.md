@@ -1,5 +1,16 @@
 # Roadmap
 
+## Fase STEPS visível ao paciente e card de condições
+- [x] Card "Minhas condições": região pela área de atenção ou ADM quando não há dor; "Acompanhamento preventivo" / "Sem nota de dor registrada" no lugar do traço (pt/en/es).
+- [x] Selo STEPS no topo do prontuário: marca a fase sem ativar o controle de carga, no mesmo plano do macrociclo; reabre após alta; sugestão apenas destacada.
+- [x] Paciente vinculado vê a fase marcada em Minha Evolução (leitura protegida pelo vínculo confirmado). Ajuda pt/en/es.
+- [ ] Guilherme decidir: paciente vê só a fase marcada (em uso) ou também uma fase deduzida pelo sistema.
+- [ ] Não exercitado com conta real: selo no prontuário e cartão do paciente no navegador (sem senha das contas); conferir em 440 px após publicar.
+
+## Landing do PRO e da clínica (pendente, aguardando prioridade)
+- [ ] Bloco "acompanhamento entre as consultas" nas duas páginas.
+- [ ] Enxugar a página do PRO (16 seções) e reservar espaço para o vídeo demonstrativo no topo.
+
 ## Régua clínica da autoavaliação Premium
 - [x] Quatro modelos fixos para semanas 1, 2, 4 e 6, em pt/en/es, com nome e região avaliada, sem IA ou conteúdo comercial; regra de parada e limites de progressão preservados.
 - [x] Reutilizar os 23 agendamentos futuros e a rotina diária existente; remetente oficial, chave de idempotência por envio, descadastro sem nova tentativa, limite de envio sem marcar falha e falhas antigas sem reagendamento.

@@ -72,4 +72,33 @@ describe("painConditions", () => {
     ).toBeGreaterThan(0.5);
     expect(hypothesisSimilarity("Epicondilalgia lateral", "Bursite subacromial")).toBe(0);
   });
+
+  it("avaliação preventiva sem dor usa a área de atenção e não fica em Geral", () => {
+    const [c] = groupAssessmentsByCondition([{
+      id: "p", created_at: new Date().toISOString(), pain_regions: [], pain_score: null,
+      anamnesis_data: { assessmentPurpose: "prevention", historyRegions: ["cervical"] },
+    }]);
+    expect(c.clusterId).toBe("cervical");
+    expect(c.label.startsWith("Cervical")).toBe(true);
+    expect(c.preventive).toBe(true);
+    expect(c.latestPainScore).toBeNull();
+  });
+
+  it("sem dor e sem área de atenção, uma única articulação medida na ADM nomeia o card", () => {
+    const base = { created_at: new Date().toISOString(), pain_regions: [], pain_score: null };
+    const [one] = groupAssessmentsByCondition([{ ...base, id: "r1", anamnesis_data: { romTable: [{ joint: "Rotacao cervical" }] } }]);
+    expect(one.clusterId).toBe("cervical");
+    expect(one.preventive).toBe(false);
+    const [two] = groupAssessmentsByCondition([{ ...base, id: "r2", anamnesis_data: { romTable: [{ joint: "Rotacao cervical" }, { joint: "Flexão de joelho" }] } }]);
+    expect(two.key).toBe("general");
+  });
+
+  it("a região de dor informada prevalece sobre a área de atenção", () => {
+    const [c] = groupAssessmentsByCondition([{
+      id: "d", created_at: new Date().toISOString(), pain_regions: ["lower_back"], pain_score: 4,
+      anamnesis_data: { historyRegions: ["cervical"] },
+    }]);
+    expect(c.clusterId).toBe("lumbar");
+    expect(c.preventive).toBe(false);
+  });
 });

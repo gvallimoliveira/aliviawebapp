@@ -8,6 +8,7 @@ import { Gauge, Link2, Loader2, Plus } from "lucide-react";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
 import { useToast } from "@/hooks/use-toast";
 import { anchorScroll } from "@/hooks/useScrollAnchor";
+import { STEPS_PHASE_EVENT } from "@/lib/stepsPhase";
 import { supabase } from "@/integrations/supabase/client";
 import {
   PeriodizationCycle,
@@ -289,6 +290,13 @@ const PeriodizationSection = ({
   const refresh = useCallback(() => {
     userActionRef.current = true;
     void load({ silent: true });
+  }, [load]);
+
+  // A fase também muda pelo selo do topo do prontuário: recarga silenciosa, sem mexer na rolagem.
+  useEffect(() => {
+    const onPhase = () => { void load({ silent: true }); };
+    window.addEventListener(STEPS_PHASE_EVENT, onPhase);
+    return () => window.removeEventListener(STEPS_PHASE_EVENT, onPhase);
   }, [load]);
 
   const createPlan = async () => {

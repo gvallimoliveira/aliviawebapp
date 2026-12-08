@@ -36,3 +36,4 @@
 
 - Manual HEP dosage selectors share `hepDosage.ts` validation and preserve the existing reps-or-seconds string contract, including untouched legacy values, so patient display, templates and load math remain compatible.
 - HEP link ↔ patient panel: `/hep/:token` always opens the list without sign-in; its extras come only from `get_hep_patient_context` (identity by the linked assessment, else one single same-scope name match; namesakes return nothing) and never block the list. The check-in link is created there only with load monitoring enabled. The panel gets program tokens only through `get_my_exercise_program_links`.
+- "Minhas condições" names a card by `resolveAssessmentCluster` (pain regions, else attention areas, else a single measured ROM joint); those fallbacks only label the card and never become pain regions, and a missing pain score shows a state (preventive / no score), never a dash, because a dash reads as broken data.

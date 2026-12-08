@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { CLEARANCE_TEMPLATE, MACRO_PHASES, localISODate } from "@/lib/periodization";
+import { STEPS_PHASE_EVENT } from "@/lib/stepsPhase";
 
 export interface PeriodizationPlan {
   id: string;
@@ -296,6 +297,18 @@ export async function setCurrentMacroPhase(
     if (error) throw error;
     cursor = addDays(endDate, 1);
   }
+  notifyStepsPhaseChanged(planId);
+}
+
+/** Avisa as telas abertas (selo do prontuário, macrociclo) de que a fase ou a alta mudou. */
+function notifyStepsPhaseChanged(planId: string) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(STEPS_PHASE_EVENT, { detail: { planId } }));
+}
+
+/** Volta a tratar um plano que tinha recebido alta, antes de marcar uma nova fase. */
+export async function reopenPlan(planId: string): Promise<void> {
+  const { error } = await (supabase as any).from("periodization_plans").update({ status: "active", end_date: null }).eq("id", planId);
+  if (error) throw error;
 }
 
 export async function deleteCycle(id: string): Promise<void> {
@@ -320,6 +333,7 @@ export async function dischargePlan(planId: string): Promise<void> {
     .eq("plan_id", planId)
     .eq("level", "macro");
   if (clearError) throw clearError;
+  notifyStepsPhaseChanged(planId);
 }
 
 /* --------------------------------------------------------------- sessions */

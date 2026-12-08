@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { PainCondition } from "@/lib/painConditions";
 import { cn } from "@/lib/utils";
-import { Activity, TrendingDown, TrendingUp, Minus, FileText, Crosshair, Check, Hand } from "lucide-react";
+import { Activity, TrendingDown, TrendingUp, Minus, FileText, Crosshair, Check, Hand, ShieldCheck } from "lucide-react";
 
 interface Props {
   conditions: PainCondition[];
@@ -88,12 +88,17 @@ const ConditionOverviewCards = ({ conditions, activeKey, onSelect, onOpenAssessm
                       </Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={cn("text-2xl font-bold", painColor(last))}>
-                      {last != null ? `${last}/10` : "—"}
-                    </span>
-                    <Trend className={cn("h-4 w-4", trendColor)} />
-                  </div>
+                  {last != null ? (
+                    <div className="flex items-center gap-2">
+                      <span className={cn("text-2xl font-bold", painColor(last))}>{`${last}/10`}</span>
+                      <Trend className={cn("h-4 w-4", trendColor)} />
+                    </div>
+                  ) : (
+                    <div className="flex min-h-8 items-center gap-1.5 text-sm font-semibold text-primary" data-testid="condition-no-pain">
+                      <ShieldCheck className="h-4 w-4 shrink-0" />
+                      <span>{t(c.preventive ? "conditions.preventive" : "conditions.no_pain_score")}</span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                       {c.assessments.length} {t("conditions.assessments_short")}

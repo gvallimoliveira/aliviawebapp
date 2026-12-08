@@ -39,6 +39,7 @@ import { ENABLE_PERIODIZATION } from "@/lib/featureFlags";
 import PainMapView from "@/components/assessment/PainMapView";
 import AssessmentSummaryView from "@/components/assessment/AssessmentSummaryView";
 import RecordSummaryDialog from "./RecordSummaryDialog";
+import StepsPhaseQuick from "./StepsPhaseQuick";
 import { generateEvolutionPdfBlob, type EvolutionSummary } from "@/utils/generatePdf";
 import { mockEvolutionSummary } from "@/data/mockPatientData";
 import { supabase } from "@/integrations/supabase/client";
@@ -814,6 +815,7 @@ export default function PatientDetailView(props: any) {
             {patient.assessments.some((a: any) => a.treatment_plan) ? (
               <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-200 gap-1"><FileCheck className="h-3 w-3" /> Tratamento Liberado</Badge>
             ) : null}
+            {!isDemo && ENABLE_PERIODIZATION && <StepsPhaseQuick key={`steps:${clinicId ?? professionalId}:${patient?.patientRecord?.id ?? selectedEmail ?? patient?.name}`} patientId={patient?.patientRecord?.id ?? null} patientName={patient?.name ?? null} patientEmail={selectedEmail ?? patient?.email ?? null} professionalId={professionalId} clinicId={clinicId} latestAssessment={latestWithDiagnosis || latestAssessment} readOnly={readOnly} />}
           </div>
           <p className="text-sm text-muted-foreground flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" /> {patient.email}<span className="mx-1">•</span>{patient.assessments.length} {t("pro.assessments_count")}</p>
           {!isDemo && <PatientAccountLinkNotice email={patient.email} clinicId={clinicId} professionalId={professionalId} />}

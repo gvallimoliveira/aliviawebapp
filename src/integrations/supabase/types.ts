@@ -7144,6 +7144,18 @@ export type Database = {
           provider_name: string
         }[]
       }
+      get_my_steps_phases: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          discharged: boolean
+          kind: string
+          marked_at: string
+          phase_name: string
+          phase_position: number
+          provider_id: string
+          total_phases: number
+        }[]
+      }
       get_next_fixed_quiz: {
         Args: { _niche: string; _user_id: string }
         Returns: {

@@ -855,6 +855,13 @@
       "when": 1796746619595,
       "tag": "0121_patient_open_linked_assessment",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796749804896,
+      "tag": "0122_patient_steps_phase",
+      "breakpoints": true
     }
   ]
 }
