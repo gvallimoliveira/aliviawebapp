@@ -4,7 +4,7 @@
 - [x] Card "Minhas condições": região pela área de atenção ou ADM quando não há dor; "Acompanhamento preventivo" / "Sem nota de dor registrada" no lugar do traço (pt/en/es).
 - [x] Selo STEPS no topo do prontuário: marca a fase sem ativar o controle de carga, no mesmo plano do macrociclo; reabre após alta; sugestão apenas destacada.
 - [x] Paciente vinculado vê a fase marcada em Minha Evolução (leitura protegida pelo vínculo confirmado). Ajuda pt/en/es.
-- [ ] Guilherme decidir: paciente vê só a fase marcada (em uso) ou também uma fase deduzida pelo sistema.
+- [x] Decidido pelo Guilherme: o paciente vê só a fase marcada pelo profissional; o sistema apenas sugere no prontuário.
 - [ ] Não exercitado com conta real: selo no prontuário e cartão do paciente no navegador (sem senha das contas); conferir em 440 px após publicar.
 
 ## Landing do PRO e da clínica (pendente, aguardando prioridade)
