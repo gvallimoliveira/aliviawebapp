@@ -1,5 +1,14 @@
 # Roadmap
 
+## STEPS de 6 degraus alinhado ao macrociclo (decisão de 08/12)
+- [ ] Banco: degrau no plano, histórico, só quem atende muda, migração dos planos com fase marcada, indicadores e previsão de alta pelo degrau.
+- [ ] Painel do paciente: "Fase do seu tratamento · n/6", nome de leigo, frase, quem definiu e quando, barra de 6, aviso de ordem; sem prazo.
+- [ ] Prontuário: seletor "Degrau do STEPS" com confirmação, histórico, aviso "migrado, revise"; macrociclo só sugere o degrau.
+- [ ] Insight de degrau parado, resumo do prontuário, ajuda pt/en/es, contas Marina (4/6) e Carla.
+- [ ] "Abrir programa completo" / "Ver demonstração" e remover a frase "o tratamento está funcionando".
+- [ ] Prints da Marina, da Carla e do seletor. Publicar só após conferência do Guilherme.
+- [ ] Adiado pelo Guilherme: degrau do STEPS nos relatórios em PDF (outra rodada).
+
 ## Ajustes do Claude antes de publicar (08/12)
 - [x] "Liberar ao paciente" por avaliação, desligado por padrão (antigas não liberadas); só quem atende libera; paciente lê "Hipótese clínica do seu fisioterapeuta" com a nota de não diagnóstico (pt/en/es).
 - [x] Check-in só aparece em Hoje com o controle de carga ativado.

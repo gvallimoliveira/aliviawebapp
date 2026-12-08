@@ -110,14 +110,14 @@ const EvolutionSummary = ({ assessments }: EvolutionSummaryProps) => {
           </div>
         </div>
 
-        {/* Motivational message */}
-        <p className="text-xs text-muted-foreground mt-2 italic">
-          {improved
-            ? (t("evolution.keep_going") || "Continue assim! Sua evolução mostra que o tratamento está funcionando.")
-            : worsened
-            ? (t("evolution.consider_pro") || "Considere consultar um profissional para ajustar seu tratamento.")
-            : (t("evolution.stable_msg") || "Sua dor está estável. Continue seguindo o plano de tratamento.")}
-        </p>
+        {/* Na melhora fica só o fato com as datas acima: nenhuma frase atribui o resultado ao tratamento. */}
+        {!improved && (
+          <p className="text-xs text-muted-foreground mt-2 italic">
+            {worsened
+              ? (t("evolution.consider_pro") || "Considere consultar um profissional para ajustar seu tratamento.")
+              : (t("evolution.stable_msg") || "Sua dor está estável. Continue seguindo o plano de tratamento.")}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

@@ -1,6 +1,7 @@
 /** Pure rules for the patient-record "Resumo" dialog. */
 import { isHealthHistoryEmpty, normalizeHealthHistory } from "@/lib/healthHistory";
 import { DISCHARGE_PHASE } from "@/lib/periodization";
+import { stepsStepLabel, type StepsLang } from "@/lib/stepsPhase";
 
 /** Saved clinical impressions may be plain text or structured with an overview. */
 export function summaryImpression(raw: unknown): string | null {
@@ -59,10 +60,15 @@ export function latestByCreated<T extends { created_at?: string | null }>(items:
   return items.reduce((best, n) => ((n.created_at || "") > (best.created_at || "") ? n : best));
 }
 
-/** Current STEPS macro phase: the professional's explicit mark, else the latest macro block. Never inferred from dates. */
-export function currentStepsPhase(cycles: Array<{ level?: string | null; name?: string | null; goal?: string | null; is_current?: boolean | null; sort_order?: number | null }> | null | undefined, plan?: { status?: string | null } | null): { name: string; goal: string | null } | null {
-  // Completion is an explicit clinical decision; cleared marks must not fall back to a previous phase.
+/**
+ * Current STEPS step for the record summary: discharge first, then the step the professional chose on the plan.
+ * Macro cycles are periodization-internal and only stand in for demo fixtures, which carry no saved step.
+ */
+export function currentStepsPhase(cycles: Array<{ level?: string | null; name?: string | null; goal?: string | null; is_current?: boolean | null; sort_order?: number | null }> | null | undefined, plan?: { status?: string | null; steps_step?: string | null } | null, lang: StepsLang = "pt"): { name: string; goal: string | null } | null {
+  // Completion is an explicit clinical decision; it must not fall back to a previous step.
   if (plan?.status === "completed") return { name: DISCHARGE_PHASE.name, goal: DISCHARGE_PHASE.goal };
+  const step = stepsStepLabel(plan?.steps_step, lang);
+  if (step) return { name: step, goal: null };
   const macros = (cycles || []).filter((c) => c.level === "macro" && (c.name || "").trim());
   if (!macros.length) return null;
   const current = macros.find((c) => c.is_current) || [...macros].sort((a, b) => (b.sort_order ?? 0) - (a.sort_order ?? 0))[0];

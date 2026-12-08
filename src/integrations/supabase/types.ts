@@ -3998,6 +3998,10 @@ export type Database = {
           sport: string | null
           start_date: string
           status: string
+          steps_step: string | null
+          steps_step_at: string | null
+          steps_step_by: string | null
+          steps_step_review: boolean
           title: string
           updated_at: string
         }
@@ -4019,6 +4023,10 @@ export type Database = {
           sport?: string | null
           start_date?: string
           status?: string
+          steps_step?: string | null
+          steps_step_at?: string | null
+          steps_step_by?: string | null
+          steps_step_review?: boolean
           title?: string
           updated_at?: string
         }
@@ -4039,6 +4047,10 @@ export type Database = {
           sport?: string | null
           start_date?: string
           status?: string
+          steps_step?: string | null
+          steps_step_at?: string | null
+          steps_step_by?: string | null
+          steps_step_review?: boolean
           title?: string
           updated_at?: string
         }
@@ -5421,6 +5433,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      steps_step_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          patient_id: string
+          plan_id: string
+          previous_step: string | null
+          source: string
+          step: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          patient_id: string
+          plan_id: string
+          previous_step?: string | null
+          source?: string
+          step: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          patient_id?: string
+          plan_id?: string
+          previous_step?: string | null
+          source?: string
+          step?: string
+        }
+        Relationships: []
       }
       studio_brand_briefs: {
         Row: {
@@ -7168,6 +7214,7 @@ export type Database = {
           phase_name: string
           phase_position: number
           provider_id: string
+          step: string
           total_phases: number
         }[]
       }
@@ -7342,6 +7389,17 @@ export type Database = {
           sort_order: number
           total_phases: number
           weeks_in_phase: number
+        }[]
+      }
+      get_steps_step_overview: {
+        Args: { _clinic_id?: string; _professional_id?: string }
+        Returns: {
+          needs_review: boolean
+          patient_id: string
+          patient_name: string
+          plan_id: string
+          step: string
+          weeks_in_step: number
         }[]
       }
       get_studio_member_claim_codes: {

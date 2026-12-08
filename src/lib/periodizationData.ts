@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { CLEARANCE_TEMPLATE, MACRO_PHASES, MAINTENANCE_PHASE, isMaintenancePhase, localISODate } from "@/lib/periodization";
-import { STEPS_PHASE_EVENT } from "@/lib/stepsPhase";
+import { CLEARANCE_TEMPLATE, MACRO_PHASES, localISODate } from "@/lib/periodization";
+import { STEPS_PHASE_EVENT, type StepsStep } from "@/lib/stepsPhase";
 
 export interface PeriodizationPlan {
   id: string;
@@ -21,6 +21,21 @@ export interface PeriodizationPlan {
   status: string;
   notes: string | null;
   created_at: string;
+  /** Degrau do STEPS escolhido pelo profissional (1-6 ou maintenance); independente do macrociclo. */
+  steps_step?: string | null;
+  steps_step_at?: string | null;
+  /** Degrau migrado automaticamente do macrociclo, aguardando confirmação. */
+  steps_step_review?: boolean | null;
+}
+
+export interface StepsHistoryEntry {
+  id: string;
+  /** '1'..'6', 'maintenance' ou 'discharge'. */
+  step: string;
+  previous_step: string | null;
+  /** manual | migration | confirmed | discharge | reopen */
+  source: string;
+  changed_at: string;
 }
 
 export interface PeriodizationCycle {
@@ -300,29 +315,48 @@ export async function setCurrentMacroPhase(
   notifyStepsPhaseChanged(planId);
 }
 
-/** Avisa as telas abertas (selo do prontuário, macrociclo) de que a fase ou a alta mudou. */
+/** Avisa as telas abertas (selo do prontuário, macrociclo) de que o degrau, a fase ou a alta mudou. */
 function notifyStepsPhaseChanged(planId: string) {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(STEPS_PHASE_EVENT, { detail: { planId } }));
 }
 
+/** Lê o plano pelo ID (degrau do STEPS, alta e aviso de revisão). */
+export async function fetchPlanById(planId: string): Promise<PeriodizationPlan | null> {
+  const { data, error } = await supabase.from("periodization_plans").select("*").eq("id", planId).maybeSingle();
+  if (error) throw error;
+  return (data as PeriodizationPlan) || null;
+}
+
 /**
- * Marca a fase opcional de acompanhamento e prevenção: o ciclo é criado no fim
- * do macrociclo só na primeira vez, e depois reutilizado.
+ * O profissional escolhe o degrau do STEPS. Pode avançar, voltar ou pular; o
+ * macrociclo não muda junto. Data, autor e histórico são gravados pelo servidor,
+ * que também recusa quem não atende o paciente. Plano com alta volta a tratar.
  */
-export async function markMaintenancePhase(planId: string): Promise<void> {
-  const macros = (await fetchCycles(planId)).filter((c) => c.level === "macro");
-  let cycle = macros.find((c) => isMaintenancePhase(c.name));
-  if (!cycle) {
-    const sortOrder = macros.reduce((max, c) => Math.max(max, c.sort_order), -1) + 1;
-    const { data, error } = await (supabase as any)
-      .from("periodization_cycles")
-      .insert({ plan_id: planId, level: "macro", name: MAINTENANCE_PHASE.name, goal: MAINTENANCE_PHASE.goal, sort_order: sortOrder })
-      .select("*")
-      .single();
-    if (error) throw error;
-    cycle = data as PeriodizationCycle;
-  }
-  await setCurrentMacroPhase(planId, cycle.id);
+export async function setStepsStep(planId: string, step: StepsStep, opts: { reopen?: boolean } = {}): Promise<void> {
+  const patch: Record<string, unknown> = { steps_step: step };
+  if (opts.reopen) Object.assign(patch, { status: "active", end_date: null });
+  const { error } = await (supabase as any).from("periodization_plans").update(patch).eq("id", planId);
+  if (error) throw error;
+  notifyStepsPhaseChanged(planId);
+}
+
+/** Confirma o degrau migrado automaticamente, sem mudá-lo nem reiniciar o tempo no degrau. */
+export async function confirmStepsStep(planId: string): Promise<void> {
+  const { error } = await (supabase as any).from("periodization_plans").update({ steps_step_review: false }).eq("id", planId);
+  if (error) throw error;
+  notifyStepsPhaseChanged(planId);
+}
+
+/** Histórico de mudanças de degrau, mais recente primeiro; só a equipe que atende lê. */
+export async function fetchStepsHistory(planId: string, limit = 20): Promise<StepsHistoryEntry[]> {
+  const { data, error } = await (supabase as any)
+    .from("steps_step_history")
+    .select("id, step, previous_step, source, changed_at")
+    .eq("plan_id", planId)
+    .order("changed_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return (data || []) as StepsHistoryEntry[];
 }
 
 /** Volta a tratar um plano que tinha recebido alta, antes de marcar uma nova fase. */

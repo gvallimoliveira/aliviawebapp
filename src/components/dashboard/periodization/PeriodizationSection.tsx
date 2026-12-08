@@ -314,7 +314,7 @@ const PeriodizationSection = ({
       setMacroOpen(true);
       userActionRef.current = true;
       await load();
-      toast({ title: "Periodização criada", description: "Fases do STEPS e checklist de liberação já pré-preenchidos." });
+      toast({ title: "Periodização criada", description: "Fases do macrociclo e checklist de liberação já pré-preenchidos." });
     } catch (e: any) {
       toast({ title: "Não foi possível criar", description: e?.message, variant: "destructive" });
     } finally {
@@ -404,8 +404,8 @@ const PeriodizationSection = ({
       <WeeklyGuideCard plan={cardioPlan} cycles={cycles} entries={entries} checkins={checkins} sessions={sessions} assessments={assessments} />
 
       {plan ? (
-        <PeriodizationCollapsible title="Macrociclo (fases do STEPS)" icon={<Gauge className="h-4 w-4 text-primary" />} open={macroOpen} onOpenChange={setMacroOpen}>
-          <MacroTimeline cycles={cycles} planId={plan.id} planStatus={plan.status} onChanged={refresh} readOnly={readOnly} />
+        <PeriodizationCollapsible title="Macrociclo" icon={<Gauge className="h-4 w-4 text-primary" />} open={macroOpen} onOpenChange={setMacroOpen}>
+          <MacroTimeline cycles={cycles} planId={plan.id} planStatus={plan.status} onChanged={refresh} readOnly={readOnly} patientName={patientName} />
         </PeriodizationCollapsible>
       ) : !readOnly && (
         <Card className="border-dashed">
@@ -413,7 +413,7 @@ const PeriodizationSection = ({
             <Gauge className="h-6 w-6 text-primary/60 mx-auto" />
             <p className="text-sm text-foreground font-medium">Estruturar periodização</p>
             <p className="text-xs text-muted-foreground max-w-md mx-auto">
-              Cria o macrociclo a partir das fases do STEPS (cicatrização → força → potência → retorno ao esporte)
+              Cria o macrociclo com as fases de periodização (cicatrização → força → potência → retorno ao esporte)
               e os mesociclos do primeiro bloco. O teto de FC e a carga já funcionam sem isso.
             </p>
             <div className="flex gap-2 max-w-sm mx-auto">

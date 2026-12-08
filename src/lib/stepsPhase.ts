@@ -1,93 +1,158 @@
 /**
- * Fase do tratamento (STEPS) fora do controle de carga.
- *
- * A fase vive no mesmo plano usado pelo macrociclo (periodization_plans +
- * periodization_cycles); aqui ficam apenas a leitura para o paciente e a
- * sugestão oferecida ao profissional. Nada aqui grava dados.
+ * Degrau do STEPS: o método da marca, com 6 degraus mais a fase extraoficial
+ * "Acompanhamento e prevenção". O degrau é escolhido pelo profissional e vive
+ * no plano do paciente (periodization_plans.steps_step); as fases do
+ * macrociclo ficam internas, só para periodização e carga, e apenas SUGEREM
+ * um degrau. Nada aqui grava dados.
  */
 import { DISCHARGE_PHASE, MACRO_PHASES, MAINTENANCE_PHASE, isMaintenancePhase } from "@/lib/periodization";
 
 export type StepsLang = "pt" | "en" | "es";
-export type StepsPhaseKey = "healing" | "hypertrophy" | "power" | "rts" | "maintenance" | "discharge";
+export type StepsNumber = "1" | "2" | "3" | "4" | "5" | "6";
+export type StepsStep = StepsNumber | "maintenance";
 
-/** Evento disparado quando a fase atual ou a alta mudam, para as telas abertas se atualizarem. */
+/** Evento disparado quando o degrau ou a alta mudam, para as telas abertas se atualizarem. */
 export const STEPS_PHASE_EVENT = "alivia:steps-phase-changed";
 
-/** Dor a partir da qual a fase inicial de proteção é sugerida ao profissional. */
-export const SUGGEST_HEALING_MIN_PAIN = 6;
+/** Dor a partir da qual o degrau inicial (controle de dor) é sugerido ao profissional. */
+export const SUGGEST_PAIN_STEP_MIN_PAIN = 6;
 
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+/** Semanas no mesmo degrau a partir das quais ele aparece como parado. */
+export const STALLED_STEP_WEEKS = 4;
 
-/** Chave da fase padrão a partir do nome salvo; fases renomeadas pelo profissional não têm chave. */
-export function stepsPhaseKey(name: string | null | undefined): StepsPhaseKey | null {
-  if (!name) return null;
-  const n = norm(name);
-  if (n === norm(DISCHARGE_PHASE.name)) return "discharge";
-  if (isMaintenancePhase(name)) return "maintenance";
-  const found = MACRO_PHASES.find((p) => norm(p.name) === n);
-  return (found?.key as StepsPhaseKey) ?? null;
+export const STEPS_TOTAL = 6;
+
+type L = Record<StepsLang, string>;
+const T = (pt: string, en: string, es: string): L => ({ pt, en, es });
+
+export interface StepsStepDef {
+  step: StepsStep;
+  /** Nome técnico, usado no prontuário, no resumo e nos indicadores. */
+  technical: L;
+  /** Nome de leigo, usado no painel do paciente. */
+  lay: L;
+  /** Frase fixa do painel: o foco do momento, sem prazo nem promessa. */
+  focus: L;
 }
 
-const T = (pt: string, en: string, es: string): Record<StepsLang, string> => ({ pt, en, es });
+export const STEPS_STEPS: StepsStepDef[] = [
+  {
+    step: "1",
+    technical: T("Controle de dor e inflamação", "Pain and inflammation control", "Control del dolor y la inflamación"),
+    lay: T("Acalmar a dor", "Settling the pain", "Calmar el dolor"),
+    focus: T(
+      "O foco agora é reduzir a dor e a irritação, com movimento orientado e sem forçar.",
+      "The focus now is to reduce pain and irritation, with guided movement and without forcing.",
+      "El foco ahora es reducir el dolor y la irritación, con movimiento orientado y sin forzar.",
+    ),
+  },
+  {
+    step: "2",
+    technical: T("Reparo e cicatrização tecidual", "Tissue repair and healing", "Reparación y cicatrización tisular"),
+    lay: T("Proteger e recuperar o tecido", "Protecting and recovering the tissue", "Proteger y recuperar el tejido"),
+    focus: T(
+      "O foco é dar condições para o tecido se recuperar, com carga leve e controlada.",
+      "The focus is to give the tissue the conditions to recover, with light and controlled load.",
+      "El foco es dar condiciones para que el tejido se recupere, con carga ligera y controlada.",
+    ),
+  },
+  {
+    step: "3",
+    technical: T("Mobilidade e flexibilidade", "Mobility and flexibility", "Movilidad y flexibilidad"),
+    lay: T("Recuperar o movimento", "Getting movement back", "Recuperar el movimiento"),
+    focus: T(
+      "O foco é devolver a amplitude e a liberdade de movimento.",
+      "The focus is to restore range and freedom of movement.",
+      "El foco es devolver la amplitud y la libertad de movimiento.",
+    ),
+  },
+  {
+    step: "4",
+    technical: T("Força e controle motor geral", "General strength and motor control", "Fuerza y control motor general"),
+    lay: T("Ganho de força", "Building strength", "Ganancia de fuerza"),
+    focus: T(
+      "O foco é reconstruir a força e a tolerância ao esforço, aumentando a carga aos poucos.",
+      "The focus is to rebuild strength and tolerance to effort, increasing load gradually.",
+      "El foco es reconstruir la fuerza y la tolerancia al esfuerzo, aumentando la carga poco a poco.",
+    ),
+  },
+  {
+    step: "5",
+    technical: T("Força e controle específico", "Specific strength and control", "Fuerza y control específico"),
+    lay: T("Força para a sua atividade", "Strength for your activity", "Fuerza para tu actividad"),
+    focus: T(
+      "O foco é preparar o corpo para as exigências da sua rotina, trabalho ou esporte.",
+      "The focus is to prepare the body for the demands of your routine, work or sport.",
+      "El foco es preparar el cuerpo para las exigencias de tu rutina, trabajo o deporte.",
+    ),
+  },
+  {
+    step: "6",
+    technical: T("Retorno à atividade e alta", "Return to activity and discharge", "Retorno a la actividad y alta"),
+    lay: T("Volta às atividades", "Back to your activities", "Vuelta a las actividades"),
+    focus: T(
+      "O foco é voltar ao que você fazia com segurança, rumo à alta.",
+      "The focus is to return safely to what you used to do, on the way to discharge.",
+      "El foco es volver con seguridad a lo que hacías, rumbo al alta.",
+    ),
+  },
+];
 
-/** Texto fixo da plataforma para o paciente: o que a fase significa, sem promessa de prazo. */
-export const PATIENT_PHASE_TEXT: Record<StepsPhaseKey, { title: Record<StepsLang, string>; focus: Record<StepsLang, string> }> = {
-  healing: {
-    title: T("Controle da dor e proteção", "Pain control and protection", "Control del dolor y protección"),
-    focus: T(
-      "O foco agora é acalmar a região e proteger o tecido enquanto ele se recupera.",
-      "The focus now is to settle the area and protect the tissue while it recovers.",
-      "El foco ahora es calmar la zona y proteger el tejido mientras se recupera.",
-    ),
-  },
-  hypertrophy: {
-    title: T("Ganho de força", "Building strength", "Ganancia de fuerza"),
-    focus: T(
-      "O foco agora é reconstruir a força e a tolerância ao esforço, aumentando a carga aos poucos.",
-      "The focus now is to rebuild strength and tolerance to effort, increasing load gradually.",
-      "El foco ahora es reconstruir la fuerza y la tolerancia al esfuerzo, aumentando la carga poco a poco.",
-    ),
-  },
-  power: {
-    title: T("Potência e movimentos rápidos", "Power and fast movements", "Potencia y movimientos rápidos"),
-    focus: T(
-      "O foco agora é treinar velocidade, saltos e mudanças de direção.",
-      "The focus now is to train speed, jumps and changes of direction.",
-      "El foco ahora es entrenar velocidad, saltos y cambios de dirección.",
-    ),
-  },
-  rts: {
-    title: T("Retorno ao esporte", "Return to sport", "Retorno al deporte"),
-    focus: T(
-      "O foco agora é treinar as exigências do seu esporte ou da sua atividade.",
-      "The focus now is to train the demands of your sport or activity.",
-      "El foco ahora es entrenar las exigencias de tu deporte o actividad.",
-    ),
-  },
-  maintenance: {
-    title: T("Acompanhamento e prevenção", "Follow-up and prevention", "Seguimiento y prevención"),
-    focus: T(
-      "Sem queixa ativa no momento: o foco é manter o que você conquistou e prevenir novas lesões.",
-      "No active complaint right now: the focus is to keep what you have gained and prevent new injuries.",
-      "Sin molestia activa por ahora: el foco es mantener lo que lograste y prevenir nuevas lesiones.",
-    ),
-  },
-  discharge: {
-    title: T("Alta", "Discharge", "Alta"),
-    focus: T(
-      "Este ciclo de tratamento foi encerrado por quem acompanha você.",
-      "This treatment cycle was closed by your care provider.",
-      "Este ciclo de tratamiento fue cerrado por quien te acompaña.",
-    ),
-  },
+/** Fase extraoficial, sem número e fora da escada: alternativa à alta para quem segue sem queixa ativa. */
+export const STEPS_MAINTENANCE: StepsStepDef = {
+  step: "maintenance",
+  technical: T(MAINTENANCE_PHASE.name, "Follow-up and prevention", "Seguimiento y prevención"),
+  lay: T("Acompanhamento e prevenção", "Follow-up and prevention", "Seguimiento y prevención"),
+  focus: T(
+    "Sem queixa ativa no momento: o foco é manter o que você conquistou e prevenir novas lesões.",
+    "No active complaint right now: the focus is to keep what you have gained and prevent new injuries.",
+    "Sin molestia activa por ahora: el foco es mantener lo que lograste y prevenir nuevas lesiones.",
+  ),
 };
+
+const DISCHARGE_TEXT = {
+  title: T("Alta", "Discharge", "Alta"),
+  focus: T(
+    "Este ciclo de tratamento foi encerrado por quem acompanha você.",
+    "This treatment cycle was closed by your care provider.",
+    "Este ciclo de tratamiento fue cerrado por quien te acompaña.",
+  ),
+};
+
+export function isStepsStep(value: unknown): value is StepsStep {
+  return value === "maintenance" || STEPS_STEPS.some((s) => s.step === value);
+}
+
+export function stepsStepDef(step: string | null | undefined): StepsStepDef | null {
+  if (step === "maintenance") return STEPS_MAINTENANCE;
+  return STEPS_STEPS.find((s) => s.step === step) ?? null;
+}
+
+/** Posição na escada (1..6); nula para acompanhamento e prevenção ou valor desconhecido. */
+export function stepsStepNumber(step: string | null | undefined): number | null {
+  return STEPS_STEPS.some((s) => s.step === step) ? Number(step) : null;
+}
+
+/** Rótulo técnico: "4 · Força e controle motor geral"; acompanhamento e prevenção sem número. */
+export function stepsStepLabel(step: string | null | undefined, lang: StepsLang = "pt"): string | null {
+  const def = stepsStepDef(step);
+  if (!def) return null;
+  const n = stepsStepNumber(step);
+  return n ? `${n} · ${def.technical[lang]}` : def.technical[lang];
+}
+
+/** O que o paciente lê para um degrau: "Ganho de força · 4/6". */
+export function stepsPatientLabel(step: string | null | undefined, lang: StepsLang = "pt"): string | null {
+  const def = stepsStepDef(step);
+  if (!def) return null;
+  const n = stepsStepNumber(step);
+  return n ? `${def.lay[lang]} · ${n}/${STEPS_TOTAL}` : def.lay[lang];
+}
 
 export interface PatientStepsRow {
   kind: string;
   provider_id: string;
-  phase_name: string | null;
-  phase_position: number | null;
-  total_phases: number | null;
+  step: string | null;
   discharged: boolean;
   marked_at: string | null;
 }
@@ -95,50 +160,73 @@ export interface PatientStepsRow {
 export interface PatientStepsView {
   key: string;
   title: string;
-  focus: string | null;
-  /** Posição da fase (1..total); nula na alta ou sem posição conhecida. */
+  focus: string;
+  /** Posição do degrau (1..6); nula na alta e em acompanhamento e prevenção. */
   position: number | null;
   total: number | null;
   discharged: boolean;
+  markedAt: string | null;
 }
 
 /**
- * Monta o que o paciente vê. Só existe fase quando o profissional marcou uma
- * (ou registrou a alta): linhas sem marcação são descartadas, nunca completadas.
+ * Monta o que o paciente vê. Só existe degrau quando o profissional escolheu
+ * um (ou registrou a alta): linhas sem degrau conhecido são descartadas, nunca
+ * completadas. Nunca há prazo, semanas previstas ou promessa de resultado.
  */
 export function patientStepsView(row: PatientStepsRow, lang: StepsLang = "pt"): PatientStepsView | null {
   const key = `${row.kind}:${row.provider_id}`;
   if (row.discharged) {
-    const text = PATIENT_PHASE_TEXT.discharge;
-    return { key, title: text.title[lang], focus: text.focus[lang], position: null, total: row.total_phases ?? null, discharged: true };
+    return { key, title: DISCHARGE_TEXT.title[lang], focus: DISCHARGE_TEXT.focus[lang], position: null, total: null, discharged: true, markedAt: row.marked_at ?? null };
   }
-  const name = (row.phase_name || "").trim();
-  if (!name) return null;
-  const phaseKey = stepsPhaseKey(name);
-  const text = phaseKey ? PATIENT_PHASE_TEXT[phaseKey] : null;
-  // A fase de acompanhamento não é uma etapa da escada: aparece sem "5 de 5".
-  const position = phaseKey !== "maintenance" && row.phase_position && row.total_phases && row.phase_position <= row.total_phases ? row.phase_position : null;
-  return {
-    key,
-    // Fase com nome próprio do profissional aparece como ele escreveu, sem explicação inventada.
-    title: text ? text.title[lang] : name,
-    focus: text ? text.focus[lang] : null,
-    position,
-    total: position ? row.total_phases : null,
-    discharged: false,
-  };
+  const def = stepsStepDef(row.step);
+  if (!def) return null;
+  const position = stepsStepNumber(row.step);
+  return { key, title: def.lay[lang], focus: def.focus[lang], position, total: position ? STEPS_TOTAL : null, discharged: false, markedAt: row.marked_at ?? null };
+}
+
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+/**
+ * Degraus equivalentes a uma fase do macrociclo, apenas como SUGESTÃO ao
+ * profissional (nunca aplicados sozinhos). Cicatrização tecidual pode ser o
+ * degrau 1 ou 2; o degrau 3 (mobilidade) não tem equivalente e fases com nome
+ * próprio não sugerem nada.
+ */
+export function stepsForMacroPhase(name: string | null | undefined): StepsStep[] {
+  if (!name) return [];
+  if (isMaintenancePhase(name)) return ["maintenance"];
+  const n = norm(name);
+  if (n === norm(STEPS_STEPS[0].technical.pt)) return ["1"];
+  const key = MACRO_PHASES.find((p) => norm(p.name) === n)?.key;
+  if (key === "healing") return ["1", "2"];
+  if (key === "hypertrophy") return ["4"];
+  if (key === "power") return ["5"];
+  if (key === "rts") return ["6"];
+  return [];
 }
 
 /**
- * Sugestão para o profissional, nunca gravada nem mostrada ao paciente: só os
- * casos inequívocos — avaliação de prevenção aponta acompanhamento e prevenção;
- * dor alta na última avaliação aponta a fase de proteção. Dor não medida e
+ * Sugestão a partir da última avaliação, nunca gravada nem mostrada ao
+ * paciente: só os casos inequívocos — avaliação de prevenção aponta
+ * acompanhamento e prevenção; dor alta aponta o degrau 1. Dor não medida e
  * dor moderada ficam sem sugestão.
  */
-export function suggestStepsPhaseName(assessment: { pain_score?: number | null; anamnesis_data?: any } | null | undefined): string | null {
+export function suggestStepsStep(assessment: { pain_score?: number | null; anamnesis_data?: any } | null | undefined): StepsStep | null {
   if (!assessment) return null;
-  if (assessment.anamnesis_data?.assessmentPurpose === "prevention") return MAINTENANCE_PHASE.name;
+  if (assessment.anamnesis_data?.assessmentPurpose === "prevention") return "maintenance";
   const pain = assessment.pain_score;
   if (typeof pain !== "number" || Number.isNaN(pain)) return null;
-  return pain >= SUGGEST_HEALING_MIN_PAIN ? MACRO_PHASES[0].name : null;
+  return pain >= SUGGEST_PAIN_STEP_MIN_PAIN ? "1" : null;
+}
+
+/** Degrau parado: mesmo degrau há 4 semanas ou mais. Acompanhamento e prevenção nunca alarma. */
+export function isStalledStep(step: string | null | undefined, weeks: number | null | undefined): boolean {
+  return stepsStepNumber(step) !== null && typeof weeks === "number" && weeks >= STALLED_STEP_WEEKS;
+}
+
+/** Nome do degrau para o resumo do prontuário; a alta registrada prevalece. */
+export function planStepsName(plan: { status?: string | null; steps_step?: string | null } | null | undefined, lang: StepsLang = "pt"): string | null {
+  if (!plan) return null;
+  if (plan.status === "completed") return DISCHARGE_PHASE.name;
+  return stepsStepLabel(plan.steps_step, lang);
 }

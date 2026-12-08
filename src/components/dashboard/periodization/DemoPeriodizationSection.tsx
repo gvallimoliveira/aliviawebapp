@@ -28,7 +28,7 @@ const DemoPeriodizationSection = ({ patientName, assessmentId }: { patientName?:
     <p className="text-xs text-muted-foreground">{fixture.plan.notes}</p>
     <DailyConductContent birth={null} plan={fixture.plan} entries={entries} checkins={fixture.checkins} sessions={sessions} />
     <WeeklyGuideCard plan={fixture.plan} cycles={fixture.cycles} entries={entries} checkins={fixture.checkins} sessions={sessions} />
-    <PeriodizationCollapsible title="Macrociclo (fases do STEPS)" icon={<Gauge className="h-4 w-4 text-primary" />} defaultOpen={false}>
+    <PeriodizationCollapsible title="Macrociclo" icon={<Gauge className="h-4 w-4 text-primary" />} defaultOpen={false}>
       <MacroTimeline cycles={fixture.cycles} planId={fixture.plan.id} planStatus={fixture.plan.status} onChanged={noop} readOnly />
     </PeriodizationCollapsible>
     <PeriodizationCollapsible title="Carga e prontidão" icon={<Gauge className="h-4 w-4 text-primary" />}>

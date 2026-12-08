@@ -154,7 +154,7 @@ const RecordSummaryDialog = ({ open, onOpenChange, language: l, patientName, pat
   const hep = latestByCreated(heps);
   const hepLink = hep ? `${getPublicOrigin()}/hep/${hep.token}` : null;
   const hasLoad = load.entries.length > 0 || load.checkins.length > 0 || load.sessions.length > 0;
-  const phase = currentStepsPhase(load.cycles, load.plan);
+  const phase = currentStepsPhase(isDemo ? load.cycles : [], load.plan, l);
   const painfulTests = summaryPainfulTests(assessment).map((id) => { const def = functionalTests.find((ft) => ft.id === id); return def ? i18n.t(def.nameKey) : id; });
   const locale = l === "pt" ? "pt-BR" : l === "es" ? "es-ES" : "en-US";
   const fmt = (d?: string | null) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric" }) : "");
@@ -207,7 +207,7 @@ const RecordSummaryDialog = ({ open, onOpenChange, language: l, patientName, pat
               <div className="min-w-0 max-w-full space-y-4">
                 {phase && (
                   <p className="text-sm text-foreground">
-                    <span className="font-medium">{tr(l, "Fase do STEPS", "STEPS phase", "Fase del STEPS")}:</span> {phase.name}
+                    <span className="font-medium">{tr(l, "Degrau do STEPS", "STEPS step", "Escalón del STEPS")}:</span> {phase.name}
                     {phase.goal && <span className="text-muted-foreground"> — {phase.goal}</span>}
                   </p>
                 )}

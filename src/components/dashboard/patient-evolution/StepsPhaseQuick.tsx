@@ -5,9 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import PhaseQuickChangeDialog from "../insights/PhaseQuickChangeDialog";
 import { DISCHARGE_PHASE } from "@/lib/periodization";
-import { createPlanWithTemplate, fetchActivePlan, fetchCycles } from "@/lib/periodizationData";
+import { createPlanWithTemplate, fetchActivePlan } from "@/lib/periodizationData";
 import { fetchLoadMonitoring } from "@/lib/loadMonitoringData";
-import { STEPS_PHASE_EVENT, suggestStepsPhaseName } from "@/lib/stepsPhase";
+import { STEPS_PHASE_EVENT, stepsStepLabel, suggestStepsStep, type StepsLang } from "@/lib/stepsPhase";
+import { cn } from "@/lib/utils";
 
 interface Props {
   patientId: string | null;
@@ -19,16 +20,18 @@ interface Props {
   readOnly?: boolean;
 }
 
-interface State { patientId: string | null; planId: string | null; discharged: boolean; phase: string | null }
+interface State { patientId: string | null; planId: string | null; discharged: boolean; step: string | null; review: boolean }
 
 /**
- * Selo da fase STEPS no topo do prontuário: mostra a fase marcada e troca em
- * um toque, sem ativar o controle de carga. Usa o mesmo plano do macrociclo,
- * então as duas telas nunca divergem. A fase só existe quando o profissional marca.
+ * Selo do degrau do STEPS no topo do prontuário: mostra o degrau escolhido e
+ * abre o seletor, sem ativar o controle de carga. O degrau vive no plano do
+ * paciente, separado das fases do macrociclo, e só existe quando o
+ * profissional escolhe. Degrau migrado automaticamente aparece pedindo revisão.
  */
 const StepsPhaseQuick = ({ patientId, patientName, patientEmail, professionalId, clinicId, latestAssessment, readOnly }: Props) => {
   const { language } = useLanguage();
-  const t = (pt: string, en: string, es: string) => (language === "pt" ? pt : language === "es" ? es : en);
+  const lang = (["pt", "en", "es"].includes(language) ? language : "pt") as StepsLang;
+  const t = (pt: string, en: string, es: string) => (lang === "pt" ? pt : lang === "es" ? es : en);
   const [state, setState] = useState<State | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -36,12 +39,11 @@ const StepsPhaseQuick = ({ patientId, patientName, patientEmail, professionalId,
     try {
       let id = patientId;
       if (!id) id = (await fetchLoadMonitoring({ patientName, patientEmail, professionalId, clinicId })).patientId;
-      if (!id) return setState({ patientId: null, planId: null, discharged: false, phase: null });
+      if (!id) return setState({ patientId: null, planId: null, discharged: false, step: null, review: false });
       const plan = await fetchActivePlan(id);
-      if (!plan) return setState({ patientId: id, planId: null, discharged: false, phase: null });
+      if (!plan) return setState({ patientId: id, planId: null, discharged: false, step: null, review: false });
       const discharged = plan.status === "completed";
-      const current = discharged ? null : (await fetchCycles(plan.id)).find((c) => c.level === "macro" && c.is_current);
-      setState({ patientId: id, planId: plan.id, discharged, phase: discharged ? DISCHARGE_PHASE.name : current?.name ?? null });
+      setState({ patientId: id, planId: plan.id, discharged, step: discharged ? null : plan.steps_step ?? null, review: !discharged && !!plan.steps_step_review });
     } catch {
       // Sem leitura confiável o selo não aparece: melhor ausente do que errado.
       setState(null);
@@ -55,7 +57,7 @@ const StepsPhaseQuick = ({ patientId, patientName, patientEmail, professionalId,
     return () => window.removeEventListener(STEPS_PHASE_EVENT, onChange);
   }, [load]);
 
-  /** Cria o cadastro (sem ligar o controle de carga) e o plano só quando a fase é marcada. */
+  /** Cria o cadastro (sem ligar o controle de carga) e o plano só quando o degrau é confirmado. */
   const ensurePlan = async (): Promise<string> => {
     let id = state?.patientId ?? null;
     if (!id) {
@@ -73,8 +75,10 @@ const StepsPhaseQuick = ({ patientId, patientName, patientEmail, professionalId,
   };
 
   if (!state) return null;
-  if (readOnly && !state.phase) return null;
-  const label = state.phase ?? t("definir fase", "set phase", "definir fase");
+  const current = state.discharged ? DISCHARGE_PHASE.name : stepsStepLabel(state.step, lang);
+  if (readOnly && !current) return null;
+  const label = current ?? t("definir degrau", "set step", "definir escalón");
+  const suggested = suggestStepsStep(latestAssessment);
 
   return (
     <>
@@ -84,12 +88,16 @@ const StepsPhaseQuick = ({ patientId, patientName, patientEmail, professionalId,
         size="sm"
         disabled={readOnly}
         data-testid="steps-phase-quick"
-        title={t("Fase do tratamento (STEPS) — visível ao paciente", "Treatment phase (STEPS) — visible to the patient", "Fase del tratamiento (STEPS) — visible para el paciente")}
-        className="h-6 max-w-full gap-1 rounded-full border-primary/30 px-2 text-[11px] font-medium text-primary hover:bg-primary/10 disabled:opacity-100"
+        title={t("Degrau do STEPS — visível ao paciente", "STEPS step — visible to the patient", "Escalón del STEPS — visible para el paciente")}
+        className={cn(
+          "h-6 max-w-full gap-1 rounded-full px-2 text-[11px] font-medium disabled:opacity-100",
+          state.review ? "border-amber-500/50 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-400" : "border-primary/30 text-primary hover:bg-primary/10",
+        )}
         onClick={() => setOpen(true)}
       >
         <Route className="h-3 w-3 shrink-0" />
         <span className="truncate">STEPS: {label}</span>
+        {state.review && <span className="shrink-0 font-semibold" data-testid="steps-review-flag">· {t("revisar", "review", "revisar")}</span>}
       </Button>
       {!readOnly && (
         <PhaseQuickChangeDialog
@@ -97,8 +105,7 @@ const StepsPhaseQuick = ({ patientId, patientName, patientEmail, professionalId,
           onOpenChange={setOpen}
           planId={state.planId}
           ensurePlan={ensurePlan}
-          discharged={state.discharged}
-          suggestedPhaseName={state.phase ? null : suggestStepsPhaseName(latestAssessment)}
+          suggestedSteps={!state.step && suggested ? [suggested] : []}
           patientName={patientName || patientEmail || ""}
           onChanged={() => { void load(); }}
         />

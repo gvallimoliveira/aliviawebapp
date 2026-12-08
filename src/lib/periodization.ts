@@ -282,7 +282,7 @@ export function dailyPlannedWeight(sessions: PlannedSessionLike[]): Record<strin
   return out;
 }
 
-/** Fases padrão do macrociclo, espelhando as fases do STEPS. */
+/** Fases padrão do macrociclo: internas, para periodização e carga. O degrau do STEPS que o paciente vê fica em stepsPhase.ts. */
 export const MACRO_PHASES: Array<{ key: string; name: string; goal: string; weeks: number; optional?: boolean }> = [
   { key: "healing", name: "Cicatrização tecidual", goal: "Controle de dor e proteção do tecido", weeks: 3 },
   { key: "hypertrophy", name: "Hipertrofia e força", goal: "Reconstrução de capacidade e tolerância à carga", weeks: 8 },

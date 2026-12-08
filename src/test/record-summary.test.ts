@@ -42,24 +42,20 @@ describe("record summary rules", () => {
   it("latest program is the newest created", () => {
     expect(latestByCreated([{ created_at: "2026-09-01", id: 1 }, { created_at: "2026-10-01", id: 2 }])?.id).toBe(2);
   });
-  it("STEPS phase uses the professional mark, never an inferred one", () => {
-    expect(currentStepsPhase([
+  it("STEPS step saved on the plan wins over macro cycles, which only stand in for demo fixtures", () => {
+    const cycles = [
       { level: "macro", name: "Cicatrização tecidual", goal: "Controle de dor", sort_order: 0 },
       { level: "macro", name: "Hipertrofia e força", goal: "Tolerância à carga", sort_order: 1, is_current: true },
-    ])?.name).toBe("Hipertrofia e força");
+    ];
+    expect(currentStepsPhase(cycles, { status: "active", steps_step: "3" })?.name).toBe("3 · Mobilidade e flexibilidade");
+    expect(currentStepsPhase(cycles)?.name).toBe("Hipertrofia e força");
   });
-  it("STEPS phase is null without macro cycles", () => {
+  it("STEPS step is null without a saved step or cycles", () => {
     expect(currentStepsPhase([])).toBeNull();
     expect(currentStepsPhase([{ level: "micro", name: "Semana 1" }])).toBeNull();
   });
-  it("discharge overrides the last macro phase after insight completion clears current marks", () => {
-    expect(currentStepsPhase([
-      { level: "macro", name: "Cicatrização tecidual", sort_order: 0, is_current: false },
-      { level: "macro", name: "Hipertrofia e força", sort_order: 1, is_current: false },
-    ], { status: "completed" })?.name).toBe("Alta");
-  });
-  it("completed plans retain discharge even without macro cycles", () => {
-    expect(currentStepsPhase([], { status: "completed" })?.name).toBe("Alta");
+  it("discharge overrides the saved step", () => {
+    expect(currentStepsPhase([], { status: "completed", steps_step: "5" })?.name).toBe("Alta");
     expect(currentStepsPhase([], { status: "active" })).toBeNull();
   });
   it("painful tests come only from recorded answers, never invented", () => {

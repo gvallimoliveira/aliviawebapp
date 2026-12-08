@@ -6,8 +6,10 @@ import { CalendarRange, CheckCircle2, GraduationCap, History, Loader2 } from "lu
 import { useToast } from "@/hooks/use-toast";
 import { anchorScroll } from "@/hooks/useScrollAnchor";
 import type { PeriodizationCycle } from "@/lib/periodizationData";
-import { dischargePlan, setCurrentMacroPhase } from "@/lib/periodizationData";
+import { dischargePlan, fetchPlanById, setCurrentMacroPhase } from "@/lib/periodizationData";
 import { DISCHARGE_PHASE, isOptionalMacroPhase } from "@/lib/periodization";
+import { stepsForMacroPhase, type StepsStep } from "@/lib/stepsPhase";
+import PhaseQuickChangeDialog from "../insights/PhaseQuickChangeDialog";
 
 
 interface Props {
@@ -17,15 +19,18 @@ interface Props {
   planStatus?: string | null;
   onChanged?: () => void;
   readOnly?: boolean;
+  patientName?: string | null;
 }
 
 const fmt = (iso: string | null) =>
   iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "—";
 
-const MacroTimeline = ({ cycles, planId, planStatus, onChanged, readOnly }: Props) => {
+const MacroTimeline = ({ cycles, planId, planStatus, onChanged, readOnly, patientName }: Props) => {
   const { toast } = useToast();
   const [savingId, setSavingId] = useState<string | null>(null);
   const [confirmingDischarge, setConfirmingDischarge] = useState(false);
+  /** Degraus do STEPS equivalentes à fase recém-marcada: só sugeridos, o profissional confirma. */
+  const [stepSuggestion, setStepSuggestion] = useState<StepsStep[] | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
   const macros = cycles.filter((c) => c.level === "macro");
@@ -51,6 +56,12 @@ const MacroTimeline = ({ cycles, planId, planStatus, onChanged, readOnly }: Prop
         title: `Fase atual: ${cycle.name}`,
         description: "As datas das fases seguintes foram sugeridas a partir de hoje — ajuste se precisar.",
       });
+      // O macrociclo nunca muda o degrau do STEPS: apenas oferece o equivalente para confirmação.
+      const equivalent = stepsForMacroPhase(cycle.name);
+      if (equivalent.length) {
+        const plan = await fetchPlanById(planId).catch(() => null);
+        if (plan && !equivalent.includes(plan.steps_step as StepsStep)) setStepSuggestion(equivalent);
+      }
     } catch (e: any) {
       toast({ title: "Não foi possível marcar a fase", description: e?.message, variant: "destructive" });
     } finally {
@@ -182,9 +193,21 @@ const MacroTimeline = ({ cycles, planId, planStatus, onChanged, readOnly }: Prop
         </div>
         <p className="text-[10px] text-muted-foreground">
           A fase atual é definida pelo profissional. Ao marcá-la, a fase começa hoje e o sistema sugere as datas das
-          fases seguintes pela duração padrão do STEPS — sempre ajustável conforme a evolução do paciente.
+          fases seguintes pela duração padrão — sempre ajustável conforme a evolução do paciente.
           Potência e retorno ao esporte são opcionais: mantenha apenas se o objetivo exigir.
+          O macrociclo é interno: o paciente vê apenas o degrau do STEPS, escolhido no selo do topo do prontuário.
         </p>
+        {planId && stepSuggestion && (
+          <PhaseQuickChangeDialog
+            open
+            onOpenChange={(o) => { if (!o) setStepSuggestion(null); }}
+            planId={planId}
+            suggestedSteps={stepSuggestion}
+            suggestionSource="macro"
+            patientName={patientName || "Paciente"}
+            onChanged={() => onChanged?.()}
+          />
+        )}
       </CardContent>
     </Card>
   );

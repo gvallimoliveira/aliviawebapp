@@ -95,21 +95,6 @@ describe("conta criada com o e-mail de um paciente cadastrado", () => {
     expect(await count("get_my_assessments()")).toBe(1);
     expect(await count("get_my_care_providers()")).toBe(1);
     expect(await scalar(`SELECT public.my_patient_link_status()`)).toBe("verified");
-    // Fase STEPS: só a marcada pelo profissional, com a posição dela no plano.
-    const phase = (await db.query<any>(`SELECT * FROM public.get_my_steps_phases()`)).rows;
-    expect(phase).toHaveLength(1);
-    expect(phase[0]).toMatchObject({ kind: "professional", provider_id: PRO, phase_name: "Hipertrofia e força", phase_position: 2, total_phases: 3, discharged: false });
-  });
-
-  it("fase STEPS: plano sem fase marcada não mostra nada; alta aparece como alta; sem login nada", async () => {
-    await as(OLD_ACCOUNT);
-    expect(await count("get_my_steps_phases()")).toBe(0);
-    await db.exec(`UPDATE public.periodization_plans SET status = 'completed' WHERE patient_id = (SELECT id FROM public.patients WHERE email = 'antigo@x.com')`);
-    const rows = (await db.query<any>(`SELECT * FROM public.get_my_steps_phases()`)).rows;
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ discharged: true, phase_name: null });
-    await db.exec(`SET test.uid = ''`);
-    expect(await count("get_my_steps_phases()")).toBe(0);
   });
 
   it("com a proteção ligada, a conta nova não vê nada até provar o vínculo", async () => {
@@ -118,7 +103,6 @@ describe("conta criada com o e-mail de um paciente cadastrado", () => {
     expect(await count("get_my_assessments()")).toBe(0);
     expect(await count("get_my_care_providers()")).toBe(0);
     expect(await scalar(`SELECT public.my_patient_link_status()`)).toBe("pending");
-    expect(await count("get_my_steps_phases()")).toBe(0);
   });
 
   it("uma nova avaliação ou regravar o cadastro não liga sozinho a conta criada depois", async () => {

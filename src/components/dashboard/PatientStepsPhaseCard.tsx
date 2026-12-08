@@ -14,8 +14,9 @@ interface Props {
 }
 
 /**
- * "Minha fase do tratamento": mostra ao paciente acompanhado a fase que o
- * profissional marcou. Sem marcação não aparece nada — a fase nunca é deduzida.
+ * "Fase do seu tratamento": mostra ao paciente acompanhado o degrau do STEPS
+ * que o profissional escolheu (n/6, nome de leigo e foco). Sem escolha não
+ * aparece nada — o degrau nunca é deduzido — e nunca há prazo ou promessa.
  */
 const PatientStepsPhaseCard = ({ providers, providerKey }: Props) => {
   const { language } = useLanguage();
@@ -37,10 +38,18 @@ const PatientStepsPhaseCard = ({ providers, providerKey }: Props) => {
     .filter((v): v is PatientStepsView => !!v && (!providerKey || v.key === providerKey));
   if (views.length === 0) return null;
 
+  const locale = lang === "pt" ? "pt-BR" : lang === "es" ? "es-ES" : "en-US";
+  const fmt = (iso: string | null) => {
+    const d = iso ? new Date(iso) : null;
+    return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" }) : null;
+  };
+
   return (
     <div className="space-y-2" data-testid="patient-steps-phase">
       {views.map((v) => {
-        const providerName = providers.find((p) => `${p.kind}:${p.provider_id}` === v.key)?.name;
+        const who = providers.find((p) => `${p.kind}:${p.provider_id}` === v.key)?.name
+          || t("quem acompanha você", "your care provider", "quien te acompaña");
+        const when = fmt(v.markedAt);
         return (
           <Card key={v.key} className="border-primary/30 bg-primary/5">
             <CardContent className="py-3 space-y-2">
@@ -54,19 +63,28 @@ const PatientStepsPhaseCard = ({ providers, providerKey }: Props) => {
                   <p className="text-base font-semibold leading-snug text-foreground">{v.title}</p>
                 </div>
               </div>
-              {v.position && v.total ? (
-                <div className="flex gap-1" aria-hidden="true">
-                  {Array.from({ length: v.total }, (_, i) => (
-                    <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < v.position! ? "bg-primary" : "bg-primary/15")} />
-                  ))}
-                </div>
-              ) : null}
-              {v.focus && <p className="text-xs text-muted-foreground">{v.focus}</p>}
+              <p className="text-xs text-muted-foreground">{v.focus}</p>
               <p className="text-[11px] text-muted-foreground">
-                {providerName
-                  ? t(`Definida por ${providerName}.`, `Set by ${providerName}.`, `Definida por ${providerName}.`)
-                  : t("Definida por quem acompanha você.", "Set by your care provider.", "Definida por quien te acompaña.")}
+                {when
+                  ? t(`Definida por ${who} em ${when}.`, `Set by ${who} on ${when}.`, `Definida por ${who} el ${when}.`)
+                  : t(`Definida por ${who}.`, `Set by ${who}.`, `Definida por ${who}.`)}
               </p>
+              {v.position && v.total ? (
+                <>
+                  <div className="flex gap-1" aria-hidden="true" data-testid="patient-steps-bar">
+                    {Array.from({ length: v.total }, (_, i) => (
+                      <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < v.position! ? "bg-primary" : "bg-primary/15")} />
+                    ))}
+                  </div>
+                  <p className="text-[10px] leading-snug text-muted-foreground">
+                    {t(
+                      "A ordem pode mudar conforme a sua evolução. Quem define a fase é o seu fisioterapeuta.",
+                      "The order may change as you progress. Your physiotherapist is the one who sets the phase.",
+                      "El orden puede cambiar según tu evolución. Quien define la fase es tu fisioterapeuta.",
+                    )}
+                  </p>
+                </>
+              ) : null}
             </CardContent>
           </Card>
         );

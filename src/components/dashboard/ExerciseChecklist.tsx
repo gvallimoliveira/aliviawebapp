@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Dumbbell, CheckCircle2, Trophy, ChevronDown, Play, ExternalLink } from "lucide-react";
+import { Dumbbell, CheckCircle2, Trophy, ChevronDown, Play, ExternalLink, Info } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -372,7 +372,7 @@ const ExerciseChecklist = ({
                 data-testid="open-full-program"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                {t("exercise_checklist.open_program") || "Abrir programa completo com vídeos"}
+                {t("exercise_checklist.open_program") || "Abrir programa completo"}
               </Link>
             )}
             {prog.items.map((item) => {
@@ -402,16 +402,21 @@ const ExerciseChecklist = ({
                   {done && (
                     <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 shrink-0 text-primary"
-                    aria-label={`${t("exercise_checklist.how_to") || "Como fazer"}: ${item.name}`}
-                    onClick={(e) => { e.stopPropagation(); setDetail({ item, token: prog.token }); }}
-                  >
-                    <Play className="h-4 w-4" />
-                  </Button>
+                  {/* Play só onde há link de demonstração; orientação escrita abre pelo "i"; sem nada, sem botão. */}
+                  {(item.videoId || item.description || item.observations) && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0 text-primary"
+                      data-testid={item.videoId ? "exercise-demo" : "exercise-how-to"}
+                      title={item.videoId ? (t("exercise_checklist.demo") || "Ver demonstração") : (t("exercise_checklist.how_to") || "Como fazer")}
+                      aria-label={`${item.videoId ? (t("exercise_checklist.demo") || "Ver demonstração") : (t("exercise_checklist.how_to") || "Como fazer")}: ${item.name}`}
+                      onClick={(e) => { e.stopPropagation(); setDetail({ item, token: prog.token }); }}
+                    >
+                      {item.videoId ? <Play className="h-4 w-4" /> : <Info className="h-4 w-4" />}
+                    </Button>
+                  )}
                 </motion.div>
               );
             })}
@@ -458,8 +463,8 @@ const ExerciseChecklist = ({
                   <Link to={`/hep/${detail.token}`}>
                     <ExternalLink className="h-4 w-4" />
                     {detail.item.videoId
-                      ? (t("exercise_checklist.open_program") || "Abrir programa completo com vídeos")
-                      : (t("exercise_checklist.find_video") || "Ver vídeo no programa completo")}
+                      ? (t("exercise_checklist.open_program") || "Abrir programa completo")
+                      : (t("exercise_checklist.find_video") || "Ver demonstração no programa completo")}
                   </Link>
                 </Button>
               )}

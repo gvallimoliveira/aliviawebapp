@@ -90,7 +90,7 @@ const WeeklyGuideCard = ({ plan, cycles, entries, checkins, sessions, assessment
               <p className="text-muted-foreground">{guide.why}</p>
               <p className="text-muted-foreground">A conduta do dia continua valendo para hoje e prevalece sobre esta leitura.</p>
             </Row>
-            <Row label="Fase do tratamento (STEPS)">
+            <Row label="Fase do macrociclo">
               {steps.discharged ? <p>Plano encerrado com alta.</p> : steps.phase ? (
                 <>
                   <p className="font-medium">{steps.phase}</p>
