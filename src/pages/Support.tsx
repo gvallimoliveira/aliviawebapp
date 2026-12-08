@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import SupportContactForm from "@/components/support/SupportContactForm";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, Stethoscope, HelpCircle, ClipboardList, Crown, BookOpen, LifeBuoy, BarChart3, Search, Gift, User, Link2, PieChart, Users, LineChart, FileDown, StickyNote, NotebookPen, CreditCard, UserCog, Infinity, MessageCircle, RefreshCw, Brain, Dumbbell, Palette, TrendingUp, MonitorPlay, Building2, FileEdit, Stamp, Lock, Mic, Archive, Activity, Gauge, FileText, Lightbulb, GraduationCap, Bell, Layers, Calendar } from "lucide-react";
@@ -196,7 +196,7 @@ const Support = () => {
       <Header />
       <main className="container py-12 md:py-20">
         {user && (
-          <Button variant="ghost" size="sm" className="gap-2 mb-4" onClick={() => navigate("/dashboard")}>
+          <Button variant="ghost" size="sm" className="gap-2 mb-4" to="/dashboard">
             <Heart className="h-4 w-4" />
             {language === "pt" ? "Voltar ao Painel" : language === "es" ? "Volver al Panel" : "Back to Dashboard"}
           </Button>
@@ -259,10 +259,8 @@ const Support = () => {
                 </CardContent>
               </Card>
 
-              <Card
-                className="cursor-pointer border-2 border-transparent hover:border-primary/40 transition-all hover:shadow-lg group"
-                onClick={() => navigate("/academico/suporte")}
-              >
+              <Link to="/academico/suporte" className="block">
+              <Card className="h-full cursor-pointer border-2 border-transparent hover:border-primary/40 transition-all hover:shadow-lg group">
                 <CardContent className="flex flex-col items-center gap-4 p-8 text-center">
                   <div className="rounded-2xl bg-primary/10 p-4 group-hover:bg-primary/20 transition-colors">
                     <GraduationCap className="h-8 w-8 text-primary" />
@@ -277,11 +275,10 @@ const Support = () => {
                   </p>
                 </CardContent>
               </Card>
+              </Link>
 
-              <Card
-                className="cursor-pointer border-2 border-transparent hover:border-primary/40 transition-all hover:shadow-lg group"
-                onClick={() => navigate("/clinica/suporte")}
-              >
+              <Link to="/clinica/suporte" className="block">
+              <Card className="h-full cursor-pointer border-2 border-transparent hover:border-primary/40 transition-all hover:shadow-lg group">
                 <CardContent className="flex flex-col items-center gap-4 p-8 text-center">
                   <div className="rounded-2xl bg-primary/10 p-4 group-hover:bg-primary/20 transition-colors">
                     <Building2 className="h-8 w-8 text-primary" />
@@ -290,6 +287,7 @@ const Support = () => {
                   <p className="text-sm text-muted-foreground">{t("support.clinic_summary")}</p>
                 </CardContent>
               </Card>
+              </Link>
             </motion.div>
           ) : (
             <motion.div
@@ -433,7 +431,7 @@ const Support = () => {
         ) : (
           <div className="mt-16 text-center">
             <p className="text-muted-foreground mb-4">{t("support.login_to_contact")}</p>
-            <Button onClick={() => navigate("/auth")} className="gap-2">
+            <Button to="/auth" className="gap-2">
               {t("nav.login")}
             </Button>
           </div>

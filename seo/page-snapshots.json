@@ -1,214 +1,626 @@
 [
-  {
-    "path": "/links",
-    "title": "Aliv.iA | Links",
-    "description": "Escolha seu caminho no Aliv.iA: PRO, Clínica, Acadêmico ou autoavaliação para pacientes.",
-    "text": "Aliv.iA\nRaciocínio clínico com alma de fisioterapeuta\n\nSou fisioterapeuta: teste o PRO 7 dias grátis\nTenho clínica: 15 dias grátis, sem cartão\nSou estudante: conheça o plano Acadêmico\nSou paciente: faça sua autoavaliação\n\nFalar com a equipe — WhatsApp\nInstagram: @alivia.fisioapp",
-    "sitemap": false
-  },
-  {
-    "path": "/",
-    "title": "Fisioterapia com IA: Prontuário e Triagem | Aliv.iA",
-    "description": "Prontuário eletrônico para fisioterapeutas, software para clínicas e autoavaliação guiada com triagem de sinais de alerta. Teste grátis.",
-    "text": "PLATAFORMA DE SOLUÇÕES EM FISIOTERAPIA INTEGRANDO IA\nEntenda sua dor com perguntas guiadas e orientação especializada\n\nEscolha seu perfil - paciente / profissional / clínica - para descobrir como a Aliv.iA pode ajudar você\n\nSinto dor e quero resolver\n\nEntenda sua dor com perguntas guiadas e triagem de sinais de alerta.\n\nAutoavaliação guiada sem sair de casa\nHipótese preliminar sobre sua dor em minutos\nPlano de tratamento personalizado\nEmissão de relatório em PDF da autoavaliação\nComeçar minha autoavaliação\nPRO\nSou fisioterapeuta, quero otimizar meus atendimentos\n\nPotencialize suas consultas com triagem inteligente e dados estruturados.\n\nAnamnese e questionários prontos antes da consulta\nImpressão clínica integrada formulada por IA\nDashboard de evolução do paciente com relatórios em PDF\nConexão com pacientes usuários do app\nConhecer o painel profissional\nNOVO\nQuero o Aliv.iA na minha clínica\n\nSistema completo para clínicas e consultórios com equipe multi-profissional, agenda compartilhada e gestão integrada.\n\nEquipe\nAgenda\nGestão\nConhecer o Aliv.iA Clinic\nSou estudante de fisioterapia\n\nTreine seu raciocínio clínico com IA, casos simulados e mentor virtual antes de pisar no estágio.\n\nAgente Clínico com IA e Modo Mentor\nCasos simulados para praticar todo dia\nTrilhas clínicas e biblioteca de evidências\nSelo acadêmico em PDFs e migração ao obter CREFITO\nConhecer Aliv.iA Acadêmico\nUsado por pacientes e fisioterapeutas\nSobre a Aliv.iA\n\nA Aliv.iA nasceu da inquietação de Guilherme, fisioterapeuta carioca, ao observar a quantidade de orientações sem embasamento e sem qualquer triagem ou avaliação adequada circulando pela internet. Com a missão de mudar essa realidade, ele idealizou e construiu a Aliv.iA — uma plataforma que combina inteligência artificial e raciocínio clínico para ajudar duas frentes: pessoas que buscam resolver suas dores com mais segurança e base científica, e fisioterapeutas que desejam chegar mais preparados às suas avaliações, com relatórios de evolução que agregam valor real ao atendimento. Tudo isso com preço justo e acessível.\n\nO Aliv.iA não é só um app — é um sistema de raciocínio clínico com alma de fisioterapeuta de verdade."
-  },
-  {
-    "path": "/profissionais",
-    "title": "Software para fisioterapeutas: prontuário, avaliação e IA | Aliv.iA",
-    "description": "Prontuário com IA especializada em fisioterapia: pré-avaliação, exercícios por link, painel do paciente e reavaliação comparativa. Teste PRO por 7 dias.",
-    "text": "PRONTUÁRIO ELETRÔNICO COM IA PARA FISIOTERAPEUTAS\n\nProntuário com IA para fisioterapeutas. O paciente responde antes, você avalia com método, ele segue com você entre as sessões e a reavaliação mostra a evolução.\n\nTestar 7 dias grátis\n\nVer demonstração\n\n7 dias de teste · cancele quando quiser · a decisão clínica é sempre sua\n\nDADOS SIMULADOS · TELAS ILUSTRATIVAS\n\nAntes da consulta\n\nVocê ainda gasta metade da consulta anotando o que o paciente poderia responder em casa?\n\nEnvie um link de pré-avaliação pelo WhatsApp. O paciente responde de casa: queixa, mapa de dor, questionários validados (Oswestry, LEFS, DASH, KOOS e outros) e triagem de sinais de alerta. Você abre a consulta com a história organizada no painel.\n\nLink personalizado\n\nQuestionários validados\n\nSinais de alerta antes de tudo\n\nNa consulta\n\nAvalie com método, sem perder tempo com papel\n\nA avaliação é guiada passo a passo. Quando o caso pede, o Agente de Raciocínio Clínico ajuda a organizar hipóteses e testes; quem decide é você. No fim, um relatório em PDF com a sua marca.\n\nAvaliação guiada\n\nAgente de Raciocínio Clínico quando você precisar\n\nRelatório em PDF com a sua marca\n\nNotas de voz na avaliação, que viram texto para você revisar\n\nA Aliv.iA não compete com o fisioterapeuta, ela o complementa.\n\nEntre as consultas\n\nO seu paciente não fica sozinho entre uma sessão e outra\n\nEle sai da consulta com um painel ligado a você. Você chega à próxima sessão com o que ele registrou e respondeu.\n\nO paciente, no painel\n\nAbre os exercícios pelo link, sem senha, com suas orientações e link para demonstração\n\nRevê a avaliação que você liberou\n\nVê em que fase do tratamento está e acompanha a própria evolução\n\nPede horário e recebe seus avisos\n\nVocê, no prontuário\n\nVê o que ele marcou e respondeu\n\nAjusta séries, repetições e isometria nos seletores\n\nQuando ativa o controle de carga, recebe o check-in pelo mesmo link\n\nDecide a progressão\n\nVocê decide o que seu paciente vê: cada avaliação só aparece no painel quando você a libera.\n\nO que o paciente diz e o que ele registrou\nExercícios: 5 sessões planejadas · 2 registradas. Falta de registro não significa falta de exercício.\nDor informada: 3/10 na sexta · 7/10 no domingo.\nRecuperação percebida: 8 → 5 → 3 de 10.\nOs dados complementam a escuta e a avaliação clínica. Não são uma medição automática.\nDADOS SIMULADOS · TELAS ILUSTRATIVAS\n\nReavaliação\n\nMostre ao paciente o quanto ele evoluiu\n\nNa reavaliação, o PDF comparativo coloca força, amplitude de movimento, questionários e testes lado a lado, quando registrados. O paciente vê a evolução, não só a dor.\n\nO método por trás\n\nDois modelos para organizar o raciocínio clínico\n\nA Aliv.iA organiza a informação seguindo dois modelos de raciocínio. Você não precisa conhecê-los antes: eles aparecem no próprio fluxo.\n\nD.I.F.I.: quatro perguntas para organizar o caso — o que dói (Dor), o que está inibindo o movimento (Inibição), onde há perda de força (Fraqueza) e o que a pessoa deixou de conseguir fazer (Incapacidade).\n\nSTEPS organiza a reabilitação em 6 degraus. Você marca o degrau no prontuário e o paciente vê a fase no painel. Acompanhamento e prevenção é uma opção sem número; a progressão nunca é automática.\n\n1 Controle de dor e inflamação — O paciente vê: Acalmar a dor\n2 Reparo e cicatrização tecidual — O paciente vê: Proteger e recuperar o tecido\n3 Mobilidade e flexibilidade — O paciente vê: Recuperar o movimento\n4 Força e controle motor geral — O paciente vê: Ganho de força\n5 Força e controle específico — O paciente vê: Força para a sua atividade\n6 Retorno à atividade e alta — O paciente vê: Volta às atividades\nAcompanhamento e prevenção — sem número\n\nUm plano, tudo incluso\n\nR$ 97/mês ou R$ 804/ano, equivalente a R$ 67/mês. Economize 31%.\n\nProntuário, agenda, pré-avaliação, avaliação guiada, programa de exercícios, controle de carga, painel do paciente, relatórios em PDF e IA inclusa com limite mensal.\n\nVer capacidade inclusa de IA\n\nCom cartão · R$ 0 hoje · cobrança no 8º dia se não cancelar. Um teste por conta, para quem ainda não assinou PRO. IA limitada durante o teste.\n\nNo anual, os meses utilizados são descontados pelo valor mensal do plano; o saldo positivo do total anual pago é reembolsado. Cancelar a renovação não gera reembolso automático; direitos legais preservados.\n\nEstudante ou recém-formado? Conheça o Aliv.iA Acadêmico\n\nPerguntas frequentes\n\nA Aliv.iA substitui a minha avaliação clínica?\nNão. Ela organiza a informação e sugere hipóteses clínicas preliminares e testes com IA especializada em fisioterapia. A avaliação presencial e a decisão clínica são suas.\n\nOs meus pacientes precisam pagar algo?\nNão para os recursos vinculados ao seu acompanhamento. Exercícios abrem pelo link e o painel é acessado com a própria conta, sem assinatura do paciente. Autoavaliações independentes têm planos à parte.\n\nO paciente precisa baixar aplicativo?\nNão. Tudo abre no navegador do celular.\n\nO paciente vê a minha avaliação?\nSó se você liberar. Cada avaliação tem o botão Liberar ao paciente; a liberação é individual, não libera as demais avaliações. Anotações internas não aparecem para ele.\n\nComo funciona o programa de exercícios?\nVocê monta pelo banco de exercícios ou manualmente, escolhe séries, repetições ou tempo de isometria e envia por link. O paciente abre sem senha, com suas orientações e link para demonstração quando disponível.\n\nPosso usar a minha marca nos relatórios?\nSim. O seu logo aparece nos PDFs e na tela da avaliação, quando cadastrado.\n\nComo funciona o relatório de evolução?\nA partir de duas avaliações, o PDF comparativo mostra lado a lado força, amplitude, questionários e testes que foram registrados.\n\nO que são o STEPS e o D.I.F.I.?\nDois modelos de organização do raciocínio clínico. O D.I.F.I. organiza o caso em quatro perguntas (dor, inibição, fraqueza e incapacidade); o STEPS organiza a reabilitação em 6 degraus. Aparecem no fluxo, sem precisar estudá-los antes.\n\nPosso cancelar quando quiser?\nSim. No mensal, cancelar impede a próxima renovação e mantém o acesso até o fim do período pago. No anual, vale a regra descrita no preço. O cancelamento da renovação não gera reembolso automático; direitos legais são preservados.\n\nDados protegidos com criptografia e hospedagem segura. Consulte nossa Política de Privacidade e os cuidados com a LGPD.\n\nO acompanhamento não acaba na consulta. O seu sistema também não deveria.\n\nSugestões automáticas. A decisão clínica é sempre sua.",
-    "h1": "O acompanhamento não acaba na consulta.",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "A Aliv.iA substitui a minha avaliação clínica?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Não. Ela organiza a informação e sugere hipóteses clínicas preliminares e testes com IA especializada em fisioterapia. A avaliação presencial e a decisão clínica são suas."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Os meus pacientes precisam pagar algo?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Não para os recursos vinculados ao seu acompanhamento. Exercícios abrem pelo link e o painel é acessado com a própria conta, sem assinatura do paciente. Autoavaliações independentes têm planos à parte."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "O paciente precisa baixar aplicativo?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Não. Tudo abre no navegador do celular."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "O paciente vê a minha avaliação?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Só se você liberar. Cada avaliação tem o botão Liberar ao paciente; a liberação é individual, não libera as demais avaliações. Anotações internas não aparecem para ele."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Como funciona o programa de exercícios?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Você monta pelo banco de exercícios ou manualmente, escolhe séries, repetições ou tempo de isometria e envia por link. O paciente abre sem senha, com suas orientações e link para demonstração quando disponível."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Posso usar a minha marca nos relatórios?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Sim. O seu logo aparece nos PDFs e na tela da avaliação, quando cadastrado."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Como funciona o relatório de evolução?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "A partir de duas avaliações, o PDF comparativo mostra lado a lado força, amplitude, questionários e testes que foram registrados."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "O que são o STEPS e o D.I.F.I.?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Dois modelos de organização do raciocínio clínico. O D.I.F.I. organiza o caso em quatro perguntas (dor, inibição, fraqueza e incapacidade); o STEPS organiza a reabilitação em 6 degraus. Aparecem no fluxo, sem precisar estudá-los antes."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Posso cancelar quando quiser?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Sim. No mensal, cancelar impede a próxima renovação e mantém o acesso até o fim do período pago. No anual, vale a regra descrita no preço. O cancelamento da renovação não gera reembolso automático; direitos legais são preservados."
-            }
-          }
-        ]
-      }
+ {
+  "path": "/links",
+  "title": "Aliv.iA | Links",
+  "description": "Escolha seu caminho no Aliv.iA: PRO, Clínica, Acadêmico ou autoavaliação para pacientes.",
+  "text": "Aliv.iA\nRaciocínio clínico com alma de fisioterapeuta\n\nSou fisioterapeuta: teste o PRO 7 dias grátis\nTenho clínica: 15 dias grátis, sem cartão\nSou estudante: conheça o plano Acadêmico\nSou paciente: faça sua autoavaliação\n\nFalar com a equipe — WhatsApp\nInstagram: @alivia.fisioapp",
+  "sitemap": false
+ },
+ {
+  "path": "/",
+  "title": "Prontuário com IA para fisioterapia | Aliv.iA",
+  "description": "Prontuário com IA para fisioterapeutas e clínicas, e autoavaliação de dor para pacientes. O acompanhamento não acaba na consulta.",
+  "text": "PLATAFORMA DE SOLUÇÕES EM FISIOTERAPIA INTEGRANDO IA\nEntenda sua dor com perguntas guiadas e orientação especializada\n\nEscolha seu perfil - paciente / profissional / clínica - para descobrir como a Aliv.iA pode ajudar você\n\nSinto dor e quero resolver\n\nEntenda sua dor com perguntas guiadas e triagem de sinais de alerta.\n\nAutoavaliação guiada sem sair de casa\nHipótese preliminar sobre sua dor em minutos\nPlano de tratamento personalizado\nEmissão de relatório em PDF da autoavaliação\nComeçar minha autoavaliação\nPRO\nSou fisioterapeuta, quero otimizar meus atendimentos\n\nPotencialize suas consultas com triagem inteligente e dados estruturados.\n\nAnamnese e questionários prontos antes da consulta\nImpressão clínica integrada formulada por IA\nDashboard de evolução do paciente com relatórios em PDF\nConexão com pacientes usuários do app\nConhecer o painel profissional\nNOVO\nQuero o Aliv.iA na minha clínica\n\nSistema completo para clínicas e consultórios com equipe multi-profissional, agenda compartilhada e gestão integrada.\n\nEquipe\nAgenda\nGestão\nConhecer o Aliv.iA Clinic\nSou estudante de fisioterapia\n\nTreine seu raciocínio clínico com IA, casos simulados e mentor virtual antes de pisar no estágio.\n\nAgente Clínico com IA e Modo Mentor\nCasos simulados para praticar todo dia\nTrilhas clínicas e biblioteca de evidências\nSelo acadêmico em PDFs e migração ao obter CREFITO\nConhecer Aliv.iA Acadêmico\nUsado por pacientes e fisioterapeutas\nSobre a Aliv.iA\n\nA Aliv.iA nasceu da inquietação de Guilherme, fisioterapeuta carioca, ao observar a quantidade de orientações sem embasamento e sem qualquer triagem ou avaliação adequada circulando pela internet. Com a missão de mudar essa realidade, ele idealizou e construiu a Aliv.iA — uma plataforma que combina inteligência artificial e raciocínio clínico para ajudar duas frentes: pessoas que buscam resolver suas dores com mais segurança e base científica, e fisioterapeutas que desejam chegar mais preparados às suas avaliações, com relatórios de evolução que agregam valor real ao atendimento. Tudo isso com preço justo e acessível.\n\nO Aliv.iA não é só um app — é um sistema de raciocínio clínico com alma de fisioterapeuta de verdade.",
+  "h1": "O acompanhamento não acaba na consulta"
+ },
+ {
+  "path": "/profissionais",
+  "title": "Prontuário eletrônico com IA para fisioterapeutas | Aliv.iA",
+  "description": "Pré-avaliação por link, avaliação guiada, hipóteses e programa de exercícios no mesmo prontuário. A decisão clínica é sua. PRO com 7 dias de teste.",
+  "text": "PRONTUÁRIO ELETRÔNICO COM IA PARA FISIOTERAPEUTAS\n\nProntuário com IA para fisioterapeutas. O paciente responde antes, você avalia com método, ele segue com você entre as sessões e a reavaliação mostra a evolução.\n\nTestar 7 dias grátis\n\nVer demonstração\n\n7 dias de teste · cancele quando quiser · a decisão clínica é sempre sua\n\nDADOS SIMULADOS · TELAS ILUSTRATIVAS\n\nAntes da consulta\n\nVocê ainda gasta metade da consulta anotando o que o paciente poderia responder em casa?\n\nEnvie um link de pré-avaliação pelo WhatsApp. O paciente responde de casa: queixa, mapa de dor, questionários validados (Oswestry, LEFS, DASH, KOOS e outros) e triagem de sinais de alerta. Você abre a consulta com a história organizada no painel.\n\nLink personalizado\n\nQuestionários validados\n\nSinais de alerta antes de tudo\n\nNa consulta\n\nAvalie com método, sem perder tempo com papel\n\nA avaliação é guiada passo a passo. Quando o caso pede, o Agente de Raciocínio Clínico ajuda a organizar hipóteses e testes; quem decide é você. No fim, um relatório em PDF com a sua marca.\n\nAvaliação guiada\n\nAgente de Raciocínio Clínico quando você precisar\n\nRelatório em PDF com a sua marca\n\nNotas de voz na avaliação, que viram texto para você revisar\n\nA Aliv.iA não compete com o fisioterapeuta, ela o complementa.\n\nEntre as consultas\n\nO seu paciente não fica sozinho entre uma sessão e outra\n\nEle sai da consulta com um painel ligado a você. Você chega à próxima sessão com o que ele registrou e respondeu.\n\nO paciente, no painel\n\nAbre os exercícios pelo link, sem senha, com suas orientações e link para demonstração\n\nRevê a avaliação que você liberou\n\nVê em que fase do tratamento está e acompanha a própria evolução\n\nPede horário e recebe seus avisos\n\nVocê, no prontuário\n\nVê o que ele marcou e respondeu\n\nAjusta séries, repetições e isometria nos seletores\n\nQuando ativa o controle de carga, recebe o check-in pelo mesmo link\n\nDecide a progressão\n\nVocê decide o que seu paciente vê: cada avaliação só aparece no painel quando você a libera.\n\nO que o paciente diz e o que ele registrou\nExercícios: 5 sessões planejadas · 2 registradas. Falta de registro não significa falta de exercício.\nDor informada: 3/10 na sexta · 7/10 no domingo.\nRecuperação percebida: 8 → 5 → 3 de 10.\nOs dados complementam a escuta e a avaliação clínica. Não são uma medição automática.\nDADOS SIMULADOS · TELAS ILUSTRATIVAS\n\nReavaliação\n\nMostre ao paciente o quanto ele evoluiu\n\nNa reavaliação, o PDF comparativo coloca força, amplitude de movimento, questionários e testes lado a lado, quando registrados. O paciente vê a evolução, não só a dor.\n\nO método por trás\n\nDois modelos para organizar o raciocínio clínico\n\nA Aliv.iA organiza a informação seguindo dois modelos de raciocínio. Você não precisa conhecê-los antes: eles aparecem no próprio fluxo.\n\nD.I.F.I.: quatro perguntas para organizar o caso — o que dói (Dor), o que está inibindo o movimento (Inibição), onde há perda de força (Fraqueza) e o que a pessoa deixou de conseguir fazer (Incapacidade).\n\nSTEPS organiza a reabilitação em 6 degraus. Você marca o degrau no prontuário e o paciente vê a fase no painel. Acompanhamento e prevenção é uma opção sem número; a progressão nunca é automática.\n\n1 Controle de dor e inflamação — O paciente vê: Acalmar a dor\n2 Reparo e cicatrização tecidual — O paciente vê: Proteger e recuperar o tecido\n3 Mobilidade e flexibilidade — O paciente vê: Recuperar o movimento\n4 Força e controle motor geral — O paciente vê: Ganho de força\n5 Força e controle específico — O paciente vê: Força para a sua atividade\n6 Retorno à atividade e alta — O paciente vê: Volta às atividades\nAcompanhamento e prevenção — sem número\n\nUm plano, tudo incluso\n\nR$ 97/mês ou R$ 804/ano, equivalente a R$ 67/mês. Economize 31%.\n\nProntuário, agenda, pré-avaliação, avaliação guiada, programa de exercícios, controle de carga, painel do paciente, relatórios em PDF e IA inclusa com limite mensal.\n\nVer capacidade inclusa de IA\n\nCom cartão · R$ 0 hoje · cobrança no 8º dia se não cancelar. Um teste por conta, para quem ainda não assinou PRO. IA limitada durante o teste.\n\nNo anual, os meses utilizados são descontados pelo valor mensal do plano; o saldo positivo do total anual pago é reembolsado. Cancelar a renovação não gera reembolso automático; direitos legais preservados.\n\nEstudante ou recém-formado? Conheça o Aliv.iA Acadêmico\n\nPerguntas frequentes\n\nA Aliv.iA substitui a minha avaliação clínica?\nNão. Ela organiza a informação e sugere hipóteses clínicas preliminares e testes com IA especializada em fisioterapia. A avaliação presencial e a decisão clínica são suas.\n\nOs meus pacientes precisam pagar algo?\nNão para os recursos vinculados ao seu acompanhamento. Exercícios abrem pelo link e o painel é acessado com a própria conta, sem assinatura do paciente. Autoavaliações independentes têm planos à parte.\n\nO paciente precisa baixar aplicativo?\nNão. Tudo abre no navegador do celular.\n\nO paciente vê a minha avaliação?\nSó se você liberar. Cada avaliação tem o botão Liberar ao paciente; a liberação é individual, não libera as demais avaliações. Anotações internas não aparecem para ele.\n\nComo funciona o programa de exercícios?\nVocê monta pelo banco de exercícios ou manualmente, escolhe séries, repetições ou tempo de isometria e envia por link. O paciente abre sem senha, com suas orientações e link para demonstração quando disponível.\n\nPosso usar a minha marca nos relatórios?\nSim. O seu logo aparece nos PDFs e na tela da avaliação, quando cadastrado.\n\nComo funciona o relatório de evolução?\nA partir de duas avaliações, o PDF comparativo mostra lado a lado força, amplitude, questionários e testes que foram registrados.\n\nO que são o STEPS e o D.I.F.I.?\nDois modelos de organização do raciocínio clínico. O D.I.F.I. organiza o caso em quatro perguntas (dor, inibição, fraqueza e incapacidade); o STEPS organiza a reabilitação em 6 degraus. Aparecem no fluxo, sem precisar estudá-los antes.\n\nPosso cancelar quando quiser?\nSim. No mensal, cancelar impede a próxima renovação e mantém o acesso até o fim do período pago. No anual, vale a regra descrita no preço. O cancelamento da renovação não gera reembolso automático; direitos legais são preservados.\n\nDados protegidos com criptografia e hospedagem segura. Consulte nossa Política de Privacidade e os cuidados com a LGPD.\n\nO acompanhamento não acaba na consulta. O seu sistema também não deveria.\n\nSugestões automáticas. A decisão clínica é sempre sua.",
+  "h1": "Prontuário eletrônico com IA para fisioterapeutas",
+  "jsonLd": [
+   {
+    "@type": "SoftwareApplication",
+    "@id": "https://aliviawebapp.com.br/profissionais#software",
+    "name": "Aliv.iA PRO",
+    "url": "https://aliviawebapp.com.br/profissionais",
+    "description": "Prontuário eletrônico com IA para fisioterapeutas: pré-avaliação por link, avaliação guiada, hipóteses e programa de exercícios.",
+    "applicationCategory": "HealthApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    },
+    "offers": [
+     {
+      "@type": "Offer",
+      "name": "Aliv.iA PRO mensal",
+      "price": "97.00",
+      "priceCurrency": "BRL",
+      "url": "https://aliviawebapp.com.br/profissionais",
+      "description": "Assinatura mensal. 7 dias de teste com cartão."
+     },
+     {
+      "@type": "Offer",
+      "name": "Aliv.iA PRO anual",
+      "price": "804.00",
+      "priceCurrency": "BRL",
+      "url": "https://aliviawebapp.com.br/profissionais",
+      "description": "Assinatura anual, equivalente a R$ 67 por mês."
+     }
     ]
-  },
-  {
-    "path": "/clinica",
-    "title": "Sistema para Clínicas de Fisioterapia | Aliv.iA",
-    "description": "Gestão para clínicas de fisioterapia: agenda integrada, prontuário compartilhado pela equipe e relatórios com a sua marca. Teste de 15 dias sem cartão.",
-    "text": "Aliv.iA Clinic\nO paciente melhora na 3ª sessão e some.\nVocê só descobre no fechamento do mês.\n\nAlertas de risco de evasão, conduta padronizada pelo método STEPS e D.I.F.I., relatórios com CREFITO e assinatura de cada fisioterapeuta — tudo com a marca da sua clínica.\n\n15 dias grátis — sem cartão, sem compromisso\nComeçar teste grátis\nExperimentar Demo\n\n\nBaseado em evidência\nTriagem de sinais de alerta\nRelatório em PDF\nPlano de exercícios com vídeo\nDados protegidos (LGPD)\n\nCADA FISIOTERAPEUTA ATENDE DE UM JEITO?\n\npadrão\n\nUma estrutura comum com STEPS e D.I.F.I., sem apagar o julgamento de cada fisioterapeuta. Registros de evolução ajudam a equipe a dar continuidade ao cuidado.\n\nNa rotina da clínica\nMenos trabalho entre um atendimento e outro\n\nDa primeira informação ao relatório: organize o cuidado sem espalhar a história do paciente.\n\nMENOS RETRABALHO\nTroque de sistema sem redigitar a agenda\n\nEnvie uma imagem da agenda atual. A IA organiza os horários para sua equipe revisar e confirmar antes de importar.\n\nPRÉ-AVALIAÇÃO\nComece a consulta conhecendo a história\n\nO paciente responde à anamnese e aos questionários aplicáveis por um link da clínica. Você retoma essas informações na avaliação, sem pedir tudo de novo.\n\nDIFERENCIAL\nOuça quem está sendo atendido\n\nAcompanhe o NPS e os comentários recebidos por link. Descubra o que o paciente valoriza e onde a experiência precisa melhorar.\n\nPERSONALIZÁVEL\nSua clínica presente em cada entrega\n\nLinks e relatórios levam a identidade da clínica. O PDF preserva o nome e a assinatura do profissional que o emitiu, quando cadastrados.\n\nEntre as sessões\nO mesmo acompanhamento entre as sessões para toda a equipe.\nCada paciente recebe um painel ligado à clínica: exercícios pelo link, a avaliação liberada por quem atendeu, a fase do tratamento e o pedido de horário, que a recepção aprova na Agenda. A equipe usa sem assinatura individual.\nExercícios pelo link\nAvaliação liberada\nFase do tratamento\nPedido de horário\n\nAgenda, prontuário e equipe no mesmo lugar\n\nConsulte horários, registros e mensagens sem perder o contexto. Cada pessoa acessa o que sua função permite.\n\nCaptação e onboarding\nProntuário e documentos\nInteligência clínica (IA)\nAgenda e produtividade\nComunicação com paciente\nInsights inteligentes (preditivos)\nEngajamento e retenção\nVer todas as funções\nRecursos inclusos no plano\nSem cobranças automáticas de excedentes.\n\nNo modo Clínica, tudo abaixo está incluso em qualquer plano.\n\nTratamentos sem cobrança por paciente\n\nCréditos de IA inclusos\n\nStorage de fotos e laudos\n\nPush notifications\n\nWhite-label\n\nAnalytics + NPS\n\nSuporte humano\n\nTrabalho em equipe, com responsabilidades claras\n\nA recepção organiza a agenda; o fisioterapeuta registra o cuidado. Os acessos respeitam as permissões de cada função.\n\nFuncionalidade\tProprietário\tFisio\tSecretária\nAgenda — visualizar\n\nAgenda — editar\n—\n\nAvaliações — visualizar\n\nAvaliações — editar\n\nUpload de laudos/fotos\n\nEmitir relatórios PDF\n\nChat com pacientes\n\nImportar agenda por foto\n\nPesquisa NPS\n\nGerenciar equipe\nPlanos para cada tamanho de clínica\n\nEscolha pelo tamanho da equipe. Os recursos de cuidado estão presentes em todos os planos.\n\nTeste por 15 dias, sem cartão. Depois, escolha seu plano.\n\nMensal\nAnual\nEssencial\n\nPara consultórios pequenos\n\nR$ 112/mês\n\nValor mensal no plano anual · R$ 1.344/ano\nNo plano mensal: R$ 197/mês\n\nAté 3 membros\nRecursos clínicos inclusos\nPré-avaliações por link inclusas\nImportação de agenda por foto\nRelatórios com IA\nNPS e analytics\nWhite-label completo\nComeçar 15 dias grátis\n\nSem cartão de crédito • Sem compromisso\n\nAssinar agora\nMais popular\nProfissional\n\nPara clínicas em crescimento\n\nR$ 198/mês\n\nValor mensal no plano anual · R$ 2.376/ano\nNo plano mensal: R$ 347/mês\n\n4 a 8 membros\n\nEnterprise\n\nPara grandes clínicas\n\nR$ 283/mês\n\nValor mensal no plano anual · R$ 3.396/ano\nNo plano mensal: R$ 497/mês\n\n9+ membros\n\nNo anual, em caso de cancelamento, os meses utilizados são descontados pelo valor mensal do plano; o saldo positivo do total anual pago é reembolsado.\n\nIA para acompanhar sua rotina\n\nUma equipe, diferentes casos, o mesmo apoio: a IA especializada em fisioterapia está incluída no plano e é compartilhada pela clínica. Combine avaliações e acompanhamento dos pacientes, com capacidade maior nos planos para equipes maiores.\n\nVeja como você pode combinar a IA no mês\n\nAvaliar e tirar dúvidas\n\n80 avaliações com hipótese e plano de tratamento + 400 perguntas ao assistente clínico.\n\nAvaliar e acompanhar\n\n60 avaliações com hipótese e plano de tratamento + 100 impressões clínicas + 400 perguntas ao assistente.\n\nCombinações ilustrativas e alternativas, não cumulativas, para toda a equipe do plano Essencial (Small). Consideram os recursos descritos; voz, outras gerações e ferramentas de IA também utilizam o saldo. O uso disponível é acompanhado na sua conta.\n\nProntuário, agenda, exercícios do catálogo, controle de carga e exportação de PDFs não gastam seu saldo de IA. Gerar novos textos com IA utiliza esse saldo.\n\nEm um mês de uso mais intenso, você pode escolher um pacote adicional. Sem cobrança automática ou surpresa no cartão.\n\nE-mail, WhatsApp e CNPJ para começar. Sem cartão de crédito durante o teste. Se não assinar em até 7 dias após o fim do teste, os dados da clínica são excluídos.\n\nPerguntas frequentes\n\nTire suas dúvidas sobre o Aliv.iA Clinic.\n\nConsigo migrar minha agenda atual sem retrabalho?\nComo funciona o link de pré-avaliação personalizado?\nO paciente precisa baixar algum app?\nPosso fazer upload de laudos, exames e fotos do paciente?\nComo funciona a pesquisa de satisfação (NPS)?\nPosso personalizar a plataforma com a marca da minha clínica?\nO trial de 15 dias é realmente gratuito? Preciso cadastrar cartão?\nPosso adicionar minha secretária e outros fisioterapeutas?\nOs tratamentos são cobrados à parte?\nOs dados estão seguros e em conformidade com a LGPD?\nA agenda funciona no celular?\nPosso trocar de plano depois?\n\nALIV.IA CLINIC\n\nMais tempo para cuidar. Mais clareza para gerir.\n\nExperimente a agenda, o prontuário e os indicadores na rotina da sua equipe. 15 dias grátis, sem cartão.\n\nComeçar agora\nVer demo"
-  },
-  {
-    "path": "/para-pacientes",
-    "title": "Autoavaliação de Dor Online e Triagem | Aliv.iA",
-    "description": "Sente dor nas costas, ciático, ombro ou joelho? Faça uma triagem guiada em cerca de 15 minutos, com identificação de sinais de alerta e orientações.",
-    "text": "Autoavaliação musculoesquelética guiada por IA\nA dor travou sua rotina e você não sabe se é grave nem por onde começar?\n\nEm 15 minutos, uma triagem com sinais de alerta (Red Flags), criada por fisioterapeuta especialista, mostra a provável origem da dor e se você precisa de avaliação médica ou quais cuidados graduais fazem sentido agora. Não substitui a consulta presencial.\n\nUsado por pacientes e fisioterapeutas\nResultado em menos de 15 minutos\nAutoavaliação Gratuita\nAutoavaliação Premium\n✨\nVer demo interativa do painel Premium\nComo funciona a autoavaliação\n\nO Aliv.iA é uma ferramenta de autoavaliação musculoesquelética: você mesmo(a) preenche as respostas, guiado(a) pelo método clínico embutido no aplicativo. Não há atendimento clínico individualizado, presencial ou à distância, realizado por um profissional sobre o seu caso.\n\nPreenchimento feito por você\n\nTodas as respostas são fornecidas pelo próprio usuário. A precisão do resultado depende diretamente da honestidade e clareza das informações preenchidas.\n\nGuiado por método clínico\n\nO processo é orientado por um método de raciocínio clínico baseado em evidência, formulado por fisioterapeuta especialista. O sistema apresenta hipóteses e orientações educacionais — não um diagnóstico médico.\n\nNão substitui consulta presencial\n\nA autoavaliação é uma ferramenta de triagem e educação em saúde. Ela não substitui consulta médica ou fisioterapêutica presencial, não estabelece relação clínica profissional-paciente e não deve ser usada em situações de emergência.\n\nAo utilizar a plataforma, você reconhece que o resultado é gerado a partir das suas próprias respostas, processadas por um sistema automatizado. A Aliv.iA, seus desenvolvedores e profissionais consultores não se responsabilizam por decisões clínicas tomadas exclusivamente com base no conteúdo gerado. Em caso de sinais de alerta, dor intensa, trauma recente, piora progressiva ou dúvida, procure atendimento presencial.\n\nEmergência? Ligue 192 (SAMU)\nBaseado em evidência\nTriagem de sinais de alerta\nRelatório em PDF\nPlano de exercícios com vídeo\nDados protegidos (LGPD)\n\nSEM ACHISMOS\n\nClareza sobre sua dor\n\nQuando a dor atrapalha a rotina, entender o que você sente é um começo. Organize seu relato e receba uma hipótese preliminar, sem substituir uma avaliação profissional.\n\nCOMO FUNCIONA\n\nDa sua queixa ao plano de tratamento, passo a passo\n4/4 · Hipótese e plano\n1\nMapa de dor\n\nNem sempre é fácil explicar a dor. Marque no corpo onde ela aparece, a intensidade e como você a sente.\n\n2\nAnamnese guiada\n\nConte o que mudou na sua rotina. Perguntas sobre histórico, saúde e sinais de alerta ajudam a organizar essas informações com cuidado.\n\n3\nTestes funcionais\n\nObserve como seu corpo responde a movimentos guiados em vídeo. Suas respostas complementam o relato, sem substituir o exame de um profissional.\n\n4\nHipótese e plano\n\nReúna o que você contou em uma hipótese preliminar e um relatório em PDF. As orientações e os exercícios podem ser revistos com seu fisioterapeuta.\n\nPor que a Aliv.iA?\n\nFerramentas pensadas para quem quer cuidar da sua dor com autonomia e segurança\n\nFormulada por Especialista\n\nDesenvolvida por fisioterapeuta pós-graduado em Traumato-Ortopedia com 7+ anos de experiência clínica.\n\nDiário de Dor\n\nAcompanhe sua evolução diária com gráficos de progresso e registros simples.\n\nQuestionários Validados\n\nKOOS, SPADI, ODI, VISA-A — usados por clínicas e pesquisadores no mundo todo.\n\nBaseada em Evidências\n\nComece a cuidar da sua dor em casa, com orientações baseadas em evidência.\n\nConexão com Profissional\n\nSe precisar de acompanhamento presencial, encontre fisioterapeutas na sua região.\n\nEscolha sua autoavaliação\n\nCompare os recursos e escolha o plano ideal para suas necessidades\n\nAutoavaliação completa: hipótese preliminar, relatório em PDF e plano de exercícios para rever com seu fisioterapeuta. R$ 109,00.\n\nBÁSICA\n\nGrátis\n\nUma degustação do que podemos oferecer\n\nTriagem de Bandeiras Vermelhas\nMapa de Dor Interativo\nAnamnese\nSimplificada\nQuestionários Validados (KOOS, SPADI, ODI...)\nTestes Funcionais\nHipótese Preliminar\nApenas a hipótese\nPlano de Tratamento\nExercícios com Vídeos (YouTube)\nComparação Antes/Depois\nIndicação de Profissional Presencial\nHistórico de Avaliações\nRelatório Básico\nRefazer em 7 dias\nLogin necessário\nComeçar Autoavaliação Básica\nPremium\n\nPREMIUM\n\nAvulso\nTrimestral\n\nR$ 109,00\n\nRecomendado para começar\n\nUma avaliação completa, com check-in do dia por 12 semanas — a duração do plano\n\nPlano trimestral: R$ 197 a cada 3 meses, com até 6 autoavaliações por período e histórico completo\n\nCompleta e detalhada\nCom explicação detalhada\nCurto, médio e longo prazo\nRelatório Completo\nComeçar Autoavaliação Premium\n\n\"Unimos a visão do especialista com a precisão e agilidade da IA.\"\n\n⚠️ A avaliação oferecida pelo Aliv.iA tem caráter informativo e de direcionamento. Não substitui uma consulta presencial com um profissional de saúde qualificado.\n\nNOSSA METODOLOGIA\nCiência por trás da sua recuperação\n\nEntenda o caminho da reabilitação, sem precisar dominar os termos clínicos.\n\nSTEPS — Os 6 Degraus da Reabilitação\nSTEP 1\nControle de Dor & Inflamação\nSTEP 2\nReparo & Cicatrização Tecidual\nSTEP 3\nMobilidade & Flexibilidade\nSTEP 4\nForça & Controle Motor Geral\nSTEP 5\nForça & Controle Específico\nSTEP 6\nRetorno à Atividade / Alta\n\nO STEPS organiza metas: do controle dos sintomas à mobilidade, força e retorno às atividades. Avançar depende da avaliação e da resposta de cada pessoa.\n\nCiclo D.I.F.I. — Por que sua dor não melhora?\nD\nDor\nI\nInibição\nF\nFraqueza\nIncapacidade\nAliv.iA\n\nDor causa inibição muscular reflexa, que gera fraqueza progressiva, levando à incapacidade funcional — e mais dor. A Aliv.iA identifica em qual ponto desse ciclo vicioso você se encontra para quebrar essa corrente.\n\nComo funciona?\n\nVeja por dentro o que você vai receber\n\nConte sobre sua dor\n\nPerguntas guiadas sobre sua queixa, histórico e sintomas para entendermos seu caso\n\nMarque onde dói\n\nMapa de dor interativo com escala de intensidade para localizar exatamente o problema\n\nQuestionários validados\n\nKOOS, SPADI, ODI e outros — os mesmos usados em clínicas e pesquisas no mundo todo\n\nTestes guiados por vídeo para avaliar mobilidade, força e estabilidade (Premium)\n\n5\nHipótese preliminar detalhada\n\nHipótese preliminar com explicação completa do que está acontecendo\n\n6\nPlano de tratamento\n\nExercícios personalizados em 3 fases: curto, médio e longo prazo\n\nDa autoavaliação gratuita à premium — sem retrabalho\n\nSe você decidir desbloquear a autoavaliação completa após a básica, seus dados são preservados. Você continua de onde parou.\n\nPasso 1\nFaça a Autoavaliação Básica\n\nResponda a anamnese, marque suas regiões de dor no mapa corporal e receba uma hipótese preliminar — tudo gratuito.\n\nPasso 2\nCrie sua conta\n\nPara desbloquear a versão premium, basta criar sua conta e seguir com o pagamento. Leva menos de 1 minuto.\n\nPasso 3\nContinue de onde parou\n\nSeus dados da autoavaliação básica são transferidos automaticamente. Você segue direto para os questionários e testes exclusivos da premium.\n\n✨ Zero retrabalho — seus dados da autoavaliação básica são aproveitados na autoavaliação premium.\n\nJá tem fisioterapeuta?\nVocê não fica sozinho entre uma sessão e outra.\nSe o seu fisioterapeuta ou a sua clínica usa o Aliv.iA, você recebe um painel ligado a ele: os exercícios do dia, a avaliação que ele liberou, a fase do seu tratamento e o pedido de horário.\nExercícios pelo link\nAvaliação liberada\nFase do tratamento\nPedido de horário\n\nSua dor merece um caminho claro\n\nComece pela autoavaliação gratuita ou vá direto para a premium com plano de tratamento completo.\n\nFerramenta de triagem e educação em saúde. Não substitui consulta presencial.\n\nPerguntas Frequentes\nO que é essa autoavaliação e como funciona?\nPor que devo investir na autoavaliação premium?\nQuem é o fisioterapeuta responsável pelo método?\nEssa autoavaliação substitui uma consulta presencial?\nPosso refazer a autoavaliação?\nE se a triagem identificar sinais de alerta (red flags)?\nPor que não consigo selecionar todas as regiões que quero?\nNos encontre nas redes sociais\n@alivia.fisioapp\n@gvallim.fisioterapia\nSegurança e Conformidade\nConforme com a LGPD\n\nDados protegidos com criptografia, hospedagem segura e em conformidade com a LGPD. Seus dados clínicos e de seus pacientes estão seguros."
-  },
-  {
-    "path": "/academico",
-    "title": "Raciocínio Clínico para Estudantes de Fisioterapia | Aliv.iA",
-    "description": "Casos clínicos simulados, questionários validados e agente de IA para estudantes e recém-formados treinarem a prática baseada em evidências.",
-    "text": "Aliv.iA\nEscolha sua autoavaliação\nComo funciona?\nBlog\nPara Profissionais\nEntrar\nAliv.iA Acadêmico\nA ponte entre a teoria da faculdade e o raciocínio clínico real\n\nTreine seu pensamento clínico com IA, casos simulados, mentor virtual e avaliações padrão-ouro. Chegue ao estágio sabendo o que perguntar, o que testar e por quê.\n\nQuero começar agora\nVer planos\n\n\"Estudar fisioterapia é fácil. Pensar como fisioterapeuta é o desafio. O Aliv.iA Acadêmico te treina nisso todos os dias.\"\n\nBaseado em evidência\nTriagem de sinais de alerta\nRelatório em PDF\nPlano de exercícios com vídeo\nDados protegidos (LGPD)\n\nO VERDADEIRO SALTO\n\nRaciocinar\n\nSaber o conteúdo não é o mesmo que raciocinar diante de um paciente. É essa habilidade que você treina aqui, todos os dias.\n\nDA TEORIA À CLÍNICA\n\nCasos\nsimulados,\num\nagente\ntreinado\nem\nevidência\ne\no\nmesmo\nfluxo\npadrão-ouro\nque\nprofissionais\nusam.\nVocê\nchega\nao\nestágio\nsabendo\nfazer\n—\nnão\ntentando\nlembrar.\n\nPor que estudantes escolhem o Aliv.iA Acadêmico\nAgente Clínico com IA\n\nDiscuta casos, hipóteses clínicas preliminares e possibilidades de conduta com IA especializada em fisioterapia, apoiada por evidências científicas e diretrizes clínicas.\n\nModo Mentor\n\nAtive o modo mentor e receba explicações passo a passo do raciocínio clínico: por que essa hipótese, o que descartar, qual teste pedir e por quê.\n\nCadastre seus pacientes de estágio\n\nAdicione os pacientes que você acompanha no estágio e tenha impressão clínica com hipóteses, além de poder conversar no Chat Clínico vinculando o caso real — entenda o quadro a fundo, receba sugestões de tratamento baseadas em evidência e tire qualquer dúvida na hora.\n\nQuizzes adaptativos\n\nQuizzes inteligentes que se adaptam ao seu nível e nicho de estudo. Reforço espaçado para fixar de verdade — não decorar para a prova.\n\nTrilhas de Conhecimento\n\n8 trilhas curadas: 3 de base (anatomia, biomecânica e cinesiologia) e 5 clínicas por região (ombro, lombar, cervical, quadril, joelho), com evidências e protocolos do básico ao avançado.\n\nCasos Clínicos Simulados\n\nPacientes virtuais com história completa para você avaliar do zero: anamnese, mapa de dor, testes funcionais, hipótese e plano. Erre sem consequências, aprenda com gabarito.\n\nEvidências para estudar e discutir\n\nArtigos científicos e diretrizes clínicas organizados para apoiar seus estudos e a discussão de casos. Consulte as fontes e avalie como se aplicam ao contexto.\n\nFluxo padrão-ouro de avaliação\n\nPratique o fluxo completo: anamnese estruturada → red flags → mapa de dor → valores de ADM (goniometria) → dinamometria com valores de força → questionários validados → hipótese → tratamento. O hábito da boa avaliação se constrói repetindo.\n\nControle de carga e periodização (sRPE/ACWR)\n\nAprenda na prática a periodizar: macro e mesociclos sugeridos a partir das fases do STEPS, carga da sessão por sRPE, ACWR e prontidão — com as fases de potência e retorno ao esporte tratadas como opcionais, conforme o objetivo do paciente.\n\nDa teoria à prática, mais rápido\n\nCada caso usa as mesmas ferramentas que profissionais usam com pacientes reais. Você chega ao estágio sabendo o que fazer — não tentando lembrar.\n\nRECURSO EXCLUSIVO · BETA\nSua biblioteca pessoal de evidência — segmentada por nicho clínico\n\nConsulte artigos selecionados por nicho, com referências bibliográficas para aprofundar seus estudos e discutir casos com o Agente Clínico. Organize suas leituras em um só lugar.\n\nBiblioteca de Evidências\nBETA\nOmbro\nLombar\nCervical\nQuadril\nJoelho\n+5\nAno: 2020+\n\nExercício resistido no ombro\n\nExemplo de tema · ilustração\n\nRaciocínio clínico na lombalgia\n\nExemplo de tema · ilustração\n\nRetorno gradual à atividade\n\nExemplo de tema · ilustração\n\n\nSegmentado por nicho clínico\n\nOmbro, lombar, cervical, quadril, joelho — e mais entram conforme a curadoria avança.\n\n\n\nFavorite e acesse em 1 clique\n\nMonte seu próprio núcleo de leitura por nicho de estudo.\n\nReferências para discutir casos\n\nConsulte o artigo completo e discuta sua aplicação ao caso. Referência bibliográfica não substitui leitura crítica nem supervisão.\n\nVersão beta: nichos sem artigos aprovados ainda exibem aviso de curadoria em andamento — novos estudos entram continuamente.\n\nSEU KIT DE TREINO\n\nDiscuta casos, hipóteses clínicas preliminares e possibilidades de conduta com IA especializada em fisioterapia, apoiada por evidências científicas e diretrizes clínicas.\n\nAtive o modo mentor e receba explicações passo a passo do raciocínio clínico: por que essa hipótese, o que descartar, qual teste pedir e por quê.\n\nAdicione os pacientes que você acompanha no estágio e tenha impressão clínica com hipóteses, além de poder conversar no Chat Clínico vinculando o caso real — entenda o quadro a fundo, receba sugestões de tratamento baseadas em evidência e tire qualquer dúvida na hora.\n\nQuizzes inteligentes que se adaptam ao seu nível e nicho de estudo. Reforço espaçado para fixar de verdade — não decorar para a prova.\n\n8 trilhas curadas: 3 de base (anatomia, biomecânica e cinesiologia) e 5 clínicas por região (ombro, lombar, cervical, quadril, joelho), com evidências e protocolos do básico ao avançado.\n\nPacientes virtuais com história completa para você avaliar do zero: anamnese, mapa de dor, testes funcionais, hipótese e plano. Erre sem consequências, aprenda com gabarito.\n\nArtigos científicos e diretrizes clínicas organizados para apoiar seus estudos e a discussão de casos. Consulte as fontes e avalie como se aplicam ao contexto.\n\nPratique o fluxo completo: anamnese estruturada → red flags → mapa de dor → valores de ADM (goniometria) → dinamometria com valores de força → questionários validados → hipótese → tratamento. O hábito da boa avaliação se constrói repetindo.\n\nAcesso Estudante: o que muda em relação ao Profissional\n\nO Aliv.iA Acadêmico usa a assinatura PRO para liberar as ferramentas, mas com um conjunto de regras importantes para proteger você, os pacientes e a profissão:\n\nTodo PDF, link público de avaliação e relatório enviado leva o selo \"Aliv.iA Acadêmico\" com sua instituição e período — fica claro que a avaliação é acadêmica, não um laudo profissional.\nSua conta não aparece no marketplace público de profissionais. Você não é listado como fisioterapeuta para pacientes contratarem.\nToda avaliação compartilhada com paciente real precisa de supervisão de um fisioterapeuta com CREFITO ativo. O Aliv.iA é ferramenta de raciocínio — não substitui supervisão clínica.\nVocê não pode emitir conduta como profissional autônomo nem se passar por fisioterapeuta formado. Uso indevido pode ser desativado.\nToda decisão final em um paciente real é responsabilidade do supervisor com CREFITO.\nQuando você se formar e obter o CREFITO\n\nA transição é simples e sua assinatura continua intacta: ao se cadastrar como profissional, basta entrar em \"Minha conta\" → \"Acesso Estudante\" e adicionar seu CREFITO. No mesmo instante:\n\nSua assinatura PRO segue ativa — você não paga de novo, não migra de produto, não perde histórico.\nO selo \"Aliv.iA Acadêmico\" sai dos PDFs e links públicos automaticamente.\nSeu perfil passa a aparecer no marketplace público de profissionais (se você optar).\nVocê pode ativar o modo dual: alternar entre identidade Profissional e Acadêmico quando estiver em contexto de ensino/estágio.\nSegurança e Conformidade\nConforme com a LGPD\n\nDados protegidos com criptografia, hospedagem segura e em conformidade com a LGPD. Seus dados clínicos e de seus pacientes estão seguros.\n\nMesma plataforma, mesmo preço do Profissional\n\nO Aliv.iA Acadêmico usa a mesma assinatura do plano Profissional. O cadastro acadêmico ativa o selo e remove a exigência de CREFITO; o acesso às ferramentas vem da assinatura PRO ativa.\n\nMensal\nAnual\n-30%\nR$67,00/mês\n\ncobrado anualmente\n\nNo anual, em caso de cancelamento, os meses utilizados são descontados pelo valor mensal do plano; o saldo positivo do total anual pago é reembolsado.\n\nIA para acompanhar sua rotina\n\nMais espaço para perguntar, conectar conceitos e praticar o raciocínio em fisioterapia. Seu plano inclui IA para explorar casos e conversar com o assistente, além dos quizzes fixos das trilhas, que não consomem o saldo de IA.\n\nVeja como você pode combinar a IA no mês\n\nExplorar e aprender\n\n200 perguntas ao assistente para explorar conceitos, discutir evidências e esclarecer dúvidas de estudo.\n\nPraticar com contexto\n\n100 perguntas ao assistente + 10 casos com geração de hipótese e plano para exercitar o raciocínio.\n\nCombinações ilustrativas e alternativas, não cumulativas; o plano anual oferece capacidade adicional a cada mês. Consideram os recursos descritos; voz, outras gerações e ferramentas de IA também utilizam o saldo. O uso disponível é acompanhado na sua conta.\n\nContinue praticando com os quizzes fixos das trilhas: eles não gastam seu saldo de IA.\n\nEm um mês de uso mais intenso, você pode escolher um pacote adicional. Sem cobrança automática ou surpresa no cartão.\n\nAcesso completo ao Agente Clínico com IA e Modo Mentor\nQuizzes adaptativos e trilhas de conhecimento por nicho\nCasos simulados para praticar todo dia\nAvaliação padrão-ouro: anamnese, mapa de dor, testes, questionários, hipótese e tratamento\nSelo \"Aliv.iA Acadêmico\" automático em PDFs e links públicos\nAcesso à biblioteca de evidências por nicho\nMigração automática para perfil Profissional ao adicionar CREFITO\nAssinar Aliv.iA Acadêmico\nPerguntas frequentes\nEu não tenho CREFITO ainda — posso usar mesmo assim?\nPor que pagar agora se ainda sou estudante?\nVou ter que pagar de novo quando me formar?\nPosso atender paciente real com o Aliv.iA Acadêmico?\nO modo mentor é só texto ou guia o caso de verdade?\nAs trilhas de conhecimento são quais?\nE se eu não conseguir manter o estudo? Posso cancelar?\nComo o Aliv.iA é diferente de um curso ou de só estudar Kapandji?\n\nALIV.IA ACADÊMICO\n\nChegue ao estágio sabendo o que perguntar, o que testar e por quê\n\nO Aliv.iA Acadêmico usa a mesma assinatura do plano Profissional. O cadastro acadêmico ativa o selo e remove a exigência de CREFITO; o acesso às ferramentas vem da assinatura PRO ativa.\n\nDO BLOG\n\nLeituras que fazem sentido para você\nVer todos os artigos\nRaciocínio clínico fisioterapia\nRaciocínio clínico na fisioterapia: como conduzir do diagnóstico à alta nos primeiros atendimentos sem insegurança\n2 min de leitura\nFisioterapia\nComo o Aliv.iA acelera o desenvolvimento do fisioterapeuta recém formado\n3 min de leitura\nReabilitação\nOs 6 Degraus da Reabilitação (STEPS): Entenda o Caminho da Lesão até a Alta\n1 min de leitura\nUse o Aliv.iA como um app — sem baixar da loja\n\nAdicione um atalho à tela inicial do seu celular ou computador em segundos. Sempre atualizado, ocupa quase nada de espaço.\n\nUse o Aliv.iA como app no celular\n\nAdicione um atalho na tela inicial em segundos.\n\nVer passo a passo\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.\n\nvdev"
-  },
-  {
-    "path": "/blog",
-    "title": "Blog Aliv.iA | Avaliação fisioterapêutica, carreira e reabilitação",
-    "description": "Explore avaliação fisioterapêutica, valor da consulta particular, desenvolvimento profissional e reabilitação nos artigos do Aliv.iA.",
-    "text": "Blog\n\nArtigos sobre dor, fisioterapia e bem-estar\n\nCarreira e prática clínica\nFisioterapia dá dinheiro?\n\nValor percebido na consulta particular\n\nComo me tornar um fisioterapeuta de referência?\n\nSegurança e desenvolvimento profissional\n\nComo estruturar uma avaliação fisioterapêutica?\n\nOrganização da avaliação com apoio do Aliv.iA\n\nRaciocínio clínico na fisioterapia: como conduzir do diagnóstico à alta nos primeiros atendimentos sem insegurança\n\nMedo de deixar passar um sinal de alerta, dúvida sobre quando progredir e quando dar alta. Um roteiro de raciocínio clínico para estudantes e recém-formados — e como o Aliv.iA apoia cada etapa.\n\n03/11/2026\nAliv.iA\nraciocínio clínico fisioterapia\nfisioterapeuta recém-formado\nestudante de fisioterapia\nred flags fisioterapia\nmétodo STEPS\nGestão de clínica de fisioterapia: como padronizar atendimentos e reduzir o abandono de pacientes\n\nEquipe avaliando cada um de um jeito, pacientes sumindo no meio do tratamento e recepção sobrecarregada. Um guia prático de gestão clínica com as ferramentas do Aliv.iA para clínicas.\n\ngestão de clínica de fisioterapia\nsistema para clínica de fisioterapia\nabandono de tratamento\nindicadores clínica\nsoftware fisioterapia\nControle de carga na fisioterapia: como evitar recidivas com PSE da sessão e monitoramento diário\n\nO paciente melhora, volta a treinar e se machuca de novo. Entenda como percepção de esforço, prontidão diária e periodização reduzem recidivas — e como o Aliv.iA automatiza esse acompanhamento.\n\ncontrole de carga fisioterapia\nPSE da sessão\nsRPE\nretorno ao esporte\nprevenção de recidiva\nperiodização reabilitação\nComo justificar uma consulta particular de fisioterapia acima da média da sua cidade\n\nPaciente particular não paga por sessão: paga por clareza, evolução visível e segurança. Veja como mostrar valor do primeiro atendimento à alta — e quais ferramentas do Aliv.iA fazem isso por você.\n\nfisioterapia particular\nvalor da consulta de fisioterapia\nconsultório de fisioterapia\nfisioterapeuta autônomo\nprontuário eletrônico fisioterapia\nComo o Aliv.iA acelera o desenvolvimento do fisioterapeuta recém formado\n\nDescubra como o Aliv.iA ajuda fisioterapeutas recém-formados a ganhar segurança clínica, agregar valor ao atendimento e acelerar o crescimento profissional com IA.\n\nDescubra como a Aliv.iA utiliza Inteligência Artificial para otimizar a avaliação fisioterapêutica, economizar tempo e aumentar a precisão clínica com dados.\n\n18/03/2026\nfisioterapia\navaliação fisioterapêutica\ninteligência artificial\ngestão de clínica\nplanejamento clínico\ninovação na saúde\nCiclo D.I.F.I.: Por Que Sua Dor Não Melhora e Como Quebrar Esse Ciclo\n\nPreso em um ciclo de dor e fraqueza? Descubra o Ciclo D.I.F.I. e como quebrar essa corrente.\n\n06/03/2026\ndor crônica\nfraqueza muscular\nincapacidade\nciclo vicioso\navaliação\ninibição muscular\nD.I.F.I.\nOs 6 Degraus da Reabilitação (STEPS): Entenda o Caminho da Lesão até a Alta\n\nConheça os 6 degraus do framework STEPS para reabilitação. Saiba como evoluir da dor até a alta com a Aliv.iA.\n\nreabilitação\nrecuperação\nlesão\ntratamento\nSTEPS\nDor Lombar com Componente Radicular: O que é e como tratar a Ciatalgia\n\nSente dor nas costas que desce para a perna? Entenda a dor lombar com componente radicular, as causas da ciatalgia e como recuperar sua mobilidade rapidamente.\n\n05/03/2026\ndor lombar\nciatalgia\nnervo ciatico\nsaúde da coluna\nhernia de disco"
-  },
-  {
-    "path": "/inclinometro",
-    "title": "Inclinômetro Digital Grátis para Celular | Aliv.iA",
-    "description": "Meça ADM e compare os lados pelo celular, com a diferença em graus e em porcentagem. Grátis, sem login e sem baixar app.",
-    "text": "Inclinômetro digital gratuito do Aliv.iA para medir amplitude de movimento (ADM) com os sensores do celular, direto no navegador: sem login e sem baixar aplicativo. Funciona na maioria dos celulares com sensor de movimento.\n\nComparar lados\nA página abre em Comparar lados: meça o lado esquerdo e o direito do mesmo teste e veja a diferença entre os lados, em graus e em porcentagem. Dá para montar até 4 testes na mesma sessão.\n\nTestes prontos\nNomes prontos para os testes mais usados: lunge (dorsiflexão em carga), rotação interna e externa de ombro e de quadril, rotação cervical, rotação torácica, flexão e extensão de ombro, quadril e joelho.\n\nZerar e congelar\nZerar define a posição inicial e Congelar registra a leitura atual. O contorno verde do visor indica leitura estável. Visor digital ou analógico.\n\nModo Livre\nPara medidas avulsas, com até 4 medições temporárias, marcadas como lado esquerdo ou direito.\n\nSem login\nAs medidas ficam apenas nesta aba do navegador e não são vinculadas a paciente. Quem usa o Aliv.iA PRO ou o Aliv.iA Clinic pode levar as medidas para a tabela de ADM do prontuário, com revisão antes de salvar.\n\nRotação: modo experimental\nA rotação com o celular na horizontal é experimental: não há referência absoluta, a leitura pode sofrer deriva e interferência de metais e ímãs. Zere antes de cada tentativa.\n\nAviso\nMedição por sensor em validação. Não substitui um instrumento validado; confira posicionamento e protocolo. O número tem resolução de 1°, não garantia de precisão de 1°.",
-    "h1": "Inclinômetro digital grátis para celular",
-    "keepZoomLock": true
-  },
-  {
-    "path": "/suporte",
-    "title": "Suporte — Aliv.iA",
-    "description": "Central de ajuda e orientações de uso da plataforma Aliv.iA.",
-    "text": "Selecione seu perfil para acessar orientações detalhadas sobre cada ferramenta da plataforma.\n\nUse o Aliv.iA como app no celular\n\nAdicione um atalho na tela inicial em segundos.\n\nVer passo a passo\nSuporte — Minha Saúde\n\nAjuda para utilizar avaliações, diário de dor, comparativos e todo o painel do paciente.\n\nSuporte — Painel Profissional\n\nOrientações para fisioterapeutas sobre link de avaliação, pacientes, relatórios e assinatura PRO.\n\nAliv.iA Acadêmico\n\nSuporte para alunos: assinatura PRO, CREFITO, selo acadêmico, supervisão e transição profissional.\n\nAliv.iA Clinic\n\nSuporte para clínicas: equipe, agenda, pesquisa por serviço e profissional, relatórios e links institucionais.\n\nVerificar atualizações\n\nFaça login ou crie uma conta para enviar uma mensagem ao suporte.\n\nEntrar\nBlog\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.",
-    "h1": "Central de Suporte"
-  },
-  {
-    "path": "/clinica/suporte",
-    "title": "Suporte Aliv.iA Clinic — Tire suas dúvidas",
-    "description": "Guia completo das funcionalidades do Aliv.iA Clinic: agenda IA, pré-avaliação, prontuário, NPS, white-label e muito mais.",
-    "text": "Guia das funcionalidades do modo Clínica — da migração da agenda à pesquisa de satisfação. Se ainda restar dúvida, fale com a gente.\n\nUse o Aliv.iA como app no celular\n\nAdicione um atalho na tela inicial em segundos.\n\nVer passo a passo\nVer página da Clínica\nExperimentar demo\nPrimeiros Passos no painel\n\nDono/admin vê cinco passos operacionais: dados e marca da clínica (nome, logo, telefone e horários salvos), equipe (outro integrante ativo ou convite ainda válido), serviço ativo, link institucional e primeiro agendamento de atendimento não cancelado. Convite pendente conclui o envio do convite, não comprova a ativação do integrante. Os atalhos levam a Clínica → Equipe & Config, Insights → Operação e Agenda. Profissionais com prontuário editável têm quatro passos clínicos: link institucional, paciente, atendimento ou avaliação manual salva e HEP com exercícios. Secretaria mantém link, paciente e agendamento; perfis de consulta veem apenas os passos disponíveis. Carga e Agente não são exigidos no guia inicial. O progresso usa registros da clínica selecionada, nunca do PRO autônomo; rascunhos e compromissos pessoais não contam. Reabra em Minha conta → Primeiros Passos, sem apagar o progresso. O tutorial antigo continua desativado; o guia não exige PRO pessoal nem créditos de IA.\n\nComeçar pela Agenda e registrar atendimento\n\nA orientação aparece somente na aba Agenda. No período sem atendimentos não cancelados, dono/admin/secretaria recebe Criar agendamento; fisioterapeutas não recebem um atalho para criar horários da clínica. A dica de evolução é mostrada aos perfis clínicos, não à secretaria: abra o horário, preencha Evolução do atendimento e use Salvar evolução para gravar no prontuário sem criar avaliação. Dispense a dica neste navegador por conta/clínica. A semana vazia não significa ausência de histórico; filtros, carregamento e erros não geram convite falso de primeiro uso.\n\nTema claro e escuro\n\nEm Minha conta, ative ou desative Tema escuro. A escolha fica salva neste navegador; o tema claro continua como padrão.\n\nDemo da clínica: carga e organização\n\nNa demo pública da clínica, o prontuário inclui histórico fictício de carga, gráfico sRPE × PSR, ACWR, conduta do dia, dose e microciclo. É possível planejar e registrar sessões apenas na demonstração, sem salvar dados reais nem consumir créditos de IA. Visualizar como alterna entre proprietário, fisioterapeuta (agenda e pacientes atribuídos) e secretária (recepção, atribuição e confirmação, sem prontuário clínico). A equipe mostra também administrador, acadêmico/estagiário e osteopata. Essa alternância não muda sua conta ou suas permissões reais. O botão Resumo do prontuário mostra hipótese, impressão clínica, conduta do dia, microciclo, gráfico carga × PSR, última evolução e último programa de exercícios.\n\nOs cenários de carga seguem a última avaliação de cada paciente fictício, respeitando fase, dor, restrições e alertas de saúde. As doses e a prontidão são ilustrativas, não prescrições nem medições reais.\n\nOs demos PRO e clínica mostram as seis etapas STEPS, atividades planejadas e dias de recuperação, histórico local com filtros e oscilações de dose/prontidão. Pacientes com alta permanecem em manutenção; quem ainda não tem histórico não recebe dados inventados. O Agente tem conversas roteirizadas aprofundadas e os Insights são separados por categoria, com sinais dos exemplos e valores da agenda fictícia, sem consumir IA nem gravar em pacientes reais.\n\nAdicionar ou editar um cadastro na demonstração altera apenas a lista simulada nesta página. Recarregar remove essas alterações. Não cria pacientes reais, avaliações ou consumo de IA; os dados do PRO e da clínica permanecem separados.\n\nÚltima avaliação aparece somente quando há uma avaliação registrada com data válida. A data de cadastro não é uma avaliação e registros auxiliares vazios não contam. A ordenação por recentes e os filtros mantêm seus critérios atuais.\n\nFuncionalidades por categoria\nControle de carga\n\n1 funcionalidades\n\nFechar\nAtivar controle de carga por paciente\nPerfil pessoal do paciente\n\n1 funcionalidades\n\nAbrir\nResumo da clínica\n\n1 funcionalidades\n\nAbrir\nRepasses da equipe\n\n1 funcionalidades\n\nAbrir\nServiços e solicitações de horário\n\n1 funcionalidades\n\nAbrir\nCaptação e onboarding\n\n4 funcionalidades\n\nAbrir\nProntuário e documentos\n\n16 funcionalidades\n\nAbrir\nInteligência clínica (IA)\n\n10 funcionalidades\n\nAbrir\nAgenda e equipe\n\n4 funcionalidades\n\nAbrir\nComunicação com o paciente\n\n2 funcionalidades\n\nAbrir\nInsights inteligentes (preditivos)\n\n13 funcionalidades\n\nAbrir\nEngajamento e retenção\n\n7 funcionalidades\n\nAbrir\nPerguntas frequentes\nInclinômetro — Posicionamento e cuidados\nComo funciona a clínica vitrine do administrador?\nOcultar um profissional da vitrine bloqueia sua conta?\nComo funciona o reembolso da assinatura anual?\nPré-operatório de LCA (beta restrito)\nOs dados da clínica aparecem no meu PRO autônomo?\nOs pacientes da clínica aparecem no PRO autônomo?\nPosso editar a dose planejada sem apagar a sessão realizada?\nPosso criar atendimentos que se repetem?\nA prontidão é respondida a cada atividade?\nComo cruzar a recuperação (PSR) com a carga realizada?\nComo ler os totais da semana e a dose com sessões ainda pendentes?\nComo funciona o controle de carga (sRPE) e a comparação entre dose planejada e percebida?\nQual a diferença entre a dose do HEP e o link do preparador? Como as duas se relacionam?\nPosso lançar eu mesmo os dados do monitor cardíaco do paciente?\nComo registro os testes funcionais cardiorrespiratórios (TSL, TC6M, degrau)?\nComo os relatórios cardiovasculares se adaptam a atletas e ativos?\nUm paciente lembrou de informações depois da avaliação. Como adiciono sem refazer tudo?\nQual questionário de joelho o sistema aplica: KOOS, IKDC, VISA-P ou Kujala?\nComo aplico o ACL-RSI na reabilitação do LCA?\nComo aplico o SRS-22r (escoliose / coluna torácica)?\nComo aplico o FABQ-Brasil (medo-evitação / catastrofização) na clínica?\nOnde ficam as comorbidades (hipertensão, diabetes, cardiopatia) e a medicação contínua do paciente?\nPreciso confirmar meu email para começar a usar?\nRelatório fisioterapêutico livre\nComo cancelo, retomo ou mudo minha assinatura da clínica para anual?\nComo funciona o trial de 15 dias?\nComo faço para migrar minha agenda atual para o Aliv.iA Clinic?\nQuem da minha equipe consegue ver o quê?\nPosso adicionar estudantes de fisioterapia como estagiários na minha clínica?\nPreciso enviar o link de pré-avaliação institucional ou posso usar meu link pessoal?\nOs tratamentos têm custo extra por paciente?\nComo personalizo a marca da clínica nos PDFs e no painel?\nO paciente precisa instalar algum app?\nComo funciona a pesquisa de satisfação (NPS)?\nA IA substitui o raciocínio do fisioterapeuta?\nComo faço upload de exames e laudos do paciente?\nOs dados da clínica e dos pacientes são seguros?\nPosso cancelar a qualquer momento?\nTudo incluso. Sem custo por atendimento.\n\nIA, tratamentos, armazenamento, pesquisa de satisfação e white-label estão inclusos no plano da clínica.\n\nVer planos e preços\n\nFaça login para abrir um chamado de suporte com nossa equipe.\n\nEntrar\nBlog\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.",
-    "h1": "Tudo o que sua clínica precisa, explicado com calma"
-  },
-  {
-    "path": "/academico/suporte",
-    "title": "Suporte Acadêmico · Aliv.iA",
-    "description": "Tire dúvidas sobre o Aliv.iA Acadêmico: selo, supervisão, transição para PRO e biblioteca de evidências.",
-    "text": "CREFITO, selo acadêmico, supervisão, biblioteca de evidências e como transitar para PRO depois da formatura.\n\nUse o Aliv.iA como app no celular\n\nAdicione um atalho na tela inicial em segundos.\n\nVer passo a passo\nBiblioteca de Evidências por Nicho\nBETA\n\nConsulte artigos selecionados por nicho no Agente Clínico, com referências bibliográficas, filtros de ano e favoritos. Identificador confirmado não certifica a qualidade nem a aplicação ao caso: leia a fonte e avalie criticamente antes de citar ou decidir.\n\nFerramentas do Acadêmico\nModo Estudante (Aliv.iA Acadêmico)\nSelo Acadêmico no PDF\nBiblioteca de Evidências por Nicho\nAgente Clínico com Modo Mentor\nCasos de Estudo & Trilhas\nCartão de Desempenho Acadêmico\nControle de créditos de IA (widget 'Seu uso de IA')\nPerguntas frequentes\nComo funciona o reembolso da assinatura anual?\nSou aluno e não tenho CREFITO. Posso usar?\nComo o selo acadêmico aparece para o paciente?\nPosso atender pacientes reais com o modo Estudante?\nApareço na busca pública de profissionais?\nAcabei de me formar e tirei meu CREFITO. Como transito para PRO?\nPosso ter perfil PRO e Acadêmico ao mesmo tempo?\nJá tenho CREFITO. Por que não consigo ligar o modo Estudante?\nQual o preço do Aliv.iA Acadêmico?\nPosso usar dados reais de pacientes em trabalhos acadêmicos?\nOnde tiro dúvidas específicas de uso acadêmico?\n\nJá se formou e tirou o CREFITO?\n\nVeja o suporte completo para profissionais PRO.\n\nIr para Suporte PRO\n\nFaça login para entrar em contato com a equipe.\n\nEntrar\nBlog\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.",
-    "h1": "Suporte para estudantes de fisioterapia"
-  },
-  {
-    "path": "/privacidade",
-    "title": "Política de Privacidade | Aliv.iA",
-    "description": "Como a Aliv.iA coleta, usa, compartilha e protege dados pessoais e dados de saúde, conforme a LGPD (Lei 13.709/2018).",
-    "text": "Versão 2026-07-30 · Última atualização em 30 de julho de 2026\n\n1. Quem é o controlador dos dados\n\nO controlador dos dados tratados na plataforma Aliv.iA é Guilherme Vallim de Oliveira, responsável pelo desenvolvimento e operação do software.\n\nEncarregado pelo tratamento de dados pessoais (DPO): Guilherme Vallim de Oliveira — contato: aliviawebapp@gmail.com.\n\nQuando um profissional ou uma clínica usa a Aliv.iA para atender seus próprios pacientes, esse profissional/clínica é o controlador dos dados clínicos dos pacientes e a Aliv.iA atua como operadora, tratando os dados apenas conforme as instruções dele e desta política.\n\n2. Quais dados tratamos\nCadastro: nome, e-mail, telefone, CPF/CNPJ (quando informado), CREFITO, cidade/estado, dados de instituição para contas acadêmicas.\nDados de saúde (dados sensíveis, art. 11 da LGPD): queixas, mapa de dor, respostas de anamnese e questionários validados, testes funcionais, hipóteses e planos de tratamento, notas de sessão, diário de dor, fotos e documentos enviados pelo profissional.\nUso da plataforma: registros técnicos de acesso, erros da aplicação, contadores de uso de recursos de IA.\nPagamento: identificadores de assinatura e transação. Não armazenamos dados de cartão — o processamento é feito integralmente pela Stripe.\n3. Bases legais e finalidades\nConsentimento específico e destacado (art. 11, I) para autoavaliações realizadas pelo próprio paciente.\nTutela da saúde por profissional de saúde (art. 11, II, \"f\") quando o tratamento ocorre dentro do atendimento de um fisioterapeuta ou clínica.\nExecução de contrato (art. 7º, V) para conta, assinatura, suporte e funcionamento do software.\nCumprimento de obrigação legal/regulatória (art. 7º, II) para guarda de prontuário e obrigações fiscais.\nLegítimo interesse (art. 7º, IX) para segurança, prevenção a fraude e melhoria técnica, sempre com minimização de dados.\n4. Uso de inteligência artificial\n\nA Aliv.iA usa modelos de IA para apoiar o raciocínio clínico, gerar hipóteses, planos de exercícios e transcrever notas de voz. Antes do envio aos modelos, aplicamos minimização e pseudonimização: nome completo, e-mail, telefone, CPF e endereço são removidos ou substituídos por iniciais e identificador curto, e textos livres passam por limpeza automática de CPF, telefone e e-mail.\n\nOs áudios de notas de voz são descartados após a transcrição; apenas o texto permanece no prontuário. Os resultados da IA são sugestões de apoio e não substituem a decisão do profissional de saúde nem constituem diagnóstico médico.\n\n5. Com quem compartilhamos (operadores/suboperadores)\nLovable Cloud / Supabase — hospedagem, banco de dados, autenticação e armazenamento de arquivos.\nStripe — processamento de pagamentos e assinaturas.\nResend — envio de e-mails transacionais (avisos, acompanhamentos, suporte).\nProvedores de modelos de IA acessados via gateway da Lovable (ex.: Google Gemini/OpenAI), recebendo apenas dados minimizados e pseudonimizados, sem uso para treinamento.\nYouTube — apenas para exibição de vídeos de exercícios; nenhum dado clínico é enviado.\n\nParte desses provedores opera fora do Brasil. A transferência internacional segue o art. 33 da LGPD, com cláusulas contratuais e garantias de segurança dos fornecedores. Não vendemos dados pessoais e não os usamos para publicidade comportamental.\n\n6. Cookies e medição\n\nUsamos apenas armazenamento local e cookies estritamente necessários para login, preferências de idioma, retomada de avaliações em andamento e segurança. Não utilizamos ferramentas de mapeamento de sessão, rastreamento comportamental ou publicidade de terceiros.\n\n7. Segurança\n\nOs dados trafegam criptografados (HTTPS) e ficam armazenados em infraestrutura gerenciada com criptografia em repouso. O acesso é controlado por autenticação, políticas de segurança em nível de linha (RLS) no banco de dados, controle de papéis por clínica e registros de auditoria de ações sensíveis. Em caso de incidente com risco relevante, comunicamos os titulares afetados e a ANPD nos prazos aplicáveis.\n\n8. Retenção e eliminação\nDados de prontuário: mantidos enquanto durar a relação com o profissional/clínica e pelo prazo legal aplicável à guarda de prontuário.\nRascunhos de avaliação em andamento: expiram automaticamente em 24 horas.\nÁudios de notas de voz: descartados imediatamente após a transcrição.\nDados de conta: eliminados ou anonimizados após o pedido de exclusão, ressalvadas as obrigações legais e fiscais.\n9. Seus direitos como titular\n\nVocê pode solicitar confirmação de tratamento, acesso, correção, anonimização, portabilidade, informação sobre compartilhamentos, revogação de consentimento e eliminação dos dados.\n\nUsuários com conta podem exercer esses direitos diretamente em Minha Conta → Privacidade e meus dados (exportação em 1 clique e pedido formal registrado). Também é possível escrever para aliviawebapp@gmail.com. Respondemos em até 15 dias.\n\nSe os dados foram inseridos por um profissional ou clínica, encaminharemos a solicitação ao controlador responsável pelo atendimento.\n\n10. Menores de idade\n\nO tratamento de dados de crianças e adolescentes ocorre no melhor interesse do titular e depende do consentimento específico de pelo menos um dos pais ou do responsável legal, obtido pelo profissional responsável pelo atendimento.\n\n11. Alterações desta política\n\nPodemos atualizar esta política. Mudanças relevantes serão comunicadas na plataforma e a versão vigente sempre estará indicada no topo desta página. Consulte também os Termos de Uso.\n\nBlog\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.",
-    "h1": "Política de Privacidade"
-  },
-  {
-    "path": "/termos",
-    "title": "Termos de Uso | Aliv.iA",
-    "description": "Condições de uso da plataforma Aliv.iA: contas, planos, responsabilidades clínicas, limites da inteligência artificial e cancelamento.",
-    "text": "Versão 2026-07-30 · Última atualização em 30 de julho de 2026\n\n1. Quem oferece o serviço\n\nA Aliv.iA é operada por Guilherme Vallim de Oliveira. Contato oficial: aliviawebapp@gmail.com. Ao criar uma conta ou usar a plataforma, você concorda com estes termos e com a Política de Privacidade.\n\n2. Natureza do serviço e limites clínicos\n\nA Aliv.iA é um sistema de apoio ao raciocínio clínico musculoesquelético. Os resultados gerados — hipóteses, planos de tratamento, exercícios domiciliares e resumos — são sugestões e não constituem diagnóstico médico, prescrição ou substituto de avaliação presencial por profissional habilitado.\n\nA decisão clínica é sempre do profissional de saúde responsável. Em situações de emergência, procure atendimento imediato ou ligue 192 (SAMU).\n\n3. Contas e elegibilidade\nContas profissionais exigem registro válido no CREFITO e informações verdadeiras.\nContas acadêmicas destinam-se a estudantes, não permitem exercício profissional e não aparecem na vitrine de profissionais.\nVocê é responsável por manter suas credenciais em sigilo e por toda atividade na sua conta.\nLinks institucionais de clínica devem ser usados para pacientes da clínica; o uso de recursos da clínica para atendimentos particulares fora dela é vedado.\n4. Responsabilidade sobre dados de pacientes\n\nAo inserir dados de pacientes, o profissional declara ter base legal para isso (tutela da saúde ou consentimento do titular), compromete-se a informar o paciente sobre o uso da plataforma e é responsável pela exatidão e pela guarda do prontuário.\n\n5. Planos, pagamentos e cancelamento\nAssinaturas e créditos de IA são cobrados pela Stripe, nos valores e ciclos exibidos no momento da contratação.\nA renovação é automática até o cancelamento, que pode ser feito a qualquer momento e passa a valer no fim do período já pago.\nCompras digitais seguem o direito de arrependimento em até 7 dias (art. 49 do CDC) quando aplicável.\nCréditos de pacotes avulsos têm validade indicada na compra e não são cumulativos após o vencimento.\n6. Uso aceitável\n\nNão é permitido: tentar burlar controles de acesso ou limites de uso; extrair dados em massa; usar a plataforma para fins ilícitos, discriminatórios ou fora do escopo clínico; se passar por outro usuário, profissional ou pela administração da Aliv.iA; ou reproduzir conteúdo, metodologia e materiais da plataforma sem autorização.\n\n7. Propriedade intelectual\n\nO software, a marca Aliv.iA, a metodologia e os conteúdos produzidos pela plataforma pertencem ao seu titular. Os dados clínicos inseridos pertencem ao profissional/clínica e aos respectivos pacientes, com exportação disponível a qualquer momento.\n\n8. Disponibilidade e limitação de responsabilidade\n\nBuscamos alta disponibilidade, mas o serviço é fornecido \"no estado em que se encontra\", podendo haver manutenções e indisponibilidades. Não nos responsabilizamos por decisões clínicas tomadas com base nas sugestões da IA, nem por danos indiretos decorrentes do uso da plataforma, nos limites permitidos pela lei.\n\n9. Encerramento\n\nVocê pode encerrar sua conta a qualquer momento em Minha Conta. Podemos suspender contas que violem estes termos, com aviso sempre que possível. Após o encerramento, os dados são eliminados ou anonimizados conforme a Política de Privacidade e as obrigações legais de guarda.\n\n10. Lei aplicável\n\nEstes termos são regidos pela lei brasileira. Fica eleito o foro do domicílio do consumidor para dirimir controvérsias.\n\nBlog\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.",
-    "h1": "Termos de Uso"
-  },
-  {
-    "path": "/clinica/demo",
-    "sitemap": false,
-    "title": "Demo Clínica — Aliv.iA",
-    "description": "Explore o painel de uma clínica de fisioterapia no Aliv.iA Clinic com dados fictícios: agenda da equipe, prontuários, indicadores e pesquisa de satisfação.",
-    "text": "Demonstração interativa do Aliv.iA Clinic com dados fictícios, sem cadastro. Mostra a agenda da equipe, a lista de pacientes e prontuários, os indicadores de gestão, as mensagens e a pesquisa de satisfação (NPS). Nada do que é feito na demonstração é gravado.\n\nPara usar com a sua equipe, o Aliv.iA Clinic tem teste de 15 dias, sem cartão.",
-    "h1": "Demonstração do Aliv.iA Clinic"
-  },
-  {
-    "path": "/profissionais/demo",
-    "sitemap": false,
-    "title": "Demo Profissional — Aliv.iA",
-    "description": "Explore o painel profissional Aliv.iA com pacientes simulados, agenda, insights e mensagens.",
-    "text": "Demonstração interativa do painel do fisioterapeuta no Aliv.iA, com pacientes simulados e sem cadastro: prontuário, avaliações, agenda, insights e mensagens. Nada do que é feito na demonstração é gravado.\n\nO plano PRO tem teste de 7 dias grátis, com cartão.",
-    "h1": "Demonstração do painel profissional"
-  },
-  {
-    "path": "/para-pacientes/demo",
-    "sitemap": false,
-    "title": "Demo Premium — Aliv.iA",
-    "description": "Veja como funciona o painel Premium do paciente Aliv.iA com autoavaliações, diário de dor e exercícios.",
-    "text": "Demonstração interativa do painel do paciente no Aliv.iA, com dados fictícios e sem cadastro: autoavaliações, diário de dor, comparativos e exercícios. Não substitui consulta nem avaliação presencial.",
-    "h1": "Demonstração do painel do paciente"
-  },
-  {
-    "path": "/studio",
-    "title": "Aliv.iA Studio",
-    "description": "Área restrita do Aliv.iA.",
-    "text": "",
-    "noindex": true
-  },
-  {
-    "path": "/studio-pro",
-    "title": "Aliv.iA Studio",
-    "description": "Área restrita do Aliv.iA.",
-    "text": "",
-    "noindex": true
-  },
-  {
-    "path": "/professional/register",
-    "title": "Cadastro profissional | Aliv.iA",
-    "description": "Área restrita do Aliv.iA.",
-    "text": "",
-    "noindex": true
-  }
+   },
+   {
+    "@type": "FAQPage",
+    "mainEntity": [
+     {
+      "@type": "Question",
+      "name": "A Aliv.iA substitui a minha avaliação clínica?",
+      "acceptedAnswer": {
+       "@type": "Answer",
+       "text": "Não. Ela organiza a informação e sugere hipóteses clínicas preliminares e testes com IA especializada em fisioterapia. A avaliação presencial e a decisão clínica são suas."
+      }
+     },
+     {
+      "@type": "Question",
+      "name": "Os meus pacientes precisam pagar algo?",
+      "acceptedAnswer": {
+       "@type": "Answer",
+       "text": "Não para os recursos vinculados ao seu acompanhamento. Exercícios abrem pelo link e o painel é acessado com a própria conta, sem assinatura do paciente. Autoavaliações independentes têm planos à parte."
+      }
+     },
+     {
+      "@type": "Question",
+      "name": "O paciente precisa baixar aplicativo?",
+      "acceptedAnswer": {
+       "@type": "Answer",
+       "text": "Não. Tudo abre no navegador do celular."
+      }
+     },
+     {
+      "@type": "Question",
+      "name": "O paciente vê a minha avaliação?",
+      "acceptedAnswer": {
+       "@type": "Answer",
+       "text": "Só se você liberar. Cada avaliação tem o botão Liberar ao paciente; a liberação é individual, não libera as demais avaliações. Anotações internas não aparecem para ele."
+      }
+     },
+     {
+      "@type": "Question",
+      "name": "Como funciona o programa de exercícios?",
+      "acceptedAnswer": {
+       "@type": "Answer",
+       "text": "Você monta pelo banco de exercícios ou manualmente, escolhe séries, repetições ou tempo de isometria e envia por link. O paciente abre sem senha, com suas orientações e link para demonstração quando disponível."
+      }
+     },
+     {
+      "@type": "Question",
+      "name": "Posso usar a minha marca nos relatórios?",
+      "acceptedAnswer": {
+       "@type": "Answer",
+       "text": "Sim. O seu logo aparece nos PDFs e na tela da avaliação, quando cadastrado."
+      }
+     },
+     {
+      "@type": "Question",
+      "name": "Como funciona o relatório de evolução?",
+      "acceptedAnswer": {
+       "@type": "Answer",
+       "text": "A partir de duas avaliações, o PDF comparativo mostra lado a lado força, amplitude, questionários e testes que foram registrados."
+      }
+     },
+     {
+      "@type": "Question",
+      "name": "O que são o STEPS e o D.I.F.I.?",
+      "acceptedAnswer": {
+       "@type": "Answer",
+       "text": "Dois modelos de organização do raciocínio clínico. O D.I.F.I. organiza o caso em quatro perguntas (dor, inibição, fraqueza e incapacidade); o STEPS organiza a reabilitação em 6 degraus. Aparecem no fluxo, sem precisar estudá-los antes."
+      }
+     },
+     {
+      "@type": "Question",
+      "name": "Posso cancelar quando quiser?",
+      "acceptedAnswer": {
+       "@type": "Answer",
+       "text": "Sim. No mensal, cancelar impede a próxima renovação e mantém o acesso até o fim do período pago. No anual, vale a regra descrita no preço. O cancelamento da renovação não gera reembolso automático; direitos legais são preservados."
+      }
+     }
+    ]
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Para fisioterapeutas",
+      "item": "https://aliviawebapp.com.br/profissionais"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "/clinica",
+  "title": "Sistema para clínicas de fisioterapia | Aliv.iA Clinic",
+  "description": "Padronize a avaliação da equipe e acompanhe os pacientes entre as sessões, com autonomia para cada fisioterapeuta. 15 dias de teste sem cartão.",
+  "text": "Aliv.iA Clinic\nO paciente melhora na 3ª sessão e some.\nVocê só descobre no fechamento do mês.\n\nAlertas de risco de evasão, conduta padronizada pelo método STEPS e D.I.F.I., relatórios com CREFITO e assinatura de cada fisioterapeuta — tudo com a marca da sua clínica.\n\n15 dias grátis — sem cartão, sem compromisso\nComeçar teste grátis\nExperimentar Demo\n\n\nBaseado em evidência\nTriagem de sinais de alerta\nRelatório em PDF\nPlano de exercícios com vídeo\nDados protegidos (LGPD)\n\nCADA FISIOTERAPEUTA ATENDE DE UM JEITO?\n\npadrão\n\nUma estrutura comum com STEPS e D.I.F.I., sem apagar o julgamento de cada fisioterapeuta. Registros de evolução ajudam a equipe a dar continuidade ao cuidado.\n\nNa rotina da clínica\nMenos trabalho entre um atendimento e outro\n\nDa primeira informação ao relatório: organize o cuidado sem espalhar a história do paciente.\n\nMENOS RETRABALHO\nTroque de sistema sem redigitar a agenda\n\nEnvie uma imagem da agenda atual. A IA organiza os horários para sua equipe revisar e confirmar antes de importar.\n\nPRÉ-AVALIAÇÃO\nComece a consulta conhecendo a história\n\nO paciente responde à anamnese e aos questionários aplicáveis por um link da clínica. Você retoma essas informações na avaliação, sem pedir tudo de novo.\n\nDIFERENCIAL\nOuça quem está sendo atendido\n\nAcompanhe o NPS e os comentários recebidos por link. Descubra o que o paciente valoriza e onde a experiência precisa melhorar.\n\nPERSONALIZÁVEL\nSua clínica presente em cada entrega\n\nLinks e relatórios levam a identidade da clínica. O PDF preserva o nome e a assinatura do profissional que o emitiu, quando cadastrados.\n\nEntre as sessões\nO mesmo acompanhamento entre as sessões para toda a equipe.\nCada paciente recebe um painel ligado à clínica: exercícios pelo link, a avaliação liberada por quem atendeu, a fase do tratamento e o pedido de horário, que a recepção aprova na Agenda. A equipe usa sem assinatura individual.\nExercícios pelo link\nAvaliação liberada\nFase do tratamento\nPedido de horário\n\nAgenda, prontuário e equipe no mesmo lugar\n\nConsulte horários, registros e mensagens sem perder o contexto. Cada pessoa acessa o que sua função permite.\n\nCaptação e onboarding\nProntuário e documentos\nInteligência clínica (IA)\nAgenda e produtividade\nComunicação com paciente\nInsights inteligentes (preditivos)\nEngajamento e retenção\nVer todas as funções\nRecursos inclusos no plano\nSem cobranças automáticas de excedentes.\n\nNo modo Clínica, tudo abaixo está incluso em qualquer plano.\n\nTratamentos sem cobrança por paciente\n\nCréditos de IA inclusos\n\nStorage de fotos e laudos\n\nPush notifications\n\nWhite-label\n\nAnalytics + NPS\n\nSuporte humano\n\nTrabalho em equipe, com responsabilidades claras\n\nA recepção organiza a agenda; o fisioterapeuta registra o cuidado. Os acessos respeitam as permissões de cada função.\n\nFuncionalidade\tProprietário\tFisio\tSecretária\nAgenda — visualizar\n\nAgenda — editar\n—\n\nAvaliações — visualizar\n\nAvaliações — editar\n\nUpload de laudos/fotos\n\nEmitir relatórios PDF\n\nChat com pacientes\n\nImportar agenda por foto\n\nPesquisa NPS\n\nGerenciar equipe\nPlanos para cada tamanho de clínica\n\nEscolha pelo tamanho da equipe. Os recursos de cuidado estão presentes em todos os planos.\n\nTeste por 15 dias, sem cartão. Depois, escolha seu plano.\n\nMensal\nAnual\nEssencial\n\nPara consultórios pequenos\n\nR$ 112/mês\n\nValor mensal no plano anual · R$ 1.344/ano\nNo plano mensal: R$ 197/mês\n\nAté 3 membros\nRecursos clínicos inclusos\nPré-avaliações por link inclusas\nImportação de agenda por foto\nRelatórios com IA\nNPS e analytics\nWhite-label completo\nComeçar 15 dias grátis\n\nSem cartão de crédito • Sem compromisso\n\nAssinar agora\nMais popular\nProfissional\n\nPara clínicas em crescimento\n\nR$ 198/mês\n\nValor mensal no plano anual · R$ 2.376/ano\nNo plano mensal: R$ 347/mês\n\n4 a 8 membros\n\nEnterprise\n\nPara grandes clínicas\n\nR$ 283/mês\n\nValor mensal no plano anual · R$ 3.396/ano\nNo plano mensal: R$ 497/mês\n\n9+ membros\n\nNo anual, em caso de cancelamento, os meses utilizados são descontados pelo valor mensal do plano; o saldo positivo do total anual pago é reembolsado.\n\nIA para acompanhar sua rotina\n\nUma equipe, diferentes casos, o mesmo apoio: a IA especializada em fisioterapia está incluída no plano e é compartilhada pela clínica. Combine avaliações e acompanhamento dos pacientes, com capacidade maior nos planos para equipes maiores.\n\nVeja como você pode combinar a IA no mês\n\nAvaliar e tirar dúvidas\n\n80 avaliações com hipótese e plano de tratamento + 400 perguntas ao assistente clínico.\n\nAvaliar e acompanhar\n\n60 avaliações com hipótese e plano de tratamento + 100 impressões clínicas + 400 perguntas ao assistente.\n\nCombinações ilustrativas e alternativas, não cumulativas, para toda a equipe do plano Essencial (Small). Consideram os recursos descritos; voz, outras gerações e ferramentas de IA também utilizam o saldo. O uso disponível é acompanhado na sua conta.\n\nProntuário, agenda, exercícios do catálogo, controle de carga e exportação de PDFs não gastam seu saldo de IA. Gerar novos textos com IA utiliza esse saldo.\n\nEm um mês de uso mais intenso, você pode escolher um pacote adicional. Sem cobrança automática ou surpresa no cartão.\n\nE-mail, WhatsApp e CNPJ para começar. Sem cartão de crédito durante o teste. Se não assinar em até 7 dias após o fim do teste, os dados da clínica são excluídos.\n\nPerguntas frequentes\n\nTire suas dúvidas sobre o Aliv.iA Clinic.\n\nConsigo migrar minha agenda atual sem retrabalho?\nComo funciona o link de pré-avaliação personalizado?\nO paciente precisa baixar algum app?\nPosso fazer upload de laudos, exames e fotos do paciente?\nComo funciona a pesquisa de satisfação (NPS)?\nPosso personalizar a plataforma com a marca da minha clínica?\nO trial de 15 dias é realmente gratuito? Preciso cadastrar cartão?\nPosso adicionar minha secretária e outros fisioterapeutas?\nOs tratamentos são cobrados à parte?\nOs dados estão seguros e em conformidade com a LGPD?\nA agenda funciona no celular?\nPosso trocar de plano depois?\n\nALIV.IA CLINIC\n\nMais tempo para cuidar. Mais clareza para gerir.\n\nExperimente a agenda, o prontuário e os indicadores na rotina da sua equipe. 15 dias grátis, sem cartão.\n\nComeçar agora\nVer demo",
+  "h1": "Uma estrutura comum para a sua clínica, com autonomia para cada fisioterapeuta",
+  "jsonLd": [
+   {
+    "@type": "SoftwareApplication",
+    "@id": "https://aliviawebapp.com.br/clinica#software",
+    "name": "Aliv.iA Clinic",
+    "url": "https://aliviawebapp.com.br/clinica",
+    "description": "Sistema para clínicas de fisioterapia: avaliação padronizada da equipe e acompanhamento dos pacientes entre as sessões.",
+    "applicationCategory": "HealthApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    },
+    "offers": [
+     {
+      "@type": "Offer",
+      "name": "Aliv.iA Clinic Essencial mensal",
+      "price": "197.00",
+      "priceCurrency": "BRL",
+      "url": "https://aliviawebapp.com.br/clinica",
+      "description": "Por mês no plano mensal. 15 dias de teste sem cartão."
+     },
+     {
+      "@type": "Offer",
+      "name": "Aliv.iA Clinic Essencial anual",
+      "price": "112.00",
+      "priceCurrency": "BRL",
+      "url": "https://aliviawebapp.com.br/clinica",
+      "description": "Por mês no plano anual. 15 dias de teste sem cartão."
+     }
+    ]
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Para clínicas",
+      "item": "https://aliviawebapp.com.br/clinica"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "/para-pacientes",
+  "title": "Autoavaliação de dor online e gratuita | Aliv.iA",
+  "description": "Perguntas guiadas sobre a sua dor, sinais de alerta antes de tudo e uma hipótese clínica preliminar. A básica é gratuita e leva cerca de 15 minutos.",
+  "text": "Autoavaliação musculoesquelética guiada por IA\nA dor travou sua rotina e você não sabe se é grave nem por onde começar?\n\nEm 15 minutos, uma triagem com sinais de alerta (Red Flags), criada por fisioterapeuta especialista, mostra a provável origem da dor e se você precisa de avaliação médica ou quais cuidados graduais fazem sentido agora. Não substitui a consulta presencial.\n\nUsado por pacientes e fisioterapeutas\nResultado em menos de 15 minutos\nAutoavaliação Gratuita\nAutoavaliação Premium\n✨\nVer demo interativa do painel Premium\nComo funciona a autoavaliação\n\nO Aliv.iA é uma ferramenta de autoavaliação musculoesquelética: você mesmo(a) preenche as respostas, guiado(a) pelo método clínico embutido no aplicativo. Não há atendimento clínico individualizado, presencial ou à distância, realizado por um profissional sobre o seu caso.\n\nPreenchimento feito por você\n\nTodas as respostas são fornecidas pelo próprio usuário. A precisão do resultado depende diretamente da honestidade e clareza das informações preenchidas.\n\nGuiado por método clínico\n\nO processo é orientado por um método de raciocínio clínico baseado em evidência, formulado por fisioterapeuta especialista. O sistema apresenta hipóteses e orientações educacionais — não um diagnóstico médico.\n\nNão substitui consulta presencial\n\nA autoavaliação é uma ferramenta de triagem e educação em saúde. Ela não substitui consulta médica ou fisioterapêutica presencial, não estabelece relação clínica profissional-paciente e não deve ser usada em situações de emergência.\n\nAo utilizar a plataforma, você reconhece que o resultado é gerado a partir das suas próprias respostas, processadas por um sistema automatizado. A Aliv.iA, seus desenvolvedores e profissionais consultores não se responsabilizam por decisões clínicas tomadas exclusivamente com base no conteúdo gerado. Em caso de sinais de alerta, dor intensa, trauma recente, piora progressiva ou dúvida, procure atendimento presencial.\n\nEmergência? Ligue 192 (SAMU)\nBaseado em evidência\nTriagem de sinais de alerta\nRelatório em PDF\nPlano de exercícios com vídeo\nDados protegidos (LGPD)\n\nSEM ACHISMOS\n\nClareza sobre sua dor\n\nQuando a dor atrapalha a rotina, entender o que você sente é um começo. Organize seu relato e receba uma hipótese preliminar, sem substituir uma avaliação profissional.\n\nCOMO FUNCIONA\n\nDa sua queixa ao plano de tratamento, passo a passo\n4/4 · Hipótese e plano\n1\nMapa de dor\n\nNem sempre é fácil explicar a dor. Marque no corpo onde ela aparece, a intensidade e como você a sente.\n\n2\nAnamnese guiada\n\nConte o que mudou na sua rotina. Perguntas sobre histórico, saúde e sinais de alerta ajudam a organizar essas informações com cuidado.\n\n3\nTestes funcionais\n\nObserve como seu corpo responde a movimentos guiados em vídeo. Suas respostas complementam o relato, sem substituir o exame de um profissional.\n\n4\nHipótese e plano\n\nReúna o que você contou em uma hipótese preliminar e um relatório em PDF. As orientações e os exercícios podem ser revistos com seu fisioterapeuta.\n\nPor que a Aliv.iA?\n\nFerramentas pensadas para quem quer cuidar da sua dor com autonomia e segurança\n\nFormulada por Especialista\n\nDesenvolvida por fisioterapeuta pós-graduado em Traumato-Ortopedia com 7+ anos de experiência clínica.\n\nDiário de Dor\n\nAcompanhe sua evolução diária com gráficos de progresso e registros simples.\n\nQuestionários Validados\n\nKOOS, SPADI, ODI, VISA-A — usados por clínicas e pesquisadores no mundo todo.\n\nBaseada em Evidências\n\nComece a cuidar da sua dor em casa, com orientações baseadas em evidência.\n\nConexão com Profissional\n\nSe precisar de acompanhamento presencial, encontre fisioterapeutas na sua região.\n\nEscolha sua autoavaliação\n\nCompare os recursos e escolha o plano ideal para suas necessidades\n\nAutoavaliação completa: hipótese preliminar, relatório em PDF e plano de exercícios para rever com seu fisioterapeuta. R$ 109,00.\n\nBÁSICA\n\nGrátis\n\nUma degustação do que podemos oferecer\n\nTriagem de Bandeiras Vermelhas\nMapa de Dor Interativo\nAnamnese\nSimplificada\nQuestionários Validados (KOOS, SPADI, ODI...)\nTestes Funcionais\nHipótese Preliminar\nApenas a hipótese\nPlano de Tratamento\nExercícios com Vídeos (YouTube)\nComparação Antes/Depois\nIndicação de Profissional Presencial\nHistórico de Avaliações\nRelatório Básico\nRefazer em 7 dias\nLogin necessário\nComeçar Autoavaliação Básica\nPremium\n\nPREMIUM\n\nAvulso\nTrimestral\n\nR$ 109,00\n\nRecomendado para começar\n\nUma avaliação completa, com check-in do dia por 12 semanas — a duração do plano\n\nPlano trimestral: R$ 197 a cada 3 meses, com até 6 autoavaliações por período e histórico completo\n\nCompleta e detalhada\nCom explicação detalhada\nCurto, médio e longo prazo\nRelatório Completo\nComeçar Autoavaliação Premium\n\n\"Unimos a visão do especialista com a precisão e agilidade da IA.\"\n\n⚠️ A avaliação oferecida pelo Aliv.iA tem caráter informativo e de direcionamento. Não substitui uma consulta presencial com um profissional de saúde qualificado.\n\nNOSSA METODOLOGIA\nCiência por trás da sua recuperação\n\nEntenda o caminho da reabilitação, sem precisar dominar os termos clínicos.\n\nSTEPS — Os 6 Degraus da Reabilitação\nSTEP 1\nControle de Dor & Inflamação\nSTEP 2\nReparo & Cicatrização Tecidual\nSTEP 3\nMobilidade & Flexibilidade\nSTEP 4\nForça & Controle Motor Geral\nSTEP 5\nForça & Controle Específico\nSTEP 6\nRetorno à Atividade / Alta\n\nO STEPS organiza metas: do controle dos sintomas à mobilidade, força e retorno às atividades. Avançar depende da avaliação e da resposta de cada pessoa.\n\nCiclo D.I.F.I. — Por que sua dor não melhora?\nD\nDor\nI\nInibição\nF\nFraqueza\nIncapacidade\nAliv.iA\n\nDor causa inibição muscular reflexa, que gera fraqueza progressiva, levando à incapacidade funcional — e mais dor. A Aliv.iA identifica em qual ponto desse ciclo vicioso você se encontra para quebrar essa corrente.\n\nComo funciona?\n\nVeja por dentro o que você vai receber\n\nConte sobre sua dor\n\nPerguntas guiadas sobre sua queixa, histórico e sintomas para entendermos seu caso\n\nMarque onde dói\n\nMapa de dor interativo com escala de intensidade para localizar exatamente o problema\n\nQuestionários validados\n\nKOOS, SPADI, ODI e outros — os mesmos usados em clínicas e pesquisas no mundo todo\n\nTestes guiados por vídeo para avaliar mobilidade, força e estabilidade (Premium)\n\n5\nHipótese preliminar detalhada\n\nHipótese preliminar com explicação completa do que está acontecendo\n\n6\nPlano de tratamento\n\nExercícios personalizados em 3 fases: curto, médio e longo prazo\n\nDa autoavaliação gratuita à premium — sem retrabalho\n\nSe você decidir desbloquear a autoavaliação completa após a básica, seus dados são preservados. Você continua de onde parou.\n\nPasso 1\nFaça a Autoavaliação Básica\n\nResponda a anamnese, marque suas regiões de dor no mapa corporal e receba uma hipótese preliminar — tudo gratuito.\n\nPasso 2\nCrie sua conta\n\nPara desbloquear a versão premium, basta criar sua conta e seguir com o pagamento. Leva menos de 1 minuto.\n\nPasso 3\nContinue de onde parou\n\nSeus dados da autoavaliação básica são transferidos automaticamente. Você segue direto para os questionários e testes exclusivos da premium.\n\n✨ Zero retrabalho — seus dados da autoavaliação básica são aproveitados na autoavaliação premium.\n\nJá tem fisioterapeuta?\nVocê não fica sozinho entre uma sessão e outra.\nSe o seu fisioterapeuta ou a sua clínica usa o Aliv.iA, você recebe um painel ligado a ele: os exercícios do dia, a avaliação que ele liberou, a fase do seu tratamento e o pedido de horário.\nExercícios pelo link\nAvaliação liberada\nFase do tratamento\nPedido de horário\n\nSua dor merece um caminho claro\n\nComece pela autoavaliação gratuita ou vá direto para a premium com plano de tratamento completo.\n\nFerramenta de triagem e educação em saúde. Não substitui consulta presencial.\n\nPerguntas Frequentes\nO que é essa autoavaliação e como funciona?\nPor que devo investir na autoavaliação premium?\nQuem é o fisioterapeuta responsável pelo método?\nEssa autoavaliação substitui uma consulta presencial?\nPosso refazer a autoavaliação?\nE se a triagem identificar sinais de alerta (red flags)?\nPor que não consigo selecionar todas as regiões que quero?\nNos encontre nas redes sociais\n@alivia.fisioapp\n@gvallim.fisioterapia\nSegurança e Conformidade\nConforme com a LGPD\n\nDados protegidos com criptografia, hospedagem segura e em conformidade com a LGPD. Seus dados clínicos e de seus pacientes estão seguros.",
+  "h1": "Entenda a sua dor antes de decidir o próximo passo",
+  "jsonLd": [
+   {
+    "@type": "WebPage",
+    "@id": "https://aliviawebapp.com.br/para-pacientes#webpage",
+    "url": "https://aliviawebapp.com.br/para-pacientes",
+    "name": "Autoavaliação de dor online",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    },
+    "mainEntity": {
+     "@type": "Service",
+     "name": "Autoavaliação de dor Aliv.iA",
+     "provider": {
+      "@id": "https://aliviawebapp.com.br/#organization"
+     },
+     "offers": [
+      {
+       "@type": "Offer",
+       "name": "Autoavaliação básica",
+       "price": "0",
+       "priceCurrency": "BRL",
+       "url": "https://aliviawebapp.com.br/para-pacientes",
+       "description": "Autoavaliação básica gratuita com checagem de sinais de alerta."
+      },
+      {
+       "@type": "Offer",
+       "name": "Avaliação Premium avulsa",
+       "price": "109.00",
+       "priceCurrency": "BRL",
+       "url": "https://aliviawebapp.com.br/para-pacientes",
+       "description": "Pagamento único, com check-in do dia por 12 semanas."
+      },
+      {
+       "@type": "Offer",
+       "name": "Premium trimestral para pacientes",
+       "price": "197.00",
+       "priceCurrency": "BRL",
+       "url": "https://aliviawebapp.com.br/para-pacientes",
+       "description": "Assinatura cobrada a cada 3 meses: até 6 autoavaliações completas por período, check-in do dia e histórico completo."
+      }
+     ]
+    }
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Para pacientes",
+      "item": "https://aliviawebapp.com.br/para-pacientes"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "/academico",
+  "title": "Raciocínio Clínico para Estudantes de Fisioterapia | Aliv.iA",
+  "description": "Casos clínicos simulados, questionários validados e agente de IA para estudantes e recém-formados treinarem a prática baseada em evidências.",
+  "text": "Aliv.iA\nEscolha sua autoavaliação\nComo funciona?\nBlog\nPara Profissionais\nEntrar\nAliv.iA Acadêmico\nA ponte entre a teoria da faculdade e o raciocínio clínico real\n\nTreine seu pensamento clínico com IA, casos simulados, mentor virtual e avaliações padrão-ouro. Chegue ao estágio sabendo o que perguntar, o que testar e por quê.\n\nQuero começar agora\nVer planos\n\n\"Estudar fisioterapia é fácil. Pensar como fisioterapeuta é o desafio. O Aliv.iA Acadêmico te treina nisso todos os dias.\"\n\nBaseado em evidência\nTriagem de sinais de alerta\nRelatório em PDF\nPlano de exercícios com vídeo\nDados protegidos (LGPD)\n\nO VERDADEIRO SALTO\n\nRaciocinar\n\nSaber o conteúdo não é o mesmo que raciocinar diante de um paciente. É essa habilidade que você treina aqui, todos os dias.\n\nDA TEORIA À CLÍNICA\n\nCasos\nsimulados,\num\nagente\ntreinado\nem\nevidência\ne\no\nmesmo\nfluxo\npadrão-ouro\nque\nprofissionais\nusam.\nVocê\nchega\nao\nestágio\nsabendo\nfazer\n—\nnão\ntentando\nlembrar.\n\nPor que estudantes escolhem o Aliv.iA Acadêmico\nAgente Clínico com IA\n\nDiscuta casos, hipóteses clínicas preliminares e possibilidades de conduta com IA especializada em fisioterapia, apoiada por evidências científicas e diretrizes clínicas.\n\nModo Mentor\n\nAtive o modo mentor e receba explicações passo a passo do raciocínio clínico: por que essa hipótese, o que descartar, qual teste pedir e por quê.\n\nCadastre seus pacientes de estágio\n\nAdicione os pacientes que você acompanha no estágio e tenha impressão clínica com hipóteses, além de poder conversar no Chat Clínico vinculando o caso real — entenda o quadro a fundo, receba sugestões de tratamento baseadas em evidência e tire qualquer dúvida na hora.\n\nQuizzes adaptativos\n\nQuizzes inteligentes que se adaptam ao seu nível e nicho de estudo. Reforço espaçado para fixar de verdade — não decorar para a prova.\n\nTrilhas de Conhecimento\n\n8 trilhas curadas: 3 de base (anatomia, biomecânica e cinesiologia) e 5 clínicas por região (ombro, lombar, cervical, quadril, joelho), com evidências e protocolos do básico ao avançado.\n\nCasos Clínicos Simulados\n\nPacientes virtuais com história completa para você avaliar do zero: anamnese, mapa de dor, testes funcionais, hipótese e plano. Erre sem consequências, aprenda com gabarito.\n\nEvidências para estudar e discutir\n\nArtigos científicos e diretrizes clínicas organizados para apoiar seus estudos e a discussão de casos. Consulte as fontes e avalie como se aplicam ao contexto.\n\nFluxo padrão-ouro de avaliação\n\nPratique o fluxo completo: anamnese estruturada → red flags → mapa de dor → valores de ADM (goniometria) → dinamometria com valores de força → questionários validados → hipótese → tratamento. O hábito da boa avaliação se constrói repetindo.\n\nControle de carga e periodização (sRPE/ACWR)\n\nAprenda na prática a periodizar: macro e mesociclos sugeridos a partir das fases do STEPS, carga da sessão por sRPE, ACWR e prontidão — com as fases de potência e retorno ao esporte tratadas como opcionais, conforme o objetivo do paciente.\n\nDa teoria à prática, mais rápido\n\nCada caso usa as mesmas ferramentas que profissionais usam com pacientes reais. Você chega ao estágio sabendo o que fazer — não tentando lembrar.\n\nRECURSO EXCLUSIVO · BETA\nSua biblioteca pessoal de evidência — segmentada por nicho clínico\n\nConsulte artigos selecionados por nicho, com referências bibliográficas para aprofundar seus estudos e discutir casos com o Agente Clínico. Organize suas leituras em um só lugar.\n\nBiblioteca de Evidências\nBETA\nOmbro\nLombar\nCervical\nQuadril\nJoelho\n+5\nAno: 2020+\n\nExercício resistido no ombro\n\nExemplo de tema · ilustração\n\nRaciocínio clínico na lombalgia\n\nExemplo de tema · ilustração\n\nRetorno gradual à atividade\n\nExemplo de tema · ilustração\n\n\nSegmentado por nicho clínico\n\nOmbro, lombar, cervical, quadril, joelho — e mais entram conforme a curadoria avança.\n\n\n\nFavorite e acesse em 1 clique\n\nMonte seu próprio núcleo de leitura por nicho de estudo.\n\nReferências para discutir casos\n\nConsulte o artigo completo e discuta sua aplicação ao caso. Referência bibliográfica não substitui leitura crítica nem supervisão.\n\nVersão beta: nichos sem artigos aprovados ainda exibem aviso de curadoria em andamento — novos estudos entram continuamente.\n\nSEU KIT DE TREINO\n\nDiscuta casos, hipóteses clínicas preliminares e possibilidades de conduta com IA especializada em fisioterapia, apoiada por evidências científicas e diretrizes clínicas.\n\nAtive o modo mentor e receba explicações passo a passo do raciocínio clínico: por que essa hipótese, o que descartar, qual teste pedir e por quê.\n\nAdicione os pacientes que você acompanha no estágio e tenha impressão clínica com hipóteses, além de poder conversar no Chat Clínico vinculando o caso real — entenda o quadro a fundo, receba sugestões de tratamento baseadas em evidência e tire qualquer dúvida na hora.\n\nQuizzes inteligentes que se adaptam ao seu nível e nicho de estudo. Reforço espaçado para fixar de verdade — não decorar para a prova.\n\n8 trilhas curadas: 3 de base (anatomia, biomecânica e cinesiologia) e 5 clínicas por região (ombro, lombar, cervical, quadril, joelho), com evidências e protocolos do básico ao avançado.\n\nPacientes virtuais com história completa para você avaliar do zero: anamnese, mapa de dor, testes funcionais, hipótese e plano. Erre sem consequências, aprenda com gabarito.\n\nArtigos científicos e diretrizes clínicas organizados para apoiar seus estudos e a discussão de casos. Consulte as fontes e avalie como se aplicam ao contexto.\n\nPratique o fluxo completo: anamnese estruturada → red flags → mapa de dor → valores de ADM (goniometria) → dinamometria com valores de força → questionários validados → hipótese → tratamento. O hábito da boa avaliação se constrói repetindo.\n\nAcesso Estudante: o que muda em relação ao Profissional\n\nO Aliv.iA Acadêmico usa a assinatura PRO para liberar as ferramentas, mas com um conjunto de regras importantes para proteger você, os pacientes e a profissão:\n\nTodo PDF, link público de avaliação e relatório enviado leva o selo \"Aliv.iA Acadêmico\" com sua instituição e período — fica claro que a avaliação é acadêmica, não um laudo profissional.\nSua conta não aparece no marketplace público de profissionais. Você não é listado como fisioterapeuta para pacientes contratarem.\nToda avaliação compartilhada com paciente real precisa de supervisão de um fisioterapeuta com CREFITO ativo. O Aliv.iA é ferramenta de raciocínio — não substitui supervisão clínica.\nVocê não pode emitir conduta como profissional autônomo nem se passar por fisioterapeuta formado. Uso indevido pode ser desativado.\nToda decisão final em um paciente real é responsabilidade do supervisor com CREFITO.\nQuando você se formar e obter o CREFITO\n\nA transição é simples e sua assinatura continua intacta: ao se cadastrar como profissional, basta entrar em \"Minha conta\" → \"Acesso Estudante\" e adicionar seu CREFITO. No mesmo instante:\n\nSua assinatura PRO segue ativa — você não paga de novo, não migra de produto, não perde histórico.\nO selo \"Aliv.iA Acadêmico\" sai dos PDFs e links públicos automaticamente.\nSeu perfil passa a aparecer no marketplace público de profissionais (se você optar).\nVocê pode ativar o modo dual: alternar entre identidade Profissional e Acadêmico quando estiver em contexto de ensino/estágio.\nSegurança e Conformidade\nConforme com a LGPD\n\nDados protegidos com criptografia, hospedagem segura e em conformidade com a LGPD. Seus dados clínicos e de seus pacientes estão seguros.\n\nMesma plataforma, mesmo preço do Profissional\n\nO Aliv.iA Acadêmico usa a mesma assinatura do plano Profissional. O cadastro acadêmico ativa o selo e remove a exigência de CREFITO; o acesso às ferramentas vem da assinatura PRO ativa.\n\nMensal\nAnual\n-30%\nR$67,00/mês\n\ncobrado anualmente\n\nNo anual, em caso de cancelamento, os meses utilizados são descontados pelo valor mensal do plano; o saldo positivo do total anual pago é reembolsado.\n\nIA para acompanhar sua rotina\n\nMais espaço para perguntar, conectar conceitos e praticar o raciocínio em fisioterapia. Seu plano inclui IA para explorar casos e conversar com o assistente, além dos quizzes fixos das trilhas, que não consomem o saldo de IA.\n\nVeja como você pode combinar a IA no mês\n\nExplorar e aprender\n\n200 perguntas ao assistente para explorar conceitos, discutir evidências e esclarecer dúvidas de estudo.\n\nPraticar com contexto\n\n100 perguntas ao assistente + 10 casos com geração de hipótese e plano para exercitar o raciocínio.\n\nCombinações ilustrativas e alternativas, não cumulativas; o plano anual oferece capacidade adicional a cada mês. Consideram os recursos descritos; voz, outras gerações e ferramentas de IA também utilizam o saldo. O uso disponível é acompanhado na sua conta.\n\nContinue praticando com os quizzes fixos das trilhas: eles não gastam seu saldo de IA.\n\nEm um mês de uso mais intenso, você pode escolher um pacote adicional. Sem cobrança automática ou surpresa no cartão.\n\nAcesso completo ao Agente Clínico com IA e Modo Mentor\nQuizzes adaptativos e trilhas de conhecimento por nicho\nCasos simulados para praticar todo dia\nAvaliação padrão-ouro: anamnese, mapa de dor, testes, questionários, hipótese e tratamento\nSelo \"Aliv.iA Acadêmico\" automático em PDFs e links públicos\nAcesso à biblioteca de evidências por nicho\nMigração automática para perfil Profissional ao adicionar CREFITO\nAssinar Aliv.iA Acadêmico\nPerguntas frequentes\nEu não tenho CREFITO ainda — posso usar mesmo assim?\nPor que pagar agora se ainda sou estudante?\nVou ter que pagar de novo quando me formar?\nPosso atender paciente real com o Aliv.iA Acadêmico?\nO modo mentor é só texto ou guia o caso de verdade?\nAs trilhas de conhecimento são quais?\nE se eu não conseguir manter o estudo? Posso cancelar?\nComo o Aliv.iA é diferente de um curso ou de só estudar Kapandji?\n\nALIV.IA ACADÊMICO\n\nChegue ao estágio sabendo o que perguntar, o que testar e por quê\n\nO Aliv.iA Acadêmico usa a mesma assinatura do plano Profissional. O cadastro acadêmico ativa o selo e remove a exigência de CREFITO; o acesso às ferramentas vem da assinatura PRO ativa.\n\nDO BLOG\n\nLeituras que fazem sentido para você\nVer todos os artigos\nRaciocínio clínico fisioterapia\nRaciocínio clínico na fisioterapia: como conduzir do diagnóstico à alta nos primeiros atendimentos sem insegurança\n2 min de leitura\nFisioterapia\nComo o Aliv.iA acelera o desenvolvimento do fisioterapeuta recém formado\n3 min de leitura\nReabilitação\nOs 6 Degraus da Reabilitação (STEPS): Entenda o Caminho da Lesão até a Alta\n1 min de leitura\nUse o Aliv.iA como um app — sem baixar da loja\n\nAdicione um atalho à tela inicial do seu celular ou computador em segundos. Sempre atualizado, ocupa quase nada de espaço.\n\nUse o Aliv.iA como app no celular\n\nAdicione um atalho na tela inicial em segundos.\n\nVer passo a passo\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.\n\nvdev",
+  "jsonLd": [
+   {
+    "@type": "WebPage",
+    "@id": "https://aliviawebapp.com.br/academico#webpage",
+    "url": "https://aliviawebapp.com.br/academico",
+    "name": "Para estudantes",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    }
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Para estudantes",
+      "item": "https://aliviawebapp.com.br/academico"
+     }
+    ]
+   }
+  ],
+  "h1": "A ponte entre a teoria da faculdade e o raciocínio clínico real"
+ },
+ {
+  "path": "/blog",
+  "title": "Blog da Aliv.iA: fisioterapia, dor e prática clínica",
+  "description": "Explore avaliação fisioterapêutica, valor da consulta particular, desenvolvimento profissional e reabilitação nos artigos da Aliv.iA.",
+  "text": "Blog\n\nArtigos sobre dor, fisioterapia e bem-estar\n\nCarreira e prática clínica\nFisioterapia dá dinheiro?\n\nValor percebido na consulta particular\n\nComo me tornar um fisioterapeuta de referência?\n\nSegurança e desenvolvimento profissional\n\nComo estruturar uma avaliação fisioterapêutica?\n\nOrganização da avaliação com apoio do Aliv.iA\n\nRaciocínio clínico na fisioterapia: como conduzir do diagnóstico à alta nos primeiros atendimentos sem insegurança\n\nMedo de deixar passar um sinal de alerta, dúvida sobre quando progredir e quando dar alta. Um roteiro de raciocínio clínico para estudantes e recém-formados — e como o Aliv.iA apoia cada etapa.\n\n03/11/2026\nAliv.iA\nraciocínio clínico fisioterapia\nfisioterapeuta recém-formado\nestudante de fisioterapia\nred flags fisioterapia\nmétodo STEPS\nGestão de clínica de fisioterapia: como padronizar atendimentos e reduzir o abandono de pacientes\n\nEquipe avaliando cada um de um jeito, pacientes sumindo no meio do tratamento e recepção sobrecarregada. Um guia prático de gestão clínica com as ferramentas do Aliv.iA para clínicas.\n\ngestão de clínica de fisioterapia\nsistema para clínica de fisioterapia\nabandono de tratamento\nindicadores clínica\nsoftware fisioterapia\nControle de carga na fisioterapia: como evitar recidivas com PSE da sessão e monitoramento diário\n\nO paciente melhora, volta a treinar e se machuca de novo. Entenda como percepção de esforço, prontidão diária e periodização reduzem recidivas — e como o Aliv.iA automatiza esse acompanhamento.\n\ncontrole de carga fisioterapia\nPSE da sessão\nsRPE\nretorno ao esporte\nprevenção de recidiva\nperiodização reabilitação\nComo justificar uma consulta particular de fisioterapia acima da média da sua cidade\n\nPaciente particular não paga por sessão: paga por clareza, evolução visível e segurança. Veja como mostrar valor do primeiro atendimento à alta — e quais ferramentas do Aliv.iA fazem isso por você.\n\nfisioterapia particular\nvalor da consulta de fisioterapia\nconsultório de fisioterapia\nfisioterapeuta autônomo\nprontuário eletrônico fisioterapia\nComo o Aliv.iA acelera o desenvolvimento do fisioterapeuta recém formado\n\nDescubra como o Aliv.iA ajuda fisioterapeutas recém-formados a ganhar segurança clínica, agregar valor ao atendimento e acelerar o crescimento profissional com IA.\n\nDescubra como a Aliv.iA utiliza Inteligência Artificial para otimizar a avaliação fisioterapêutica, economizar tempo e aumentar a precisão clínica com dados.\n\n18/03/2026\nfisioterapia\navaliação fisioterapêutica\ninteligência artificial\ngestão de clínica\nplanejamento clínico\ninovação na saúde\nCiclo D.I.F.I.: Por Que Sua Dor Não Melhora e Como Quebrar Esse Ciclo\n\nPreso em um ciclo de dor e fraqueza? Descubra o Ciclo D.I.F.I. e como quebrar essa corrente.\n\n06/03/2026\ndor crônica\nfraqueza muscular\nincapacidade\nciclo vicioso\navaliação\ninibição muscular\nD.I.F.I.\nOs 6 Degraus da Reabilitação (STEPS): Entenda o Caminho da Lesão até a Alta\n\nConheça os 6 degraus do framework STEPS para reabilitação. Saiba como evoluir da dor até a alta com a Aliv.iA.\n\nreabilitação\nrecuperação\nlesão\ntratamento\nSTEPS\nDor Lombar com Componente Radicular: O que é e como tratar a Ciatalgia\n\nSente dor nas costas que desce para a perna? Entenda a dor lombar com componente radicular, as causas da ciatalgia e como recuperar sua mobilidade rapidamente.\n\n05/03/2026\ndor lombar\nciatalgia\nnervo ciatico\nsaúde da coluna\nhernia de disco",
+  "h1": "Blog da Aliv.iA",
+  "jsonLd": [
+   {
+    "@type": "WebPage",
+    "@id": "https://aliviawebapp.com.br/blog#webpage",
+    "url": "https://aliviawebapp.com.br/blog",
+    "name": "Blog da Aliv.iA",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    }
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Blog",
+      "item": "https://aliviawebapp.com.br/blog"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "/inclinometro",
+  "title": "Inclinômetro online grátis para fisioterapeutas | Aliv.iA",
+  "description": "Meça amplitude de movimento com o celular e compare os lados em graus e porcentagem. Grátis, no navegador, sem instalar e sem login.",
+  "text": "Inclinômetro digital gratuito do Aliv.iA para medir amplitude de movimento (ADM) com os sensores do celular, direto no navegador: sem login e sem baixar aplicativo. Funciona na maioria dos celulares com sensor de movimento.\n\nComparar lados\nA página abre em Comparar lados: meça o lado esquerdo e o direito do mesmo teste e veja a diferença entre os lados, em graus e em porcentagem. Dá para montar até 4 testes na mesma sessão.\n\nTestes prontos\nNomes prontos para os testes mais usados: lunge (dorsiflexão em carga), rotação interna e externa de ombro e de quadril, rotação cervical, rotação torácica, flexão e extensão de ombro, quadril e joelho.\n\nZerar e congelar\nZerar define a posição inicial e Congelar registra a leitura atual. O contorno verde do visor indica leitura estável. Visor digital ou analógico.\n\nModo Livre\nPara medidas avulsas, com até 4 medições temporárias, marcadas como lado esquerdo ou direito.\n\nSem login\nAs medidas ficam apenas nesta aba do navegador e não são vinculadas a paciente. Quem usa o Aliv.iA PRO ou o Aliv.iA Clinic pode levar as medidas para a tabela de ADM do prontuário, com revisão antes de salvar.\n\nRotação: modo experimental\nA rotação com o celular na horizontal é experimental: não há referência absoluta, a leitura pode sofrer deriva e interferência de metais e ímãs. Zere antes de cada tentativa.\n\nAviso\nMedição por sensor em validação. Não substitui um instrumento validado; confira posicionamento e protocolo. O número tem resolução de 1°, não garantia de precisão de 1°.",
+  "h1": "Inclinômetro online grátis: meça e compare os lados",
+  "keepZoomLock": true,
+  "jsonLd": [
+   {
+    "@type": "SoftwareApplication",
+    "@id": "https://aliviawebapp.com.br/inclinometro#software",
+    "name": "Inclinômetro Aliv.iA",
+    "url": "https://aliviawebapp.com.br/inclinometro",
+    "description": "Inclinômetro online para medir amplitude de movimento com o celular e comparar os lados.",
+    "applicationCategory": "HealthApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    },
+    "offers": [
+     {
+      "@type": "Offer",
+      "name": "Gratuito",
+      "price": "0",
+      "priceCurrency": "BRL",
+      "url": "https://aliviawebapp.com.br/inclinometro",
+      "description": "Uso gratuito no navegador, sem instalar e sem login."
+     }
+    ]
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Inclinômetro",
+      "item": "https://aliviawebapp.com.br/inclinometro"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "/suporte",
+  "title": "Suporte — Aliv.iA",
+  "description": "Central de ajuda e orientações de uso da plataforma Aliv.iA.",
+  "text": "Selecione seu perfil para acessar orientações detalhadas sobre cada ferramenta da plataforma.\n\nUse o Aliv.iA como app no celular\n\nAdicione um atalho na tela inicial em segundos.\n\nVer passo a passo\nSuporte — Minha Saúde\n\nAjuda para utilizar avaliações, diário de dor, comparativos e todo o painel do paciente.\n\nSuporte — Painel Profissional\n\nOrientações para fisioterapeutas sobre link de avaliação, pacientes, relatórios e assinatura PRO.\n\nAliv.iA Acadêmico\n\nSuporte para alunos: assinatura PRO, CREFITO, selo acadêmico, supervisão e transição profissional.\n\nAliv.iA Clinic\n\nSuporte para clínicas: equipe, agenda, pesquisa por serviço e profissional, relatórios e links institucionais.\n\nVerificar atualizações\n\nFaça login ou crie uma conta para enviar uma mensagem ao suporte.\n\nEntrar\nBlog\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.",
+  "h1": "Central de Suporte",
+  "jsonLd": [
+   {
+    "@type": "WebPage",
+    "@id": "https://aliviawebapp.com.br/suporte#webpage",
+    "url": "https://aliviawebapp.com.br/suporte",
+    "name": "Central de Suporte",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    }
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Suporte",
+      "item": "https://aliviawebapp.com.br/suporte"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "/clinica/suporte",
+  "title": "Suporte Aliv.iA Clinic — Tire suas dúvidas",
+  "description": "Guia completo das funcionalidades do Aliv.iA Clinic: agenda IA, pré-avaliação, prontuário, NPS, white-label e muito mais.",
+  "text": "Guia das funcionalidades do modo Clínica — da migração da agenda à pesquisa de satisfação. Se ainda restar dúvida, fale com a gente.\n\nUse o Aliv.iA como app no celular\n\nAdicione um atalho na tela inicial em segundos.\n\nVer passo a passo\nVer página da Clínica\nExperimentar demo\nPrimeiros Passos no painel\n\nDono/admin vê cinco passos operacionais: dados e marca da clínica (nome, logo, telefone e horários salvos), equipe (outro integrante ativo ou convite ainda válido), serviço ativo, link institucional e primeiro agendamento de atendimento não cancelado. Convite pendente conclui o envio do convite, não comprova a ativação do integrante. Os atalhos levam a Clínica → Equipe & Config, Insights → Operação e Agenda. Profissionais com prontuário editável têm quatro passos clínicos: link institucional, paciente, atendimento ou avaliação manual salva e HEP com exercícios. Secretaria mantém link, paciente e agendamento; perfis de consulta veem apenas os passos disponíveis. Carga e Agente não são exigidos no guia inicial. O progresso usa registros da clínica selecionada, nunca do PRO autônomo; rascunhos e compromissos pessoais não contam. Reabra em Minha conta → Primeiros Passos, sem apagar o progresso. O tutorial antigo continua desativado; o guia não exige PRO pessoal nem créditos de IA.\n\nComeçar pela Agenda e registrar atendimento\n\nA orientação aparece somente na aba Agenda. No período sem atendimentos não cancelados, dono/admin/secretaria recebe Criar agendamento; fisioterapeutas não recebem um atalho para criar horários da clínica. A dica de evolução é mostrada aos perfis clínicos, não à secretaria: abra o horário, preencha Evolução do atendimento e use Salvar evolução para gravar no prontuário sem criar avaliação. Dispense a dica neste navegador por conta/clínica. A semana vazia não significa ausência de histórico; filtros, carregamento e erros não geram convite falso de primeiro uso.\n\nTema claro e escuro\n\nEm Minha conta, ative ou desative Tema escuro. A escolha fica salva neste navegador; o tema claro continua como padrão.\n\nDemo da clínica: carga e organização\n\nNa demo pública da clínica, o prontuário inclui histórico fictício de carga, gráfico sRPE × PSR, ACWR, conduta do dia, dose e microciclo. É possível planejar e registrar sessões apenas na demonstração, sem salvar dados reais nem consumir créditos de IA. Visualizar como alterna entre proprietário, fisioterapeuta (agenda e pacientes atribuídos) e secretária (recepção, atribuição e confirmação, sem prontuário clínico). A equipe mostra também administrador, acadêmico/estagiário e osteopata. Essa alternância não muda sua conta ou suas permissões reais. O botão Resumo do prontuário mostra hipótese, impressão clínica, conduta do dia, microciclo, gráfico carga × PSR, última evolução e último programa de exercícios.\n\nOs cenários de carga seguem a última avaliação de cada paciente fictício, respeitando fase, dor, restrições e alertas de saúde. As doses e a prontidão são ilustrativas, não prescrições nem medições reais.\n\nOs demos PRO e clínica mostram as seis etapas STEPS, atividades planejadas e dias de recuperação, histórico local com filtros e oscilações de dose/prontidão. Pacientes com alta permanecem em manutenção; quem ainda não tem histórico não recebe dados inventados. O Agente tem conversas roteirizadas aprofundadas e os Insights são separados por categoria, com sinais dos exemplos e valores da agenda fictícia, sem consumir IA nem gravar em pacientes reais.\n\nAdicionar ou editar um cadastro na demonstração altera apenas a lista simulada nesta página. Recarregar remove essas alterações. Não cria pacientes reais, avaliações ou consumo de IA; os dados do PRO e da clínica permanecem separados.\n\nÚltima avaliação aparece somente quando há uma avaliação registrada com data válida. A data de cadastro não é uma avaliação e registros auxiliares vazios não contam. A ordenação por recentes e os filtros mantêm seus critérios atuais.\n\nFuncionalidades por categoria\nControle de carga\n\n1 funcionalidades\n\nFechar\nAtivar controle de carga por paciente\nPerfil pessoal do paciente\n\n1 funcionalidades\n\nAbrir\nResumo da clínica\n\n1 funcionalidades\n\nAbrir\nRepasses da equipe\n\n1 funcionalidades\n\nAbrir\nServiços e solicitações de horário\n\n1 funcionalidades\n\nAbrir\nCaptação e onboarding\n\n4 funcionalidades\n\nAbrir\nProntuário e documentos\n\n16 funcionalidades\n\nAbrir\nInteligência clínica (IA)\n\n10 funcionalidades\n\nAbrir\nAgenda e equipe\n\n4 funcionalidades\n\nAbrir\nComunicação com o paciente\n\n2 funcionalidades\n\nAbrir\nInsights inteligentes (preditivos)\n\n13 funcionalidades\n\nAbrir\nEngajamento e retenção\n\n7 funcionalidades\n\nAbrir\nPerguntas frequentes\nInclinômetro — Posicionamento e cuidados\nComo funciona a clínica vitrine do administrador?\nOcultar um profissional da vitrine bloqueia sua conta?\nComo funciona o reembolso da assinatura anual?\nPré-operatório de LCA (beta restrito)\nOs dados da clínica aparecem no meu PRO autônomo?\nOs pacientes da clínica aparecem no PRO autônomo?\nPosso editar a dose planejada sem apagar a sessão realizada?\nPosso criar atendimentos que se repetem?\nA prontidão é respondida a cada atividade?\nComo cruzar a recuperação (PSR) com a carga realizada?\nComo ler os totais da semana e a dose com sessões ainda pendentes?\nComo funciona o controle de carga (sRPE) e a comparação entre dose planejada e percebida?\nQual a diferença entre a dose do HEP e o link do preparador? Como as duas se relacionam?\nPosso lançar eu mesmo os dados do monitor cardíaco do paciente?\nComo registro os testes funcionais cardiorrespiratórios (TSL, TC6M, degrau)?\nComo os relatórios cardiovasculares se adaptam a atletas e ativos?\nUm paciente lembrou de informações depois da avaliação. Como adiciono sem refazer tudo?\nQual questionário de joelho o sistema aplica: KOOS, IKDC, VISA-P ou Kujala?\nComo aplico o ACL-RSI na reabilitação do LCA?\nComo aplico o SRS-22r (escoliose / coluna torácica)?\nComo aplico o FABQ-Brasil (medo-evitação / catastrofização) na clínica?\nOnde ficam as comorbidades (hipertensão, diabetes, cardiopatia) e a medicação contínua do paciente?\nPreciso confirmar meu email para começar a usar?\nRelatório fisioterapêutico livre\nComo cancelo, retomo ou mudo minha assinatura da clínica para anual?\nComo funciona o trial de 15 dias?\nComo faço para migrar minha agenda atual para o Aliv.iA Clinic?\nQuem da minha equipe consegue ver o quê?\nPosso adicionar estudantes de fisioterapia como estagiários na minha clínica?\nPreciso enviar o link de pré-avaliação institucional ou posso usar meu link pessoal?\nOs tratamentos têm custo extra por paciente?\nComo personalizo a marca da clínica nos PDFs e no painel?\nO paciente precisa instalar algum app?\nComo funciona a pesquisa de satisfação (NPS)?\nA IA substitui o raciocínio do fisioterapeuta?\nComo faço upload de exames e laudos do paciente?\nOs dados da clínica e dos pacientes são seguros?\nPosso cancelar a qualquer momento?\nTudo incluso. Sem custo por atendimento.\n\nIA, tratamentos, armazenamento, pesquisa de satisfação e white-label estão inclusos no plano da clínica.\n\nVer planos e preços\n\nFaça login para abrir um chamado de suporte com nossa equipe.\n\nEntrar\nBlog\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.",
+  "h1": "Tudo o que sua clínica precisa, explicado com calma",
+  "jsonLd": [
+   {
+    "@type": "WebPage",
+    "@id": "https://aliviawebapp.com.br/clinica/suporte#webpage",
+    "url": "https://aliviawebapp.com.br/clinica/suporte",
+    "name": "Tudo o que sua clínica precisa, explicado com calma",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    }
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Suporte Clinic",
+      "item": "https://aliviawebapp.com.br/clinica/suporte"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "/academico/suporte",
+  "title": "Suporte Acadêmico · Aliv.iA",
+  "description": "Tire dúvidas sobre o Aliv.iA Acadêmico: selo, supervisão, transição para PRO e biblioteca de evidências.",
+  "text": "CREFITO, selo acadêmico, supervisão, biblioteca de evidências e como transitar para PRO depois da formatura.\n\nUse o Aliv.iA como app no celular\n\nAdicione um atalho na tela inicial em segundos.\n\nVer passo a passo\nBiblioteca de Evidências por Nicho\nBETA\n\nConsulte artigos selecionados por nicho no Agente Clínico, com referências bibliográficas, filtros de ano e favoritos. Identificador confirmado não certifica a qualidade nem a aplicação ao caso: leia a fonte e avalie criticamente antes de citar ou decidir.\n\nFerramentas do Acadêmico\nModo Estudante (Aliv.iA Acadêmico)\nSelo Acadêmico no PDF\nBiblioteca de Evidências por Nicho\nAgente Clínico com Modo Mentor\nCasos de Estudo & Trilhas\nCartão de Desempenho Acadêmico\nControle de créditos de IA (widget 'Seu uso de IA')\nPerguntas frequentes\nComo funciona o reembolso da assinatura anual?\nSou aluno e não tenho CREFITO. Posso usar?\nComo o selo acadêmico aparece para o paciente?\nPosso atender pacientes reais com o modo Estudante?\nApareço na busca pública de profissionais?\nAcabei de me formar e tirei meu CREFITO. Como transito para PRO?\nPosso ter perfil PRO e Acadêmico ao mesmo tempo?\nJá tenho CREFITO. Por que não consigo ligar o modo Estudante?\nQual o preço do Aliv.iA Acadêmico?\nPosso usar dados reais de pacientes em trabalhos acadêmicos?\nOnde tiro dúvidas específicas de uso acadêmico?\n\nJá se formou e tirou o CREFITO?\n\nVeja o suporte completo para profissionais PRO.\n\nIr para Suporte PRO\n\nFaça login para entrar em contato com a equipe.\n\nEntrar\nBlog\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.",
+  "h1": "Suporte para estudantes de fisioterapia",
+  "jsonLd": [
+   {
+    "@type": "WebPage",
+    "@id": "https://aliviawebapp.com.br/academico/suporte#webpage",
+    "url": "https://aliviawebapp.com.br/academico/suporte",
+    "name": "Suporte para estudantes de fisioterapia",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    }
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Suporte Acadêmico",
+      "item": "https://aliviawebapp.com.br/academico/suporte"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "/privacidade",
+  "title": "Política de Privacidade | Aliv.iA",
+  "description": "Como a Aliv.iA coleta, usa, compartilha e protege dados pessoais e dados de saúde, conforme a LGPD (Lei 13.709/2018).",
+  "text": "Versão 2026-07-30 · Última atualização em 30 de julho de 2026\n\n1. Quem é o controlador dos dados\n\nO controlador dos dados tratados na plataforma Aliv.iA é Guilherme Vallim de Oliveira, responsável pelo desenvolvimento e operação do software.\n\nEncarregado pelo tratamento de dados pessoais (DPO): Guilherme Vallim de Oliveira — contato: aliviawebapp@gmail.com.\n\nQuando um profissional ou uma clínica usa a Aliv.iA para atender seus próprios pacientes, esse profissional/clínica é o controlador dos dados clínicos dos pacientes e a Aliv.iA atua como operadora, tratando os dados apenas conforme as instruções dele e desta política.\n\n2. Quais dados tratamos\nCadastro: nome, e-mail, telefone, CPF/CNPJ (quando informado), CREFITO, cidade/estado, dados de instituição para contas acadêmicas.\nDados de saúde (dados sensíveis, art. 11 da LGPD): queixas, mapa de dor, respostas de anamnese e questionários validados, testes funcionais, hipóteses e planos de tratamento, notas de sessão, diário de dor, fotos e documentos enviados pelo profissional.\nUso da plataforma: registros técnicos de acesso, erros da aplicação, contadores de uso de recursos de IA.\nPagamento: identificadores de assinatura e transação. Não armazenamos dados de cartão — o processamento é feito integralmente pela Stripe.\n3. Bases legais e finalidades\nConsentimento específico e destacado (art. 11, I) para autoavaliações realizadas pelo próprio paciente.\nTutela da saúde por profissional de saúde (art. 11, II, \"f\") quando o tratamento ocorre dentro do atendimento de um fisioterapeuta ou clínica.\nExecução de contrato (art. 7º, V) para conta, assinatura, suporte e funcionamento do software.\nCumprimento de obrigação legal/regulatória (art. 7º, II) para guarda de prontuário e obrigações fiscais.\nLegítimo interesse (art. 7º, IX) para segurança, prevenção a fraude e melhoria técnica, sempre com minimização de dados.\n4. Uso de inteligência artificial\n\nA Aliv.iA usa modelos de IA para apoiar o raciocínio clínico, gerar hipóteses, planos de exercícios e transcrever notas de voz. Antes do envio aos modelos, aplicamos minimização e pseudonimização: nome completo, e-mail, telefone, CPF e endereço são removidos ou substituídos por iniciais e identificador curto, e textos livres passam por limpeza automática de CPF, telefone e e-mail.\n\nOs áudios de notas de voz são descartados após a transcrição; apenas o texto permanece no prontuário. Os resultados da IA são sugestões de apoio e não substituem a decisão do profissional de saúde nem constituem diagnóstico médico.\n\n5. Com quem compartilhamos (operadores/suboperadores)\nLovable Cloud / Supabase — hospedagem, banco de dados, autenticação e armazenamento de arquivos.\nStripe — processamento de pagamentos e assinaturas.\nResend — envio de e-mails transacionais (avisos, acompanhamentos, suporte).\nProvedores de modelos de IA acessados via gateway da Lovable (ex.: Google Gemini/OpenAI), recebendo apenas dados minimizados e pseudonimizados, sem uso para treinamento.\nYouTube — apenas para exibição de vídeos de exercícios; nenhum dado clínico é enviado.\n\nParte desses provedores opera fora do Brasil. A transferência internacional segue o art. 33 da LGPD, com cláusulas contratuais e garantias de segurança dos fornecedores. Não vendemos dados pessoais e não os usamos para publicidade comportamental.\n\n6. Cookies e medição\n\nUsamos apenas armazenamento local e cookies estritamente necessários para login, preferências de idioma, retomada de avaliações em andamento e segurança. Não utilizamos ferramentas de mapeamento de sessão, rastreamento comportamental ou publicidade de terceiros.\n\n7. Segurança\n\nOs dados trafegam criptografados (HTTPS) e ficam armazenados em infraestrutura gerenciada com criptografia em repouso. O acesso é controlado por autenticação, políticas de segurança em nível de linha (RLS) no banco de dados, controle de papéis por clínica e registros de auditoria de ações sensíveis. Em caso de incidente com risco relevante, comunicamos os titulares afetados e a ANPD nos prazos aplicáveis.\n\n8. Retenção e eliminação\nDados de prontuário: mantidos enquanto durar a relação com o profissional/clínica e pelo prazo legal aplicável à guarda de prontuário.\nRascunhos de avaliação em andamento: expiram automaticamente em 24 horas.\nÁudios de notas de voz: descartados imediatamente após a transcrição.\nDados de conta: eliminados ou anonimizados após o pedido de exclusão, ressalvadas as obrigações legais e fiscais.\n9. Seus direitos como titular\n\nVocê pode solicitar confirmação de tratamento, acesso, correção, anonimização, portabilidade, informação sobre compartilhamentos, revogação de consentimento e eliminação dos dados.\n\nUsuários com conta podem exercer esses direitos diretamente em Minha Conta → Privacidade e meus dados (exportação em 1 clique e pedido formal registrado). Também é possível escrever para aliviawebapp@gmail.com. Respondemos em até 15 dias.\n\nSe os dados foram inseridos por um profissional ou clínica, encaminharemos a solicitação ao controlador responsável pelo atendimento.\n\n10. Menores de idade\n\nO tratamento de dados de crianças e adolescentes ocorre no melhor interesse do titular e depende do consentimento específico de pelo menos um dos pais ou do responsável legal, obtido pelo profissional responsável pelo atendimento.\n\n11. Alterações desta política\n\nPodemos atualizar esta política. Mudanças relevantes serão comunicadas na plataforma e a versão vigente sempre estará indicada no topo desta página. Consulte também os Termos de Uso.\n\nBlog\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.",
+  "h1": "Política de Privacidade",
+  "jsonLd": [
+   {
+    "@type": "WebPage",
+    "@id": "https://aliviawebapp.com.br/privacidade#webpage",
+    "url": "https://aliviawebapp.com.br/privacidade",
+    "name": "Política de Privacidade",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    }
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Privacidade",
+      "item": "https://aliviawebapp.com.br/privacidade"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "/termos",
+  "title": "Termos de Uso | Aliv.iA",
+  "description": "Condições de uso da plataforma Aliv.iA: contas, planos, responsabilidades clínicas, limites da inteligência artificial e cancelamento.",
+  "text": "Versão 2026-07-30 · Última atualização em 30 de julho de 2026\n\n1. Quem oferece o serviço\n\nA Aliv.iA é operada por Guilherme Vallim de Oliveira. Contato oficial: aliviawebapp@gmail.com. Ao criar uma conta ou usar a plataforma, você concorda com estes termos e com a Política de Privacidade.\n\n2. Natureza do serviço e limites clínicos\n\nA Aliv.iA é um sistema de apoio ao raciocínio clínico musculoesquelético. Os resultados gerados — hipóteses, planos de tratamento, exercícios domiciliares e resumos — são sugestões e não constituem diagnóstico médico, prescrição ou substituto de avaliação presencial por profissional habilitado.\n\nA decisão clínica é sempre do profissional de saúde responsável. Em situações de emergência, procure atendimento imediato ou ligue 192 (SAMU).\n\n3. Contas e elegibilidade\nContas profissionais exigem registro válido no CREFITO e informações verdadeiras.\nContas acadêmicas destinam-se a estudantes, não permitem exercício profissional e não aparecem na vitrine de profissionais.\nVocê é responsável por manter suas credenciais em sigilo e por toda atividade na sua conta.\nLinks institucionais de clínica devem ser usados para pacientes da clínica; o uso de recursos da clínica para atendimentos particulares fora dela é vedado.\n4. Responsabilidade sobre dados de pacientes\n\nAo inserir dados de pacientes, o profissional declara ter base legal para isso (tutela da saúde ou consentimento do titular), compromete-se a informar o paciente sobre o uso da plataforma e é responsável pela exatidão e pela guarda do prontuário.\n\n5. Planos, pagamentos e cancelamento\nAssinaturas e créditos de IA são cobrados pela Stripe, nos valores e ciclos exibidos no momento da contratação.\nA renovação é automática até o cancelamento, que pode ser feito a qualquer momento e passa a valer no fim do período já pago.\nCompras digitais seguem o direito de arrependimento em até 7 dias (art. 49 do CDC) quando aplicável.\nCréditos de pacotes avulsos têm validade indicada na compra e não são cumulativos após o vencimento.\n6. Uso aceitável\n\nNão é permitido: tentar burlar controles de acesso ou limites de uso; extrair dados em massa; usar a plataforma para fins ilícitos, discriminatórios ou fora do escopo clínico; se passar por outro usuário, profissional ou pela administração da Aliv.iA; ou reproduzir conteúdo, metodologia e materiais da plataforma sem autorização.\n\n7. Propriedade intelectual\n\nO software, a marca Aliv.iA, a metodologia e os conteúdos produzidos pela plataforma pertencem ao seu titular. Os dados clínicos inseridos pertencem ao profissional/clínica e aos respectivos pacientes, com exportação disponível a qualquer momento.\n\n8. Disponibilidade e limitação de responsabilidade\n\nBuscamos alta disponibilidade, mas o serviço é fornecido \"no estado em que se encontra\", podendo haver manutenções e indisponibilidades. Não nos responsabilizamos por decisões clínicas tomadas com base nas sugestões da IA, nem por danos indiretos decorrentes do uso da plataforma, nos limites permitidos pela lei.\n\n9. Encerramento\n\nVocê pode encerrar sua conta a qualquer momento em Minha Conta. Podemos suspender contas que violem estes termos, com aviso sempre que possível. Após o encerramento, os dados são eliminados ou anonimizados conforme a Política de Privacidade e as obrigações legais de guarda.\n\n10. Lei aplicável\n\nEstes termos são regidos pela lei brasileira. Fica eleito o foro do domicílio do consumidor para dirimir controvérsias.\n\nBlog\nPrivacidade\nTermos de Uso\nContato\n\nEste aplicativo não substitui uma consulta médica. Em caso de emergência, procure atendimento presencial.\n\n© 2026 Aliv.iA. Todos os direitos reservados.",
+  "h1": "Termos de Uso",
+  "jsonLd": [
+   {
+    "@type": "WebPage",
+    "@id": "https://aliviawebapp.com.br/termos#webpage",
+    "url": "https://aliviawebapp.com.br/termos",
+    "name": "Termos de Uso",
+    "inLanguage": "pt-BR",
+    "publisher": {
+     "@id": "https://aliviawebapp.com.br/#organization"
+    }
+   },
+   {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Aliv.iA",
+      "item": "https://aliviawebapp.com.br/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Termos de Uso",
+      "item": "https://aliviawebapp.com.br/termos"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "/clinica/demo",
+  "sitemap": false,
+  "title": "Demo Clínica — Aliv.iA",
+  "description": "Explore o painel de uma clínica de fisioterapia no Aliv.iA Clinic com dados fictícios: agenda da equipe, prontuários, indicadores e pesquisa de satisfação.",
+  "text": "Demonstração interativa do Aliv.iA Clinic com dados fictícios, sem cadastro. Mostra a agenda da equipe, a lista de pacientes e prontuários, os indicadores de gestão, as mensagens e a pesquisa de satisfação (NPS). Nada do que é feito na demonstração é gravado.\n\nPara usar com a sua equipe, o Aliv.iA Clinic tem teste de 15 dias, sem cartão.",
+  "h1": "Demonstração do Aliv.iA Clinic",
+  "noindex": true
+ },
+ {
+  "path": "/profissionais/demo",
+  "sitemap": false,
+  "title": "Demo Profissional — Aliv.iA",
+  "description": "Explore o painel profissional Aliv.iA com pacientes simulados, agenda, insights e mensagens.",
+  "text": "Demonstração interativa do painel do fisioterapeuta no Aliv.iA, com pacientes simulados e sem cadastro: prontuário, avaliações, agenda, insights e mensagens. Nada do que é feito na demonstração é gravado.\n\nO plano PRO tem teste de 7 dias grátis, com cartão.",
+  "h1": "Demonstração do painel profissional",
+  "noindex": true
+ },
+ {
+  "path": "/para-pacientes/demo",
+  "sitemap": false,
+  "title": "Demo Premium — Aliv.iA",
+  "description": "Veja como funciona o painel Premium do paciente Aliv.iA com autoavaliações, diário de dor e exercícios.",
+  "text": "Demonstração interativa do painel do paciente no Aliv.iA, com dados fictícios e sem cadastro: autoavaliações, diário de dor, comparativos e exercícios. Não substitui consulta nem avaliação presencial.",
+  "h1": "Demonstração do painel do paciente",
+  "noindex": true
+ },
+ {
+  "path": "/studio",
+  "title": "Aliv.iA Studio",
+  "description": "Área restrita do Aliv.iA.",
+  "text": "",
+  "noindex": true
+ },
+ {
+  "path": "/studio-pro",
+  "title": "Aliv.iA Studio",
+  "description": "Área restrita do Aliv.iA.",
+  "text": "",
+  "noindex": true
+ },
+ {
+  "path": "/professional/register",
+  "title": "Cadastro profissional | Aliv.iA",
+  "description": "Área restrita do Aliv.iA.",
+  "text": "",
+  "noindex": true
+ }
 ]

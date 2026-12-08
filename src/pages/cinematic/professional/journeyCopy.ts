@@ -2,7 +2,7 @@
 export type JourneyLanguage = "pt" | "en" | "es";
 const text = (pt: string, en: string, es: string) => ({ pt, en, es });
 const COPY = {
-  eyebrow: text("PRONTUÁRIO ELETRÔNICO COM IA PARA FISIOTERAPEUTAS", "ELECTRONIC RECORDS WITH AI FOR PHYSIOTHERAPISTS", "HISTORIA CLÍNICA ELECTRÓNICA CON IA PARA FISIOTERAPEUTAS"),
+  eyebrow: text("Prontuário eletrônico com IA para fisioterapeutas", "Electronic records with AI for physiotherapists", "Historia clínica electrónica con IA para fisioterapeutas"),
   hero: text("O acompanhamento não acaba na consulta.", "Care does not end when the visit does.", "El seguimiento no termina en la consulta."),
   subtitle: text("Prontuário com IA para fisioterapeutas. O paciente responde antes, você avalia com método, ele segue com você entre as sessões e a reavaliação mostra a evolução.", "AI-powered records for physiotherapists. Patients answer before the visit, you assess with a method, they stay connected between sessions, and reassessment shows their progress.", "Historia clínica con IA para fisioterapeutas. El paciente responde antes, evalúas con método, sigue contigo entre sesiones y la reevaluación muestra la evolución."),
   trial: text("Testar 7 dias grátis", "Try 7 days free", "Probar 7 días gratis"),

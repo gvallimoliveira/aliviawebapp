@@ -1,4 +1,5 @@
-const SITE_URL = "https://aliviawebapp.com.br";
+import { SITE_URL, canonicalFor, robotsFor } from "@/lib/publicRoutes";
+
 const SITE_NAME = "Aliv.iA";
 const DEFAULT_IMAGE = `${SITE_URL}/__l5e/assets-v1/654b9831-689b-42de-9c8a-db4280be2c44/alivia-social-logo.jpg`;
 const LOGO = `${SITE_URL}/favicon.png`;
@@ -27,12 +28,20 @@ function setMetaTag(property: string, content: string, isOg = true) {
   }
 }
 
+const LD_SELECTOR = 'script[type="application/ld+json"]';
+// A statically generated page ships its single JSON-LD block in the delivered HTML;
+// on that address the runtime neither removes nor adds blocks (no duplicates).
+const STATIC_LD_PATH = typeof document !== "undefined" && document.querySelector(LD_SELECTOR) ? window.location.pathname : null;
+const hasStaticJsonLd = () => STATIC_LD_PATH !== null && STATIC_LD_PATH === window.location.pathname;
+
 function removeJsonLd() {
-  document.querySelectorAll('script[data-seo="jsonld"]').forEach((el) => el.remove());
+  if (hasStaticJsonLd()) return;
+  document.querySelectorAll(LD_SELECTOR).forEach((el) => el.remove());
 }
 
 // Schemas stack: setSeo() clears them once per page, each helper appends one.
 function addJsonLd(data: Record<string, unknown>) {
+  if (hasStaticJsonLd()) return;
   const script = document.createElement("script");
   script.type = "application/ld+json";
   script.setAttribute("data-seo", "jsonld");
@@ -40,28 +49,40 @@ function addJsonLd(data: Record<string, unknown>) {
   document.head.appendChild(script);
 }
 
+/** Robots plus canonical for the current address; non-indexable routes carry no canonical. */
+export function applyRobots(pathname: string = window.location.pathname) {
+  const robots = robotsFor(pathname);
+  setMetaTag("robots", robots, false);
+  const canonicals = document.querySelectorAll('link[rel="canonical"]');
+  if (robots !== "index, follow") {
+    canonicals.forEach((el) => el.remove());
+    document.querySelector('meta[property="og:url"]')?.remove();
+    return;
+  }
+  const href = canonicalFor(pathname);
+  canonicals.forEach((el, i) => (i === 0 ? el.setAttribute("href", href) : el.remove()));
+  if (canonicals.length === 0) {
+    const el = document.createElement("link");
+    el.rel = "canonical";
+    el.href = href;
+    document.head.appendChild(el);
+  }
+  setMetaTag("og:url", href);
+}
+
 export function setSeo({ title, description, url, image, type = "website", publishedAt, author, tags }: SeoParams) {
   removeJsonLd();
   document.querySelectorAll('meta[property^="article:"]').forEach(el => el.remove());
   document.title = title;
 
-  // Canonical tag
-  const canonicalUrl = url || SITE_URL;
-  let canonicalEl = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-  if (canonicalEl) {
-    canonicalEl.href = canonicalUrl;
-  } else {
-    canonicalEl = document.createElement("link");
-    canonicalEl.rel = "canonical";
-    canonicalEl.href = canonicalUrl;
-    document.head.appendChild(canonicalEl);
-  }
+  // Canonical always points at the page itself on the official domain; private routes get none.
+  void url;
+  applyRobots();
 
   setMetaTag("description", description, false);
   setMetaTag("og:title", title);
   setMetaTag("og:description", description);
   setMetaTag("og:type", type);
-  setMetaTag("og:url", canonicalUrl);
   setMetaTag("og:image", image || DEFAULT_IMAGE);
   setMetaTag("og:site_name", SITE_NAME);
   setMetaTag("twitter:card", "summary_large_image", false);
@@ -82,7 +103,7 @@ export function setLandingJsonLd() {
     "@type": "WebApplication",
     name: SITE_NAME,
     url: SITE_URL,
-    description: "Avaliação musculoesquelética com inteligência artificial. Diagnóstico preliminar e plano de tratamento personalizado.",
+    description: "Avaliação musculoesquelética com inteligência artificial. Hipótese clínica preliminar e plano de cuidados.",
     applicationCategory: "HealthApplication",
     operatingSystem: "Web",
     offers: {
@@ -90,12 +111,6 @@ export function setLandingJsonLd() {
       price: "0",
       priceCurrency: "BRL",
       description: "Avaliação básica gratuita",
-    },
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.8",
-      reviewCount: "1600",
-      bestRating: "5",
     },
     creator: {
       "@type": "Organization",
@@ -202,13 +217,13 @@ export function setMedicalBusinessJsonLd() {
     url: SITE_URL,
     logo: LOGO,
     description:
-      "Avaliação musculoesquelética com inteligência artificial. Diagnóstico preliminar e plano de tratamento personalizado em minutos.",
+      "Avaliação musculoesquelética com inteligência artificial. Hipótese clínica preliminar e plano de cuidados.",
     medicalSpecialty: "Musculoskeletal",
     availableService: {
       "@type": "MedicalTherapy",
       name: "Avaliação de Dor com IA",
       description:
-        "Diagnóstico preliminar baseado em evidência científica com plano de tratamento personalizado.",
+        "Hipótese clínica preliminar com plano de cuidados; não substitui a consulta presencial.",
     },
     areaServed: {
       "@type": "Country",

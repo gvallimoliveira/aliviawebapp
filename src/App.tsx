@@ -25,6 +25,7 @@ import ManualAssessmentResumer from "@/components/dashboard/ManualAssessmentResu
 import PasskeyEnrollPrompt from "@/components/auth/PasskeyEnrollPrompt";
 import BenefitClaimPrompt from "@/components/auth/BenefitClaimPrompt";
 import PatientLinkProofSync from "@/components/auth/PatientLinkProofSync";
+import RouteRobots from "@/components/RouteRobots";
 import ProfessionalLanding from "@/pages/cinematic/ProfessionalLandingShell";
 import { LANDING_LAYOUT } from "@/lib/landingLayout";
 import AiCreditMonitor from "@/components/AiCreditMonitor";
@@ -153,6 +154,7 @@ const App = () => {
               <BenefitClaimPrompt />
               <PatientLinkProofSync />
               <Suspense fallback={<RouteFallback />}>
+                <RouteRobots />
                 <Routes>
                   <Route path="/" element={<Gateway />} />
                   <Route path="/links" element={<LinksBio />} />

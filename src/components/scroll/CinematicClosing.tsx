@@ -12,6 +12,8 @@ type CinematicClosingProps = {
   onPrimary: () => void;
   secondaryLabel?: string;
   onSecondary?: () => void;
+  /** Secondary action as a real link. */
+  secondaryTo?: string;
 };
 
 /**
@@ -27,6 +29,7 @@ const CinematicClosing = ({
   onPrimary,
   secondaryLabel,
   onSecondary,
+  secondaryTo,
 }: CinematicClosingProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -73,8 +76,8 @@ const CinematicClosing = ({
             {primaryLabel}
             <ArrowRight className="h-4 w-4" />
           </Button>
-          {secondaryLabel && onSecondary && (
-            <Button size="lg" variant="outline" className="w-full rounded-xl sm:w-auto" onClick={onSecondary}>
+          {secondaryLabel && (onSecondary || secondaryTo) && (
+            <Button size="lg" variant="outline" className="w-full rounded-xl sm:w-auto" onClick={onSecondary} to={secondaryTo}>
               {secondaryLabel}
             </Button>
           )}

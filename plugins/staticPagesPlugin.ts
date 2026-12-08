@@ -3,45 +3,76 @@ import path from "path";
 import type { Plugin } from "vite";
 
 /**
- * Writes dist/<route>/index.html for public pages with their own head tags
- * and a <noscript> copy of the page text, so crawlers that skip JavaScript
- * (WhatsApp, LinkedIn, AI readers) see the right title and content.
- * The React app still boots identically from the same bundle.
+ * Writes dist/<route>/index.html for public pages with their own head tags,
+ * one JSON-LD @graph and the page's real headings, text and links inside
+ * #root, so crawlers that skip JavaScript read the page. React replaces that
+ * static block when it mounts; the app still boots from the same bundle.
  */
 export interface Snapshot {
   path: string;
   title: string;
   description: string;
+  /** Plain-text copy, used only when the page has no captured body. */
   text: string;
   /** Visible heading of the page; defaults to the title. */
   h1?: string;
-  /** Private or duplicate page: robots noindex, no canonical. */
+  /** Demonstration or duplicate page: robots noindex, no canonical. */
   noindex?: boolean;
   /** Keep the pinch-zoom lock (measurement tools, app shell). */
   keepZoomLock?: boolean;
   /** Listed in sitemap.xml unless false or noindex. */
   sitemap?: boolean;
-  /** Page-specific date of the last content change (articles only). */
+  /** Page-specific date of the last content change. */
   lastmod?: string;
+  /** Nodes of the page's single JSON-LD @graph. */
   jsonLd?: unknown[];
+  /** Semantic HTML of the page (headings, paragraphs, links), placed inside #root. */
+  body?: string;
 }
 export interface BlogRow {
   slug: string; title_pt: string; excerpt_pt: string | null; content_pt: string; author_name: string;
   cover_image_url: string | null; published_at: string | null; updated_at: string | null; tags: string[] | null;
 }
+/** Captured by scripts/capture-seo-bodies.py from the rendered page. */
+export interface CapturedBody { html: string; hash: string; lastmod: string }
 
 const SITE = "https://aliviawebapp.com.br";
 const SITE_NAME = "Aliv.iA";
 const BLOG_API = "https://vjrtsqgnoeehviypkqrf.supabase.co/rest/v1/blog_posts?select=slug,title_pt,excerpt_pt,content_pt,author_name,cover_image_url,published_at,updated_at,tags&published=eq.true&order=published_at.desc";
 const BLOG_KEY = "sb_publishable_DdacR4BQerr_RCZsaeIY5Q_WUUZr5tZ";
 const SNAPSHOTS = path.resolve(__dirname, "../seo/page-snapshots.json");
+const BODIES = path.resolve(__dirname, "../seo/page-bodies.json");
 const BLOG_FALLBACK = path.resolve(__dirname, "../seo/blog-posts.json");
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const FALLBACK_SCRIPT = /\s*<script\b[^>]*id="fallback-robots"[^>]*>[\s\S]*?<\/script>/;
+const JSON_LD_SCRIPT = /\s*<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/g;
+const canonical = (p: string) => (p === "/" ? `${SITE}/` : `${SITE}${p}`);
+const breadcrumb = (items: [string, string][]) => ({
+  "@type": "BreadcrumbList",
+  itemListElement: items.map(([name, p], i) => ({ "@type": "ListItem", position: i + 1, name, item: canonical(p) })),
+});
+
+/** Same links as the visible header and footer (src/components/Footer.tsx). */
+const SITE_LINKS: [string, string][] = [
+  ["/", "Início"], ["/profissionais", "Para fisioterapeutas"], ["/clinica", "Para clínicas"], ["/para-pacientes", "Para pacientes"],
+  ["/inclinometro", "Inclinômetro"], ["/academico", "Para estudantes"], ["/blog", "Blog"], ["/privacidade", "Privacidade"], ["/termos", "Termos de Uso"],
+];
+const linkList = (links: [string, string][]) => links.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join(" · ");
+export const staticHeader = () => `<header><nav>${linkList(SITE_LINKS.slice(0, 7))} · <a href="/auth">Entrar</a></nav></header>`;
+export const staticFooter = () => `<footer><nav>${linkList(SITE_LINKS)}</nav></footer>`;
+
+/** Stored article markup without scripts, styles or inline handlers. */
+export function safeHtml(html: string): string {
+  return html
+    .replace(/<(script|style|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(script|style|iframe|object|embed)\b[^>]*>/gi, "")
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1="#"');
+}
 
 export function renderStaticPage(html: string, s: Snapshot): string {
-  const url = `${SITE}${s.path === "/" ? "" : s.path}`;
+  const url = canonical(s.path);
   const set = (re: RegExp, tag: string) => (re.test(html) ? (html = html.replace(re, tag)) : (html = html.replace("</head>", `    ${tag}\n  </head>`)));
   set(/<title>[\s\S]*?<\/title>/, `<title>${esc(s.title)}</title>`);
   set(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(s.description)}">`);
@@ -60,12 +91,24 @@ export function renderStaticPage(html: string, s: Snapshot): string {
   }
   // The fallback guard only belongs to the file served for unknown and private routes.
   if (s.path !== "/") html = html.replace(FALLBACK_SCRIPT, "");
-  for (const data of s.jsonLd ?? []) {
-    html = html.replace("</head>", `    <script type="application/ld+json" data-seo="jsonld">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n  </head>`);
+  // One JSON-LD block per page: the home keeps the one written in index.html.
+  if (s.path !== "/" || s.jsonLd?.length) html = html.replace(JSON_LD_SCRIPT, "");
+  if (s.jsonLd?.length) {
+    const graph = { "@context": "https://schema.org", "@graph": s.jsonLd };
+    html = html.replace("</head>", `    <script type="application/ld+json" data-seo="jsonld">${JSON.stringify(graph).replace(/</g, "\\u003c")}</script>\n  </head>`);
   }
-  if (!s.text.trim()) return html;
-  const body = s.text.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("\n");
-  return html.replace(/<body([^>]*)>/, `<body$1>\n<noscript><main><h1>${esc(s.h1 ?? s.title)}</h1>\n${body}</main></noscript>`);
+  const body = s.body ?? textBody(s);
+  if (!body) return html;
+  // On the home file (also served for private routes) the block leaves before the app mounts.
+  const cleanup = s.path === "/" ? `<script>if(window.__aliviaPrivateRoute){var e=document.getElementById("static-page");if(e)e.parentNode.removeChild(e);}</script>` : "";
+  return html.replace(/<div id="root">\s*<\/div>/, `<div id="root"><div id="static-page">\n${body}\n</div></div>${cleanup}`);
+}
+
+/** Pages without a captured body still get a heading, their text and the site links. */
+function textBody(s: Snapshot): string {
+  if (!s.text.trim()) return "";
+  const paragraphs = s.text.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("\n");
+  return `${staticHeader()}\n<main><h1>${esc(s.h1 ?? s.title)}</h1>\n${paragraphs}</main>\n${staticFooter()}`;
 }
 
 const INCLINOMETER: Snapshot = { path: "/inclinometro", title: "Inclinômetro | Aliv.iA", description: "Medição angular com os sensores do celular.", text: "", keepZoomLock: true };
@@ -96,21 +139,24 @@ export function plainText(htmlOrMarkdown: string): string {
     .replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+const brDate = (iso?: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
+
 /** One static page per published article; the stored author is kept as is. */
 export function blogSnapshots(posts: BlogRow[]): Snapshot[] {
   return posts.map((p) => {
     const url = `${SITE}/blog/${p.slug}`;
     const description = p.excerpt_pt || p.title_pt;
     const institutional = !p.author_name || p.author_name === SITE_NAME;
+    const dates = [p.published_at && `Publicado em ${brDate(p.published_at)}`, p.updated_at && `Atualizado em ${brDate(p.updated_at)}`].filter(Boolean).join(" · ");
     return {
       path: `/blog/${p.slug}`,
       title: `${p.title_pt} | Aliv.iA Blog`,
       h1: p.title_pt,
       description,
       text: plainText(p.content_pt),
+      body: `${staticHeader()}\n<main><article><h1>${esc(p.title_pt)}</h1>\n<p>${esc(p.author_name || SITE_NAME)}${dates ? ` · ${dates}` : ""}</p>\n${safeHtml(p.content_pt)}</article>\n<p><a href="/blog">Voltar ao blog</a></p></main>\n${staticFooter()}`,
       lastmod: (p.updated_at || p.published_at || "").slice(0, 10) || undefined,
       jsonLd: [{
-        "@context": "https://schema.org",
         "@type": "BlogPosting",
         "@id": `${url}#article`,
         headline: p.title_pt,
@@ -118,19 +164,31 @@ export function blogSnapshots(posts: BlogRow[]): Snapshot[] {
         url,
         image: p.cover_image_url || undefined,
         datePublished: p.published_at || undefined,
+        dateModified: p.updated_at || p.published_at || undefined,
         inLanguage: "pt-BR",
         keywords: p.tags?.join(", ") || undefined,
-        author: institutional ? { "@id": `${SITE}/#organization` } : { "@type": "Person", name: p.author_name },
-        publisher: { "@id": `${SITE}/#organization` },
+        author: institutional ? { "@type": "Organization", "@id": `${SITE}/#organization`, name: SITE_NAME, url: `${SITE}/` } : { "@type": "Person", name: p.author_name },
+        publisher: { "@type": "Organization", "@id": `${SITE}/#organization`, name: SITE_NAME, url: `${SITE}/` },
         mainEntityOfPage: { "@type": "WebPage", "@id": url },
-      }],
+      }, breadcrumb([[SITE_NAME, "/"], ["Blog", "/blog"], [p.title_pt, `/blog/${p.slug}`]])],
     };
   });
 }
 
+/** The blog index lists every published article, so it is rebuilt from the posts on each build. */
+export function blogIndexPage(index: Snapshot, posts: BlogRow[]): Snapshot {
+  const items = posts.map((p) => `<h2><a href="/blog/${p.slug}">${esc(p.title_pt)}</a></h2>\n<p>${esc(p.excerpt_pt || "")}</p>`).join("\n");
+  const latest = posts.map((p) => (p.updated_at || p.published_at || "").slice(0, 10)).filter(Boolean).sort().pop();
+  return {
+    ...index,
+    body: `${staticHeader()}\n<main><h1>${esc(index.h1 ?? index.title)}</h1>\n<p>${esc(index.description)}</p>\n${items}</main>\n${staticFooter()}`,
+    lastmod: latest ?? index.lastmod,
+  };
+}
+
 export function buildSitemap(pages: Snapshot[]): string {
   const rows = pages.filter((s) => !s.noindex && s.sitemap !== false).map((s) =>
-    `  <url><loc>${SITE}${s.path === "/" ? "/" : s.path}</loc>${s.lastmod ? `<lastmod>${s.lastmod}</lastmod>` : ""}</url>`);
+    `  <url><loc>${canonical(s.path)}</loc>${s.lastmod ? `<lastmod>${s.lastmod}</lastmod>` : ""}</url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</urlset>\n`;
 }
 
@@ -147,15 +205,26 @@ export async function loadBlogPosts(): Promise<BlogRow[]> {
   return readJson<BlogRow[]>(BLOG_FALLBACK, []);
 }
 
+/** Landing snapshots joined with their captured body and its content date. */
+export function pagesWith(posts: BlogRow[]): Snapshot[] {
+  const bodies = readJson<Record<string, CapturedBody>>(BODIES, {});
+  const pages = readJson<Snapshot[]>(SNAPSHOTS, []).map((s) => {
+    const captured = bodies[s.path];
+    const page = captured ? { ...s, body: captured.html, lastmod: captured.lastmod } : s;
+    return s.path === "/blog" ? blogIndexPage(page, posts) : page;
+  });
+  return [...pages, ...blogSnapshots(posts)];
+}
+
 export async function allSnapshots(): Promise<Snapshot[]> {
-  return [...readJson<Snapshot[]>(SNAPSHOTS, []), ...blogSnapshots(await loadBlogPosts())];
+  return pagesWith(await loadBlogPosts());
 }
 
 /** Refreshes the committed blog copy and public/sitemap.xml (run: bun scripts/refresh-seo.ts). */
 export async function refreshSeoFiles(): Promise<number> {
   const posts = await loadBlogPosts();
   fs.writeFileSync(BLOG_FALLBACK, JSON.stringify(posts, null, 1) + "\n");
-  const pages = [...readJson<Snapshot[]>(SNAPSHOTS, []), ...blogSnapshots(posts)];
+  const pages = pagesWith(posts);
   fs.writeFileSync(path.resolve(__dirname, "../public/sitemap.xml"), buildSitemap(pages));
   return pages.length;
 }

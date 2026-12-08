@@ -41,9 +41,13 @@ const HeroSection = ({ showProfessionalCTA = true }: { showProfessionalCTA?: boo
             {t("hero.badge")}
           </div>
 
-          <h1 className="mb-6 text-4xl font-bold leading-tight tracking-tight text-foreground md:text-5xl lg:text-6xl">
-            {t("hero.title")}
+          <h1 className="mb-4 text-xl font-semibold leading-snug text-primary md:text-2xl">
+            {t("hero.h1")}
           </h1>
+
+          <p className="mb-6 text-4xl font-bold leading-tight tracking-tight text-foreground md:text-5xl lg:text-6xl">
+            {t("hero.title")}
+          </p>
 
           <p className="mb-8 text-lg leading-relaxed text-muted-foreground md:text-xl">
             {t("hero.subtitle")}

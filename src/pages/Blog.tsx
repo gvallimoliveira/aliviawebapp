@@ -31,10 +31,10 @@ const Blog = () => {
   useEffect(() => {
     setSeo({
       title: language === "pt"
-        ? "Blog Aliv.iA | Avaliação fisioterapêutica, carreira e reabilitação"
+        ? "Blog da Aliv.iA: fisioterapia, dor e prática clínica"
         : "Blog | Aliv.iA — Articles about pain and physiotherapy",
       description: language === "pt"
-        ? "Explore avaliação fisioterapêutica, valor da consulta particular, desenvolvimento profissional e reabilitação nos artigos do Aliv.iA."
+        ? "Explore avaliação fisioterapêutica, valor da consulta particular, desenvolvimento profissional e reabilitação nos artigos da Aliv.iA."
         : "Articles about musculoskeletal pain, physiotherapy, exercises and wellness. Expert tips to take care of your health.",
       url: `${SEO_CONSTANTS.SITE_URL}/blog`,
       type: "website",
@@ -73,7 +73,7 @@ const Blog = () => {
       <Header />
       <main className="container py-12 max-w-4xl">
         <div className="mb-6"><BlogDashboardReturn /></div>
-        <h1 className="text-3xl font-bold text-foreground mb-2">{t("blog.title")}</h1>
+        <h1 className="text-3xl font-bold text-foreground mb-2">{t("blog.h1")}</h1>
         <p className="text-muted-foreground mb-8">{t("blog.subtitle")}</p>
 
         {language === "pt" && availableBlogIntents(posts).length > 0 && <nav aria-label="Perguntas de carreira e prática clínica" className="border-y border-border py-5 mb-8">

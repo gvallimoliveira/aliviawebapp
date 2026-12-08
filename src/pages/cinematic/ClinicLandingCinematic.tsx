@@ -4,7 +4,7 @@ import CreditsSufficiency from "@/components/CreditsSufficiency";
 import BlogHighlights from "@/components/blog/BlogHighlights";
 import AnnualRefundDisclaimer from "@/components/AnnualRefundDisclaimer";
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import BetweenSessionsBlock from "@/components/landing/BetweenSessionsBlock";
@@ -28,6 +28,7 @@ import {
 import logoAlivia from "@/assets/logo-alivia.png";
 import { CLINIC_SMALL, CLINIC_MEDIUM, CLINIC_LARGE } from "@/constants/clinicPricing";
 import LgpdBadge from "@/components/LgpdBadge";
+import Footer, { CLINICAL_DECISION_NOTE } from "@/components/Footer";
 import InstallAppSection from "@/components/InstallAppSection";
 import MobileNavSheet from "@/components/MobileNavSheet";
 import ScrollProgress from "@/components/scroll/ScrollProgress";
@@ -80,8 +81,8 @@ const ClinicLandingCinematic = () => {
 
   useEffect(() => {
     setSeo({
-      title: "Sistema para Clínicas de Fisioterapia | Aliv.iA",
-      description: "Gestão para clínicas de fisioterapia: agenda integrada, prontuário compartilhado pela equipe e relatórios com a sua marca. Teste de 15 dias sem cartão.",
+      title: "Sistema para clínicas de fisioterapia | Aliv.iA Clinic",
+      description: "Padronize a avaliação da equipe e acompanhe os pacientes entre as sessões, com autonomia para cada fisioterapeuta. 15 dias de teste sem cartão.",
       url: "https://aliviawebapp.com.br/clinica",
       type: "website",
     });
@@ -278,13 +279,13 @@ const ClinicLandingCinematic = () => {
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
         <div className="container flex items-center justify-between py-4">
-          <button onClick={() => navigate("/")} className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2">
             <img src={logoAlivia} alt="Aliv.iA" className="h-8" />
             <span className="text-lg font-bold text-foreground">Aliv.iA</span>
             <Badge variant="outline" className="text-xs border-primary/30 text-primary">Clinic</Badge>
-          </button>
+          </Link>
           <div className="flex items-center gap-2 md:gap-3">
-            <Button variant="outline" size="sm" onClick={() => navigate("/clinica#planos")} className="gap-1.5">
+            <Button variant="outline" size="sm" to="/clinica#planos" className="gap-1.5">
               <CreditCard className="h-4 w-4" />{language === "en" ? "Plans" : language === "es" ? "Planes" : "Ver planos"}
             </Button>
             {/* Desktop actions */}
@@ -295,7 +296,7 @@ const ClinicLandingCinematic = () => {
               </Button>
               {user ? (
                 <>
-                  <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")} className="gap-1.5">
+                  <Button variant="outline" size="sm" to="/dashboard" className="gap-1.5">
                     <LayoutDashboard className="h-4 w-4" />Dashboard
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => { signOut(); navigate("/"); }}>
@@ -303,18 +304,18 @@ const ClinicLandingCinematic = () => {
                   </Button>
                 </>
               ) : (
-                <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>Entrar</Button>
+                <Button variant="ghost" size="sm" to="/auth">Entrar</Button>
               )}
             </div>
             {/* Mobile actions */}
             <div className="flex md:hidden items-center gap-1">
               {user ? (
-                <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")} className="gap-1.5 px-2 text-xs">
+                <Button variant="outline" size="sm" to="/dashboard" className="gap-1.5 px-2 text-xs">
                   <LayoutDashboard className="h-3.5 w-3.5" />
                   {language === "pt" ? "Painel" : language === "es" ? "Panel" : "Dashboard"}
                 </Button>
               ) : (
-                <Button variant="ghost" size="sm" onClick={() => navigate("/auth")} className="text-sm px-2">Entrar</Button>
+                <Button variant="ghost" size="sm" to="/auth" className="text-sm px-2">Entrar</Button>
               )}
               <MobileNavSheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen} hideTrigger />
               <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(true)} aria-label="Menu">
@@ -351,10 +352,14 @@ const ClinicLandingCinematic = () => {
                 <Building2 className="h-4 w-4" /> Aliv.iA Clinic
               </Badge>
 
-              <h1 className="mb-6 text-4xl font-bold leading-[1.05] tracking-tight md:text-6xl lg:text-7xl">
+              <h1 className="mx-auto mb-5 max-w-2xl text-lg font-semibold leading-snug text-background/90 md:text-2xl">
+                Uma estrutura comum para a sua clínica, com autonomia para cada fisioterapeuta
+              </h1>
+
+              <p className="mb-6 text-4xl font-bold leading-[1.05] tracking-tight md:text-6xl lg:text-7xl">
                 O paciente melhora na 3ª sessão e some.
                 <span className="block text-primary">Você só descobre no fechamento do mês.</span>
-              </h1>
+              </p>
 
               <p className="mx-auto mb-6 max-w-2xl text-base text-background/70 md:text-lg">
                 Alertas de risco de evasão, conduta padronizada pelo método STEPS e D.I.F.I.,
@@ -375,7 +380,7 @@ const ClinicLandingCinematic = () => {
                   size="lg"
                   variant="outline"
                   className="rounded-xl gap-2 border-background/30 bg-transparent text-base text-background hover:bg-background/10 hover:text-background"
-                  onClick={() => navigate("/clinica/demo")}
+                  to="/clinica/demo"
                 >
                   <Activity className="h-4 w-4" /> Experimentar Demo
                 </Button>
@@ -757,7 +762,7 @@ const ClinicLandingCinematic = () => {
           primaryLabel="Começar agora"
           onPrimary={() => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" })}
           secondaryLabel="Ver demo"
-          onSecondary={() => navigate("/clinica/demo")}
+          secondaryTo="/clinica/demo"
         />
 
       </main>
@@ -767,16 +772,7 @@ const ClinicLandingCinematic = () => {
 
       <LgpdBadge />
 
-      <footer className="relative z-10 border-t border-border/40 bg-muted/20 py-6">
-        <div className="container text-center space-y-2">
-          <a href="mailto:aliviawebapp@gmail.com" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
-            <Mail className="h-3.5 w-3.5" /> Contato
-          </a>
-          <p className="text-xs text-muted-foreground/60">
-            © {new Date().getFullYear()} Aliv.iA. Todos os direitos reservados.
-          </p>
-        </div>
-      </footer>
+      <Footer note={CLINICAL_DECISION_NOTE.pt} />
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Check, ArrowRight } from "lucide-react";
-import Footer from "@/components/Footer";
+import Footer, { CLINICAL_DECISION_NOTE } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { STEPS_STEPS, STEPS_MAINTENANCE, type StepsLang } from "@/lib/stepsPhase";
@@ -59,7 +59,7 @@ const ProfessionalLandingBody = () => {
           <div className="mt-12 rounded-2xl border border-primary/20 bg-secondary/30 p-6 text-center md:p-10"><h3 className="mx-auto max-w-2xl text-2xl font-bold md:text-3xl">{c.closing}</h3><Button size="lg" className="mt-6 gap-2 rounded-xl" onClick={scrollToPricing}>{c.trial}<ArrowRight className="h-4 w-4" /></Button><p className="mt-4 text-xs text-muted-foreground">{c.decision}</p></div>
         </div>
       </section>
-      <Footer />
+      <Footer note={CLINICAL_DECISION_NOTE[lang]} />
     </>
   );
 };

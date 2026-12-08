@@ -12,17 +12,17 @@
          usamos apenas armazenamento estritamente necessário). -->
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Fisioterapia com IA: Prontuário e Triagem | Aliv.iA</title>
-    <meta name="description" content="Prontuário eletrônico para fisioterapeutas, software para clínicas e autoavaliação guiada com triagem de sinais de alerta. Teste grátis.">
+    <title>Prontuário com IA para fisioterapia | Aliv.iA</title>
+    <meta name="description" content="Prontuário com IA para fisioterapeutas e clínicas, e autoavaliação de dor para pacientes. O acompanhamento não acaba na consulta.">
     <meta name="author" content="Aliv.iA" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
-    <link rel="canonical" href="https://aliviawebapp.com.br" />
+    <link rel="canonical" href="https://aliviawebapp.com.br/" />
 
     <!-- Open Graph -->
     
     
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://aliviawebapp.com.br" />
+    <meta property="og:url" content="https://aliviawebapp.com.br/" />
     <meta property="og:image" content="https://aliviawebapp.com.br/__l5e/assets-v1/654b9831-689b-42de-9c8a-db4280be2c44/alivia-social-logo.jpg">
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -41,27 +41,29 @@
     <!-- Robots -->
     <meta name="robots" content="index, follow" />
 
-    <!-- Dados estruturados no HTML inicial: lidos por robôs que não executam JavaScript. -->
-    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://aliviawebapp.com.br/#organization", "name": "Aliv.iA", "url": "https://aliviawebapp.com.br", "logo": "https://aliviawebapp.com.br/favicon.png", "sameAs": ["https://www.instagram.com/alivia.fisioapp"], "founder": {"@type": "Person", "name": "Guilherme Vallim", "jobTitle": "Fisioterapeuta", "sameAs": ["https://www.instagram.com/gvallim.fisioterapia"]}}, {"@type": "SoftwareApplication", "@id": "https://aliviawebapp.com.br/#software", "name": "Aliv.iA", "url": "https://aliviawebapp.com.br", "description": "Sistema de raciocínio clínico com IA especializada em fisioterapia: pré-avaliação, prontuário eletrônico, questionários validados, controle de carga e gestão de clínicas.", "applicationCategory": "HealthApplication", "operatingSystem": "Web", "inLanguage": ["pt-BR", "en", "es"], "publisher": {"@id": "https://aliviawebapp.com.br/#organization"}, "offers": [{"@type": "Offer", "name": "Plano PRO mensal", "price": "97.00", "priceCurrency": "BRL", "url": "https://aliviawebapp.com.br/profissionais", "description": "Para fisioterapeutas autônomos. Teste grátis de 7 dias com cartão."}, {"@type": "Offer", "name": "Avaliação Premium avulsa", "price": "109.00", "priceCurrency": "BRL", "url": "https://aliviawebapp.com.br/para-pacientes", "description": "Autoavaliação completa para pacientes, com relatório em PDF e check-in do dia por 12 semanas."}, {"@type": "Offer", "name": "Premium trimestral para pacientes", "price": "197.00", "priceCurrency": "BRL", "url": "https://aliviawebapp.com.br/para-pacientes", "description": "Assinatura cobrada a cada 3 meses: até 6 autoavaliações completas por período, check-in do dia e histórico completo."}, {"@type": "Offer", "name": "Triagem básica", "price": "0", "priceCurrency": "BRL", "url": "https://aliviawebapp.com.br/para-pacientes", "description": "Autoavaliação básica gratuita com triagem de sinais de alerta."}]}]}</script>
+    <!-- Dados estruturados da página inicial (um único bloco). As demais páginas públicas recebem o seu no build. -->
+    <script type="application/ld+json" data-seo="jsonld">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://aliviawebapp.com.br/#organization", "name": "Aliv.iA", "url": "https://aliviawebapp.com.br/", "logo": "https://aliviawebapp.com.br/favicon.png", "description": "Sistema de raciocínio clínico com alma de fisioterapeuta", "sameAs": ["https://www.instagram.com/alivia.fisioapp"], "founder": {"@id": "https://aliviawebapp.com.br/#guilherme-vallim"}}, {"@type": "Person", "@id": "https://aliviawebapp.com.br/#guilherme-vallim", "name": "Guilherme Vallim", "jobTitle": "Fisioterapeuta", "sameAs": ["https://www.instagram.com/gvallim.fisioterapia", "https://gvallimfisioterapia.com.br"]}, {"@type": "WebSite", "@id": "https://aliviawebapp.com.br/#website", "url": "https://aliviawebapp.com.br/", "name": "Aliv.iA", "inLanguage": "pt-BR", "publisher": {"@id": "https://aliviawebapp.com.br/#organization"}}]}</script>
 
     <!--
       Este arquivo também responde a rotas privadas e inexistentes (o servidor devolve 200).
-      Fora da página inicial e das páginas públicas com arquivo próprio, marca noindex e
-      remove a canonical, para que nenhuma delas seja lida como cópia da página inicial.
+      Fora da página inicial e das páginas públicas com arquivo próprio, marca noindex, nofollow e
+      remove a canonical e os dados estruturados, para que nenhuma delas seja lida como cópia da página inicial.
     -->
+    <!-- Com JavaScript, o texto estático de #root fica oculto até o app montar (sem piscar). -->
+    <script id="static-page-guard">document.documentElement.className += " js";</script>
     <script id="fallback-robots">
       (function () {
         var path = location.pathname.replace(/\/+$/, "") || "/";
         var pub = [/*__PUBLIC_PATHS__*/];
         if (path === "/" || pub.indexOf(path) !== -1) return;
+        window.__aliviaPrivateRoute = true;
         var robots = document.querySelector('meta[name="robots"]');
-        if (robots) robots.setAttribute("content", "noindex, follow");
-        var canonical = document.querySelector('link[rel="canonical"]');
-        if (canonical) canonical.parentNode.removeChild(canonical);
-        var ogUrl = document.querySelector('meta[property="og:url"]');
-        if (ogUrl) ogUrl.parentNode.removeChild(ogUrl);
+        if (robots) robots.setAttribute("content", "noindex, nofollow");
+        var drop = document.querySelectorAll('link[rel="canonical"], meta[property="og:url"], script[type="application/ld+json"]');
+        for (var i = 0; i < drop.length; i++) drop[i].parentNode.removeChild(drop[i]);
       })();
     </script>
+    <style>html.js #static-page { display: none; }</style>
 
     <!-- PWA -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -109,10 +111,10 @@
 
 
 
-    <meta property="og:title" content="Fisioterapia com IA: Prontuário e Triagem | Aliv.iA">
-  <meta name="twitter:title" content="Fisioterapia com IA: Prontuário e Triagem | Aliv.iA">
-  <meta property="og:description" content="Prontuário eletrônico para fisioterapeutas, software para clínicas e autoavaliação guiada com triagem de sinais de alerta. Teste grátis.">
-  <meta name="twitter:description" content="Prontuário eletrônico para fisioterapeutas, software para clínicas e autoavaliação guiada com triagem de sinais de alerta. Teste grátis.">
+    <meta property="og:title" content="Prontuário com IA para fisioterapia | Aliv.iA">
+  <meta name="twitter:title" content="Prontuário com IA para fisioterapia | Aliv.iA">
+  <meta property="og:description" content="Prontuário com IA para fisioterapeutas e clínicas, e autoavaliação de dor para pacientes. O acompanhamento não acaba na consulta.">
+  <meta name="twitter:description" content="Prontuário com IA para fisioterapeutas e clínicas, e autoavaliação de dor para pacientes. O acompanhamento não acaba na consulta.">
 </head>
 
   <body>

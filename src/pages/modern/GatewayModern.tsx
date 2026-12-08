@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import ReferralBanner from "@/components/ReferralBanner";
 import { motion } from "framer-motion";
 import { User, UserCog, Stethoscope, ArrowRight, Activity, FileText, Clock, Target, Shield, BarChart3, Heart, Globe, LogOut, LayoutDashboard, HelpCircle, Info, Menu, ClipboardList, Brain, Users, Building2, Mail, Sparkles, Calendar, GraduationCap, Lightbulb, BookOpen, FlaskConical } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import Footer from "@/components/Footer";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -41,6 +42,8 @@ const inView = { once: true, margin: "-80px" } as const;
 const CARD_MOTION =
   "transition-[transform,box-shadow,border-color] duration-500 ease-out will-change-transform hover:-translate-y-1.5 motion-reduce:hover:translate-y-0";
 
+const MotionLink = motion.create(Link);
+
 const GatewayModern = () => {
   const { t, toggleLanguage, language } = useLanguage();
   const { user, signOut, ready } = useAuth();
@@ -66,8 +69,8 @@ const GatewayModern = () => {
 
   useEffect(() => {
     setSeo({
-      title: "Fisioterapia com IA: Prontuário e Triagem | Aliv.iA",
-      description: "Prontuário eletrônico para fisioterapeutas, software para clínicas e autoavaliação guiada com triagem de sinais de alerta. Teste grátis.",
+      title: "Prontuário com IA para fisioterapia | Aliv.iA",
+      description: "Prontuário com IA para fisioterapeutas e clínicas, e autoavaliação de dor para pacientes. O acompanhamento não acaba na consulta.",
       url: "https://aliviawebapp.com.br",
       type: "website",
     });
@@ -101,14 +104,14 @@ const GatewayModern = () => {
       {/* Header minimal */}
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
         <div className="container flex items-center justify-between py-4">
-          <button
-            onClick={() => user ? navigate("/dashboard") : window.scrollTo({ top: 0, behavior: "smooth" })}
+          <Link
+            to={user ? "/dashboard" : "/"}
             className="flex items-center gap-2"
             aria-label={user ? "Ir para o painel" : "Aliv.iA"}
           >
             <img src={logoAlivia} alt="Aliv.iA" className="h-8" />
             <span className="text-lg font-bold text-foreground">Aliv.iA</span>
-          </button>
+          </Link>
 
           {/* Desktop actions */}
           <div className="hidden sm:flex items-center gap-3">
@@ -119,12 +122,12 @@ const GatewayModern = () => {
               <Globe className="h-4 w-4" />
               {language === "pt" ? "EN" : language === "en" ? "ES" : "PT"}
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => navigate("/suporte")} title={t("support.badge")}>
+            <Button variant="ghost" size="icon" to="/suporte" title={t("support.badge")}>
               <HelpCircle className="h-4 w-4" />
             </Button>
             {user ? (
               <>
-                <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")} className="gap-1.5">
+                <Button variant="outline" size="sm" to="/dashboard" className="gap-1.5">
                   <LayoutDashboard className="h-4 w-4" />
                   Dashboard
                 </Button>
@@ -133,7 +136,7 @@ const GatewayModern = () => {
                 </Button>
               </>
             ) : (
-              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")} className="text-sm">
+              <Button variant="ghost" size="sm" to="/auth" className="text-sm">
                 {t("nav.login")}
               </Button>
             )}
@@ -146,12 +149,12 @@ const GatewayModern = () => {
               {language === "pt" ? "EN" : language === "en" ? "ES" : "PT"}
             </Button>
             {user ? (
-              <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")} className="gap-1.5 px-2 text-xs">
+              <Button variant="outline" size="sm" to="/dashboard" className="gap-1.5 px-2 text-xs">
                 <LayoutDashboard className="h-3.5 w-3.5" />
                 {language === "pt" ? "Painel" : language === "es" ? "Panel" : "Dashboard"}
               </Button>
             ) : (
-              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")} className="text-sm px-2">
+              <Button variant="ghost" size="sm" to="/auth" className="text-sm px-2">
                 {t("nav.login")}
               </Button>
             )}
@@ -194,6 +197,13 @@ const GatewayModern = () => {
             {t("gateway.title")}
           </motion.h1>
 
+          <motion.p
+            initial="hidden" animate="visible" variants={fadeUp} custom={1}
+            className="mx-auto mb-5 max-w-2xl text-lg font-medium leading-snug text-foreground md:text-xl"
+          >
+            {t("gateway.hook")}
+          </motion.p>
+
           <motion.div
             initial={{ scaleX: 0, opacity: 0 }}
             animate={{ scaleX: 1, opacity: 1 }}
@@ -215,10 +225,9 @@ const GatewayModern = () => {
           {/* 2x2 cards grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
             {/* Patient Card */}
-            <motion.div
+            <MotionLink to="/para-pacientes"
               initial="hidden" whileInView="visible" viewport={inView} variants={reveal} custom={3}
-              className={`group rounded-2xl border border-border/60 bg-card/80 backdrop-blur-sm p-6 md:p-7 text-left hover:shadow-[0_18px_50px_-24px_hsl(var(--primary)/0.35)] hover:border-primary/30 flex flex-col cursor-pointer ${CARD_MOTION}`}
-              onClick={() => navigate("/para-pacientes")}
+              className={`group rounded-2xl border border-border/60 bg-card/80 backdrop-blur-sm p-6 md:p-7 text-left hover:shadow-[0_18px_50px_-24px_hsl(var(--primary)/0.35)] hover:border-primary/30 flex flex-col cursor-pointer no-underline ${CARD_MOTION}`}
             >
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 mb-4">
                 <User className="h-6 w-6 text-primary" />
@@ -243,21 +252,18 @@ const GatewayModern = () => {
                   {t("gateway.patient.bullet5")}
                 </li>
               </ul>
-              <Button
-                size="lg"
-                className="w-full rounded-xl gap-2 text-base pointer-events-none"
-                tabIndex={-1}
+              <span
+                className={buttonVariants({ size: "lg", className: "w-full rounded-xl gap-2 text-base pointer-events-none" })}
               >
                 {t("gateway.patient.cta")}
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </Button>
-            </motion.div>
+              </span>
+            </MotionLink>
 
             {/* Professional Card */}
-            <motion.div
+            <MotionLink to="/profissionais"
               initial="hidden" whileInView="visible" viewport={inView} variants={reveal} custom={4}
-              className={`group relative rounded-2xl border-2 border-primary/30 bg-primary/[0.03] backdrop-blur-sm p-6 md:p-7 text-left hover:shadow-[0_18px_50px_-24px_hsl(var(--primary)/0.4)] hover:border-primary/50 flex flex-col cursor-pointer ${CARD_MOTION}`}
-              onClick={() => navigate("/profissionais")}
+              className={`group relative rounded-2xl border-2 border-primary/30 bg-primary/[0.03] backdrop-blur-sm p-6 md:p-7 text-left hover:shadow-[0_18px_50px_-24px_hsl(var(--primary)/0.4)] hover:border-primary/50 flex flex-col cursor-pointer no-underline ${CARD_MOTION}`}
               onPointerEnter={preloadProfessionalLanding}
               onPointerDown={preloadProfessionalLanding}
               onFocus={preloadProfessionalLanding}
@@ -290,22 +296,18 @@ const GatewayModern = () => {
                   {t("gateway.pro.bullet6")}
                 </li>
               </ul>
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full rounded-xl gap-2 text-base border-primary/30 text-primary hover:bg-primary/5 pointer-events-none"
-                tabIndex={-1}
+              <span
+                className={buttonVariants({ variant: "outline", size: "lg", className: "w-full rounded-xl gap-2 text-base border-primary/30 text-primary hover:bg-primary/5 pointer-events-none" })}
               >
                 {t("gateway.pro.cta")}
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </Button>
-            </motion.div>
+              </span>
+            </MotionLink>
 
             {/* Clinic Card */}
-            <motion.div
+            <MotionLink to="/clinica"
               initial="hidden" whileInView="visible" viewport={inView} variants={reveal} custom={5}
-              className={`group relative overflow-hidden rounded-2xl border-2 border-primary/40 bg-gradient-to-br from-card via-card to-primary/5 backdrop-blur-sm p-6 md:p-7 text-left hover:shadow-[0_18px_50px_-24px_hsl(var(--primary)/0.4)] hover:border-primary/60 flex flex-col cursor-pointer ${CARD_MOTION}`}
-              onClick={() => navigate("/clinica")}
+              className={`group relative overflow-hidden rounded-2xl border-2 border-primary/40 bg-gradient-to-br from-card via-card to-primary/5 backdrop-blur-sm p-6 md:p-7 text-left hover:shadow-[0_18px_50px_-24px_hsl(var(--primary)/0.4)] hover:border-primary/60 flex flex-col cursor-pointer no-underline ${CARD_MOTION}`}
             >
               <div className="absolute -top-12 -right-12 h-24 w-24 rounded-full bg-primary/10 blur-2xl" aria-hidden="true" />
               <div className="absolute top-3 right-3">
@@ -333,21 +335,18 @@ const GatewayModern = () => {
                   {language === "pt" ? "Gestão" : language === "es" ? "Gestión" : "Management"}
                 </span>
               </div>
-              <Button
-                size="lg"
-                className="relative w-full rounded-xl gap-2 text-base bg-primary text-primary-foreground hover:bg-primary/90 pointer-events-none"
-                tabIndex={-1}
+              <span
+                className={buttonVariants({ size: "lg", className: "relative w-full rounded-xl gap-2 text-base bg-primary text-primary-foreground hover:bg-primary/90 pointer-events-none" })}
               >
                 {t("gateway.clinic.cta")}
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </Button>
-            </motion.div>
+              </span>
+            </MotionLink>
 
             {/* Academic Card */}
-            <motion.div
+            <MotionLink to="/academico"
               initial="hidden" whileInView="visible" viewport={inView} variants={reveal} custom={6}
-              className={`group relative overflow-hidden rounded-2xl border-2 border-amber-500/40 bg-gradient-to-br from-card via-card to-amber-500/5 backdrop-blur-sm p-6 md:p-7 text-left hover:shadow-[0_18px_50px_-24px_hsl(38_92%_50%/0.4)] hover:border-amber-500/60 flex flex-col cursor-pointer ${CARD_MOTION}`}
-              onClick={() => navigate("/academico")}
+              className={`group relative overflow-hidden rounded-2xl border-2 border-amber-500/40 bg-gradient-to-br from-card via-card to-amber-500/5 backdrop-blur-sm p-6 md:p-7 text-left hover:shadow-[0_18px_50px_-24px_hsl(38_92%_50%/0.4)] hover:border-amber-500/60 flex flex-col cursor-pointer no-underline ${CARD_MOTION}`}
             >
               <div className="absolute -top-12 -right-12 h-24 w-24 rounded-full bg-amber-500/10 blur-2xl" aria-hidden="true" />
               <div className="absolute top-3 right-3">
@@ -387,15 +386,13 @@ const GatewayModern = () => {
                   {language === "pt" ? "Selo acadêmico em PDFs e migração ao obter CREFITO" : language === "es" ? "Sello académico en PDFs y migración al obtener colegiatura" : "Academic seal in PDFs and migration on licensure"}
                 </li>
               </ul>
-              <Button
-                size="lg"
-                className="relative w-full rounded-xl gap-2 text-base bg-amber-500 text-white hover:bg-amber-600 pointer-events-none"
-                tabIndex={-1}
+              <span
+                className={buttonVariants({ size: "lg", className: "relative w-full rounded-xl gap-2 text-base bg-amber-500 text-white hover:bg-amber-600 pointer-events-none" })}
               >
                 {language === "pt" ? "Conhecer Aliv.iA Acadêmico" : language === "es" ? "Conocer Aliv.iA Académico" : "Discover Aliv.iA Academic"}
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </Button>
-            </motion.div>
+              </span>
+            </MotionLink>
           </div>
 
           {/* Social proof badge */}
@@ -434,24 +431,7 @@ const GatewayModern = () => {
 
       <LgpdBadge />
 
-      {/* Footer minimal */}
-      <footer className="relative z-10 border-t border-border/40 bg-muted/20 py-6">
-        <div className="container text-center space-y-2">
-          <a
-            href="mailto:aliviawebapp@gmail.com"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Mail className="h-3.5 w-3.5" />
-            Contato
-          </a>
-          <p className="text-xs text-muted-foreground/60">
-            © {new Date().getFullYear()} Aliv.iA. {t("footer.rights")}
-          </p>
-          <div className="pt-1">
-            <AppVersionBadge />
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };

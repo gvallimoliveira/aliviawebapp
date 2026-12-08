@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blogSnapshots, buildSitemap, renderInclinometerHead, renderStaticPage } from "../../plugins/staticPagesPlugin";
+import { blogSnapshots, buildSitemap, pagesWith, renderInclinometerHead, renderStaticPage, type BlogRow, type Snapshot } from "../../plugins/staticPagesPlugin";
+import { INDEXABLE_PATHS, NOINDEX_FOLLOW_PATHS, canonicalFor, robotsFor } from "@/lib/publicRoutes";
+import { PRO_PLAN_PRICE, PRO_PLAN_ANNUAL_TOTAL, PREMIUM_QUARTERLY_PRICE } from "@/constants/pricing";
 
 const base = `<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" /><title>Home</title><meta name="description" content="x"><link rel="canonical" href="https://aliviawebapp.com.br" /><meta property="og:url" content="https://aliviawebapp.com.br" /><meta name="robots" content="index, follow" />
 <script id="fallback-robots">var pub = [];</script></head><body><div id="root"></div></body></html>`;
@@ -15,11 +17,27 @@ describe("static public pages", () => {
     expect(html).toContain('<meta property="og:url" content="https://aliviawebapp.com.br/clinica" />');
     expect(html).not.toContain('href="https://aliviawebapp.com.br" />');
   });
-  it("exposes the page text escaped inside noscript", () => {
+  it("delivers the page text, heading and site links inside #root, not in noscript", () => {
     const html = renderStaticPage(base, snap);
-    expect(html).toContain("<noscript><main>");
+    expect(html).not.toContain("<noscript>");
+    expect(html).toContain('<div id="root"><div id="static-page">');
     expect(html).toContain("Teste &lt;b&gt;");
-    expect(html).toContain('<div id="root"></div>');
+    for (const route of ["/", "/profissionais", "/clinica", "/para-pacientes", "/inclinometro", "/academico", "/blog", "/privacidade", "/termos"]) {
+      expect(html).toContain(`<a href="${route}">`);
+    }
+  });
+  it("prefers the captured body of the real page", () => {
+    const html = renderStaticPage(base, { ...snap, body: '<main><h1>Título real</h1><h2>Seção</h2><a href="/blog">Blog</a></main>' });
+    expect(html).toContain('<div id="static-page">\n<main><h1>Título real</h1><h2>Seção</h2>');
+    expect(html).not.toContain("Linha 1");
+  });
+  it("keeps a single JSON-LD block per page, as one graph", () => {
+    const withBase = base.replace("</head>", '<script type="application/ld+json">{"@type":"Organization"}</script></head>');
+    const html = renderStaticPage(withBase, { ...snap, jsonLd: [{ "@type": "SoftwareApplication" }, { "@type": "BreadcrumbList" }] });
+    expect(html.match(/application\/ld\+json/g)).toHaveLength(1);
+    expect(html).toContain('"@graph":[{"@type":"SoftwareApplication"},{"@type":"BreadcrumbList"}]');
+    expect(renderStaticPage(withBase, snap)).not.toContain("application/ld+json");
+    expect(renderStaticPage(withBase, { ...snap, path: "/" }).match(/application\/ld\+json/g)).toHaveLength(1);
   });
   it("uses the page's own heading when it has one", () => {
     expect(renderStaticPage(base, { ...snap, h1: "Sistema para clínicas" })).toContain("<h1>Sistema para clínicas</h1>");
@@ -29,7 +47,7 @@ describe("static public pages", () => {
     expect(html).toContain('<meta name="robots" content="noindex, follow" />');
     expect(html).not.toContain('rel="canonical"');
     expect(html).not.toContain("og:url");
-    expect(html).not.toContain("<noscript>");
+    expect(html).not.toContain("static-page");
   });
   it("keeps the unknown-route guard only in the home file", () => {
     expect(renderStaticPage(base, snap)).not.toContain("fallback-robots");
@@ -51,6 +69,8 @@ describe("static public pages", () => {
 
 describe("blog articles and sitemap", () => {
   const [article] = blogSnapshots([post]);
+  const posts = JSON.parse(fs.readFileSync("seo/blog-posts.json", "utf8")) as BlogRow[];
+  const pages = pagesWith(posts);
   it("builds one page per article with its text and the stored author", () => {
     expect(article.path).toBe("/blog/a");
     expect(article.h1).toBe("Artigo");
@@ -66,15 +86,22 @@ describe("blog articles and sitemap", () => {
     expect(html).toContain('<script type="application/ld+json" data-seo="jsonld">');
     expect(html).not.toContain("</script><b>");
   });
-  it("excludes the three demo routes without inventing dates for landings", () => {
-    const pages = JSON.parse(fs.readFileSync("seo/page-snapshots.json", "utf8"));
+  it("keeps the three demos out of search and of the sitemap", () => {
     const xml = buildSitemap(pages);
     for (const route of ["/clinica/demo", "/profissionais/demo", "/para-pacientes/demo"]) {
-      expect(pages.find((p: { path: string }) => p.path === route).sitemap).toBe(false);
+      const demo = pages.find((p) => p.path === route)!;
+      expect(demo.noindex).toBe(true);
+      expect(renderStaticPage(base, demo)).toContain('<meta name="robots" content="noindex, follow" />');
       expect(xml).not.toContain(`<loc>https://aliviawebapp.com.br${route}</loc>`);
     }
+  });
+  it("dates every sitemap address from that page's own content", () => {
+    const xml = buildSitemap(pages);
+    const rows = xml.split("\n").filter((line) => line.includes("<loc>"));
+    expect(rows.length).toBeGreaterThanOrEqual(12 + posts.length);
+    for (const row of rows) expect(row).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+    expect(xml).toContain("<loc>https://aliviawebapp.com.br/</loc>");
     expect(xml).toContain("https://aliviawebapp.com.br/profissionais</loc>");
-    expect(xml).not.toContain("<lastmod>");
   });
   it("lists indexable pages only, dating just the articles", () => {
     const xml = buildSitemap([snap, { ...snap, path: "/studio", noindex: true }, { ...snap, path: "/links", sitemap: false }, article]);
@@ -82,5 +109,42 @@ describe("blog articles and sitemap", () => {
     expect(xml).toContain("<loc>https://aliviawebapp.com.br/blog/a</loc><lastmod>2026-03-06</lastmod>");
     expect(xml).not.toContain("/studio");
     expect(xml).not.toContain("/links");
+  });
+});
+
+describe("indexing rules", () => {
+  const snapshots = JSON.parse(fs.readFileSync("seo/page-snapshots.json", "utf8")) as Snapshot[];
+  const bodies = JSON.parse(fs.readFileSync("seo/page-bodies.json", "utf8")) as Record<string, { html: string }>;
+  it("indexes exactly the public pages and nothing from the app", () => {
+    expect([...INDEXABLE_PATHS].sort()).toEqual(snapshots.filter((s) => !s.noindex).map((s) => s.path).sort());
+    for (const demo of NOINDEX_FOLLOW_PATHS) expect(robotsFor(demo)).toBe("noindex, follow");
+    for (const route of ["/auth", "/dashboard", "/hep/abc", "/assessment/professional/123", "/q/t", "/conta", "/payment-success", "/pagina-que-nao-existe"]) {
+      expect(robotsFor(route)).toBe("noindex, nofollow");
+    }
+    expect(robotsFor("/blog/qualquer-artigo")).toBe("index, follow");
+    expect(robotsFor("/profissionais/")).toBe("index, follow");
+  });
+  it("points each canonical at the page itself, with a slash only on the home", () => {
+    expect(canonicalFor("/")).toBe("https://aliviawebapp.com.br/");
+    expect(canonicalFor("/clinica/")).toBe("https://aliviawebapp.com.br/clinica");
+    expect(renderStaticPage(base, { ...snapshots.find((s) => s.path === "/")! })).toContain('<link rel="canonical" href="https://aliviawebapp.com.br/" />');
+  });
+  it("delivers one H1 per captured page, equal to the page's declared heading and never the title", () => {
+    for (const [route, body] of Object.entries(bodies)) {
+      const snap = snapshots.find((s) => s.path === route)!;
+      const h1 = body.html.match(/<h1>(.*?)<\/h1>/g) ?? [];
+      expect(h1, route).toHaveLength(1);
+      expect(h1[0], route).toBe(`<h1>${snap.h1}</h1>`);
+      expect(snap.h1, route).not.toContain("| Aliv.iA");
+      expect(snap.title.length, route).toBeLessThanOrEqual(60);
+      expect(snap.description.length, route).toBeLessThanOrEqual(155);
+    }
+  });
+  it("keeps structured prices equal to the app's prices, with no rating", () => {
+    const text = (route: string) => JSON.stringify(snapshots.find((s) => s.path === route)!.jsonLd);
+    expect(text("/profissionais")).toContain(`"price":"${PRO_PLAN_PRICE}.00"`);
+    expect(text("/profissionais")).toContain(`"price":"${PRO_PLAN_ANNUAL_TOTAL}.00"`);
+    expect(text("/para-pacientes")).toContain(`"price":"${PREMIUM_QUARTERLY_PRICE}.00"`);
+    expect(JSON.stringify(snapshots)).not.toMatch(/aggregateRating|"review"/);
   });
 });

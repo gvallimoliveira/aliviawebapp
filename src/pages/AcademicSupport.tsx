@@ -274,7 +274,7 @@ const AcademicSupport = () => {
       <Header />
       <main className="container py-12 md:py-20">
         <div className="flex items-center gap-2 mb-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/suporte")} className="gap-2">
+          <Button variant="ghost" size="sm" to="/suporte" className="gap-2">
             ← {lang === "pt" ? "Outros suportes" : lang === "es" ? "Otros soportes" : "Other support"}
           </Button>
         </div>
@@ -405,7 +405,7 @@ const AcademicSupport = () => {
                   </p>
                 </div>
               </div>
-              <Button variant="outline" onClick={() => navigate("/suporte")} className="gap-2 shrink-0">
+              <Button variant="outline" to="/suporte" className="gap-2 shrink-0">
                 {lang === "pt" ? "Ir para Suporte PRO" : lang === "es" ? "Ir a Soporte PRO" : "Go to PRO Support"}
               </Button>
             </CardContent>
@@ -423,7 +423,7 @@ const AcademicSupport = () => {
                 ? "Inicia sesión para contactar al equipo."
                 : "Sign in to contact the team."}
             </p>
-            <Button onClick={() => navigate("/auth")}>
+            <Button to="/auth">
               {lang === "pt" ? "Entrar" : lang === "es" ? "Iniciar sesión" : "Sign in"}
             </Button>
           </div>

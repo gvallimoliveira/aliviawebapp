@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import logoAlivia from "@/assets/logo-alivia.png";
 import InstallAppDialog from "@/components/InstallAppDialog";
 import LanguageSelector from "@/components/LanguageSelector";
@@ -55,10 +55,10 @@ const Header = () => {
     // phones. Desktop keeps the translucent blurred look.
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 md:bg-background/80 md:backdrop-blur-md">
       <div className="container flex h-16 items-center justify-between overflow-visible">
-        <div className="flex items-center gap-2 cursor-pointer shrink-0 relative" onClick={() => go(user ? "/dashboard" : "/")}>
+        <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2 cursor-pointer shrink-0 relative">
           <img src={logoAlivia} alt="Aliv.iA" className="h-9" />
           <span className="hidden sm:inline text-xl font-bold text-foreground">Aliv.iA</span>
-        </div>
+        </Link>
 
         {/* Desktop nav */}
         <nav className="hidden items-center gap-6 md:flex">
@@ -68,11 +68,11 @@ const Header = () => {
           <a href="#how" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             {t("how.title")}
           </a>
-          <a href="/blog" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+          <Link to="/blog" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             {t("blog.title")}
-          </a>
-          <button
-            onClick={() => go("/profissionais")}
+          </Link>
+          <Link
+            to="/profissionais"
             onPointerEnter={preloadProfessionalLanding}
             onPointerDown={preloadProfessionalLanding}
             onFocus={preloadProfessionalLanding}
@@ -80,7 +80,7 @@ const Header = () => {
           >
             <Stethoscope className="h-3.5 w-3.5" />
             {t("nav.professional")}
-          </button>
+          </Link>
         </nav>
 
         {/* Actions + hamburger */}
@@ -102,7 +102,7 @@ const Header = () => {
                 </Button>
               </>
             ) : (
-              <Button variant="outline" size="sm" onClick={() => go("/auth")}>
+              <Button variant="outline" size="sm" to="/auth">
                 {t("nav.login")}
               </Button>
             )}

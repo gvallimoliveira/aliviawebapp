@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Link } from "react-router-dom";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 
@@ -34,10 +35,25 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  /** Navigation: renders a real <a href> (crawlable) with the button look. */
+  to?: string;
+  state?: unknown;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, to, state, ...props }, ref) => {
+    if (to) {
+      const { type: _type, disabled: _disabled, ...anchorProps } = props;
+      return (
+        <Link
+          to={to}
+          state={state}
+          className={cn(buttonVariants({ variant, size, className }))}
+          ref={ref as unknown as React.Ref<HTMLAnchorElement>}
+          {...(anchorProps as unknown as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        />
+      );
+    }
     const Comp = asChild ? Slot : "button";
     return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
   },

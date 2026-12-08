@@ -594,7 +594,7 @@ const ClinicSupport = () => {
       <Header />
       <main className="container py-12 md:py-20">
         {user && (
-          <Button variant="ghost" size="sm" className="gap-2 mb-4" onClick={() => navigate("/dashboard")}>
+          <Button variant="ghost" size="sm" className="gap-2 mb-4" to="/dashboard">
             <Building2 className="h-4 w-4" />
             Voltar ao Painel
           </Button>
@@ -626,11 +626,11 @@ const ClinicSupport = () => {
 
         {/* Quick links to landing & demo */}
         <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
-          <Button variant="outline" className="gap-2 rounded-xl" onClick={() => navigate("/clinica")}>
+          <Button variant="outline" className="gap-2 rounded-xl" to="/clinica">
             <Sparkles className="h-4 w-4" />
             Ver página da Clínica
           </Button>
-          <Button variant="outline" className="gap-2 rounded-xl" onClick={() => navigate("/clinica/demo")}>
+          <Button variant="outline" className="gap-2 rounded-xl" to="/clinica/demo">
             <UserCog className="h-4 w-4" />
             Experimentar demo
           </Button>
@@ -816,7 +816,7 @@ const ClinicSupport = () => {
             <p className="text-muted-foreground mb-4">
               IA, tratamentos, armazenamento, pesquisa de satisfação e white-label estão inclusos no plano da clínica.
             </p>
-            <Button onClick={() => navigate("/clinica#pricing")} className="gap-2 rounded-xl">
+            <Button to="/clinica#pricing" className="gap-2 rounded-xl">
               Ver planos e preços
             </Button>
           </CardContent>
@@ -828,7 +828,7 @@ const ClinicSupport = () => {
         ) : (
           <div className="text-center">
             <p className="text-muted-foreground mb-4">Faça login para abrir um chamado de suporte com nossa equipe.</p>
-            <Button onClick={() => navigate("/auth")} className="gap-2 rounded-xl">
+            <Button to="/auth" className="gap-2 rounded-xl">
               Entrar
             </Button>
           </div>
