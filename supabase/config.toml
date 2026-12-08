@@ -1,102 +1,71 @@
 project_id = "vjrtsqgnoeehviypkqrf"
 
-[functions.manage-vip-users]
-verify_jwt = false
-
-[functions.create-payment]
-verify_jwt = false
-
-[functions.verify-payment]
-verify_jwt = false
-
-[functions.generate-diagnosis]
-verify_jwt = false
-
-[functions.generate-treatment]
-verify_jwt = false
-
-[functions.send-follow-up]
-verify_jwt = false
-
-[functions.create-pro-subscription]
-verify_jwt = false
-
-[functions.check-pro-subscription]
-verify_jwt = false
-
-[functions.customer-portal]
-verify_jwt = false
-
-[functions.generate-blog-article]
-verify_jwt = false
-
-[functions.sitemap]
-verify_jwt = false
-
-[functions.create-pro-treatment-payment]
-verify_jwt = false
-
-[functions.send-push-notification]
-verify_jwt = false
-
-[functions.push-cron]
-verify_jwt = false
-
-[functions.stripe-webhook]
-verify_jwt = false
-
-[functions.create-pro-lifetime-treatment]
-verify_jwt = false
-
-[functions.cleanup-pending-assessments]
-verify_jwt = false
-
-[functions.generate-evolution-summary]
-verify_jwt = false
-
-[functions.create-clinic-subscription]
-verify_jwt = false
-
-[functions.check-clinic-subscription]
-verify_jwt = false
-
-[functions.accept-clinic-invite]
-verify_jwt = false
-
-[functions.s]
-verify_jwt = false
-
-[functions.youtube-resolve]
-verify_jwt = false
-
-[functions.suggest-functional-tests]
-verify_jwt = false
-
-[functions.admin-ai-usage-stats]
-verify_jwt = false
-
-[functions.create-ai-credits-checkout]
-verify_jwt = false
-
-[functions.admin-manage-subscription]
-verify_jwt = false
-
-[functions.notify-admin]
-verify_jwt = false
-
-[functions.notify-admin-support]
-verify_jwt = false
-
-
-
-[functions.notify-user]
-verify_jwt = false
-
-[functions.admin-dsr-account]
-verify_jwt = false
-
-[functions.account-self-delete]
-verify_jwt = false
-
-[functions.exercise-video-audit]
-verify_jwt = false
+[functions]
+  [functions.accept-clinic-invite]
+    verify_jwt = false
+  [functions.account-self-delete]
+    verify_jwt = false
+  [functions.admin-ai-usage-stats]
+    verify_jwt = false
+  [functions.admin-dsr-account]
+    verify_jwt = false
+  [functions.admin-manage-subscription]
+    verify_jwt = false
+  [functions.auth-email-hook]
+    verify_jwt = false
+  [functions.check-clinic-subscription]
+    verify_jwt = false
+  [functions.check-pro-subscription]
+    verify_jwt = false
+  [functions.cleanup-pending-assessments]
+    verify_jwt = false
+  [functions.create-ai-credits-checkout]
+    verify_jwt = false
+  [functions.create-clinic-subscription]
+    verify_jwt = false
+  [functions.create-payment]
+    verify_jwt = false
+  [functions.create-pro-lifetime-treatment]
+    verify_jwt = false
+  [functions.create-pro-subscription]
+    verify_jwt = false
+  [functions.create-pro-treatment-payment]
+    verify_jwt = false
+  [functions.customer-portal]
+    verify_jwt = false
+  [functions.exercise-video-audit]
+    verify_jwt = false
+  [functions.generate-blog-article]
+    verify_jwt = false
+  [functions.generate-diagnosis]
+    verify_jwt = false
+  [functions.generate-evolution-summary]
+    verify_jwt = false
+  [functions.generate-treatment]
+    verify_jwt = false
+  [functions.manage-vip-users]
+    verify_jwt = false
+  [functions.notify-admin]
+    verify_jwt = false
+  [functions.notify-admin-support]
+    verify_jwt = false
+  [functions.notify-user]
+    verify_jwt = false
+  [functions.push-cron]
+    verify_jwt = false
+  [functions.s]
+    verify_jwt = false
+  [functions.send-follow-up]
+    verify_jwt = false
+  [functions.send-push-notification]
+    verify_jwt = false
+  [functions.sitemap]
+    verify_jwt = false
+  [functions.stripe-webhook]
+    verify_jwt = false
+  [functions.suggest-functional-tests]
+    verify_jwt = false
+  [functions.verify-payment]
+    verify_jwt = false
+  [functions.youtube-resolve]
+    verify_jwt = false
