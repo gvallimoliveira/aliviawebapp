@@ -4,7 +4,7 @@
 - [x] Textos pt/en/es, oito blocos, prova entre consultas, STEPS técnico/leigo e mensal R$ 97 / anual R$ 804 com capacidade de IA em janela.
 - [x] Nota PEDro removida das landings e ajudas públicas; ferramenta interna preservada. Snapshot PRO e FAQ sincronizados.
 - [x] Navegador 1280/440: oito blocos, preços, IA, demonstração, FAQ/JSON-LD e ausência de rolagem lateral. EN/ES e páginas públicas conferidas; entrada do teste preserva mensal/trial sem cobrança. 17 testes aprovados; sem entrega de prints por bloco.
-- [ ] Publicação aguarda conferência do Guilherme.
+- [ ] Ajustes finais de 09/12: H1 exclusivo, "boa parte da consulta", teste com cartão, texto de prevenção e rótulo 08 do FAQ; sincronizar HTML estático, conferir e publicar.
 
 ## Liberação ao concluir avaliação/reavaliação (pedido de 08/12, 18h35)
 - [x] Confirmação depois de salvar avaliações novas e pré-avaliações concluídas; “Agora não” mantém privada e “Liberar resumo” afeta somente o ID salvo. Edição de concluída não repete o aviso; falha mantém privada e permite tentar de novo.
