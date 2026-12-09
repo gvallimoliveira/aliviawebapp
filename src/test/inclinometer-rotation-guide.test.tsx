@@ -56,16 +56,19 @@ describe('explicit rotation reference across entries', () => {
   it('follows the test when its preset changes and keeps a manual choice otherwise', () => {
     const { rerender } = render(<Inclinometer preset={sensorPreset('lunge')} />);
     expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Em pé/);
-    rerender(<Inclinometer preset={sensorPreset('knee_flexion')} />);
-    expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Deitado/);
+    rerender(<Inclinometer preset={sensorPreset('cervical_rotation')} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent('Rotação');
+    // A test with several ways of measuring decides nothing: the type in use stays.
     rerender(<Inclinometer preset={sensorPreset('shoulder_er')} />);
     expect(screen.getByTestId('mode-summary')).toHaveTextContent('Rotação');
-    // The examiner disagrees and changes it by hand: the next test with the same preset must not undo that.
+    rerender(<Inclinometer preset={sensorPreset('hip_ir')} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Em pé/);
+    // The examiner changes it by hand: a test with the same preset must not undo that.
     fireEvent.click(screen.getByRole('button', { name: pt['inclinometer.settings'] }));
-    fireEvent.click(screen.getByRole('button', { name: 'Inclinação' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Deitado' }));
     fireEvent.click(screen.getByRole('button', { name: pt['inclinometer.settings_done'] }));
-    rerender(<Inclinometer preset={sensorPreset('shoulder_ir')} />);
-    expect(screen.getByTestId('mode-summary')).toHaveTextContent('Inclinação');
+    rerender(<Inclinometer preset={sensorPreset('lunge')} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Deitado/);
     // No test chosen decides nothing.
     rerender(<Inclinometer preset={null} />);
     expect(screen.getByTestId('mode-summary')).toHaveTextContent('Inclinação');

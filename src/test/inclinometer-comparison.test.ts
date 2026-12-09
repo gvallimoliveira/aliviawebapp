@@ -172,15 +172,15 @@ describe('side-to-side inclinometer tests', () => {
     expect(readComparison({ getItem: () => JSON.stringify({ enabled: false, tests: [{ id: 1, left: cap(38) }] }) }).enabled).toBe(false);
     expect(readComparison({ getItem: () => JSON.stringify({ enabled: false, tests: [] }) }).enabled).toBe(false);
   });
-  it('opens each test in the measurement type it uses and presets the edge only where asked', () => {
+  it('presets the sensor only for the tests with one usual way of measuring', () => {
     expect(sensorPreset('lunge')).toEqual({ mode: 'inclination', edge: 'long' });
-    expect(sensorPreset('knee_flexion')).toEqual({ mode: 'inclination', edge: 'short' });
-    expect(sensorPreset('hip_ir')).toEqual({ mode: 'rotation' });
+    // Prone hip internal rotation: phone upright on the leg, reading the tibia against gravity.
+    expect(sensorPreset('hip_ir')).toEqual({ mode: 'inclination', edge: 'long' });
     expect(sensorPreset('cervical_rotation')).toEqual({ mode: 'rotation' });
-    expect(sensorPreset('shoulder_flexion')).toEqual({ mode: 'inclination' });
-    // No test chosen: nothing is decided for the examiner.
-    expect(sensorPreset(undefined)).toBeNull();
+    // Tests that can be done in several ways, and no test at all, decide nothing for the examiner.
+    for (const label of ['hip_er', 'shoulder_ir', 'shoulder_er', 'thoracic_rotation', 'knee_flexion', 'shoulder_flexion', 'flexion', undefined] as const) expect(sensorPreset(label)).toBeNull();
     expect(sensorPresetForName('Rotação cervical · Esquerda')).toEqual({ mode: 'rotation' });
+    expect(sensorPresetForName('Rotação interna de quadril · Direita')).toBeNull();
     expect(sensorPresetForName('Lunge · Direita')).toBeNull();
   });
   it('offers every nameable test exactly once in the selector', () => {

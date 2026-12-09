@@ -24,22 +24,19 @@ export const TEST_GROUPS: readonly { group: 'ankle' | 'knee' | 'hip' | 'shoulder
   { group: 'spine', labels: ['cervical_rotation', 'thoracic_rotation'] },
   { group: 'other', labels: ['flexion', 'extension'] },
 ];
-// Choosing a test opens the sensor in the measurement type that test uses, so the examiner does not decide twice.
-// It is a starting point only: Settings can change it, and each capture stores the method actually used. The
-// contact edge is preset only where the examiner asked for it; the patient's position is never assumed.
+// Only tests with one usual way of measuring preset the sensor (owner's clinical call): lunge and prone hip
+// internal rotation read the tibia against gravity with the phone upright, cervical rotation reads heading.
+// Every other test can be done in several ways and decides nothing, so the examiner's current choice stays.
+// A preset is a starting point: Settings can change it, and each capture stores the method actually used.
 export type SensorPreset = { mode: MeasurementMode; edge?: ContactEdge };
-const ROTATION_TESTS: readonly TestLabel[] = ['hip_ir', 'hip_er', 'shoulder_ir', 'shoulder_er', 'cervical_rotation', 'thoracic_rotation'];
 export function sensorPreset(label?: TestLabel): SensorPreset | null {
-  if (!label) return null;
-  if (ROTATION_TESTS.includes(label)) return { mode: 'rotation' };
-  if (label === 'lunge') return { mode: 'inclination', edge: 'long' };
-  if (label === 'knee_flexion') return { mode: 'inclination', edge: 'short' };
-  return { mode: 'inclination' };
+  if (label === 'lunge' || label === 'hip_ir') return { mode: 'inclination', edge: 'long' };
+  if (label === 'cervical_rotation') return { mode: 'rotation' };
+  return null;
 }
-// Mobility-table rows are free text: only a row that names a rotation opens in rotation, anything else keeps
-// the examiner's current choice.
+// Mobility-table rows are free text: only a row naming a cervical rotation opens in rotation.
 export const sensorPresetForName = (name: string): SensorPreset | null =>
-  /rota[cç][aã]o|rotation|rotaci[oó]n/i.test(name) ? { mode: 'rotation' } : null;
+  /rota[cç][aã]o|rotation|rotaci[oó]n/i.test(name) && /cervical/i.test(name) ? { mode: 'rotation' } : null;
 export const isTestLabel = (value: unknown): value is TestLabel => value === 'cervical_tilt' ||
   (TEST_LABELS as readonly unknown[]).includes(value) ||
   JOINTS.some(joint => JOINT_MOVEMENTS.some(movement => value === jointLabel(movement, joint)));

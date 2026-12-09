@@ -2,10 +2,10 @@
 
 ## Inclinômetro limpo (pedido de 08/12, 22h30)
 - [x] Aviso "Sem leitura válida do sensor" só depois de tocar em Ativar sem leitura; ao abrir, só o botão.
-- [x] O teste define Inclinação/Rotação (Lunge borda Em pé, Flexão de joelho borda Deitado); nas janelas da avaliação e do prontuário, linha com "rotação" no nome abre em Rotação.
+- [x] Só Lunge, RI de quadril (inclinação, celular em pé) e rotação cervical (rotação) ajustam o tipo de medida; os demais testes não mudam nada. Nas janelas da avaliação e do prontuário, só linha com "rotação cervical" abre em Rotação.
 - [x] Tipo de medida, borda, plano e mostrador no painel Ajustes (engrenagem); seletor "Teste" por extenso no lugar dos chips; explicações no (i), reescrito curto. Ajuda pt/en/es atualizada.
 - [x] Conferido em 440 e 1280 px na página gratuita; janelas clínicas por testes de integração.
-- [ ] Guilherme: responder se RI/RE de quadril e ombro abrem em Rotação (em uso) ou Inclinação; conferir no iPhone físico. Não publicado.
+- [ ] Guilherme: conferir no iPhone físico. Não publicado.
 
 ## Landing PRO — oito blocos aprovados (08/12, 20h03)
 - [x] Textos pt/en/es, oito blocos, prova entre consultas, STEPS técnico/leigo e mensal R$ 97 / anual R$ 804 com capacidade de IA em janela.
