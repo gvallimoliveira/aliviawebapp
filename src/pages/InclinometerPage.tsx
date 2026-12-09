@@ -44,6 +44,12 @@ export default function InclinometerPage() {
   });
   const [justSaved, setJustSaved] = useState<{ index: number; side: MeasurementSide } | null>(null);
   const lastCapture = useRef(0);
+  // Counts the examiner's own changes of test (not the automatic advance after a capture): each one resets the sensor method.
+  const [testPick, setTestPick] = useState(0);
+  const pickedTest = (next: ComparisonState) => {
+    if (next.active !== comparison.active || next.tests[next.active]?.label !== comparison.tests[comparison.active]?.label) setTestPick(count => count + 1);
+    storeComparison(next);
+  };
   const storeComparison = (next: ComparisonState) => {
     setComparison(next);
     try { window.sessionStorage.setItem(COMPARISON_KEY, JSON.stringify(next)); setStorageFailed(false); }
@@ -117,8 +123,8 @@ export default function InclinometerPage() {
       <div className={`grid grid-cols-2 rounded-lg border border-border ${comparison.enabled ? 'mb-2 p-0.5' : 'mb-4 p-1'}`} role="group" aria-label={s('view')}>
         {([true, false] as const).map(enabled => <Button key={String(enabled)} type="button" size="sm" className={comparison.enabled ? 'h-8' : undefined} variant={comparison.enabled === enabled ? 'secondary' : 'ghost'} aria-pressed={comparison.enabled === enabled} onClick={() => storeComparison({ ...comparison, enabled })}>{s(enabled ? 'view_compare' : 'view_free')}</Button>)}
       </div>
-      <Inclinometer onCapture={capture} continuous={comparison.enabled} preset={comparison.enabled ? sensorPreset(comparison.tests[comparison.active]?.label) : null} helpNote={s(comparison.enabled ? 'compare_notice' : 'temporary_notice')} />
-      {comparison.enabled && <ComparisonPanel state={comparison} onChange={storeComparison} onRemove={() => { setJustSaved(null); storeComparison(removeTest(comparison)); }} justSaved={justSaved} storageFailed={storageFailed} />}
+      <Inclinometer onCapture={capture} continuous={comparison.enabled} preset={comparison.enabled ? sensorPreset(comparison.tests[comparison.active]?.label) : null} resetKey={testPick} helpNote={s(comparison.enabled ? 'compare_notice' : 'temporary_notice')} />
+      {comparison.enabled && <ComparisonPanel state={comparison} onChange={pickedTest} onRemove={() => { setJustSaved(null); pickedTest(removeTest(comparison)); }} justSaved={justSaved} storageFailed={storageFailed} />}
       {!comparison.enabled && measurements.length > 0 && <section className="mt-5 border-t border-border pt-3" aria-label={s('temporary_title')}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">{s('temporary_title')}</h2>

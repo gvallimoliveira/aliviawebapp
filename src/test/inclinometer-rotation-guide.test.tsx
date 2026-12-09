@@ -73,6 +73,27 @@ describe('explicit rotation reference across entries', () => {
     rerender(<Inclinometer preset={null} />);
     expect(screen.getByTestId('mode-summary')).toHaveTextContent('Inclinação');
   });
+  it('resets the method when the examiner picks another test, or applies that test\'s preset', () => {
+    const { rerender } = render(<Inclinometer preset={sensorPreset('cervical_rotation')} resetKey={0} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent('Rotação');
+    // Another test without a preset: back to the default instead of inheriting rotation.
+    rerender(<Inclinometer preset={sensorPreset('shoulder_er')} resetKey={1} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Em pé/);
+    // Manual settings for this test...
+    fireEvent.click(screen.getByRole('button', { name: pt['inclinometer.settings'] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Deitado' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lateral' }));
+    fireEvent.click(screen.getByRole('button', { name: pt['inclinometer.settings_done'] }));
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Deitado · Lateral/);
+    // ...survive the automatic advance after a capture (same pick count)...
+    rerender(<Inclinometer preset={sensorPreset('shoulder_ir')} resetKey={1} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Deitado · Lateral/);
+    // ...and are dropped when the examiner picks another test, including one of the three preset tests.
+    rerender(<Inclinometer preset={sensorPreset('hip_ir')} resetKey={2} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Em pé$/);
+    rerender(<Inclinometer preset={sensorPreset('cervical_rotation')} resetKey={3} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent('Rotação');
+  });
   it('shows no sensor error before the examiner tries to activate', () => {
     render(<Inclinometer />);
     expect(screen.queryByText(pt['inclinometer.unavailable'])).toBeNull();

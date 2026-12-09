@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Crosshair, Pause, Play, Copy, Settings, Smartphone, RotateCcw, Info, Check, ArrowDownToLine, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -21,8 +21,9 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
 
 // continuous: Hold records the capture and keeps reading, so consecutive captures need no Continue tap.
 // preset: the measurement type (and, where set, the edge) of the test in use; Settings can still change it.
+// resetKey: changes when the examiner picks another test; the sensor goes to that test's preset or back to the default.
 // helpNote: extra line for the help dialog, so the measuring screen carries no explanatory paragraph.
-export default function Inclinometer({ onApply, onCapture, targetLabel, continuous = false, preset = null, helpNote }: { onApply?: (degrees: number) => void; onCapture?: (measurement: TemporaryMeasurement) => void; targetLabel?: string; continuous?: boolean; preset?: SensorPreset | null; helpNote?: string }) {
+export default function Inclinometer({ onApply, onCapture, targetLabel, continuous = false, preset = null, resetKey, helpNote }: { onApply?: (degrees: number) => void; onCapture?: (measurement: TemporaryMeasurement) => void; targetLabel?: string; continuous?: boolean; preset?: SensorPreset | null; resetKey?: number; helpNote?: string }) {
   const { t } = useLanguage();
   const s = (key: string) => t(`inclinometer.${key}`);
   const [mode, setMode] = useState<MeasurementMode>(preset?.mode ?? 'inclination');
@@ -39,6 +40,14 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
     setMode(presetMode);
     if (presetEdge) setEdge(presetEdge);
   }, [presetMode, presetEdge]);
+  // Picking another test never inherits the previous test's manual settings: preset, or the default method.
+  const firstKey = useRef(resetKey);
+  useEffect(() => {
+    if (resetKey === firstKey.current) return;
+    firstKey.current = undefined;
+    setMode(presetMode ?? 'inclination'); setEdge(presetEdge ?? 'long'); setPlaneMode('auto');
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the preset of the test just picked
+  }, [resetKey]);
   const sensor = useInclinometer(mode, edge, planeMode);
   const shownPlane = planeMode === 'auto' ? sensor.lockedPlane : planeMode;
   const value = sensor.angle == null ? null : roundMeasurement(sensor.angle);

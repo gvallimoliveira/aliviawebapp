@@ -5,6 +5,7 @@
 - [x] Só Lunge, RI de quadril (inclinação, celular em pé) e rotação cervical (rotação) ajustam o tipo de medida; os demais testes não mudam nada. Nas janelas da avaliação e do prontuário, só linha com "rotação cervical" abre em Rotação.
 - [x] Tipo de medida, borda, plano e mostrador no painel Ajustes (engrenagem); seletor "Teste" por extenso no lugar dos chips; explicações no (i), reescrito curto. Ajuda pt/en/es atualizada.
 - [x] Conferido em 440 e 1280 px na página gratuita; janelas clínicas por testes de integração.
+- [x] Trocar de teste reseta o modo de medição (padrão ou ajuste dos três testes); a passagem automática após Congelar mantém o ajuste manual.
 - [ ] Guilherme: conferir no iPhone físico. Não publicado.
 
 ## Landing PRO — oito blocos aprovados (08/12, 20h03)
