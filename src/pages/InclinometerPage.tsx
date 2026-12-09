@@ -109,8 +109,7 @@ export default function InclinometerPage() {
     </header>
     <div className={`mx-auto max-w-md px-5 ${comparison.enabled ? 'pt-2' : 'pt-5'}`}>
       <div className={`flex flex-wrap items-end justify-between gap-x-2 gap-y-1 ${comparison.enabled ? 'mb-2' : 'mb-5'}`}>
-        <p className="w-full text-xs font-medium text-primary">Aliv.iA · {s('free')}{ready && !user ? ` · ${s('no_login')}` : ''}</p>
-        <h1 className="w-full text-lg font-semibold leading-tight">{s('h1')}</h1>
+        <h1 className="w-full text-lg font-semibold leading-tight">{s('title')}</h1>
         {ready && (user
           ? <span className="flex items-center gap-1 pb-1 text-xs text-muted-foreground"><CircleCheck className="h-3.5 w-3.5 text-primary" />{s('signed_in')}</span>
           : <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5"><Link to={signInPath} title={s('sign_in_hint')}><LogIn className="h-4 w-4" />{s('sign_in')}</Link></Button>)}
