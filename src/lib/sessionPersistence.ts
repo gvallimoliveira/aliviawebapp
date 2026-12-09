@@ -9,12 +9,21 @@
  *    usuário numa tela profunda (marcador gravado em `pagehide`/`freeze`).
  *    Navegar normalmente entre telas nunca reescreve a URL.
  *  - Janela curta (30 min). Nada de trazer de volta rota de horas atrás.
+ *
+ * Regras de dezembro/2026 (a home pública estava "pulando" para a última
+ * página em navegador comum, inclusive para quem vinha de anúncio/busca):
+ *  - Restaurar só no app instalado (display-mode standalone ou
+ *    `navigator.standalone` no iOS). No navegador, a home abre a home.
+ *  - Nunca gravar nem restaurar página pública (lista de `publicRoutes`),
+ *    página 404 ou endereço com parâmetro de campanha (utm_, gclid…).
  *  - O patch de `history` é único e emite `alivia:navigation`, para que
  *    outros módulos (ex. versionChecker) escutem em vez de patchar de novo.
  *
  * This module deliberately does NOT touch service workers, caches, or
  * Supabase auth storage. See mem://constraints/auth-stability.
  */
+
+import { robotsFor } from "./publicRoutes";
 
 const KEY = "alivia:last-session";
 const UNLOAD_KEY = "alivia:last-session:unloaded-at";
@@ -52,6 +61,32 @@ const NEVER_RESTORE_PREFIXES = [
   "/", // landing/gateway — no point restoring it
 ];
 
+// Campaign / ad-click parameters: such a visit must see the page it asked for.
+const TRACKING_PARAM = /[?&](utm_[^=&]*|gclid|gbraid|wbraid|fbclid)=/i;
+// Addresses that rendered the "not found" page during this run.
+const notFoundPaths = new Set<string>();
+
+/** True only when running as an installed app (home-screen icon), never in a browser tab. */
+export const isInstalledApp = (): boolean => {
+  if (typeof window === "undefined") return false;
+  try {
+    if ((navigator as Navigator & { standalone?: boolean }).standalone === true) return true;
+    return typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches;
+  } catch {
+    return false;
+  }
+};
+
+/** Only internal app screens are worth coming back to. */
+const isRestorable = (path: string, search: string): boolean => {
+  if (!path || FRESH_BOOT_PATHS.has(path)) return false;
+  if (NEVER_RESTORE_PREFIXES.some((p) => p !== "/" && path.startsWith(p))) return false;
+  if (robotsFor(path) === "index, follow") return false; // public sales/help pages and blog posts
+  if (notFoundPaths.has(path)) return false;
+  if (TRACKING_PARAM.test(search || "")) return false;
+  return true;
+};
+
 interface StoredSession {
   path: string;
   search: string;
@@ -64,7 +99,7 @@ const read = (): StoredSession | null => {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredSession;
-    if (!parsed?.path || typeof parsed.savedAt !== "number") return null;
+    if (typeof parsed?.path !== "string" || typeof parsed.savedAt !== "number") return null;
     if (Date.now() - parsed.savedAt > TTL_MS) {
       localStorage.removeItem(KEY);
       return null;
@@ -86,7 +121,7 @@ const write = (data: StoredSession) => {
 export const saveCurrentLocation = (draft?: unknown) => {
   if (typeof window === "undefined") return;
   const path = window.location.pathname;
-  if (FRESH_BOOT_PATHS.has(path) || NEVER_RESTORE_PREFIXES.some((p) => p !== "/" && path.startsWith(p))) {
+  if (!isRestorable(path, window.location.search)) {
     // Don't overwrite a useful saved spot with a non-restorable one
     return;
   }
@@ -128,6 +163,18 @@ export const clearSession = () => {
   }
 };
 
+/**
+ * Called by the "not found" page: that address is never stored nor restored.
+ * A draft saved alongside it is kept, without the address.
+ */
+export const forgetNotFoundLocation = (path: string) => {
+  notFoundPaths.add(path);
+  const existing = read();
+  if (!existing || existing.path !== path) return;
+  if (existing.draft === undefined) clearSession();
+  else write({ ...existing, path: "", search: "" });
+};
+
 const markUnloaded = () => {
   try {
     const path = window.location.pathname;
@@ -158,6 +205,11 @@ const consumeUnloadMark = (): number | null => {
 export const getRestoreTarget = (): string | null => {
   if (typeof window === "undefined") return null;
   const currentPath = window.location.pathname;
+  // A browser tab always opens the address it asked for.
+  if (!isInstalledApp()) {
+    consumeUnloadMark();
+    return null;
+  }
   // Only restore if we landed on a "fresh boot" entry point.
   if (!FRESH_BOOT_PATHS.has(currentPath)) {
     consumeUnloadMark();
@@ -167,7 +219,7 @@ export const getRestoreTarget = (): string | null => {
   // Skip restore if the user explicitly came from a link (has utm_, ref, etc)
   // or hit the gateway from outside.
   const search = window.location.search;
-  if (search && /[?&](utm_|ref=|source=(?!pwa))/i.test(search)) {
+  if (search && (TRACKING_PARAM.test(search) || /[?&](ref=|source=(?!pwa))/i.test(search))) {
     consumeUnloadMark();
     return null;
   }
@@ -176,7 +228,7 @@ export const getRestoreTarget = (): string | null => {
   if (!unloadedAt || Date.now() - unloadedAt > UNLOAD_WINDOW_MS) return null;
 
   const stored = read();
-  if (!stored) return null;
+  if (!stored || !isRestorable(stored.path, stored.search)) return null;
   return `${stored.path}${stored.search || ""}`;
 };
 

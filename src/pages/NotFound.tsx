@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { applyRobots } from "@/lib/seo";
 import Footer from "@/components/Footer";
+import { forgetNotFoundLocation } from "@/lib/sessionPersistence";
 
 const COPY = {
   pt: { title: "Página não encontrada", text: "O endereço não existe ou mudou de lugar. Escolha por onde seguir:", pro: "Sou fisioterapeuta", clinic: "Tenho uma clínica", patient: "Estou com dor", home: "Voltar ao início" },
@@ -19,6 +20,8 @@ const NotFound = () => {
     document.title = `${c.title} | Aliv.iA`;
     // Unknown address: noindex and no canonical (the host cannot answer with a 404 status).
     applyRobots(location.pathname);
+    // Never bring a visitor back to an address that does not exist.
+    forgetNotFoundLocation(location.pathname);
   }, [location.pathname, c.title]);
 
   const card = "rounded-xl border border-border bg-card px-5 py-4 text-base font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary";
