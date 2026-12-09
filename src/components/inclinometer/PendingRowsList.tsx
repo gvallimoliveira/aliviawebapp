@@ -6,7 +6,7 @@ export default function PendingRowsList({ rows, nameOf, leftShort, rightShort }:
   return <ul data-testid="pending-rows" className="divide-y divide-border rounded-md border border-border text-sm">
     {rows.map((row, index) => <li key={index} className="flex items-center justify-between gap-3 px-3 py-2">
       <span className="min-w-0 break-words">{nameOf(row)}</span>
-      <span className="shrink-0 font-mono tabular-nums text-xs">{leftShort} {value(row.left)} · {rightShort} {value(row.right)}</span>
+      <span className="shrink-0 font-mono tabular-nums text-xs">{row.single != null ? value(row.single) : <>{leftShort} {value(row.left)} · {rightShort} {value(row.right)}</>}</span>
     </li>)}
   </ul>;
 }

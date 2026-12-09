@@ -19,6 +19,8 @@ export type RomRow = {
   joint: string;
   leftValue: string;
   rightValue: string;
+  /** Bilateral single measurement (KEPT); never split or assigned to a side. */
+  singleValue?: string;
 };
 
 export const EMPTY_ROM_ROW: RomRow = { joint: "", leftValue: "", rightValue: "" };
@@ -34,8 +36,9 @@ export const sanitizeRomRows = (rows: RomRow[] | undefined | null): RomRow[] => 
       joint: (r?.joint || "").trim(),
       leftValue: (r?.leftValue || "").trim(),
       rightValue: (r?.rightValue || "").trim(),
+      ...(r?.singleValue !== undefined ? { singleValue: (r.singleValue || "").trim() } : {}),
     }))
-    .filter((r) => r.joint || r.leftValue || r.rightValue);
+    .filter((r) => r.joint || r.leftValue || r.rightValue || r.singleValue);
 };
 
 type Lang = "pt" | "en" | "es" | string;
@@ -62,6 +65,8 @@ const STR: Record<string, Record<string, string>> = {
     fThomas: "Teste de Thomas (flexores do quadril)",
     fEly: "Teste de Ely (reto femoral)",
     fLunge: "Dorsiflexão em carga – lunge (°)",
+    fKept: "Déficit de extensão de joelho (KEPT)",
+    single: "Medida única",
     addRow: "Adicionar linha",
     removeRow: "Remover linha",
     empty: "Nenhum dado de mobilidade articular registrado.",
@@ -100,6 +105,8 @@ const STR: Record<string, Record<string, string>> = {
     fThomas: "Thomas test (hip flexors)",
     fEly: "Ely test (rectus femoris)",
     fLunge: "Weight-bearing lunge (°)",
+    fKept: "Knee extension deficit (KEPT)",
+    single: "Single measurement",
     addRow: "Add row",
     removeRow: "Remove row",
     empty: "No joint mobility data recorded.",
@@ -138,6 +145,8 @@ const STR: Record<string, Record<string, string>> = {
     fThomas: "Test de Thomas (flexores de cadera)",
     fEly: "Test de Ely (recto femoral)",
     fLunge: "Dorsiflexión en carga – lunge (°)",
+    fKept: "Déficit de extensión de rodilla (KEPT)",
+    single: "Medida única",
     addRow: "Agregar fila",
     removeRow: "Eliminar fila",
     empty: "Sin datos de movilidad articular registrados.",
@@ -206,7 +215,7 @@ export default function RomTable({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [importing, setImporting] = React.useState(false);
   const { t } = useLanguage();
-  const [measurementTarget, setMeasurementTarget] = React.useState<{ index: number; side: "leftValue" | "rightValue"; joint: string; priorValue: string } | null>(null);
+  const [measurementTarget, setMeasurementTarget] = React.useState<{ index: number; side: "leftValue" | "rightValue" | "singleValue"; joint: string; priorValue: string } | null>(null);
   const [replacement, setReplacement] = React.useState<number | null>(null);
   const latestRows = React.useRef(rows); latestRows.current = rows;
   const latestChange = React.useRef(onChange); latestChange.current = onChange;
@@ -217,30 +226,31 @@ export default function RomTable({
   const pendingName = (row: PendingRow) => !row.label ? "" : row.label === "lunge" ? s(lang, "fLunge") : t(`inclinometer.test_full_${row.label}`);
   const applyPending = () => {
     if (!pending || !latestChange.current || readOnly) return;
-    latestChange.current(mergePendingIntoRom(latestRows.current, pending.rows.map(row => ({ joint: pendingName(row), left: row.left, right: row.right }))));
+    latestChange.current(mergePendingIntoRom(latestRows.current, pending.rows.map(row => ({ joint: pendingName(row), left: row.left, right: row.right, single: row.single }))));
     discardPending(); setPullOpen(false);
     toast({ title: t("inclinometer.pull_done") });
   };
-  const beginMeasurement = (index: number, side: "leftValue" | "rightValue") => {
+  const beginMeasurement = (index: number, side: "leftValue" | "rightValue" | "singleValue") => {
     const row = rows[index];
     if (!row || !onChange) return;
-    setMeasurementTarget({ index, side, joint: row.joint, priorValue: row[side] });
+    setMeasurementTarget({ index, side, joint: row.joint, priorValue: row[side] ?? "" });
   };
   const applyMeasurement = (degrees: number, confirmed = false) => {
     const target = measurementTarget;
     if (!target || !latestChange.current || readOnly) return;
     const current = latestRows.current[target.index];
-    if (!current || current.joint !== target.joint || current[target.side] !== target.priorValue) {
+    const currentValue = current?.[target.side] ?? "";
+    if (!current || current.joint !== target.joint || currentValue !== target.priorValue) {
       toast({ title: t("inclinometer.stale"), variant: "destructive" });
       setReplacement(null); setMeasurementTarget(null); return;
     }
-    if (current[target.side].trim() && !confirmed) { setReplacement(degrees); return; }
+    if (currentValue.trim() && !confirmed) { setReplacement(degrees); return; }
     latestChange.current(latestRows.current.map((row, i) => i === target.index ? { ...row, [target.side]: `${degrees}°` } : row));
     setReplacement(null); setMeasurementTarget(null);
   };
-  const measureButton = (index: number, side: "leftValue" | "rightValue") => (
+  const measureButton = (index: number, side: "leftValue" | "rightValue" | "singleValue") => (
     <Button type="button" variant="ghost" size="icon" className="h-9 w-8 shrink-0 text-primary" disabled={!onChange}
-      aria-label={`${t("inclinometer.measure")} — ${s(lang, side === "leftValue" ? "colLeft" : "colRight")} ${rows[index]?.joint || index + 1}`}
+      aria-label={`${t("inclinometer.measure")} — ${s(lang, side === "singleValue" ? "single" : side === "leftValue" ? "colLeft" : "colRight")} ${rows[index]?.joint || index + 1}`}
       title={t("inclinometer.measure")} onClick={() => beginMeasurement(index, side)}><Gauge className="h-4 w-4" /></Button>
   );
 
@@ -303,6 +313,14 @@ export default function RomTable({
     }
   };
 
+  const applySingleSuggestion = (label: string) => {
+    if (!onChange) return;
+    const row: RomRow = { joint: label, leftValue: "", rightValue: "", singleValue: "" };
+    const idx = rows.findIndex(r => !r.joint.trim() && !r.leftValue.trim() && !r.rightValue.trim() && !r.singleValue?.trim());
+    if (idx === -1) onChange([...rows, row]);
+    else onChange(rows.map((current, i) => i === idx ? row : current));
+  };
+
   // ── Read-only display ──
   if (readOnly) {
     const cleaned = sanitizeRomRows(rows);
@@ -345,24 +363,17 @@ export default function RomTable({
                       <span data-testid="rom-difference" className="block text-[11px] leading-snug text-muted-foreground">{romDifferenceText(r, lang)}</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-center">
-                    {r.leftValue ? (
-                      <Badge variant="secondary" className="font-mono">
-                        {r.leftValue}
-                      </Badge>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2 text-center">
-                    {r.rightValue ? (
-                      <Badge variant="secondary" className="font-mono">
-                        {r.rightValue}
-                      </Badge>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </td>
+                  {r.singleValue !== undefined ? <td colSpan={2} className="px-3 py-2 text-center">
+                    <Badge variant="secondary" className="font-mono">{r.singleValue || "—"}</Badge>
+                    <span className="ml-2 text-[11px] text-muted-foreground">{s(lang, "single")}</span>
+                  </td> : <>
+                    <td className="px-3 py-2 text-center">
+                      {r.leftValue ? <Badge variant="secondary" className="font-mono">{r.leftValue}</Badge> : <span className="text-muted-foreground">—</span>}
+                    </td>
+                    <td className="px-3 py-2 text-center">
+                      {r.rightValue ? <Badge variant="secondary" className="font-mono">{r.rightValue}</Badge> : <span className="text-muted-foreground">—</span>}
+                    </td>
+                  </>}
                 </tr>
               ))}
             </tbody>
@@ -447,6 +458,7 @@ export default function RomTable({
             {label}
           </button>
         ))}
+        <button type="button" onClick={() => applySingleSuggestion(s(lang, "fKept"))} className="px-2 py-0.5 rounded-full text-[11px] border border-border bg-background hover:border-primary/50 hover:bg-primary/5 text-foreground transition-colors">{s(lang, "fKept")}</button>
       </div>
 
       {/* Header (desktop only) */}
@@ -468,21 +480,29 @@ export default function RomTable({
                 placeholder={s(lang, "placeholderJoint")}
                 className="h-9 text-sm"
               />
-              <div className="grid grid-cols-[1fr_1fr_36px] gap-1.5 items-center">
-                <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
-                  value={row.leftValue}
-                  onChange={(e) => update(i, "leftValue", e.target.value)}
-                  placeholder={`${s(lang, "colLeft")}`}
+              <div className={cn("gap-1.5 items-center", row.singleValue !== undefined ? "grid grid-cols-[1fr_36px]" : "grid grid-cols-[1fr_1fr_36px]")}>
+                {row.singleValue !== undefined ? <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
+                  value={row.singleValue}
+                  onChange={(e) => update(i, "singleValue", e.target.value)}
+                  placeholder={s(lang, "single")}
                   inputMode="text"
                   className="h-9 text-sm text-center font-mono"
-                />{measureButton(i, "leftValue")}</div>
-                <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
-                  value={row.rightValue}
-                  onChange={(e) => update(i, "rightValue", e.target.value)}
-                  placeholder={`${s(lang, "colRight")}`}
-                  inputMode="text"
-                  className="h-9 text-sm text-center font-mono"
-                />{measureButton(i, "rightValue")}</div>
+                />{measureButton(i, "singleValue")}</div> : <>
+                  <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
+                    value={row.leftValue}
+                    onChange={(e) => update(i, "leftValue", e.target.value)}
+                    placeholder={`${s(lang, "colLeft")}`}
+                    inputMode="text"
+                    className="h-9 text-sm text-center font-mono"
+                  />{measureButton(i, "leftValue")}</div>
+                  <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
+                    value={row.rightValue}
+                    onChange={(e) => update(i, "rightValue", e.target.value)}
+                    placeholder={`${s(lang, "colRight")}`}
+                    inputMode="text"
+                    className="h-9 text-sm text-center font-mono"
+                  />{measureButton(i, "rightValue")}</div>
+                </>}
                 <Button
                   type="button"
                   variant="ghost"
@@ -508,20 +528,28 @@ export default function RomTable({
                 placeholder={s(lang, "placeholderJoint")}
                 className="h-9 text-sm"
               />
-              <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
-                value={row.leftValue}
-                onChange={(e) => update(i, "leftValue", e.target.value)}
-                placeholder={s(lang, "placeholderValue")}
+              {row.singleValue !== undefined ? <div className="col-span-2 flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
+                value={row.singleValue}
+                onChange={(e) => update(i, "singleValue", e.target.value)}
+                placeholder={s(lang, "single")}
                 inputMode="text"
                 className="h-9 text-sm text-center font-mono"
-              />{measureButton(i, "leftValue")}</div>
-              <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
-                value={row.rightValue}
-                onChange={(e) => update(i, "rightValue", e.target.value)}
-                placeholder={s(lang, "placeholderValue")}
-                inputMode="text"
-                className="h-9 text-sm text-center font-mono"
-              />{measureButton(i, "rightValue")}</div>
+              />{measureButton(i, "singleValue")}</div> : <>
+                <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
+                  value={row.leftValue}
+                  onChange={(e) => update(i, "leftValue", e.target.value)}
+                  placeholder={s(lang, "placeholderValue")}
+                  inputMode="text"
+                  className="h-9 text-sm text-center font-mono"
+                />{measureButton(i, "leftValue")}</div>
+                <div className="flex min-w-0 items-center rounded-md border border-input [&_input]:border-0 [&_input]:min-w-0"><Input
+                  value={row.rightValue}
+                  onChange={(e) => update(i, "rightValue", e.target.value)}
+                  placeholder={s(lang, "placeholderValue")}
+                  inputMode="text"
+                  className="h-9 text-sm text-center font-mono"
+                />{measureButton(i, "rightValue")}</div>
+              </>}
               <Button
                 type="button"
                 variant="ghost"
@@ -542,7 +570,7 @@ export default function RomTable({
       </div>
 
       <InclinometerDialog open={measurementTarget != null} onOpenChange={(open) => { if (!open) { setMeasurementTarget(null); setReplacement(null); } }}
-        targetLabel={measurementTarget ? `${measurementTarget.joint || s(lang, "colJoint")} · ${s(lang, measurementTarget.side === "leftValue" ? "colLeft" : "colRight")}` : ""}
+        targetLabel={measurementTarget ? `${measurementTarget.joint || s(lang, "colJoint")}${measurementTarget.side === "singleValue" ? "" : ` · ${s(lang, measurementTarget.side === "leftValue" ? "colLeft" : "colRight")}`}` : ""}
         onApply={applyMeasurement} />
       <Dialog open={pullOpen && pending != null} onOpenChange={setPullOpen}>
         <DialogContent>

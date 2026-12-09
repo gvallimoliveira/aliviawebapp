@@ -177,11 +177,13 @@ describe('side-to-side inclinometer tests', () => {
     // Prone hip internal rotation: phone upright on the leg, reading the tibia against gravity.
     expect(sensorPreset('hip_ir')).toEqual({ mode: 'inclination', edge: 'long' });
     expect(sensorPreset('cervical_rotation')).toEqual({ mode: 'rotation' });
+    expect(sensorPreset('knee_kept')).toEqual({ mode: 'inclination', edge: 'long', reference: 'horizontal' });
     // Tests that can be done in several ways, and no test at all, decide nothing for the examiner.
     for (const label of ['hip_er', 'shoulder_ir', 'shoulder_er', 'thoracic_rotation', 'knee_flexion', 'shoulder_flexion', 'flexion', undefined] as const) expect(sensorPreset(label)).toBeNull();
     expect(sensorPresetForName('Rotação cervical · Esquerda')).toEqual({ mode: 'rotation' });
     expect(sensorPresetForName('Rotação interna de quadril · Direita')).toBeNull();
     expect(sensorPresetForName('Lunge · Direita')).toBeNull();
+    expect(sensorPresetForName('Déficit de extensão de joelho (KEPT)')).toEqual({ mode: 'inclination', edge: 'long', reference: 'horizontal' });
   });
   it('offers every nameable test exactly once in the selector', () => {
     const offered = TEST_GROUPS.flatMap(group => group.labels);

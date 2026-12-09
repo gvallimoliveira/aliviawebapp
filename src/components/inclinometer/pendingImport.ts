@@ -1,14 +1,14 @@
 import { normalizeMovementKey } from '@/lib/movementNormalize';
-import { isTestLabel, type ComparisonState, type TestLabel } from './comparisonTests';
+import { isSingleMeasurement, isTestLabel, type ComparisonState, type TestLabel } from './comparisonTests';
 import type { TemporaryMeasurement } from './temporaryMeasurements';
 
 // Bridge from the public tool to the ROM table of whichever patient the professional opens next.
 // It carries angles only (never a patient), is bound to the signed-in user and expires, so a
 // forgotten package cannot reach another account or a later working day.
-export type PendingRow = { label?: TestLabel; left?: number; right?: number };
+export type PendingRow = { label?: TestLabel; left?: number; right?: number; single?: number };
 // `shared` marks a package that also exists in the account's cross-device slot (sent from or received by this browser).
 export type PendingImport = { userId: string; savedAt: number; rows: PendingRow[]; shared?: boolean };
-export type RomLikeRow = { joint: string; leftValue: string; rightValue: string };
+export type RomLikeRow = { joint: string; leftValue: string; rightValue: string; singleValue?: string };
 
 export const PENDING_IMPORT_KEY = 'alivia:inclinometer:pending-import:v1';
 export const PENDING_CONSUMED_KEY = 'alivia:inclinometer:pending-consumed:v1';
@@ -27,12 +27,13 @@ export const shouldGuideToRom = (pending: Pick<PendingImport, 'savedAt'> | null 
 const validDegrees = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 180;
 const validLabel = isTestLabel;
 
-// One row per test that has at least one side; an unmeasured side stays empty instead of becoming 0°.
+// One row per measured test; an unmeasured side stays empty instead of becoming 0°. KEPT stays bilateral and single.
 export function rowsFromComparison(state: ComparisonState): PendingRow[] {
-  return state.tests.filter(test => test.left != null || test.right != null).slice(0, MAX_PENDING_ROWS).map(test => ({
+  return state.tests.filter(test => test.left != null || test.right != null || (test.single != null && isSingleMeasurement(test.label))).slice(0, MAX_PENDING_ROWS).map(test => ({
     ...(test.label ? { label: test.label } : {}),
     ...(test.left ? { left: test.left.degrees } : {}),
     ...(test.right ? { right: test.right.degrees } : {}),
+    ...(test.single && isSingleMeasurement(test.label) ? { single: test.single.degrees } : {}),
   }));
 }
 // Free measurements have no test name and are never paired by guess: each one with a side becomes its
@@ -69,8 +70,10 @@ export function readPending(storage: Pick<Storage, 'getItem' | 'removeItem'>, us
       if (row == null || typeof row !== 'object') continue;
       const left = validDegrees(row.left) ? row.left : undefined;
       const right = validDegrees(row.right) ? row.right : undefined;
-      if (left == null && right == null) continue;
-      rows.push({ ...(validLabel(row.label) ? { label: row.label } : {}), ...(left != null ? { left } : {}), ...(right != null ? { right } : {}) });
+      const label = validLabel(row.label) ? row.label : undefined;
+      const single = isSingleMeasurement(label) && validDegrees(row.single) ? row.single : undefined;
+      if (left == null && right == null && single == null) continue;
+      rows.push({ ...(label ? { label } : {}), ...(left != null ? { left } : {}), ...(right != null ? { right } : {}), ...(single != null ? { single } : {}) });
     }
     if (rows.length === 0) { clearPending(storage); return null; }
     return { userId: value.userId, savedAt: value.savedAt, rows, ...(value.shared === true ? { shared: true } : {}) };
@@ -107,21 +110,30 @@ export function adoptRemote(storage: Pick<Storage, 'getItem' | 'setItem' | 'remo
 
 // Adds the measurements without ever replacing something already typed: a row of the same movement
 // receives the value only where its cell is empty; otherwise the first blank row is used or a new one is added.
-export function mergePendingIntoRom<T extends RomLikeRow>(rows: T[], incoming: Array<{ joint: string; left?: number; right?: number }>): RomLikeRow[] {
+export function mergePendingIntoRom<T extends RomLikeRow>(rows: T[], incoming: Array<{ joint: string; left?: number; right?: number; single?: number }>): RomLikeRow[] {
   const text = (v: unknown) => typeof v === 'string' ? v : '';
-  const next: RomLikeRow[] = rows.map(row => ({ ...row, joint: text(row.joint), leftValue: text(row.leftValue), rightValue: text(row.rightValue) }));
+  const next: RomLikeRow[] = rows.map(row => ({ ...row, joint: text(row.joint), leftValue: text(row.leftValue), rightValue: text(row.rightValue), ...(row.singleValue !== undefined ? { singleValue: text(row.singleValue) } : {}) }));
   for (const item of incoming) {
+    const key = normalizeMovementKey(item.joint);
+    if (item.single != null) {
+      const singleValue = `${item.single}°`;
+      const same = key ? next.findIndex(row => normalizeMovementKey(row.joint) === key && row.singleValue !== undefined && !row.singleValue.trim()) : -1;
+      if (same >= 0) { next[same] = { ...next[same], singleValue }; continue; }
+      const row: RomLikeRow = { joint: item.joint, leftValue: '', rightValue: '', singleValue };
+      const blank = next.findIndex(r => !r.joint.trim() && !r.leftValue.trim() && !r.rightValue.trim() && !r.singleValue?.trim());
+      if (blank >= 0) next[blank] = row; else next.push(row);
+      continue;
+    }
     const left = item.left != null ? `${item.left}°` : '';
     const right = item.right != null ? `${item.right}°` : '';
     if (!left && !right) continue;
-    const key = normalizeMovementKey(item.joint);
-    const same = key ? next.findIndex(row => normalizeMovementKey(row.joint) === key && (!left || !row.leftValue.trim()) && (!right || !row.rightValue.trim())) : -1;
+    const same = key ? next.findIndex(row => row.singleValue === undefined && normalizeMovementKey(row.joint) === key && (!left || !row.leftValue.trim()) && (!right || !row.rightValue.trim())) : -1;
     if (same >= 0) {
       next[same] = { ...next[same], leftValue: left || next[same].leftValue, rightValue: right || next[same].rightValue };
       continue;
     }
     const row: RomLikeRow = { joint: item.joint, leftValue: left, rightValue: right };
-    const blank = next.findIndex(r => !r.joint.trim() && !r.leftValue.trim() && !r.rightValue.trim());
+    const blank = next.findIndex(r => r.singleValue === undefined && !r.joint.trim() && !r.leftValue.trim() && !r.rightValue.trim());
     if (blank >= 0) next[blank] = row; else next.push(row);
   }
   return next;

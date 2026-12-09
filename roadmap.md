@@ -1,5 +1,12 @@
 # Roadmap
 
+## KEPT — déficit de extensão de joelho (pedido de 09/12, 00h15)
+- [x] Substituir a extensão comum para novas medições por “Déficit de extensão de joelho (KEPT)”, preservando registros antigos.
+- [x] Ler o celular deitado contra a horizontal, congelar uma única vez e não atribuir E/D nem calcular percentual.
+- [x] Levar a medida única à avaliação manual, prontuário e PDF sem inventar lado; ajuda pt/en/es e testes do percurso.
+- [x] Conferido em celular/computador com sensor simulado, recarga, ajuda, mobilidade e PDF; 138 testes aprovados e compilação limpa. Não publicado.
+- [ ] Guilherme: conferir protocolo e precisão com régua e aparelho físico; formulários clínicos completos não abertos no navegador nesta entrega.
+
 ## Inclinômetro limpo (pedido de 08/12, 22h30)
 - [x] Aviso "Sem leitura válida do sensor" só depois de tocar em Ativar sem leitura; ao abrir, só o botão.
 - [x] Só Lunge, RI de quadril (inclinação, celular em pé) e rotação cervical (rotação) ajustam o tipo de medida; os demais testes não mudam nada. Nas janelas da avaliação e do prontuário, só linha com "rotação cervical" abre em Rotação.

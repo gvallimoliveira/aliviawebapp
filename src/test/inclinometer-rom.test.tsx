@@ -33,4 +33,12 @@ describe('ROM inclinometer insertion', () => {
     rerender(<RomTable value={[{ ...original[0], joint: 'Outro movimento' }, original[1]]} onChange={change} disableImport />);
     fireEvent.click(screen.getByText('apply 38')); expect(change).not.toHaveBeenCalled();
   });
+  it('inserts KEPT into the single field without assigning a side', () => {
+    const change = vi.fn();
+    const kept = { joint: 'Déficit de extensão de joelho (KEPT)', leftValue: '', rightValue: '', singleValue: '' };
+    render(<RomTable value={[kept]} onChange={change} disableImport />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'inclinometer.measure — Medida única Déficit de extensão de joelho (KEPT)' })[0]);
+    fireEvent.click(screen.getByText('apply 38'));
+    expect(change).toHaveBeenCalledWith([{ ...kept, singleValue: '38°' }]);
+  });
 });

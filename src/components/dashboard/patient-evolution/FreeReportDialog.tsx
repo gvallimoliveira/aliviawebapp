@@ -55,7 +55,7 @@ function inssBody(name: string, hyp: string, a: any): string {
   const fill = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : "[descrever]");
   const evalDate = a?.created_at ? new Date(a.created_at).toLocaleDateString("pt-BR") : "[data]";
   const complaint = [an.chiefComplaint, an.additionalComplaint].filter((x: any) => typeof x === "string" && x.trim()).join(" ");
-  const rom = (Array.isArray(an.romTable) ? an.romTable : []).filter((r: any) => r?.joint).map((r: any) => `- ${r.joint}: esquerdo ${r.leftValue || "—"}° / direito ${r.rightValue || "—"}°`);
+  const rom = (Array.isArray(an.romTable) ? an.romTable : []).filter((r: any) => r?.joint).map((r: any) => r.singleValue !== undefined ? `- ${r.joint}: déficit ${r.singleValue || "—"}` : `- ${r.joint}: esquerdo ${r.leftValue || "—"}° / direito ${r.rightValue || "—"}°`);
   const strength = (Array.isArray(an.strengthTable) ? an.strengthTable : []).filter((r: any) => r?.movement).map((r: any) => `- ${r.movement}: esquerdo ${r.leftValue || "—"} kgf / direito ${r.rightValue || "—"} kgf`);
   const scales = (Array.isArray(a?.test_results) ? a.test_results : []).filter((t: any) => t?.questionnaireName).map((t: any) => `- ${t.questionnaireName}: ${t.totalScore ?? "—"}/${t.maxScore ?? "—"}${t.interpretation_pt ? ` (${t.interpretation_pt})` : ""}`);
   const deficits = [

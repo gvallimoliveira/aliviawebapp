@@ -48,7 +48,8 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
     setMode(presetMode ?? 'inclination'); setEdge(presetEdge ?? 'long'); setPlaneMode('auto');
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the preset of the test just picked
   }, [resetKey]);
-  const sensor = useInclinometer(mode, edge, planeMode);
+  const horizontal = mode === 'inclination' && preset?.reference === 'horizontal';
+  const sensor = useInclinometer(mode, edge, planeMode, horizontal ? 'horizontal' : 'vertical');
   const shownPlane = planeMode === 'auto' ? sensor.lockedPlane : planeMode;
   const value = sensor.angle == null ? null : roundMeasurement(sensor.angle);
   const active = sensor.status === 'listening';
@@ -71,8 +72,8 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
       {/* What the tool is measuring now: decided by the test, changed only in Settings. */}
       <p data-testid="mode-summary" className="flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground">
         <span className="font-medium text-foreground">{s(mode)}</span>
-        {mode === 'inclination' && <span className="truncate">· {s(edge)}{PLANE_LOCK_ENABLED && shownPlane ? ` · ${s(`plane_${shownPlane}`)}` : ''}</span>}
-        {mode === 'inclination' && PLANE_LOCK_ENABLED && shownPlane && <Lock className="h-3 w-3 shrink-0 text-primary" aria-hidden />}
+        {mode === 'inclination' && <span className="truncate">· {horizontal ? s('horizontal') : `${s(edge)}${PLANE_LOCK_ENABLED && shownPlane ? ` · ${s(`plane_${shownPlane}`)}` : ''}`}</span>}
+        {mode === 'inclination' && !horizontal && PLANE_LOCK_ENABLED && shownPlane && <Lock className="h-3 w-3 shrink-0 text-primary" aria-hidden />}
       </p>
       <div className="flex shrink-0 gap-1">
         <Button type="button" size="icon" variant="ghost" title={s('settings')} aria-label={s('settings')} onClick={() => setSettings(true)}><Settings className="h-5 w-5" /></Button>
@@ -93,7 +94,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
         <circle cx="150" cy="155" r="6" fill="currentColor" />
       </svg> : null}
       <div className={cn('font-mono font-medium tabular-nums leading-none text-foreground', display === 'digital' ? 'text-7xl sm:text-8xl' : 'text-4xl')} data-testid="angle-reading">{value == null || needsNeutral ? '—' : value}<span className="text-primary">°</span></div>
-      <p className="mt-3 text-xs text-muted-foreground">{needsNeutral ? s('neutral_pending') : mode === 'rotation' && !usableHeld ? s('neutral_ready') : sensor.reference === 'vertical' ? s('vertical') : active && !sensor.calibrated ? s('uncalibrated') : <>{s('peak')}: {Math.round(sensor.peak)}°</>}</p>
+      <p className="mt-3 text-xs text-muted-foreground">{needsNeutral ? s('neutral_pending') : mode === 'rotation' && !usableHeld ? s('neutral_ready') : sensor.reference === 'vertical' || sensor.reference === 'horizontal' ? s(sensor.reference) : active && !sensor.calibrated ? s('uncalibrated') : <>{s('peak')}: {Math.round(sensor.peak)}°</>}</p>
     </div>
     {mode === 'rotation' && !usableHeld && <p role="status" data-testid="rotation-step" className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm font-medium text-foreground">{s(needsNeutral ? 'neutral_step' : 'rotation_measure_step')}</p>}
     {!active && !usableHeld ? <div className="space-y-2">
@@ -105,19 +106,19 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
       <Button type="button" variant={needsNeutral ? 'outline' : 'default'} className="h-12 gap-2 px-2" disabled={!usableHeld && !sensor.canHold} onClick={usableHeld ? sensor.resume : freeze}>{usableHeld ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}{mode === 'rotation' && !usableHeld ? `2. ${s('hold')}` : s(usableHeld ? 'resume' : 'hold')}</Button>
     </div>}
     {active && sensor.away && <p role="status" data-testid="off-plane-hint" className="text-center text-xs text-muted-foreground">{s('off_plane_hint')}</p>}
-    {active && mode !== 'rotation' && !sensor.away && !usableHeld && !(continuous && sensor.angle != null) && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? 'position_hint' : !sensor.calibrated ? 'free_hint' : 'hold_hint')}</p>}
+    {active && mode !== 'rotation' && !sensor.away && !usableHeld && !(continuous && sensor.angle != null) && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? 'position_hint' : !sensor.calibrated ? horizontal ? 'horizontal_free_hint' : 'free_hint' : 'hold_hint')}</p>}
     {usableHeld && <div className="flex flex-wrap gap-2">
       <Button type="button" variant="outline" onClick={() => void copy()} className="flex-1 gap-2">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{s(copied ? 'copied' : 'copy')}</Button>
       {onApply && <Button type="button" className="flex-1 gap-2" onClick={() => { if (value != null) onApply(value); }}><ArrowDownToLine className="h-4 w-4" />{s('apply')}</Button>}
     </div>}
-    <Dialog open={help} onOpenChange={setHelp}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogTitle>{s('help')}</DialogTitle><DialogDescription className="whitespace-pre-line leading-relaxed">{helpNote ? `${s('instructions')}\n\n${helpNote}` : s('instructions')}</DialogDescription></DialogContent></Dialog>
+    <Dialog open={help} onOpenChange={setHelp}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogTitle>{s('help')}</DialogTitle><DialogDescription className="whitespace-pre-line leading-relaxed">{preset?.reference === 'horizontal' ? `${s('instructions')}\n\n${s('kept_help')}` : helpNote ? `${s('instructions')}\n\n${helpNote}` : s('instructions')}</DialogDescription></DialogContent></Dialog>
     <Dialog open={settings} onOpenChange={setSettings}><DialogContent data-testid="inclinometer-settings" className="max-h-[85dvh] w-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-6">
       <DialogTitle>{s('settings')}</DialogTitle>
       <DialogDescription>{s('settings_hint')}</DialogDescription>
       <div className="space-y-3">
         <Choice<MeasurementMode> label={s('mode')} value={mode} onChange={setMode} options={[{ value: 'inclination', label: s('inclination') }, { value: 'rotation', label: s('rotation') }]} />
-        {mode === 'inclination' && <Choice<ContactEdge> label={s('edge')} value={edge} onChange={setEdge} options={[{ value: 'long', label: s('long') }, { value: 'short', label: s('short') }]} />}
-        {PLANE_LOCK_ENABLED && mode === 'inclination' && <Choice<PlaneMode> label={s('plane')} value={planeMode} onChange={setPlaneMode} options={[{ value: 'auto', label: s('plane_auto') }, { value: 'depth', label: s('plane_depth') }, { value: 'screen', label: s('plane_screen') }]} />}
+        {mode === 'inclination' && !horizontal && <Choice<ContactEdge> label={s('edge')} value={edge} onChange={setEdge} options={[{ value: 'long', label: s('long') }, { value: 'short', label: s('short') }]} />}
+        {PLANE_LOCK_ENABLED && mode === 'inclination' && !horizontal && <Choice<PlaneMode> label={s('plane')} value={planeMode} onChange={setPlaneMode} options={[{ value: 'auto', label: s('plane_auto') }, { value: 'depth', label: s('plane_depth') }, { value: 'screen', label: s('plane_screen') }]} />}
         <Choice<'digital' | 'analog'> label={s('display')} value={display} onChange={setDisplay} options={[{ value: 'digital', label: s('display_digital') }, { value: 'analog', label: s('display_analog') }]} />
       </div>
       <Button type="button" onClick={() => setSettings(false)}>{s('settings_done')}</Button>

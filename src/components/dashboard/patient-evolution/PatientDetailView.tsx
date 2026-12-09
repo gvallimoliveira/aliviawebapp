@@ -1677,7 +1677,7 @@ export default function PatientDetailView(props: any) {
           (patient?.assessments || []).some((a: any) =>
             hasSpineContent(a?.anamnesis_data?.spineBiomechanics) || (Array.isArray(a?.anamnesis_data?.romTable) &&
             a.anamnesis_data.romTable.some(
-              (r: any) => r?.joint || r?.leftValue || r?.rightValue,
+              (r: any) => r?.joint || r?.leftValue || r?.rightValue || r?.singleValue,
             )),
           )
             ? undefined

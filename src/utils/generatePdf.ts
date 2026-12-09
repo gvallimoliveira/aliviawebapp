@@ -134,7 +134,7 @@ interface AnamnesisData extends PurposeData {
   painScoreMode?: string;
   painScoresPerRegion?: Record<string, number>;
   /** Joint mobility / Range of Motion table (manual assessment). */
-  romTable?: Array<{ joint: string; leftValue: string; rightValue: string }>;
+  romTable?: Array<{ joint: string; leftValue: string; rightValue: string; singleValue?: string }>;
   spineBiomechanics?: SpineBiomechanicsData;
   /** Dynamometry / muscle strength table (manual assessment). Values in kgf. */
   strengthTable?: Array<{
@@ -1229,7 +1229,7 @@ function renderSpecialtyResultsSection(doc: jsPDF, y: number, results: any[], is
 function renderRomTableSection(
   doc: jsPDF,
   y: number,
-  rows: Array<{ joint: string; leftValue: string; rightValue: string }> | undefined,
+  rows: Array<{ joint: string; leftValue: string; rightValue: string; singleValue?: string }> | undefined,
   isPt: boolean,
   language: string,
   caption?: string,
@@ -1240,8 +1240,9 @@ function renderRomTableSection(
       joint: (r?.joint || "").trim(),
       leftValue: (r?.leftValue || "").trim(),
       rightValue: (r?.rightValue || "").trim(),
+      ...(r?.singleValue !== undefined ? { singleValue: (r.singleValue || "").trim() } : {}),
     }))
-    .filter((r) => r.joint || r.leftValue || r.rightValue);
+    .filter((r) => r.joint || r.leftValue || r.rightValue || r.singleValue);
   if (cleaned.length === 0) return y;
 
   const title =
@@ -1254,6 +1255,7 @@ function renderRomTableSection(
     language === "es" ? "Articulación / Movimiento" : isPt ? "Articulação / Movimento" : "Joint / Movement";
   const colLeft = language === "es" ? "Izquierda" : isPt ? "Esquerda" : "Left";
   const colRight = language === "es" ? "Derecha" : isPt ? "Direita" : "Right";
+  const colSingle = language === "es" ? "medida única" : isPt ? "medida única" : "single measurement";
 
   // Reserve space for title + header + 2 rows to avoid orphan
   y = checkPage(doc, y, 14 + 8 + 16 + (caption ? 5 : 0));
@@ -1321,8 +1323,11 @@ function renderRomTableSection(
 
     doc.setFont("Inter", "bold");
     doc.setTextColor(...COLORS.primary);
-    doc.text(r.leftValue || "—", xLeft + valueColW / 2, y + 4.5, { align: "center" });
-    doc.text(r.rightValue || "—", xRight + valueColW / 2, y + 4.5, { align: "center" });
+    if (r.singleValue !== undefined) doc.text(`${r.singleValue || "—"} · ${colSingle}`, xLeft + valueColW, y + 4.5, { align: "center" });
+    else {
+      doc.text(r.leftValue || "—", xLeft + valueColW / 2, y + 4.5, { align: "center" });
+      doc.text(r.rightValue || "—", xRight + valueColW / 2, y + 4.5, { align: "center" });
+    }
     if (diffColW) {
       doc.setFont("Inter", "normal");
       doc.setFontSize(8);
@@ -1404,7 +1409,7 @@ export interface LongitudinalSeries {
 
 interface LongitudinalAssessmentInput {
   date: string;
-  romTable?: Array<{ joint: string; leftValue: string; rightValue: string }>;
+  romTable?: Array<{ joint: string; leftValue: string; rightValue: string; singleValue?: string }>;
   strengthTable?: Array<{
     movement: string;
     leftValue: string;
@@ -3532,7 +3537,7 @@ export interface EvolutionPdfOptions {
     test_results: any;
     hypothesis?: string;
     /** Joint mobility / ROM table measured at the last assessment. */
-    romTable?: Array<{ joint: string; leftValue: string; rightValue: string }>;
+    romTable?: Array<{ joint: string; leftValue: string; rightValue: string; singleValue?: string }>;
     spineBiomechanics?: SpineBiomechanicsData;
   };
   /**
@@ -3543,7 +3548,7 @@ export interface EvolutionPdfOptions {
   longitudinalAssessments?: Array<{
     date: string;
     spineBiomechanics?: SpineBiomechanicsData;
-    romTable?: Array<{ joint: string; leftValue: string; rightValue: string }>;
+    romTable?: Array<{ joint: string; leftValue: string; rightValue: string; singleValue?: string }>;
     strengthTable?: Array<{
       movement: string;
       leftValue: string;
@@ -3861,7 +3866,7 @@ export async function generateEvolutionPdfBlob(options: EvolutionPdfOptions): Pr
 
   // ── Joint Mobility (ROM) — values measured at the LAST assessment ──
   const lastRom = (options.lastAssessment.romTable || []).filter(
-    (r: any) => (r?.joint || "").trim() || (r?.leftValue || "").trim() || (r?.rightValue || "").trim(),
+    (r: any) => (r?.joint || "").trim() || (r?.leftValue || "").trim() || (r?.rightValue || "").trim() || (r?.singleValue || "").trim(),
   );
   if (lastRom.length > 0) {
     const romDate = new Date(options.lastAssessment.date).toLocaleDateString(

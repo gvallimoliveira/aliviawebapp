@@ -29,4 +29,7 @@ describe("standalone saved measurement reports", () => {
   it("uses the same corrected layout in the complete assessment report", async () => {
     await save(await generateAssessmentPdfBlob({ language: "pt", userName: base.patientName, diagnosis: { hypothesis: "Dados fictícios", summary: "Validação visual da dinamometria.", confidence: "high", disclaimer: "Dados fictícios." }, anamnesisData: { strengthTable: rows } as Parameters<typeof generateAssessmentPdfBlob>[0]["anamnesisData"] }), "strength-full-qa");
   });
+  it("renders KEPT as one bilateral value in the assessment report", async () => {
+    await save(await generateAssessmentPdfBlob({ language: "pt", userName: base.patientName, diagnosis: { hypothesis: "Dados fictícios", summary: "Validação visual da KEPT.", confidence: "high", disclaimer: "Dados fictícios." }, anamnesisData: { romTable: [{ joint: "Déficit de extensão de joelho (KEPT)", leftValue: "", rightValue: "", singleValue: "5°" }] } as Parameters<typeof generateAssessmentPdfBlob>[0]["anamnesisData"] }), "kept-full-qa");
+  });
 });

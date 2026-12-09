@@ -11,7 +11,7 @@ import { setSeo } from '@/lib/seo';
 import Footer from '@/components/Footer';
 import ComparisonPanel from '@/components/inclinometer/ComparisonPanel';
 import SignedCard from '@/components/inclinometer/SignedCard';
-import { COMPARISON_KEY, readComparison, recordSide, removeTest, sensorPreset, type ComparisonState } from '@/components/inclinometer/comparisonTests';
+import { COMPARISON_KEY, isSingleMeasurement, readComparison, recordSide, removeTest, sensorPreset, type ComparisonState } from '@/components/inclinometer/comparisonTests';
 import PendingRowsList from '@/components/inclinometer/PendingRowsList';
 import { pushRemote } from '@/components/inclinometer/pendingImportRemote';
 import { PATIENT_LIST_PATH, PENDING_IMPORT_EVENT, rowsFromComparison, rowsFromMeasurements, savePending, type PendingRow } from '@/components/inclinometer/pendingImport';
@@ -42,7 +42,7 @@ export default function InclinometerPage() {
   const [comparison, setComparison] = useState<ComparisonState>(() => {
     try { return readComparison(window.sessionStorage); } catch { return readComparison({ getItem: () => null }); }
   });
-  const [justSaved, setJustSaved] = useState<{ index: number; side: MeasurementSide } | null>(null);
+  const [justSaved, setJustSaved] = useState<{ index: number; side?: MeasurementSide } | null>(null);
   const lastCapture = useRef(0);
   // Counts the examiner's own changes of test (not the automatic advance after a capture): each one resets the sensor method.
   const [testPick, setTestPick] = useState(0);
@@ -65,7 +65,7 @@ export default function InclinometerPage() {
     // The display keeps reading in this view: a double tap must not fill both sides with one position.
     if (row.at - lastCapture.current < 500) return;
     lastCapture.current = row.at;
-    setJustSaved({ index: comparison.active, side: comparison.side });
+    setJustSaved({ index: comparison.active, ...(isSingleMeasurement(comparison.tests[comparison.active]?.label) ? {} : { side: comparison.side }) });
     storeComparison(recordSide(comparison, { degrees: row.degrees, mode: row.mode, edge: row.edge, reference: row.reference ?? 'zero', at: row.at }));
   };
   // Sends what the selected view shows, so tests left over in the other view never travel by surprise.

@@ -3,14 +3,15 @@ import { PLANE_LOCK_ENABLED, dominantPlane, lockPlane, movementPlane, offPlane, 
 
 type MotionConstructor = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
 type Status = 'idle' | 'requesting' | 'listening' | 'denied' | 'unavailable' | 'paused';
-export type MeasurementReference = 'zero' | 'vertical';
+export type MeasurementReference = 'zero' | 'vertical' | 'horizontal';
+export type GravityReference = 'vertical' | 'horizontal';
 // A tap on Zero moves the phone: the zero uses the last stable reading from just before the tap.
 const STABLE_GRACE_MS = 1500;
 // Remembers only that this device already delivered sensor readings, so the next opening can try to start without a tap.
 const GRANTED_KEY = 'alivia:inclinometer:sensor-granted';
 const wasGranted = () => { try { return localStorage.getItem(GRANTED_KEY) === '1'; } catch { return false; } };
 const rememberGranted = (granted: boolean) => { try { if (granted) localStorage.setItem(GRANTED_KEY, '1'); else localStorage.removeItem(GRANTED_KEY); } catch { /* storage blocked */ } };
-export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeMode: PlaneMode = 'auto') {
+export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeMode: PlaneMode = 'auto', gravityReference: GravityReference = 'vertical') {
   // A plane fixed by the examiner reads the projection in that plane even without a zero.
   const forced = PLANE_LOCK_ENABLED && mode === 'inclination' && planeMode !== 'auto';
   const [status, setStatus] = useState<Status>('idle');
@@ -42,7 +43,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
   const tapped = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const reset = () => { plane.current = 'depth'; zeroTilt.current = null; locked.current = false; parked.current = false; setAway(false); setLockedPlane(null); setZero(null); setHeld(null); setHeldReference(null); setPeak(0); setAngle(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; };
-  useEffect(reset, [mode, edge, planeMode]);
+  useEffect(reset, [mode, edge, planeMode, gravityReference]);
   const activate = async () => {
     reset();
     quiet.current = false;
@@ -97,7 +98,8 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
       if (latestHeld.current != null || document.visibilityState !== 'visible') return;
       const now = performance.now(); lastEvent = now;
       const tilt = mode === 'inclination' ? tiltState(event, edge) : null;
-      if (tilt) {
+      const horizontal = mode === 'inclination' && gravityReference === 'horizontal';
+      if (tilt && !horizontal) {
         let next = plane.current;
         if (!PLANE_LOCK_ENABLED) next = zeroTilt.current ? movementPlane(tilt, zeroTilt.current, plane.current) : dominantPlane(tilt, plane.current);
         else if (planeMode !== 'auto') next = planeMode;
@@ -112,14 +114,15 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
           if (zeroTilt.current) { latestZero.current = zeroTilt.current[next]; setZero(zeroTilt.current[next]); }
         }
       }
-      const raw = mode === 'inclination' ? tilt?.[plane.current] ?? null : sensorAngle(event, mode, edge);
+      // KEPT uses the 3D edge angle to the horizontal: a flat bar is 0°, including at the projection singularity.
+      const raw = mode === 'inclination' ? horizontal ? tilt ? 90 - tilt.vertical : null : tilt?.[plane.current] ?? null : sensorAngle(event, mode, edge);
       if (tilt != null || raw != null) {
         if (!confirmed.current) { confirmed.current = true; rememberGranted(true); }
         quiet.current = false; tapped.current = false;
       }
       // A locked or fixed plane is only valid while the phone stays in it; past that, or at the projection's blind
       // spot, the number is not a measurement.
-      const off = tilt != null && (raw == null || (PLANE_LOCK_ENABLED && (forced || (locked.current && zeroTilt.current != null)) && offPlane(tilt, plane.current, zeroTilt.current)));
+      const off = !horizontal && tilt != null && (raw == null || (PLANE_LOCK_ENABLED && (forced || (locked.current && zeroTilt.current != null)) && offPlane(tilt, plane.current, zeroTilt.current)));
       if (off && reading.current) {
         // Keep the last valid number (and the zero) instead of blanking and restarting the filter.
         samples.current = []; setStable(false);
@@ -130,7 +133,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
       if (parked.current) { parked.current = false; setAway(false); }
       const prior = reading.current;
       const filtered = prior ? smoothAngle(prior.value, raw, now - prior.at) : raw;
-      const vertical = tilt == null || forced ? null : prior?.vertical != null ? smoothAngle(prior.vertical, tilt.vertical, now - prior.at) : tilt.vertical;
+      const vertical = horizontal || tilt == null || forced ? null : prior?.vertical != null ? smoothAngle(prior.vertical, tilt.vertical, now - prior.at) : tilt.vertical;
       reading.current = { value: filtered, vertical, at: now };
       // Stability uses raw sensor values, not a filter that can mask a moving phone.
       samples.current = [...samples.current.filter(s => now - s.at <= 1000), { value: raw, at: now }];
@@ -172,7 +175,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
       document.removeEventListener('visibilitychange', onVisibility); window.removeEventListener('pagehide', pause);
       document.removeEventListener('freeze', pause);
     };
-  }, [status, mode, edge, planeMode, forced]);
+  }, [status, mode, edge, planeMode, forced, gravityReference]);
   useEffect(() => {
     if (status !== 'listening') return;
     let cancelled = false;
@@ -185,10 +188,10 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
   const now = performance.now();
   const fresh = reading.current != null && now - reading.current.at < 800;
   const steadyBase = lastStable.current != null && now - lastStable.current.at <= STABLE_GRACE_MS ? lastStable.current.value : null;
-  // Inclination has an absolute reference (gravity): without a zero it reads the edge against the vertical.
+  // Inclination has an absolute reference (gravity): without a zero it reads against the selected horizontal/vertical.
   // Rotation has no absolute reference, so it needs a zero before anything can be held.
-  const reference: MeasurementReference | null = zero != null ? 'zero' : mode === 'inclination' ? 'vertical' : null;
-  const relative = (value: number) => zero != null ? wrapDegrees(value - zero) : mode === 'inclination' ? reading.current?.vertical ?? verticalInclination(value) : wrapDegrees(value);
+  const reference: MeasurementReference | null = zero != null ? 'zero' : mode === 'inclination' ? gravityReference : null;
+  const relative = (value: number) => zero != null ? wrapDegrees(value - zero) : mode === 'inclination' ? gravityReference === 'horizontal' ? value : reading.current?.vertical ?? verticalInclination(value) : wrapDegrees(value);
   return { status, angle: held ?? (angle != null ? relative(angle) : null), calibrated: zero != null, reference: held != null ? heldReference : reference, held, peak, stable,
     // The plane the reading is tied to: fixed by the examiner, or locked by the first movement after a zero.
     lockedPlane: forced ? planeMode as TiltPlane : lockedPlane,
@@ -216,9 +219,9 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
       if (status !== 'listening' || current == null || performance.now() - current.at >= 800 || latestHeld.current != null) return null;
       const zeroNow = latestZero.current;
       if (zeroNow == null && mode !== 'inclination') return null;
-      const captured = zeroNow != null ? wrapDegrees(current.value - zeroNow) : current.vertical ?? verticalInclination(current.value);
-      if (!keepLive) { latestHeld.current = captured; setHeld(captured); setHeldReference(zeroNow != null ? 'zero' : 'vertical'); }
-      return { degrees: captured, reference: (zeroNow != null ? 'zero' : 'vertical') as MeasurementReference };
+      const captured = zeroNow != null ? wrapDegrees(current.value - zeroNow) : gravityReference === 'horizontal' ? current.value : current.vertical ?? verticalInclination(current.value);
+      if (!keepLive) { latestHeld.current = captured; setHeld(captured); setHeldReference(zeroNow != null ? 'zero' : gravityReference); }
+      return { degrees: captured, reference: (zeroNow != null ? 'zero' : gravityReference) as MeasurementReference };
     },
     resume: () => { if (status !== 'listening') { void activate(); return; } setHeld(null); setHeldReference(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; },
   };

@@ -144,7 +144,7 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
   const hasMultiple = assessmentsWithRom.length >= 2;
   const movementSeries = new Map<
     string,
-    { label: string; labels: string[]; series: Array<{ date: string; L: string; R: string; esq: number | null; dir: number | null }> }
+    { label: string; labels: string[]; series: Array<{ date: string; L: string; R: string; single?: string; esq: number | null; dir: number | null; value: number | null }> }
   >();
   assessmentsWithRom.forEach((a: any) => {
     sanitizeRomRows(a.anamnesis_data.romTable).forEach((r) => {
@@ -155,8 +155,10 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
         date: fmtDate(a.created_at),
         L: r.leftValue,
         R: r.rightValue,
+        single: r.singleValue,
         esq: parseMeasurementValue(r.leftValue),
         dir: parseMeasurementValue(r.rightValue),
+        value: parseMeasurementValue(r.singleValue),
       });
       movementSeries.set(key, entry);
     });
@@ -217,13 +219,14 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
           >
             <div className="space-y-3 pt-3">
               {Array.from(movementSeries.entries()).map(([movement, entry]) => {
-                const numericCount = entry.series.filter(
+                const pairedCount = entry.series.filter(
                   (s) => s.esq != null || s.dir != null,
                 ).length;
+                const hasSingle = entry.series.some(s => s.single !== undefined);
                 return (
                 <div key={movement} className="rounded-lg border border-border p-3">
                   <p className="text-xs font-semibold text-foreground mb-2">{entry.label}</p>
-                  {numericCount >= 2 && (
+                  {!hasSingle && pairedCount >= 2 && (
                     <MovementEvolutionChart
                       data={entry.series.map((s) => ({ date: s.date, esq: s.esq, dir: s.dir }))}
                       unit={entry.series.some((x) => /cm/i.test(`${x.L} ${x.R}`)) ? " cm" : "°"}
@@ -234,16 +237,20 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
                       <thead>
                         <tr className="text-left text-[10px] uppercase tracking-wide text-muted-foreground border-b border-border">
                           <th className="py-1.5 pr-3 font-medium">Data</th>
-                          <th className="py-1.5 px-2 font-medium text-center">Esq</th>
-                          <th className="py-1.5 pl-2 font-medium text-center">Dir</th>
+                          {hasSingle ? <th className="py-1.5 pl-2 font-medium text-center">Medida única</th> : <>
+                            <th className="py-1.5 px-2 font-medium text-center">Esq</th>
+                            <th className="py-1.5 pl-2 font-medium text-center">Dir</th>
+                          </>}
                         </tr>
                       </thead>
                       <tbody>
                         {entry.series.map((s, i) => (
                           <tr key={i} className="border-b border-border/50 last:border-0">
                             <td className="py-1.5 pr-3 text-muted-foreground">{s.date}</td>
-                            <td className="py-1.5 px-2 text-center font-mono">{s.L || "—"}</td>
-                            <td className="py-1.5 pl-2 text-center font-mono">{s.R || "—"}</td>
+                            {hasSingle ? <td className="py-1.5 pl-2 text-center font-mono">{s.single || "—"}</td> : <>
+                              <td className="py-1.5 px-2 text-center font-mono">{s.L || "—"}</td>
+                              <td className="py-1.5 pl-2 text-center font-mono">{s.R || "—"}</td>
+                            </>}
                           </tr>
                         ))}
                       </tbody>
