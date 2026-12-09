@@ -5,8 +5,8 @@ import type { MeasurementSide } from './temporaryMeasurements';
 // so two sides taken differently are never compared as if they were the same measurement.
 export type SideCapture = { degrees: number; mode: MeasurementMode; edge: ContactEdge; reference: 'zero' | 'vertical'; at: number };
 export const TEST_LABELS = ['lunge', 'hip_ir', 'hip_er', 'shoulder_ir', 'shoulder_er', 'flexion', 'extension', 'cervical_rotation', 'thoracic_rotation'] as const;
-// Flexion and extension can optionally name their joint. The chip row keeps the two generic chips; the joint is
-// a second, optional tap, so an unnamed flexion still measures and older saved tests keep their generic label.
+// Flexion and extension can name their joint (`<joint>_<movement>`); the generic labels stay valid so older saved
+// tests keep opening.
 export const JOINT_MOVEMENTS = ['flexion', 'extension'] as const;
 export const JOINTS = ['shoulder', 'hip', 'knee'] as const;
 export type JointMovement = typeof JOINT_MOVEMENTS[number];
@@ -15,23 +15,31 @@ export type JointLabel = `${Joint}_${JointMovement}`;
 // Retain the old label only for saved measurements; never relabel a lateral tilt as rotation.
 export type TestLabel = typeof TEST_LABELS[number] | JointLabel | 'cervical_tilt';
 export const jointLabel = (movement: JointMovement, joint: Joint): JointLabel => `${joint}_${movement}`;
-export function movementOf(label?: TestLabel): JointMovement | undefined {
-  return JOINT_MOVEMENTS.find(movement => label === movement || JOINTS.some(joint => label === jointLabel(movement, joint)));
+// The test selector lists full names by body region; a label missing here (legacy) is still shown when in use.
+export const TEST_GROUPS: readonly { group: 'ankle' | 'knee' | 'hip' | 'shoulder' | 'spine' | 'other'; labels: readonly TestLabel[] }[] = [
+  { group: 'ankle', labels: ['lunge'] },
+  { group: 'knee', labels: ['knee_flexion', 'knee_extension'] },
+  { group: 'hip', labels: ['hip_flexion', 'hip_extension', 'hip_ir', 'hip_er'] },
+  { group: 'shoulder', labels: ['shoulder_flexion', 'shoulder_extension', 'shoulder_ir', 'shoulder_er'] },
+  { group: 'spine', labels: ['cervical_rotation', 'thoracic_rotation'] },
+  { group: 'other', labels: ['flexion', 'extension'] },
+];
+// Choosing a test opens the sensor in the measurement type that test uses, so the examiner does not decide twice.
+// It is a starting point only: Settings can change it, and each capture stores the method actually used. The
+// contact edge is preset only where the examiner asked for it; the patient's position is never assumed.
+export type SensorPreset = { mode: MeasurementMode; edge?: ContactEdge };
+const ROTATION_TESTS: readonly TestLabel[] = ['hip_ir', 'hip_er', 'shoulder_ir', 'shoulder_er', 'cervical_rotation', 'thoracic_rotation'];
+export function sensorPreset(label?: TestLabel): SensorPreset | null {
+  if (!label) return null;
+  if (ROTATION_TESTS.includes(label)) return { mode: 'rotation' };
+  if (label === 'lunge') return { mode: 'inclination', edge: 'long' };
+  if (label === 'knee_flexion') return { mode: 'inclination', edge: 'short' };
+  return { mode: 'inclination' };
 }
-export function jointOf(label?: TestLabel): Joint | undefined {
-  return JOINTS.find(joint => JOINT_MOVEMENTS.some(movement => label === jointLabel(movement, joint)));
-}
-// Tapping the movement chip keeps a joint already chosen (flexion → extension of the same joint); tapping the
-// joint in use again goes back to the generic movement.
-export function withMovement(current: TestLabel | undefined, movement: JointMovement): TestLabel {
-  const joint = jointOf(current);
-  return joint ? jointLabel(movement, joint) : movement;
-}
-export function withJoint(current: TestLabel | undefined, joint: Joint): TestLabel | undefined {
-  const movement = movementOf(current);
-  if (!movement) return current;
-  return jointOf(current) === joint ? movement : jointLabel(movement, joint);
-}
+// Mobility-table rows are free text: only a row that names a rotation opens in rotation, anything else keeps
+// the examiner's current choice.
+export const sensorPresetForName = (name: string): SensorPreset | null =>
+  /rota[cç][aã]o|rotation|rotaci[oó]n/i.test(name) ? { mode: 'rotation' } : null;
 export const isTestLabel = (value: unknown): value is TestLabel => value === 'cervical_tilt' ||
   (TEST_LABELS as readonly unknown[]).includes(value) ||
   JOINTS.some(joint => JOINT_MOVEMENTS.some(movement => value === jointLabel(movement, joint)));
@@ -95,7 +103,7 @@ export function removeTest(state: ComparisonState): ComparisonState {
   return { ...state, tests, active: Math.min(state.active, tests.length - 1) };
 }
 export const selectSide = (state: ComparisonState, side: MeasurementSide): ComparisonState => ({ ...state, side });
-// Labels describe the examiner's test only: they never select a sensor mode or change captures.
+// Labels never change captures already taken; the sensor preset for a label lives in `sensorPreset`.
 export const labelTest = (state: ComparisonState, label?: TestLabel): ComparisonState => ({ ...state,
   tests: state.tests.map((test, i) => i === state.active ? { ...test, label } : test),
 });

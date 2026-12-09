@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Inclinometer from '@/components/inclinometer/Inclinometer';
 import InclinometerDialog from '@/components/inclinometer/InclinometerDialog';
+import ComparisonPanel from '@/components/inclinometer/ComparisonPanel';
+import { emptyComparison, labelTest, sensorPreset } from '@/components/inclinometer/comparisonTests';
 import pt from '@/locales/pt.json';
 vi.mock('@/contexts/LanguageContext', () => ({ useLanguage: () => ({ t: (key: string) => pt[key as keyof typeof pt] ?? key }) }));
 let now = 0;
@@ -23,9 +25,18 @@ function sample(alpha: number) {
 describe('explicit rotation reference across entries', () => {
   it.each(['manual', 'record', 'public'] as const)('%s requires explicit zero and captures only the measured change', async entry => {
     const apply = vi.fn(), capture = vi.fn();
-    if (entry === 'public') render(<Inclinometer continuous onCapture={capture} />);
-    else render(<InclinometerDialog open onOpenChange={() => {}} targetLabel={entry} onApply={apply} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Rotação' }));
+    // Public: the chosen test sets rotation. Manual: the table row names a rotation. Record: an unnamed row
+    // keeps inclination, and the examiner switches in Settings.
+    if (entry === 'public') render(<Inclinometer continuous onCapture={capture} preset={sensorPreset('cervical_rotation')} />);
+    else render(<InclinometerDialog open onOpenChange={() => {}} targetLabel={entry === 'manual' ? 'Rotação cervical · Esquerda' : entry} onApply={apply} />);
+    expect(screen.queryByRole('button', { name: 'Rotação' })).toBeNull();
+    if (entry === 'record') {
+      expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Em pé/);
+      fireEvent.click(screen.getByRole('button', { name: pt['inclinometer.settings'] }));
+      fireEvent.click(screen.getByRole('button', { name: 'Rotação' }));
+      fireEvent.click(screen.getByRole('button', { name: pt['inclinometer.settings_done'] }));
+    }
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent('Rotação');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: pt['inclinometer.activate'] })); });
     sample(54);
     expect(screen.getByTestId('angle-reading')).toHaveTextContent('—°');
@@ -41,5 +52,40 @@ describe('explicit rotation reference across entries', () => {
       fireEvent.click(screen.getByRole('button', { name: pt['inclinometer.apply'] }));
       expect(apply).toHaveBeenCalledWith(40);
     }
+  });
+  it('follows the test when its preset changes and keeps a manual choice otherwise', () => {
+    const { rerender } = render(<Inclinometer preset={sensorPreset('lunge')} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Em pé/);
+    rerender(<Inclinometer preset={sensorPreset('knee_flexion')} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent(/Inclinação\s*· Deitado/);
+    rerender(<Inclinometer preset={sensorPreset('shoulder_er')} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent('Rotação');
+    // The examiner disagrees and changes it by hand: the next test with the same preset must not undo that.
+    fireEvent.click(screen.getByRole('button', { name: pt['inclinometer.settings'] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Inclinação' }));
+    fireEvent.click(screen.getByRole('button', { name: pt['inclinometer.settings_done'] }));
+    rerender(<Inclinometer preset={sensorPreset('shoulder_ir')} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent('Inclinação');
+    // No test chosen decides nothing.
+    rerender(<Inclinometer preset={null} />);
+    expect(screen.getByTestId('mode-summary')).toHaveTextContent('Inclinação');
+  });
+  it('shows no sensor error before the examiner tries to activate', () => {
+    render(<Inclinometer />);
+    expect(screen.queryByText(pt['inclinometer.unavailable'])).toBeNull();
+    expect(screen.getByRole('button', { name: pt['inclinometer.activate'] })).toBeEnabled();
+  });
+  it('names the test in one selector with full names and keeps the explanation out of the panel', () => {
+    const onChange = vi.fn();
+    const state = labelTest(emptyComparison(), 'hip_ir');
+    render(<ComparisonPanel state={state} onChange={onChange} onRemove={() => {}} justSaved={null} storageFailed={false} />);
+    const select = screen.getByTestId('test-select') as HTMLSelectElement;
+    expect(select.selectedOptions[0].textContent).toBe('Rotação interna de quadril');
+    expect(screen.queryByText('RI Qdr')).toBeNull();
+    expect(screen.queryByText(pt['inclinometer.compare_notice'])).toBeNull();
+    fireEvent.change(select, { target: { value: 'lunge' } });
+    expect(onChange).toHaveBeenLastCalledWith(labelTest(state, 'lunge'));
+    fireEvent.change(select, { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith(labelTest(state));
   });
 });

@@ -1,10 +1,10 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 import SignedCard from './SignedCard';
-import { addTest, canAddTest, compareSides, jointOf, JOINTS, labelTest, movementOf, TEST_LABELS, selectSide, selectTest, withJoint, withMovement, type ComparisonState, type ComparisonTest, type JointMovement } from './comparisonTests';
+import { addTest, canAddTest, compareSides, isTestLabel, labelTest, TEST_GROUPS, selectSide, selectTest, type ComparisonState, type ComparisonTest } from './comparisonTests';
 import type { MeasurementSide } from './temporaryMeasurements';
 
 // Keep selection independent of sticky touch hover and capture feedback.
@@ -17,9 +17,9 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
   const s = (key: string) => t(`inclinometer.${key}`);
   const test = state.tests[state.active];
   const result = compareSides(test);
-  const movement = movementOf(test.label);
-  const isMovement = (label: string): label is JointMovement => label === 'flexion' || label === 'extension';
-  const shortName = (item: ComparisonTest) => item.label ? s(`test_label_${item.label}`) : `${s('compare_test')} ${item.id}`;
+  const shortName = (item: ComparisonTest) => item.label ? s(`test_full_${item.label}`) : `${s('compare_test')} ${item.id}`;
+  // A label saved by an older version and no longer offered still shows as the selected option.
+  const listed = !test.label || TEST_GROUPS.some(group => group.labels.includes(test.label));
   // A capture can move the card to another test: name where the last one landed so it is never a guess.
   const savedTest = justSaved ? state.tests[justSaved.index] : undefined;
   const savedCapture = justSaved && savedTest?.[justSaved.side];
@@ -49,20 +49,21 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
         </AlertDialogContent>
       </AlertDialog>
     </div>
-    <div className="mt-1 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={s('test_label_choose')}>
-      <Button type="button" size="sm" variant="ghost" aria-pressed={!test.label} onClick={() => onChange(labelTest(state))} className={cn('h-7 shrink-0 border-2 px-2.5 text-xs', selectionClass(!test.label))}>{s('test_label_general')}</Button>
-      {TEST_LABELS.map(label => {
-        // Flexion/extension stay selected while a joint is named; the chip then shows the joint's short name.
-        const active = isMovement(label) ? movement === label : test.label === label;
-        const shown = active && test.label ? test.label : label;
-        return <Button key={label} type="button" size="sm" variant="ghost" aria-pressed={active} title={s(`test_full_${shown}`)} aria-label={s(`test_full_${shown}`)} onClick={() => { if (!active) onChange(labelTest(state, isMovement(label) ? withMovement(test.label, label) : label)); }} className={cn('h-7 shrink-0 border-2 px-2.5 text-xs', selectionClass(active))}>{s(`test_label_${shown}`)}</Button>;
-      })}
-    </div>
-    {/* Optional second tap, shown only for flexion/extension: names the joint without adding a step to the rest. */}
-    {movement && <div className="-mt-1 flex items-center gap-1.5" role="group" aria-label={s('joint_choose')} data-testid="joint-choice">
-      <span className="text-[11px] text-muted-foreground">{s('joint_choose')}</span>
-      {JOINTS.map(joint => { const on = jointOf(test.label) === joint; return <button key={joint} type="button" aria-pressed={on} onClick={() => onChange(labelTest(state, withJoint(test.label, joint)))} className={cn('h-7 rounded-full border-2 px-2.5 text-[11px] transition-colors', selectionClass(on))}>{s(`joint_${joint}`)}</button>; })}
-    </div>}
+    {/* One selector with full names: choosing the test also sets the measurement type (see sensorPreset). */}
+    <label className="mt-1.5 flex items-center gap-2 pb-1 text-xs text-muted-foreground">
+      <span className="shrink-0">{s('compare_test')}:</span>
+      <span className="relative min-w-0 flex-1">
+        <select data-testid="test-select" aria-label={s('test_label_choose')} value={test.label ?? ''} onChange={event => onChange(labelTest(state, isTestLabel(event.target.value) ? event.target.value : undefined))}
+          className={cn('h-9 w-full appearance-none truncate rounded-md border-2 bg-background pl-2.5 pr-8 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', test.label ? 'border-primary font-semibold text-primary' : 'border-border/60 text-foreground')}>
+          <option value="">{s('test_label_general')}</option>
+          {!listed && test.label && <option value={test.label}>{s(`test_full_${test.label}`)}</option>}
+          {TEST_GROUPS.map(group => <optgroup key={group.group} label={s(`group_${group.group}`)}>
+            {group.labels.map(label => <option key={label} value={label}>{s(`test_full_${label}`)}</option>)}
+          </optgroup>)}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      </span>
+    </label>
     <SignedCard testId="comparison-card">
       <div className="grid grid-cols-2 gap-2">
         {(['left', 'right'] as const).map(side => {
@@ -86,6 +87,6 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
         : result.smaller == null ? s('compare_equal')
         : <>{s('compare_difference')}: <span className="font-mono tabular-nums">{result.difference}°</span>{result.percent != null && <span className="font-normal text-muted-foreground"> · {s(`compare_smaller_${result.smaller}`).replace('{{percent}}', String(result.percent))}</span>}</>}
     </p>
-    <p className="mt-1 text-xs text-muted-foreground">{s(storageFailed ? 'temporary_unavailable' : 'compare_notice')}</p>
+    {storageFailed && <p role="status" className="mt-1 text-xs text-muted-foreground">{s('temporary_unavailable')}</p>}
   </section>;
 }

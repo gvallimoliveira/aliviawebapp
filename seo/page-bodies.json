@@ -25,8 +25,8 @@
   "lastmod": "2026-12-08"
  },
  "/inclinometro": {
-  "hash": "684473c0f63394dc",
-  "html": "<header><nav><a href=\"/\">Aliv.iA</a></nav></header>\n<main>\n<h1>Inclinômetro</h1>\n<p><a href=\"/auth\">Entrar</a></p>\n<p>Em relação à vertical</p>\n<p>Medido via Aliv.iA · aliviawebapp.com.br</p>\n<p>Meça os dois lados para ver a diferença.</p>\n<p>Até 4 testes temporários nesta aba, sem vínculo com paciente. A porcentagem é relativa ao lado maior; em ângulos pequenos, prefira a diferença em graus.</p>\n<p>Medição por sensor em validação. Não substitui um instrumento validado; confira posicionamento e protocolo. Rotação pode sofrer deriva/interferência.</p>\n</main>\n<footer><nav><a href=\"/\">Início</a> · <a href=\"/profissionais\">Para fisioterapeutas</a> · <a href=\"/clinica\">Para clínicas</a> · <a href=\"/para-pacientes\">Para pacientes</a> · <a href=\"/inclinometro\">Inclinômetro</a> · <a href=\"/academico\">Para estudantes</a> · <a href=\"/blog\">Blog</a> · <a href=\"/privacidade\">Privacidade</a> · <a href=\"/termos\">Termos de Uso</a> · <a href=\"mailto:aliviawebapp@gmail.com\">Contato</a></nav></footer>",
+  "hash": "7080a71b7922a7ab",
+  "html": "<header><nav><a href=\"/\">Aliv.iA</a></nav></header>\n<main>\n<h1>Inclinômetro</h1>\n<p><a href=\"/auth\">Entrar</a></p>\n<p>Inclinação · Em pé</p>\n<p>Em relação à vertical</p>\n<p>Medido via Aliv.iA · aliviawebapp.com.br</p>\n<p>Meça os dois lados para ver a diferença.</p>\n<p>Medição por sensor em validação. Não substitui um instrumento validado; confira posicionamento e protocolo. Rotação pode sofrer deriva/interferência.</p>\n</main>\n<footer><nav><a href=\"/\">Início</a> · <a href=\"/profissionais\">Para fisioterapeutas</a> · <a href=\"/clinica\">Para clínicas</a> · <a href=\"/para-pacientes\">Para pacientes</a> · <a href=\"/inclinometro\">Inclinômetro</a> · <a href=\"/academico\">Para estudantes</a> · <a href=\"/blog\">Blog</a> · <a href=\"/privacidade\">Privacidade</a> · <a href=\"/termos\">Termos de Uso</a> · <a href=\"mailto:aliviawebapp@gmail.com\">Contato</a></nav></footer>",
   "lastmod": "2026-12-08"
  },
  "/para-pacientes": {

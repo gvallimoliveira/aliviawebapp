@@ -38,12 +38,15 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
   // True while a start nobody tapped for (reopening, returning to the app) has not produced a reading yet.
   const quiet = useRef(false);
   const confirmed = useRef(false);
+  // True from a tap on Activate until a reading arrives: only that silence is reported as an error.
+  const tapped = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const reset = () => { plane.current = 'depth'; zeroTilt.current = null; locked.current = false; parked.current = false; setAway(false); setLockedPlane(null); setZero(null); setHeld(null); setHeldReference(null); setPeak(0); setAngle(null); setStable(false); reading.current = null; samples.current = []; lastStable.current = null; };
   useEffect(reset, [mode, edge, planeMode]);
   const activate = async () => {
     reset();
     quiet.current = false;
+    tapped.current = true;
     if (!window.isSecureContext || typeof DeviceOrientationEvent === 'undefined') { setStatus('unavailable'); return; }
     setStatus('requesting');
     try {
@@ -112,7 +115,7 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
       const raw = mode === 'inclination' ? tilt?.[plane.current] ?? null : sensorAngle(event, mode, edge);
       if (tilt != null || raw != null) {
         if (!confirmed.current) { confirmed.current = true; rememberGranted(true); }
-        quiet.current = false;
+        quiet.current = false; tapped.current = false;
       }
       // A locked or fixed plane is only valid while the phone stays in it; past that, or at the projection's blind
       // spot, the number is not a measurement.
@@ -141,8 +144,11 @@ export function useInclinometer(mode: MeasurementMode, edge: ContactEdge, planeM
     const timer = window.setInterval(() => {
       if (latestHeld.current != null) return;
       if (performance.now() - lastEvent > 3000) {
-        // An automatic start that got no reading falls back to the activate button instead of an error.
-        if (quiet.current) { quiet.current = false; rememberGranted(false); setStatus('idle'); } else setStatus('unavailable');
+        // Only a tap on Activate that got no reading is an error. An automatic start without readings, or
+        // readings that stopped later, fall back to the activate button: nobody tried anything yet.
+        if (quiet.current) rememberGranted(false);
+        quiet.current = false;
+        if (tapped.current) { tapped.current = false; setStatus('unavailable'); } else setStatus('idle');
         reset();
       }
       else if (!parked.current && reading.current && performance.now() - reading.current.at > 800) { setStable(false); setAngle(null); }

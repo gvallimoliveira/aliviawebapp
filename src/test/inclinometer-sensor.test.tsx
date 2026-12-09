@@ -237,6 +237,21 @@ describe('sensor lifecycle', () => {
     expect(result.current.status).toBe('idle');
     expect(localStorage.getItem('alivia:inclinometer:sensor-granted')).toBeNull();
   });
+  it('reports a sensor error only when a tap on activate gets no reading', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const { result } = renderHook(() => useInclinometer('inclination', 'long'));
+      await act(async () => { await result.current.activate(); });
+      // Readings arrive and later stop: nobody is trying anything, so the activate button returns without an error.
+      sample(90);
+      now += 4000; act(() => { vi.advanceTimersByTime(400); });
+      expect(result.current.status).toBe('idle');
+      // A tap that gets no reading at all is the failure worth reporting.
+      await act(async () => { await result.current.activate(); });
+      now += 4000; act(() => { vi.advanceTimersByTime(400); });
+      expect(result.current.status).toBe('unavailable');
+    } finally { vi.useRealTimers(); }
+  });
   it('starts without a tap on a device that already delivered readings, and waits for the tap otherwise', async () => {
     const first = renderHook(() => useInclinometer('inclination', 'long'));
     await act(async () => {});

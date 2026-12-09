@@ -11,7 +11,7 @@ import { setSeo } from '@/lib/seo';
 import Footer from '@/components/Footer';
 import ComparisonPanel from '@/components/inclinometer/ComparisonPanel';
 import SignedCard from '@/components/inclinometer/SignedCard';
-import { COMPARISON_KEY, readComparison, recordSide, removeTest, type ComparisonState } from '@/components/inclinometer/comparisonTests';
+import { COMPARISON_KEY, readComparison, recordSide, removeTest, sensorPreset, type ComparisonState } from '@/components/inclinometer/comparisonTests';
 import PendingRowsList from '@/components/inclinometer/PendingRowsList';
 import { pushRemote } from '@/components/inclinometer/pendingImportRemote';
 import { PATIENT_LIST_PATH, PENDING_IMPORT_EVENT, rowsFromComparison, rowsFromMeasurements, savePending, type PendingRow } from '@/components/inclinometer/pendingImport';
@@ -117,7 +117,7 @@ export default function InclinometerPage() {
       <div className={`grid grid-cols-2 rounded-lg border border-border ${comparison.enabled ? 'mb-2 p-0.5' : 'mb-4 p-1'}`} role="group" aria-label={s('view')}>
         {([true, false] as const).map(enabled => <Button key={String(enabled)} type="button" size="sm" className={comparison.enabled ? 'h-8' : undefined} variant={comparison.enabled === enabled ? 'secondary' : 'ghost'} aria-pressed={comparison.enabled === enabled} onClick={() => storeComparison({ ...comparison, enabled })}>{s(enabled ? 'view_compare' : 'view_free')}</Button>)}
       </div>
-      <Inclinometer onCapture={capture} continuous={comparison.enabled} />
+      <Inclinometer onCapture={capture} continuous={comparison.enabled} preset={comparison.enabled ? sensorPreset(comparison.tests[comparison.active]?.label) : null} helpNote={s(comparison.enabled ? 'compare_notice' : 'temporary_notice')} />
       {comparison.enabled && <ComparisonPanel state={comparison} onChange={storeComparison} onRemove={() => { setJustSaved(null); storeComparison(removeTest(comparison)); }} justSaved={justSaved} storageFailed={storageFailed} />}
       {!comparison.enabled && measurements.length > 0 && <section className="mt-5 border-t border-border pt-3" aria-label={s('temporary_title')}>
         <div className="flex items-center justify-between gap-2">
@@ -130,7 +130,7 @@ export default function InclinometerPage() {
           <tbody>{measurements.map((row, index) => <tr key={`${row.at}-${index}`} className="border-b border-border last:border-b-0"><td className="py-2 tabular-nums">{new Date(row.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</td><td className="py-2">{s(row.mode)}{row.mode === 'inclination' && <span className="block text-xs text-muted-foreground">{s(row.edge)} · {s(row.reference === 'vertical' ? 'vertical' : 'from_zero')}</span>}</td><td className="py-1 text-center"><div role="group" aria-label={s('temporary_side')} className="inline-flex overflow-hidden rounded-md border border-border">{(['left', 'right'] as const).map(side => <button key={side} type="button" aria-pressed={row.side === side} aria-label={s(`temporary_side_${side}`)} title={s(`temporary_side_${side}`)} onClick={() => storeMeasurements(setMeasurementSide(measurements, index, side))} className={`h-9 w-9 text-xs font-semibold transition-colors ${row.side === side ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}>{s(`temporary_side_${side}_short`)}</button>)}</div></td><td className="py-2 text-right font-mono font-medium tabular-nums">{row.degrees}<span className="text-primary">°</span></td></tr>)}</tbody>
         </table>
         </SignedCard>
-        <p role="status" className="mt-1 text-xs text-muted-foreground">{s(storageFailed ? 'temporary_unavailable' : 'temporary_notice')}</p>
+        {storageFailed && <p role="status" className="mt-1 text-xs text-muted-foreground">{s('temporary_unavailable')}</p>}
       </section>}
       <div className="mt-6 border-t border-border pt-4 space-y-2">
         <Button type="button" variant="outline" className="w-full justify-between gap-2 h-auto min-h-11 py-3 text-left whitespace-normal" onClick={send}><span className="flex items-center gap-2"><Save className="h-4 w-4 shrink-0" />{s(user ? 'send_signed_in' : 'save')}</span>{user ? <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-primary" />}</Button>
