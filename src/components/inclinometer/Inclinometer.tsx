@@ -23,6 +23,7 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
   const value = sensor.angle == null ? null : roundMeasurement(sensor.angle);
   const active = sensor.status === 'listening';
   const usableHeld = sensor.held != null;
+  const needsNeutral = mode === 'rotation' && !sensor.calibrated && !usableHeld;
   // Soft green outline only while a live reading is actually stable.
   const liveStable = active && !usableHeld && sensor.stable && sensor.angle != null;
   const freeze = () => {
@@ -63,22 +64,23 @@ export default function Inclinometer({ onApply, onCapture, targetLabel, continuo
         <path d="M 30 155 A 120 120 0 0 1 270 155" fill="none" stroke="hsl(var(--border))" strokeWidth="9" />
         {Array.from({ length: 19 }, (_, i) => { const a = Math.PI - i * Math.PI / 18; return <line key={i} x1={150 + Math.cos(a) * 110} y1={155 - Math.sin(a) * 110} x2={150 + Math.cos(a) * (i % 3 === 0 ? 96 : 103)} y2={155 - Math.sin(a) * (i % 3 === 0 ? 96 : 103)} stroke="currentColor" strokeWidth={i % 3 === 0 ? 2 : 1} />; })}
         {[0, 30, 60, 90, 120, 150, 180].map(v => { const a = Math.PI - v * Math.PI / 180; return <text key={v} x={150 + Math.cos(a) * 80} y={159 - Math.sin(a) * 80} textAnchor="middle" fontSize="11" fill="hsl(var(--muted-foreground))">{v}</text>; })}
-        {value != null && <line x1="150" y1="155" x2={150 - Math.cos(value * Math.PI / 180) * 105} y2={155 - Math.sin(value * Math.PI / 180) * 105} stroke="currentColor" strokeWidth="3" strokeLinecap="round" />}
+        {value != null && !needsNeutral && <line x1="150" y1="155" x2={150 - Math.cos(value * Math.PI / 180) * 105} y2={155 - Math.sin(value * Math.PI / 180) * 105} stroke="currentColor" strokeWidth="3" strokeLinecap="round" />}
         <circle cx="150" cy="155" r="6" fill="currentColor" />
       </svg> : null}
-      <div className={cn('font-mono font-medium tabular-nums leading-none text-foreground', display === 'digital' ? 'text-7xl sm:text-8xl' : 'text-4xl')} data-testid="angle-reading">{value == null ? '—' : value}<span className="text-primary">°</span></div>
-      <p className="mt-3 text-xs text-muted-foreground">{sensor.reference === 'vertical' ? s('vertical') : active && !sensor.calibrated ? s('uncalibrated') : <>{s('peak')}: {Math.round(sensor.peak)}°</>}</p>
+      <div className={cn('font-mono font-medium tabular-nums leading-none text-foreground', display === 'digital' ? 'text-7xl sm:text-8xl' : 'text-4xl')} data-testid="angle-reading">{value == null || needsNeutral ? '—' : value}<span className="text-primary">°</span></div>
+      <p className="mt-3 text-xs text-muted-foreground">{needsNeutral ? s('neutral_pending') : mode === 'rotation' && !usableHeld ? s('neutral_ready') : sensor.reference === 'vertical' ? s('vertical') : active && !sensor.calibrated ? s('uncalibrated') : <>{s('peak')}: {Math.round(sensor.peak)}°</>}</p>
     </div>
+    {mode === 'rotation' && !usableHeld && <p role="status" data-testid="rotation-step" className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm font-medium text-foreground">{s(needsNeutral ? 'neutral_step' : 'rotation_measure_step')}</p>}
     {!active && !usableHeld ? <div className="space-y-2">
       {sensor.status !== 'idle' && <p role="status" className="text-center text-sm text-muted-foreground">{s(sensor.status)}</p>}
       <Button type="button" className="w-full gap-2 h-12" disabled={sensor.status === 'requesting'} onClick={() => void sensor.activate()}><Smartphone className="h-5 w-5" />{s('activate')}</Button>
     </div> : <div className="grid grid-cols-[3rem_1fr_1fr] gap-2">
       <Button type="button" variant="outline" size="icon" className="h-12 w-12" data-testid="reset-reference" disabled={!sensor.canReset} aria-label={s('reset')} title={s('reset')} onClick={sensor.clear}><RotateCcw className="h-5 w-5" /></Button>
-      <Button type="button" variant="outline" className="h-12 gap-2 px-2" disabled={!sensor.canZero} onClick={sensor.tare}><Crosshair className="h-5 w-5" />{s('zero')}</Button>
-      <Button type="button" className="h-12 gap-2 px-2" disabled={!usableHeld && !sensor.canHold} onClick={usableHeld ? sensor.resume : freeze}>{usableHeld ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}{s(usableHeld ? 'resume' : 'hold')}</Button>
+      <Button type="button" variant={needsNeutral ? 'default' : 'outline'} className="h-12 gap-2 px-2" disabled={!sensor.canZero} onClick={sensor.tare}><Crosshair className="h-5 w-5" />{needsNeutral ? `1. ${s('zero')}` : s('zero')}</Button>
+      <Button type="button" variant={needsNeutral ? 'outline' : 'default'} className="h-12 gap-2 px-2" disabled={!usableHeld && !sensor.canHold} onClick={usableHeld ? sensor.resume : freeze}>{usableHeld ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}{mode === 'rotation' && !usableHeld ? `2. ${s('hold')}` : s(usableHeld ? 'resume' : 'hold')}</Button>
     </div>}
     {active && sensor.away && <p role="status" data-testid="off-plane-hint" className="text-center text-xs text-muted-foreground">{s('off_plane_hint')}</p>}
-    {active && !sensor.away && !usableHeld && !(continuous && sensor.angle != null && (sensor.calibrated || mode === 'inclination')) && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? mode === 'rotation' ? 'rotation_hint' : 'position_hint' : !sensor.calibrated ? mode === 'rotation' ? 'rotation_zero_hint' : 'free_hint' : 'hold_hint')}</p>}
+    {active && mode !== 'rotation' && !sensor.away && !usableHeld && !(continuous && sensor.angle != null) && <p className="text-center text-xs text-muted-foreground">{s(sensor.angle == null ? 'position_hint' : !sensor.calibrated ? 'free_hint' : 'hold_hint')}</p>}
     {usableHeld && <div className="flex flex-wrap gap-2">
       <Button type="button" variant="outline" onClick={() => void copy()} className="flex-1 gap-2">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{s(copied ? 'copied' : 'copy')}</Button>
       {onApply && <Button type="button" className="flex-1 gap-2" onClick={() => { if (value != null) onApply(value); }}><ArrowDownToLine className="h-4 w-4" />{s('apply')}</Button>}

@@ -19,3 +19,5 @@
 
 - Comparison controls precede side captures: compact localized "Test n" queue then movement chips; avoid repeating the test heading and keep full localized names in accessible labels/titles, so context stays clear without extra vertical text.
 - Test queue, movement and joint chips share `selectionClass` with stable teal fill and border for the active selection; completion dots and saved-capture text stay separate, so a finished test never looks active.
+
+- Rotation guidance lives in the shared Inclinometer surface for ROM dialogs and the public page: hide raw heading until explicit tare, promote Zero first and Hold second, and use joint-neutral positioning copy; sensor math and inclination behavior stay unchanged.
