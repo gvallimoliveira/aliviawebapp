@@ -10,8 +10,10 @@ import RomTable, {
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import MovementEvolutionChart from "./MovementEvolutionChart";
 import { normalizeMovementKey, parseMeasurementValue, pickMovementLabel } from "@/lib/movementNormalize";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { changeText, sideChange } from "@/lib/measurementHistory";
+import { ROM_KIND } from "./measurementKinds";
+import { useMeasurementTimeline, fmtMeasureDate as fmtDate } from "./useMeasurementTimeline";
+import MeasurementTimelineBar from "./MeasurementTimelineBar";
 import { anchorScroll, scrollToAndHold } from "@/hooks/useScrollAnchor";
 import { usePendingImport } from "@/components/inclinometer/usePendingImport";
 import { shouldGuideToRom } from "@/components/inclinometer/pendingImport";
@@ -27,18 +29,15 @@ interface Props {
 // One automatic move per sent package and patient: a reload that remounts the record never repeats it.
 const guidedToRom = new Set<string>();
 
-const fmtDate = (d: string) =>
-  new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "2-digit" });
+const emptyRows = () => createInitialRomRows(1);
 
 /**
  * Joint mobility (ADM / ROM) section shown on the patient record.
- * Mirrors the dynamometry section: always renders so the therapist can review
- * or adjust values recorded in the latest assessment, and shows longitudinal
- * evolution per movement when 2+ assessments have data.
+ * Mirrors the dynamometry section: always renders, opens on the most recent measurement and lets
+ * the therapist record a new dated one without touching earlier ones (`useMeasurementTimeline`);
+ * evolution per movement shows with 2+ dated measurements.
  */
 export default function PatientRomSection({ patient, readOnly, isDemo }: Props) {
-  const { toast } = useToast();
-
   const assessments = React.useMemo(
     () =>
       (patient?.assessments || [])
@@ -49,30 +48,27 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
         ),
     [patient?.assessments],
   );
-  const target = assessments[assessments.length - 1]; // newest assessment receives new data
-  const spineExams = savedSpineExams(assessments.map((a: any) => ({ date: a.created_at, spineBiomechanics: a.anamnesis_data?.spineBiomechanics })));
-  const latestSpine = spineExams[spineExams.length - 1];
-
-  const initialRows: RomRow[] = React.useMemo(() => {
-    const existing = sanitizeRomRows(target?.anamnesis_data?.romTable);
-    return existing.length > 0 ? existing : createInitialRomRows(1);
-  }, [target?.id, target?.anamnesis_data?.romTable]);
-
-  const [rows, setRows] = React.useState<RomRow[]>(initialRows);
-  const [saving, setSaving] = React.useState(false);
   const cardRef = React.useRef<HTMLDivElement>(null);
 
   /** Keeps the section anchored while parents re-render after a save/reload. */
   const preserveScroll = () =>
     anchorScroll(() => cardRef.current || document.getElementById("sec-adm"));
 
-  const baselineRef = React.useRef({ id: target?.id, rows: JSON.stringify(sanitizeRomRows(initialRows)) });
-  React.useEffect(() => {
-    const previous = baselineRef.current;
-    const next = { id: target?.id, rows: JSON.stringify(sanitizeRomRows(initialRows)) };
-    setRows(current => previous.id !== next.id || JSON.stringify(sanitizeRomRows(current)) === previous.rows ? initialRows : current);
-    baselineRef.current = next;
-  }, [target?.id, initialRows]);
+  const timeline = useMeasurementTimeline<RomRow>({
+    assessments,
+    kind: ROM_KIND,
+    emptyRows,
+    isDemo,
+    savedTitle: "Mobilidade e flexibilidade salvas",
+    onSaved: () => {
+      const restoreScroll = preserveScroll();
+      window.dispatchEvent(new CustomEvent("reload-pro-patients"));
+      restoreScroll();
+    },
+  });
+  const { target, rows, setRows } = timeline; // newest assessment hosts new measurements
+  const spineExams = savedSpineExams(assessments.map((a: any) => ({ date: a.created_at, spineBiomechanics: a.anamnesis_data?.spineBiomechanics })));
+  const latestSpine = spineExams[spineExams.length - 1];
 
   // Measurements just sent from the inclinometer page: open the record on this table, where the pull
   // button is. Only while the record is opening, so a package arriving later never moves the reader.
@@ -97,62 +93,21 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
 
   if (!target) return null;
 
-  const savedSerialized = JSON.stringify(
-    sanitizeRomRows(target?.anamnesis_data?.romTable),
-  );
-  const currentSerialized = JSON.stringify(sanitizeRomRows(rows));
-  const dirty = savedSerialized !== currentSerialized;
-
-  const handleSave = async () => {
-    if (!target?.id || isDemo) return;
-    setSaving(true);
-    try {
-      const sanitized = sanitizeRomRows(rows);
-      const nextAnamnesis = {
-        ...(target.anamnesis_data || {}),
-        romTable: sanitized,
-      };
-      const { error } = await supabase
-        .from("assessments")
-        .update({ anamnesis_data: nextAnamnesis })
-        .eq("id", target.id);
-      if (error) throw error;
-      toast({
-        title: "Mobilidade e flexibilidade salvas",
-        description: `Registrada na avaliação de ${fmtDate(target.created_at)}.`,
-      });
-      const restoreScroll = preserveScroll();
-      window.dispatchEvent(new CustomEvent("reload-pro-patients"));
-      restoreScroll();
-    } catch (e: any) {
-      toast({
-        title: "Não foi possível salvar",
-        description: e?.message,
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
   // Longitudinal evolution (only across assessments that already have data).
   // Movement names are normalized so spelling variants/abbreviations
   // ("rot int quadril" vs "rotação interna de quadril") share one series.
-  const assessmentsWithRom = assessments.filter(
-    (a: any) => sanitizeRomRows(a?.anamnesis_data?.romTable).length > 0,
-  );
-  const hasMultiple = assessmentsWithRom.length >= 2;
+  const hasMultiple = timeline.points.length >= 2;
   const movementSeries = new Map<
     string,
     { label: string; labels: string[]; series: Array<{ date: string; L: string; R: string; single?: string; esq: number | null; dir: number | null; value: number | null }> }
   >();
-  assessmentsWithRom.forEach((a: any) => {
-    sanitizeRomRows(a.anamnesis_data.romTable).forEach((r) => {
+  timeline.points.forEach((point) => {
+    point.rows.forEach((r) => {
       const key = normalizeMovementKey(r.joint) || r.joint.trim().toLowerCase();
       const entry = movementSeries.get(key) || { label: "", labels: [], series: [] };
       entry.labels.push(r.joint);
       entry.series.push({
-        date: fmtDate(a.created_at),
+        date: fmtDate(point.at),
         L: r.leftValue,
         R: r.rightValue,
         single: r.singleValue,
@@ -170,6 +125,7 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
   return (
     <Card ref={cardRef} id="adm">
       <CardContent className="space-y-4 pt-5">
+        <MeasurementTimelineBar timeline={timeline} readOnly={readOnly} label="Data da medida de mobilidade" />
         <RomTable
           value={rows}
           onChange={readOnly ? undefined : setRows}
@@ -182,15 +138,15 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
         {!readOnly && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] text-muted-foreground">
-              Salvo na avaliação de {fmtDate(target.created_at)}.
+              {timeline.caption}
             </p>
             <Button
               size="sm"
-              onClick={handleSave}
-              disabled={!dirty || saving || isDemo}
+              onClick={timeline.save}
+              disabled={!timeline.canSave}
               className="gap-1.5"
             >
-              {saving ? (
+              {timeline.saving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Save className="h-3.5 w-3.5" />
@@ -223,16 +179,22 @@ export default function PatientRomSection({ patient, readOnly, isDemo }: Props) 
                   (s) => s.esq != null || s.dir != null,
                 ).length;
                 const hasSingle = entry.series.some(s => s.single !== undefined);
+                const unit = entry.series.some((x) => /cm/i.test(`${x.L} ${x.R}`)) ? " cm" : "°";
+                const changes = (hasSingle
+                  ? [["Medida", changeText(sideChange(entry.series.map((s) => s.value)), unit)]]
+                  : [["Esq", changeText(sideChange(entry.series.map((s) => s.esq)), unit)], ["Dir", changeText(sideChange(entry.series.map((s) => s.dir)), unit)]]
+                ).filter((c) => c[1]).map((c) => `${c[0]} ${c[1]}`).join(" · ");
                 return (
                 <div key={movement} className="rounded-lg border border-border p-3">
-                  <p className="text-xs font-semibold text-foreground mb-2">{entry.label}</p>
+                  <p className="text-xs font-semibold text-foreground mb-1">{entry.label}</p>
+                  {changes && <p className="text-[11px] text-muted-foreground mb-2">Primeira → última: {changes}</p>}
                   {!hasSingle && pairedCount >= 2 && (
                     <MovementEvolutionChart
                       data={entry.series.map((s) => ({ date: s.date, esq: s.esq, dir: s.dir }))}
-                      unit={entry.series.some((x) => /cm/i.test(`${x.L} ${x.R}`)) ? " cm" : "°"}
+                      unit={unit}
                     />
                   )}
-                  <div className="overflow-x-auto mt-2">
+                  <div className="overflow-auto max-h-56 mt-2">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="text-left text-[10px] uppercase tracking-wide text-muted-foreground border-b border-border">

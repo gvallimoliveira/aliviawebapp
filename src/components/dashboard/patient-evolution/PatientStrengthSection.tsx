@@ -13,8 +13,10 @@ import StrengthTable, {
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import MovementEvolutionChart from "./MovementEvolutionChart";
 import { normalizeMovementKey, pickMovementLabel } from "@/lib/movementNormalize";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { changeText, sideChange } from "@/lib/measurementHistory";
+import { STRENGTH_KIND } from "./measurementKinds";
+import { useMeasurementTimeline, fmtMeasureDate as fmtDate } from "./useMeasurementTimeline";
+import MeasurementTimelineBar from "./MeasurementTimelineBar";
 import { anchorScroll } from "@/hooks/useScrollAnchor";
 import MeasurementReportButton from "./MeasurementReportButton";
 
@@ -27,8 +29,7 @@ interface Props {
   professionalId?: string;
 }
 
-const fmtDate = (d: string) =>
-  new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "2-digit" });
+const emptyRows = () => createInitialStrengthRows(1);
 
 /**
  * Dynamometry section shown on the patient record.
@@ -37,8 +38,6 @@ const fmtDate = (d: string) =>
  * assessment — without needing to re-open the manual assessment flow.
  */
 export default function PatientStrengthSection({ patient, readOnly, isDemo, clinicId, professionalId }: Props) {
-  const { toast } = useToast();
-
   const assessments = React.useMemo(
     () =>
       (patient?.assessments || [])
@@ -49,73 +48,33 @@ export default function PatientStrengthSection({ patient, readOnly, isDemo, clin
         ),
     [patient?.assessments],
   );
-  const target = assessments[assessments.length - 1]; // newest assessment receives new data
-
-  const initialRows: StrengthRow[] = React.useMemo(() => {
-    const existing = sanitizeStrengthRows(target?.anamnesis_data?.strengthTable);
-    return existing.length > 0 ? existing : createInitialStrengthRows(1);
-  }, [target?.id, target?.anamnesis_data?.strengthTable]);
-
-  const [rows, setRows] = React.useState<StrengthRow[]>(initialRows);
-  const [saving, setSaving] = React.useState(false);
   const cardRef = React.useRef<HTMLDivElement>(null);
 
   /** Keeps the section anchored while parents re-render after a save/reload. */
   const preserveScroll = () =>
     anchorScroll(() => cardRef.current || document.getElementById("dinamometria"));
 
-
-  React.useEffect(() => setRows(initialRows), [initialRows]);
-
-  if (!target) return null;
-
-
-  const savedSerialized = JSON.stringify(
-    sanitizeStrengthRows(target?.anamnesis_data?.strengthTable),
-  );
-  const currentSerialized = JSON.stringify(sanitizeStrengthRows(rows));
-  const dirty = savedSerialized !== currentSerialized;
-
-  const handleSave = async () => {
-    if (!target?.id || isDemo) return;
-    setSaving(true);
-    try {
-      const sanitized = sanitizeStrengthRows(rows);
-      const nextAnamnesis = {
-        ...(target.anamnesis_data || {}),
-        strengthTable: sanitized,
-      };
-      const { error } = await supabase
-        .from("assessments")
-        .update({ anamnesis_data: nextAnamnesis })
-        .eq("id", target.id);
-      if (error) throw error;
-      toast({
-        title: "Dinamometria salva",
-        description: `Registrada na avaliação de ${fmtDate(target.created_at)}.`,
-      });
+  // Opens on the most recent measurement; a new dated one never touches earlier ones.
+  const timeline = useMeasurementTimeline<StrengthRow>({
+    assessments,
+    kind: STRENGTH_KIND,
+    emptyRows,
+    isDemo,
+    savedTitle: "Dinamometria salva",
+    onSaved: () => {
       const restoreScroll = preserveScroll();
       window.dispatchEvent(new CustomEvent("reload-pro-patients"));
       restoreScroll();
+    },
+  });
+  const { target, rows, setRows } = timeline; // newest assessment hosts new measurements
 
-    } catch (e: any) {
-      toast({
-        title: "Não foi possível salvar",
-        description: e?.message,
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
+  if (!target) return null;
 
   // Build longitudinal evolution (only across assessments that already have data).
   // Movement names are normalized so spelling variants/abbreviations
   // ("abd quadril" vs "abdução de quadril") share one series.
-  const assessmentsWithStrength = assessments.filter(
-    (a: any) => sanitizeStrengthRows(a?.anamnesis_data?.strengthTable).length > 0,
-  );
-  const hasMultiple = assessmentsWithStrength.length >= 2;
+  const hasMultiple = timeline.points.length >= 2;
   const movementSeries = new Map<
     string,
     {
@@ -124,8 +83,8 @@ export default function PatientStrengthSection({ patient, readOnly, isDemo, clin
       series: Array<{ date: string; L: string; R: string; asym: number | null; esq: number | null; dir: number | null }>;
     }
   >();
-  assessmentsWithStrength.forEach((a: any) => {
-    sanitizeStrengthRows(a.anamnesis_data.strengthTable).forEach((r) => {
+  timeline.points.forEach((point) => {
+    point.rows.forEach((r) => {
       const key = normalizeMovementKey(r.movement) || (r.movement || "").trim().toLowerCase();
       if (!key) return;
       const entry = movementSeries.get(key) || { label: "", labels: [], series: [] };
@@ -133,7 +92,7 @@ export default function PatientStrengthSection({ patient, readOnly, isDemo, clin
       const rightStats = computeSideStats(r.rightValue, r.rightTrials);
       entry.labels.push(r.movement);
       entry.series.push({
-        date: fmtDate(a.created_at),
+        date: fmtDate(point.at),
         L: leftStats.count > 1 ? `${leftStats.mean} (n=${leftStats.count})` : r.leftValue,
         R: rightStats.count > 1 ? `${rightStats.mean} (n=${rightStats.count})` : r.rightValue,
         asym: computeRowAsymmetry(r),
@@ -155,6 +114,7 @@ export default function PatientStrengthSection({ patient, readOnly, isDemo, clin
           <p className="text-sm font-semibold text-foreground">Dinamometria</p>
           <MeasurementReportButton kind="strength" assessments={assessments} patientName={patient.name || "Paciente"} clinicId={clinicId} professionalId={professionalId} />
         </div>
+        <MeasurementTimelineBar timeline={timeline} readOnly={readOnly} label="Data da medida de força" />
         <StrengthTable
           value={rows}
           onChange={readOnly ? undefined : setRows}
@@ -166,15 +126,15 @@ export default function PatientStrengthSection({ patient, readOnly, isDemo, clin
         {!readOnly && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] text-muted-foreground">
-              Salvo na avaliação de {fmtDate(target.created_at)}.
+              {timeline.caption}
             </p>
             <Button
               size="sm"
-              onClick={handleSave}
-              disabled={!dirty || saving || isDemo}
+              onClick={timeline.save}
+              disabled={!timeline.canSave}
               className="gap-1.5"
             >
-              {saving ? (
+              {timeline.saving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Save className="h-3.5 w-3.5" />
@@ -199,16 +159,19 @@ export default function PatientStrengthSection({ patient, readOnly, isDemo, clin
                 const numericCount = entry.series.filter(
                   (s) => s.esq != null || s.dir != null,
                 ).length;
+                const changes = [["Esq", changeText(sideChange(entry.series.map((s) => s.esq)), " kgf")], ["Dir", changeText(sideChange(entry.series.map((s) => s.dir)), " kgf")]]
+                  .filter((c) => c[1]).map((c) => `${c[0]} ${c[1]}`).join(" · ");
                 return (
                 <div key={movement} className="rounded-lg border border-border p-3">
-                  <p className="text-xs font-semibold text-foreground mb-2">{entry.label}</p>
+                  <p className="text-xs font-semibold text-foreground mb-1">{entry.label}</p>
+                  {changes && <p className="text-[11px] text-muted-foreground mb-2">Primeira → última: {changes}</p>}
                   {numericCount >= 2 && (
                     <MovementEvolutionChart
                       data={entry.series.map((s) => ({ date: s.date, esq: s.esq, dir: s.dir }))}
                       unit="kgf"
                     />
                   )}
-                  <div className="overflow-x-auto mt-2">
+                  <div className="overflow-auto max-h-56 mt-2">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="text-left text-[10px] uppercase tracking-wide text-muted-foreground border-b border-border">

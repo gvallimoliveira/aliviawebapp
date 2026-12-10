@@ -1,5 +1,12 @@
 # Roadmap
 
+## Aferições datadas de mobilidade e força (10/12, 13h37)
+- [x] Cards de Mobilidade e Dinamometria: "Nova aferição" com data, lista de datas, edição e exclusão por data; a medida da avaliação não é reescrita.
+- [x] "Evolução por movimento" junta avaliações e aferições, com variação da primeira para a última.
+- [x] 11 testes da regra e do salvamento; cards conferidos na demonstração em 1280 e 440 px; Suporte pt/en/es e clínica atualizados.
+- [ ] PDFs (avaliação, evolução, dinamometria), trajetória pós-operatória e textos de IA ainda leem só a medida da avaliação: aguardam decisão do Guilherme.
+- [ ] Salvamento em conta real (Lucas Kegele) não exercitado no navegador, para não gravar no banco de produção. Não publicado.
+
 ## Cartão específico no compartilhamento (10/12, 00h08)
 - [x] Preparar o cartão antes de mostrar o compartilhamento do HEP, sem enviar o endereço genérico.
 - [x] Usar cartões diretos também nos botões existentes de pré-avaliação, reavaliação e check-in, sem depender do leitor do WhatsApp ou de salvar um link curto.

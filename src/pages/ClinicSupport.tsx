@@ -124,6 +124,12 @@ const categories: ToolCategory[] = [
         desc: "Registre evolução, intervenções e observações clínicas a cada atendimento — com acesso rápido pelo botão \"Registrar evolução\" no topo do prontuário (no celular, botão flutuante). Tudo cronologicamente vinculado ao paciente e visível em PDF se você quiser compartilhar.",
       },
       {
+        key: "dated_measurements",
+        icon: FileText,
+        title: "Novas medidas sem nova avaliação",
+        desc: "Nos cards de Mobilidade e de Dinamometria do prontuário, toque em \"Nova aferição\", confira a data e preencha: os testes da última medida já vêm listados. A medida da avaliação e as aferições anteriores continuam guardadas, e \"Evolução por movimento\" mostra o gráfico e a variação da primeira para a última. O PDF da avaliação e os textos de IA continuam usando a medida da própria avaliação.",
+      },
+      {
         key: "white_label_pdf",
         icon: Palette,
         title: "PDFs com a marca da clínica",

@@ -28,6 +28,8 @@ import PatientFilesSection from "../PatientFilesSection";
 import PhysioTechReportsSection from "./PhysioTechReportsSection";
 import PatientStrengthSection from "./PatientStrengthSection";
 import PatientRomSection from "./PatientRomSection";
+import { buildTimeline } from "@/lib/measurementHistory";
+import { ROM_KIND, STRENGTH_KIND } from "./measurementKinds";
 import PatientPhotosSection from "../PatientPhotosSection";
 import QuestionnaireResultCard from "@/components/assessment/QuestionnaireResultCard";
 import PatientPainEvolution from "./PatientPainEvolution";
@@ -1657,12 +1659,7 @@ export default function PatientDetailView(props: any) {
         id="sec-dinamometria"
         className="scroll-mt-24"
         data-rail-hide={
-          (patient?.assessments || []).some((a: any) =>
-            Array.isArray(a?.anamnesis_data?.strengthTable) &&
-            a.anamnesis_data.strengthTable.some(
-              (r: any) => r?.movement || r?.leftValue || r?.rightValue,
-            ),
-          )
+          buildTimeline(patient?.assessments || [], STRENGTH_KIND).length > 0
             ? undefined
             : "true"
         }
@@ -1675,12 +1672,8 @@ export default function PatientDetailView(props: any) {
         id="sec-adm"
         className="scroll-mt-24"
         data-rail-hide={
-          (patient?.assessments || []).some((a: any) =>
-            hasSpineContent(a?.anamnesis_data?.spineBiomechanics) || (Array.isArray(a?.anamnesis_data?.romTable) &&
-            a.anamnesis_data.romTable.some(
-              (r: any) => r?.joint || r?.leftValue || r?.rightValue || r?.singleValue,
-            )),
-          )
+          (patient?.assessments || []).some((a: any) => hasSpineContent(a?.anamnesis_data?.spineBiomechanics)) ||
+          buildTimeline(patient?.assessments || [], ROM_KIND).length > 0
             ? undefined
             : "true"
         }
