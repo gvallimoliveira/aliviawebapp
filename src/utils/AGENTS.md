@@ -1,0 +1,2 @@
+# PDF reports
+- Assessment PDF has two layouts: a report with a professional or clinic issuer goes to `professionalAssessmentReport.ts` (page-1 summary, anamnesis on page 2, closing term + signature anchored to the last content by a second pass) fed by pure `assessmentReportData.ts`; the pure self-assessment keeps the layout in `generatePdf.ts`. Shared sections are passed as a kit, never imported back, to avoid a cycle; the brand colour triple must stay equal in `pdfBranding.ts` and every PDF file. Preview with `scripts/laudo-preview/gen.py` (fictitious data).
