@@ -1587,6 +1587,8 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
       const blob = await generateAssessmentPdfBlob({
         diagnosis: diagnosisForPdf,
         treatmentPlan: a.treatment_plan,
+        assessmentDate: (a as any).created_at,
+        finalHypothesis: (a as any).final_hypothesis?.trim() || undefined,
         language: isPt ? "pt" : "en",
         userName: a.patient_name || (isPt ? "Paciente" : "Patient"),
         anamnesisData: a.anamnesis_data,

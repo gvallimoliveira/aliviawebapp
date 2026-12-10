@@ -19,6 +19,7 @@ import { normalizeMovementKey, pickMovementLabel, parseMeasurementValue } from "
 import { assessmentFollowUp, deltaFromFirst, readRomRow, readStrengthRow, type MovementEvolution } from "@/lib/measurementEvolution";
 import { ROM_KIND, STRENGTH_KIND } from "@/components/dashboard/patient-evolution/measurementKinds";
 import { registerInterFonts } from "./fonts/registerInterFonts";
+import { buildProfessionalAssessmentDoc, isProfessionalAssessmentReport, type ProfessionalReportKit } from "./professionalAssessmentReport";
 import { emptyStar, evaluateSpine, hasSpineContent, type MaigneAxis, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
 import { MAIGNE_CENTER, MAIGNE_ENDS, savedSpineExams } from "@/lib/spinePresentation";
 import {
@@ -78,7 +79,7 @@ interface Phase {
   exercises: Exercise[];
 }
 
-interface TreatmentPlanData {
+export interface TreatmentPlanData {
   phases: Phase[];
   generalGuidelines: string[];
   progressionCriteria: string;
@@ -172,6 +173,8 @@ export interface ResponsibleProfessional {
   /** Responsável técnico da plataforma em relatório de autoavaliação do
    *  paciente: só texto, sem imagem nem linha de assinatura. */
   platformResponsible?: boolean;
+  /** City of the issuing professional, printed with the date in the signature block. */
+  city?: string;
   /** Student access flag. When true, PDF shows "Aliv.iA Acadêmico" disclaimer
    *  instead of CREFITO and adds a top banner identifying the academic report. */
   isStudent?: boolean;
@@ -179,7 +182,7 @@ export interface ResponsibleProfessional {
   studentPeriod?: string;
 }
 
-interface PdfOptions {
+export interface PdfOptions {
   diagnosis: Diagnosis;
   /** Passo E2 — triagem de mecanismo de dor (jsonb). Fallback: diagnosis.pain_mechanism. */
   painMechanism?: unknown;
@@ -201,6 +204,8 @@ interface PdfOptions {
   redFlagAnswers?: Array<{ key?: string; question: string; answer: "yes" | "no" }>;
   /** ISO timestamp when the red-flag screening was completed (assessment.red_flags?.answered_at). */
   redFlagsAnsweredAt?: string;
+  /** Day the assessment was made (assessment.created_at); the issue date is printed apart. */
+  assessmentDate?: string;
   professionalNotes?: string;
   /** Adendos ("informações adicionais") registrados após a avaliação. */
   addenda?: Array<{ content: string; created_at: string; author_type?: string; author_name?: string | null }>;
@@ -342,7 +347,7 @@ async function drawResponsibleBlock(
 
 // Design tokens from webapp (HSL converted to RGB)
 const COLORS = {
-  primary: [39, 124, 103] as [number, number, number],
+  primary: [43, 150, 129] as [number, number, number],
   primaryLight: [230, 245, 241] as [number, number, number],
   foreground: [35, 28, 22] as [number, number, number],
   muted: [120, 110, 100] as [number, number, number],
@@ -1006,8 +1011,8 @@ async function composePainMapPng(bodyDataUrl: string | null, pathsSvg: string): 
 
 
 // ── Render Anamnesis Section ──
-function renderAnamnesisSection(doc: jsPDF, y: number, anamnesis: AnamnesisData, isPt: boolean, language = isPt ? "pt" : "en"): number {
-  const fields: { label: string; value: string }[] = [];
+function buildAnamnesisFields(anamnesis: AnamnesisData, isPt: boolean, language = isPt ? "pt" : "en"): { label: string; value: string; key?: string }[] {
+  const fields: { label: string; value: string; key?: string }[] = [];
   if (isPreventiveAssessment(anamnesis)) {
     fields.push({ label: isPt ? "Finalidade" : language === "es" ? "Finalidad" : "Purpose", value: isPt ? "Avaliação preventiva — sem dor atual" : language === "es" ? "Evaluación preventiva — sin dolor actual" : "Preventive assessment — no current pain" });
     if (anamnesis.preventionGoals?.length) fields.push({ label: isPt ? "Objetivos" : language === "es" ? "Objetivos" : "Goals", value: preventionGoalLabels(anamnesis.preventionGoals, language === "es" ? "es" : isPt ? "pt" : "en") });
@@ -1019,7 +1024,7 @@ function renderAnamnesisSection(doc: jsPDF, y: number, anamnesis: AnamnesisData,
     fields.push({ label: isPt ? "Queixa Principal" : "Chief Complaint", value: translateKey(anamnesis.chiefComplaint, isPt) });
   }
   if (anamnesis.customComplaint && anamnesis.customComplaint !== anamnesis.chiefComplaint) {
-    fields.push({ label: isPt ? "Queixa Adicional" : "Additional Complaint", value: anamnesis.customComplaint });
+    fields.push({ label: isPt ? "Queixa Adicional" : "Additional Complaint", value: anamnesis.customComplaint, key: "customComplaint" });
   }
   if (anamnesis.onset) {
     fields.push({ label: isPt ? "Modo de Início" : "Onset", value: translateKey(anamnesis.onset, isPt) });
@@ -1027,14 +1032,14 @@ function renderAnamnesisSection(doc: jsPDF, y: number, anamnesis: AnamnesisData,
   const _healthLang = isPt ? "pt" : "en";
   const _healthConditions = formatHealthConditions(anamnesis, _healthLang);
   if (_healthConditions) {
-    fields.push({ label: isPt ? "Condições de Saúde" : "Health Conditions", value: _healthConditions });
+    fields.push({ label: isPt ? "Condições de Saúde" : "Health Conditions", value: _healthConditions, key: "healthConditions" });
   }
   const _continuousMed = formatContinuousMedication(anamnesis, _healthLang);
   if (_continuousMed) {
     fields.push({ label: isPt ? "Medicação de Uso Contínuo" : "Continuous Medication", value: _continuousMed });
   }
   if (!isPreventiveAssessment(anamnesis) && anamnesis.painScore != null) {
-    fields.push({ label: isPt ? "Nível de Dor (EVA)" : "Pain Level (VAS)", value: `${anamnesis.painScore}/10` });
+    fields.push({ label: isPt ? "Nível de Dor (EVA)" : "Pain Level (VAS)", value: `${anamnesis.painScore}/10`, key: "painScore" });
   }
   if (anamnesis.painTypes?.length) {
     fields.push({ label: isPt ? "Tipos de Dor" : "Pain Types", value: anamnesis.painTypes.map(p => translateKey(p, isPt)).join(", ") });
@@ -1043,7 +1048,7 @@ function renderAnamnesisSection(doc: jsPDF, y: number, anamnesis: AnamnesisData,
     fields.push({ label: isPt ? "Evolução" : "Evolution", value: translateKey(anamnesis.evolution, isPt) });
   }
   if (anamnesis.painDuration) {
-    fields.push({ label: isPt ? "Duração da Dor" : "Pain Duration", value: translateKey(anamnesis.painDuration, isPt) });
+    fields.push({ label: isPt ? "Duração da Dor" : "Pain Duration", value: translateKey(anamnesis.painDuration, isPt), key: "painDuration" });
   }
   if (anamnesis.aggravatingFactors) {
     fields.push({ label: isPt ? "Fatores Agravantes" : "Aggravating Factors", value: anamnesis.aggravatingFactors });
@@ -1107,6 +1112,11 @@ function renderAnamnesisSection(doc: jsPDF, y: number, anamnesis: AnamnesisData,
     fields.push({ label: isPt ? "Dor por Região" : "Pain by Region", value: regionScores });
   }
 
+  return fields;
+}
+
+function renderAnamnesisSection(doc: jsPDF, y: number, anamnesis: AnamnesisData, isPt: boolean, language = isPt ? "pt" : "en"): number {
+  const fields = buildAnamnesisFields(anamnesis, isPt, language);
   if (fields.length === 0) return y;
 
   // Keep title + first 2 fields together to avoid orphan
@@ -2695,7 +2705,7 @@ export async function generateBasicReportPdfBlob(options: BasicReportOptions): P
   const motTextW = motInnerW - 28; // leave space for logo on right
   const motBoxH = motivationalLines.length * 5 + 8;
   // Inner accent background
-  doc.setFillColor(39, 124, 103); // primary
+  doc.setFillColor(43, 150, 129); // primary
   doc.roundedRect(MARGIN + 6, motBoxY - 2, CONTENT_WIDTH - 12, motBoxH, 3, 3, "F");
   
   // Logo in the right side of the green box (preserves aspect ratio)
@@ -2760,7 +2770,327 @@ export async function generateAssessmentPdf(options: PdfOptions) {
   doc.save(`AliviA_${isPt ? "Relatorio" : "Report"}_${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
+/** Treatment plan block shared by both report layouts. `mark` lets the caller anchor the closing block. */
+async function renderTreatmentPlanSection(doc: jsPDF, y: number, treatmentPlan: TreatmentPlanData | undefined, language: string, responsibleProfessional: ResponsibleProfessional | undefined, mark: (y: number) => number = (v) => v): Promise<number> {
+  const isPt = language === "pt";
+  // ── Treatment Plan ──
+  if (treatmentPlan) {
+    // RIGID RULE: Title + first phase header MUST stay together (no orphan title).
+    // Reserve: divider(8) + title(14) + phase header(18) + goal+focus min(24) = 64mm
+    y = checkPage(doc, y, 64);
+    doc.setDrawColor(...COLORS.border);
+    doc.setLineWidth(0.3);
+    doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
+    y += 8;
+    y = renderSectionTitle(doc, y, isPt ? "Plano de Tratamento" : "Treatment Plan", COLORS.primary);
+
+    // Autoavaliação do paciente: regra de parada fixa da plataforma e um único
+    // destino de vídeo por exercício, no endereço curto próprio. O fluxo do
+    // profissional/clínica segue como estava.
+    const patientSelf = !!responsibleProfessional?.platformResponsible;
+    const patientVideo = new Map<object, { url: string; search: boolean }>();
+    if (patientSelf) {
+      const allExercises = treatmentPlan.phases.flatMap((p) => p.exercises || []);
+      const targets = allExercises.map((ex) => patientExerciseVideoLink(ex, language));
+      const urls = await shortenVideoLinks(targets);
+      allExercises.forEach((ex, i) => { if (urls[i]) patientVideo.set(ex, { url: urls[i]!, search: targets[i]!.kind === "search" }); });
+      y = drawTextCard(doc, y, patientStopRule(language), {
+        fill: [255, 248, 230],
+        stroke: COLORS.yellow,
+        padX: 6,
+        padY: 5,
+        label: { text: patientStopRuleTitle(language).toUpperCase(), color: COLORS.foreground, size: 8 },
+        body: { font: "Inter", weight: "normal", size: 8, lineHeight: 3.9, textColor: COLORS.foreground },
+        bottomSafety: 1,
+      });
+      y += 5;
+    }
+
+    const phaseConfig: Record<string, {
+      label: Record<string, string>;
+      color: [number, number, number];
+      bg: [number, number, number];
+    }> = {
+      short_term: {
+        label: { pt: "Fase 1 — Curto Prazo", en: "Phase 1 — Short Term" },
+        color: COLORS.yellow,
+        bg: [255, 248, 230],
+      },
+      medium_term: {
+        label: { pt: "Fase 2 — Médio Prazo", en: "Phase 2 — Medium Term" },
+        color: COLORS.primary,
+        bg: COLORS.primaryLight,
+      },
+      long_term: {
+        label: { pt: "Fase 3 — Longo Prazo", en: "Phase 3 — Long Term" },
+        color: COLORS.green,
+        bg: [230, 248, 235],
+      },
+    };
+
+    for (const phase of treatmentPlan.phases) {
+      y = mark(y);
+      const pc = phaseConfig[phase.id] || phaseConfig.short_term;
+      // Phase header + goal/focus should stay together (min ~45mm)
+      y = checkPage(doc, y, 45);
+
+      // Phase header bar
+      drawRoundedRect(doc, MARGIN, y, CONTENT_WIDTH, 14, 3, pc.bg, pc.color);
+      doc.setFont("Inter", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(...pc.color);
+      doc.text(pc.label[language] || pc.label.en, MARGIN + 6, y + 9);
+      doc.setFont("Inter", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(...COLORS.muted);
+      doc.text(phase.duration, PAGE_WIDTH - MARGIN - doc.getTextWidth(phase.duration) - 6, y + 9);
+      y += 18;
+
+      // Goal & Focus — RIGID: label on its own line indent, value wraps fully within SECTION_TEXT_W
+      if (phase.goal) {
+        const labelGoal = isPt ? "Objetivo:" : "Goal:";
+        doc.setFont("Inter", "bold");
+        doc.setFontSize(8);
+        const labelGoalW = doc.getTextWidth(labelGoal + " ");
+        const goalLines = doc.splitTextToSize(phase.goal, SECTION_TEXT_W - labelGoalW - 2);
+        y = checkPage(doc, y, goalLines.length * 3.5 + 4);
+        doc.setTextColor(...COLORS.foreground);
+        doc.text(labelGoal, SECTION_X, y);
+        doc.setFont("Inter", "normal");
+        doc.setTextColor(...COLORS.muted);
+        doc.text(goalLines, SECTION_X + labelGoalW + 2, y);
+        y += goalLines.length * 3.5 + 4;
+      }
+
+      if (phase.focus) {
+        const labelFocus = isPt ? "Foco:" : "Focus:";
+        doc.setFont("Inter", "bold");
+        doc.setFontSize(8);
+        const labelFocusW = doc.getTextWidth(labelFocus + " ");
+        const focusLines = doc.splitTextToSize(phase.focus, SECTION_TEXT_W - labelFocusW - 2);
+        y = checkPage(doc, y, focusLines.length * 3.5 + 4);
+        doc.setTextColor(...COLORS.foreground);
+        doc.text(labelFocus, SECTION_X, y);
+        doc.setFont("Inter", "normal");
+        doc.setTextColor(...COLORS.muted);
+        doc.text(focusLines, SECTION_X + labelFocusW + 2, y);
+        y += focusLines.length * 3.5 + 4;
+      }
+
+      // Exercises
+      for (const ex of phase.exercises) {
+        y = mark(y);
+        // Pre-compute heights to keep entire exercise block together
+        doc.setFont("Inter", "bold");
+        doc.setFontSize(8);
+        const exNameFull = `- ${ex.name}`;
+        // O link clicável e o QR code saem da MESMA variável (videoUrl), então
+        // quem imprime chega ao mesmo destino de quem toca. Orientações
+        // (retorno à corrida etc.) não têm vídeo: sem link e sem QR.
+        const videoUrl = patientSelf ? (patientVideo.get(ex)?.url ?? null) : primaryExerciseVideoLink(ex);
+        const videoIsSearch = patientSelf && !!patientVideo.get(ex)?.search;
+        const QR_SIZE = 18;
+        const qrGap = videoUrl ? QR_SIZE + 6 : 0;
+        const nameLines = doc.splitTextToSize(exNameFull, LIST_TEXT_W - qrGap);
+        doc.setFont("Inter", "normal");
+        doc.setFontSize(7.5);
+        const descLines = doc.splitTextToSize(ex.description, LIST_TEXT_W - 4 - qrGap);
+        doc.setFontSize(7);
+        const srLines = doc.splitTextToSize(`${ex.sets} x ${ex.reps}  |  ${ex.frequency}`, LIST_TEXT_W - 4 - qrGap);
+        const textH = nameLines.length * 3.8 + 3.5 + descLines.length * 3.5 + 2 + srLines.length * 3.5 + (videoUrl ? 4 : 0);
+        const blockH = Math.max(textH, videoUrl ? QR_SIZE + 4 : 0) + 3;
+        y = checkPage(doc, y, blockH);
+        const blockTop = y;
+        if (videoUrl) {
+          const modules = qrModules(videoUrl);
+          const cell = QR_SIZE / modules.length;
+          const qrX = LIST_X + LIST_TEXT_W - QR_SIZE;
+          const qrY = blockTop - 2.5;
+          doc.setFillColor(255, 255, 255);
+          doc.rect(qrX - 1.5, qrY - 1.5, QR_SIZE + 3, QR_SIZE + 3, "F");
+          doc.setFillColor(0, 0, 0);
+          modules.forEach((row, r) => row.forEach((dark, c) => {
+            // leve sobreposição evita frestas brancas entre módulos na impressão
+            if (dark) doc.rect(qrX + c * cell, qrY + r * cell, cell + 0.02, cell + 0.02, "F");
+          }));
+          doc.link(qrX, qrY, QR_SIZE, QR_SIZE, { url: videoUrl });
+          doc.setFont("Inter", "normal");
+          doc.setFontSize(5);
+          doc.setTextColor(...COLORS.muted);
+          doc.text(language === "pt" ? "Aponte a câmera" : language === "es" ? "Apunta la cámara" : "Scan with camera", qrX + QR_SIZE / 2, qrY + QR_SIZE + 2.6, { align: "center" });
+        }
+
+        // Exercise name — always on its own line(s); category badge BELOW name to avoid overlap
+        doc.setFont("Inter", "bold");
+        doc.setFontSize(8);
+        doc.setTextColor(...COLORS.foreground);
+        doc.text(nameLines, LIST_X, y);
+        y += nameLines.length * 3.8;
+
+        // Category badge on its own line, indented (small, muted, no measurement overlap risk)
+        const catLabel = isGuidanceItem(ex)
+          ? (language === "pt" ? "orientação" : language === "es" ? "orientación" : "guidance")
+          : String(ex.category || "").replace(/_/g, " ");
+        const catBadgeText = `[${catLabel}]`;
+        doc.setFont("Inter", "italic");
+        doc.setFontSize(6);
+        doc.setTextColor(...COLORS.muted);
+        doc.text(catBadgeText, LIST_X + 4, y);
+        y += 3.5;
+
+        // Description
+        doc.setFont("Inter", "normal");
+        doc.setFontSize(7.5);
+        doc.setTextColor(...COLORS.muted);
+        doc.text(descLines, LIST_X + 4, y);
+        y += descLines.length * 3.5 + 2;
+
+        // Sets / Reps / Frequency
+        doc.setFontSize(7);
+        doc.setTextColor(...COLORS.foreground);
+        doc.text(srLines, LIST_X + 4, y);
+        y += srLines.length * 3.5;
+
+        // Link clicável para a demonstração (mesma regra da tela). Sem ele, quem
+        // só tem o PDF fica sem ver o movimento.
+        if (videoUrl) {
+          const videoLabel = videoIsSearch
+            ? (language === "pt" ? "Buscar demonstração no YouTube" : language === "es" ? "Buscar demostración en YouTube" : "Search for a demonstration on YouTube")
+            : language === "pt" ? "Ver demonstração em vídeo (YouTube)"
+            : language === "es" ? "Ver demostración en video (YouTube)"
+            : "Watch video demonstration (YouTube)";
+          doc.setFont("Inter", "bold");
+          doc.setFontSize(7);
+          doc.setTextColor(...COLORS.primary);
+          doc.textWithLink(videoLabel, LIST_X + 4, y + 0.5, { url: videoUrl });
+          const w = doc.getTextWidth(videoLabel);
+          doc.setDrawColor(...COLORS.primary);
+          doc.setLineWidth(0.15);
+          doc.line(LIST_X + 4, y + 1.3, LIST_X + 4 + w, y + 1.3);
+          y += 4;
+        }
+        y = Math.max(y, blockTop + blockH - 3) + 3;
+      }
+
+      // Perto dos QRs da fase: o destino é uma busca, não um vídeo revisado.
+      if (patientSelf && phase.exercises.some((ex) => patientVideo.get(ex)?.search)) {
+        doc.setFont("Inter", "italic");
+        doc.setFontSize(7);
+        const noticeLines = doc.splitTextToSize(videoSearchNotice(language), LIST_TEXT_W);
+        y = checkPage(doc, y, noticeLines.length * 3.3 + 2);
+        doc.setFont("Inter", "italic");
+        doc.setFontSize(7);
+        doc.setTextColor(...COLORS.muted);
+        doc.text(noticeLines, LIST_X, y);
+        y += noticeLines.length * 3.3 + 1;
+      }
+
+      y += 4;
+    }
+
+    // General Guidelines
+    if (treatmentPlan.generalGuidelines && treatmentPlan.generalGuidelines.length > 0) {
+      y = mark(y);
+      // Keep title + first guideline together
+      y = checkPage(doc, y, 26);
+      doc.setFont("Inter", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(...COLORS.foreground);
+      doc.text(isPt ? "Orientações Gerais" : "General Guidelines", SECTION_X, y);
+      y += 6;
+      doc.setFont("Inter", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(...COLORS.muted);
+      for (const g of treatmentPlan.generalGuidelines) {
+        y = checkPage(doc, y, 8);
+        const gLines = doc.splitTextToSize(`- ${g}`, LIST_TEXT_W);
+        doc.text(gLines, LIST_X, y);
+        y += gLines.length * 3.5 + 2;
+      }
+      y += 4;
+    }
+
+    // Progression Criteria
+    if (treatmentPlan.progressionCriteria) {
+      y = mark(y);
+      y = checkPage(doc, y, 20);
+      y = renderSubSection(doc, y, isPt ? "Critérios de Progressão" : "Progression Criteria", treatmentPlan.progressionCriteria);
+    }
+  } // end if (treatmentPlan)
+
+  return y;
+}
+
+/** Professional notes and addenda, shared by both report layouts. */
+function renderNotesAndAddenda(doc: jsPDF, y: number, professionalNotes: string | undefined, addenda: PdfOptions["addenda"], language: string, mark: (y: number) => number = (v) => v): number {
+  const isPt = language === "pt";
+  // ── Professional Notes ──
+  if (professionalNotes) {
+    y = checkPage(doc, y, 30);
+    doc.setDrawColor(...COLORS.border);
+    doc.setLineWidth(0.3);
+    doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
+    y += 8;
+    const notesCardOpts: TextCardOptions = {
+      fill: [245, 243, 240],
+      stroke: COLORS.border,
+      padX: 6,
+      padY: 7,
+      body: { font: "Inter", weight: "italic", size: 8, lineHeight: 4, textColor: COLORS.muted },
+      bottomSafety: 2,
+    };
+    y = keepTitleWithCard(doc, y, 12, professionalNotes, notesCardOpts);
+    y = renderSectionTitle(doc, y, isPt ? "Notas do Profissional" : "Professional Notes", COLORS.primary);
+    y = drawTextCard(doc, y, professionalNotes, notesCardOpts);
+
+    y += 4;
+  }
+
+  // ── Informações adicionais (adendos) ──
+  const addendaRows = (addenda || []).filter((a) => (a.content || "").trim().length > 0);
+  if (addendaRows.length > 0) {
+    y = mark(y);
+    y = checkPage(doc, y, 26);
+    y = renderSectionTitle(
+      doc,
+      y,
+      isPt ? "Informações Adicionais" : language === "es" ? "Información Adicional" : "Additional Information",
+      COLORS.primary,
+    );
+    for (const row of addendaRows) {
+      y = mark(y);
+      const who = row.author_name
+        || (row.author_type === "patient"
+          ? (isPt ? "Paciente" : language === "es" ? "Paciente" : "Patient")
+          : (isPt ? "Profissional" : language === "es" ? "Profesional" : "Professional"));
+      const when = row.created_at
+        ? new Date(row.created_at).toLocaleDateString(isPt ? "pt-BR" : language === "es" ? "es-ES" : "en-US")
+        : "";
+      y = checkPage(doc, y, 14);
+      doc.setFont("Inter", "bold");
+      doc.setFontSize(8);
+      doc.setTextColor(...COLORS.foreground);
+      doc.text(`${who}${when ? ` — ${when}` : ""}`, SECTION_X, y);
+      y += 4;
+      doc.setFont("Inter", "normal");
+      doc.setTextColor(...COLORS.muted);
+      const lines = doc.splitTextToSize(row.content.trim(), SECTION_TEXT_W);
+      for (const line of lines) {
+        y = checkPage(doc, y, 8);
+        doc.text(line, SECTION_X, y);
+        y += 3.8;
+      }
+      y += 3;
+    }
+    y += 2;
+  }
+
+  return y;
+}
+
 async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothesis, treatmentPlan, language, userName, anamnesisData, painRegions, testResults, redFlags, redFlagsDismissal, redFlagAnswers, redFlagsAnsweredAt, professionalNotes, addenda, professionalLogoUrl, clinicLogoUrl, clinicName, brandColor, responsibleProfessional }: PdfOptions): Promise<jsPDF> {
+  // Report issued by a professional or a clinic: own layout. Patient self-assessment keeps the one below.
+  if (isProfessionalAssessmentReport(arguments[0])) return buildProfessionalAssessmentDoc(arguments[0], professionalReportKit());
   const doc = createPdfDoc();
   applyPdfBranding(doc, brandColor);
   const isPt = language === "pt";
@@ -3067,305 +3397,9 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
   const vasScore = anamnesisData?.painScore ?? undefined;
   y = renderVasSection(doc, y, isPt, vasScore, anamnesisData);
 
-  // ── Treatment Plan ──
-  if (treatmentPlan) {
-    // RIGID RULE: Title + first phase header MUST stay together (no orphan title).
-    // Reserve: divider(8) + title(14) + phase header(18) + goal+focus min(24) = 64mm
-    y = checkPage(doc, y, 64);
-    doc.setDrawColor(...COLORS.border);
-    doc.setLineWidth(0.3);
-    doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
-    y += 8;
-    y = renderSectionTitle(doc, y, isPt ? "Plano de Tratamento" : "Treatment Plan", COLORS.primary);
+  y = await renderTreatmentPlanSection(doc, y, treatmentPlan, language, responsibleProfessional);
 
-    // Autoavaliação do paciente: regra de parada fixa da plataforma e um único
-    // destino de vídeo por exercício, no endereço curto próprio. O fluxo do
-    // profissional/clínica segue como estava.
-    const patientSelf = !!responsibleProfessional?.platformResponsible;
-    const patientVideo = new Map<object, { url: string; search: boolean }>();
-    if (patientSelf) {
-      const allExercises = treatmentPlan.phases.flatMap((p) => p.exercises || []);
-      const targets = allExercises.map((ex) => patientExerciseVideoLink(ex, language));
-      const urls = await shortenVideoLinks(targets);
-      allExercises.forEach((ex, i) => { if (urls[i]) patientVideo.set(ex, { url: urls[i]!, search: targets[i]!.kind === "search" }); });
-      y = drawTextCard(doc, y, patientStopRule(language), {
-        fill: [255, 248, 230],
-        stroke: COLORS.yellow,
-        padX: 6,
-        padY: 5,
-        label: { text: patientStopRuleTitle(language).toUpperCase(), color: COLORS.foreground, size: 8 },
-        body: { font: "Inter", weight: "normal", size: 8, lineHeight: 3.9, textColor: COLORS.foreground },
-        bottomSafety: 1,
-      });
-      y += 5;
-    }
-
-    const phaseConfig: Record<string, {
-      label: Record<string, string>;
-      color: [number, number, number];
-      bg: [number, number, number];
-    }> = {
-      short_term: {
-        label: { pt: "Fase 1 — Curto Prazo", en: "Phase 1 — Short Term" },
-        color: COLORS.yellow,
-        bg: [255, 248, 230],
-      },
-      medium_term: {
-        label: { pt: "Fase 2 — Médio Prazo", en: "Phase 2 — Medium Term" },
-        color: COLORS.primary,
-        bg: COLORS.primaryLight,
-      },
-      long_term: {
-        label: { pt: "Fase 3 — Longo Prazo", en: "Phase 3 — Long Term" },
-        color: COLORS.green,
-        bg: [230, 248, 235],
-      },
-    };
-
-    for (const phase of treatmentPlan.phases) {
-      const pc = phaseConfig[phase.id] || phaseConfig.short_term;
-      // Phase header + goal/focus should stay together (min ~45mm)
-      y = checkPage(doc, y, 45);
-
-      // Phase header bar
-      drawRoundedRect(doc, MARGIN, y, CONTENT_WIDTH, 14, 3, pc.bg, pc.color);
-      doc.setFont("Inter", "bold");
-      doc.setFontSize(10);
-      doc.setTextColor(...pc.color);
-      doc.text(pc.label[language] || pc.label.en, MARGIN + 6, y + 9);
-      doc.setFont("Inter", "normal");
-      doc.setFontSize(8);
-      doc.setTextColor(...COLORS.muted);
-      doc.text(phase.duration, PAGE_WIDTH - MARGIN - doc.getTextWidth(phase.duration) - 6, y + 9);
-      y += 18;
-
-      // Goal & Focus — RIGID: label on its own line indent, value wraps fully within SECTION_TEXT_W
-      if (phase.goal) {
-        const labelGoal = isPt ? "Objetivo:" : "Goal:";
-        doc.setFont("Inter", "bold");
-        doc.setFontSize(8);
-        const labelGoalW = doc.getTextWidth(labelGoal + " ");
-        const goalLines = doc.splitTextToSize(phase.goal, SECTION_TEXT_W - labelGoalW - 2);
-        y = checkPage(doc, y, goalLines.length * 3.5 + 4);
-        doc.setTextColor(...COLORS.foreground);
-        doc.text(labelGoal, SECTION_X, y);
-        doc.setFont("Inter", "normal");
-        doc.setTextColor(...COLORS.muted);
-        doc.text(goalLines, SECTION_X + labelGoalW + 2, y);
-        y += goalLines.length * 3.5 + 4;
-      }
-
-      if (phase.focus) {
-        const labelFocus = isPt ? "Foco:" : "Focus:";
-        doc.setFont("Inter", "bold");
-        doc.setFontSize(8);
-        const labelFocusW = doc.getTextWidth(labelFocus + " ");
-        const focusLines = doc.splitTextToSize(phase.focus, SECTION_TEXT_W - labelFocusW - 2);
-        y = checkPage(doc, y, focusLines.length * 3.5 + 4);
-        doc.setTextColor(...COLORS.foreground);
-        doc.text(labelFocus, SECTION_X, y);
-        doc.setFont("Inter", "normal");
-        doc.setTextColor(...COLORS.muted);
-        doc.text(focusLines, SECTION_X + labelFocusW + 2, y);
-        y += focusLines.length * 3.5 + 4;
-      }
-
-      // Exercises
-      for (const ex of phase.exercises) {
-        // Pre-compute heights to keep entire exercise block together
-        doc.setFont("Inter", "bold");
-        doc.setFontSize(8);
-        const exNameFull = `- ${ex.name}`;
-        // O link clicável e o QR code saem da MESMA variável (videoUrl), então
-        // quem imprime chega ao mesmo destino de quem toca. Orientações
-        // (retorno à corrida etc.) não têm vídeo: sem link e sem QR.
-        const videoUrl = patientSelf ? (patientVideo.get(ex)?.url ?? null) : primaryExerciseVideoLink(ex);
-        const videoIsSearch = patientSelf && !!patientVideo.get(ex)?.search;
-        const QR_SIZE = 18;
-        const qrGap = videoUrl ? QR_SIZE + 6 : 0;
-        const nameLines = doc.splitTextToSize(exNameFull, LIST_TEXT_W - qrGap);
-        doc.setFont("Inter", "normal");
-        doc.setFontSize(7.5);
-        const descLines = doc.splitTextToSize(ex.description, LIST_TEXT_W - 4 - qrGap);
-        doc.setFontSize(7);
-        const srLines = doc.splitTextToSize(`${ex.sets} x ${ex.reps}  |  ${ex.frequency}`, LIST_TEXT_W - 4 - qrGap);
-        const textH = nameLines.length * 3.8 + 3.5 + descLines.length * 3.5 + 2 + srLines.length * 3.5 + (videoUrl ? 4 : 0);
-        const blockH = Math.max(textH, videoUrl ? QR_SIZE + 4 : 0) + 3;
-        y = checkPage(doc, y, blockH);
-        const blockTop = y;
-        if (videoUrl) {
-          const modules = qrModules(videoUrl);
-          const cell = QR_SIZE / modules.length;
-          const qrX = LIST_X + LIST_TEXT_W - QR_SIZE;
-          const qrY = blockTop - 2.5;
-          doc.setFillColor(255, 255, 255);
-          doc.rect(qrX - 1.5, qrY - 1.5, QR_SIZE + 3, QR_SIZE + 3, "F");
-          doc.setFillColor(0, 0, 0);
-          modules.forEach((row, r) => row.forEach((dark, c) => {
-            // leve sobreposição evita frestas brancas entre módulos na impressão
-            if (dark) doc.rect(qrX + c * cell, qrY + r * cell, cell + 0.02, cell + 0.02, "F");
-          }));
-          doc.link(qrX, qrY, QR_SIZE, QR_SIZE, { url: videoUrl });
-          doc.setFont("Inter", "normal");
-          doc.setFontSize(5);
-          doc.setTextColor(...COLORS.muted);
-          doc.text(language === "pt" ? "Aponte a câmera" : language === "es" ? "Apunta la cámara" : "Scan with camera", qrX + QR_SIZE / 2, qrY + QR_SIZE + 2.6, { align: "center" });
-        }
-
-        // Exercise name — always on its own line(s); category badge BELOW name to avoid overlap
-        doc.setFont("Inter", "bold");
-        doc.setFontSize(8);
-        doc.setTextColor(...COLORS.foreground);
-        doc.text(nameLines, LIST_X, y);
-        y += nameLines.length * 3.8;
-
-        // Category badge on its own line, indented (small, muted, no measurement overlap risk)
-        const catLabel = isGuidanceItem(ex)
-          ? (language === "pt" ? "orientação" : language === "es" ? "orientación" : "guidance")
-          : String(ex.category || "").replace(/_/g, " ");
-        const catBadgeText = `[${catLabel}]`;
-        doc.setFont("Inter", "italic");
-        doc.setFontSize(6);
-        doc.setTextColor(...COLORS.muted);
-        doc.text(catBadgeText, LIST_X + 4, y);
-        y += 3.5;
-
-        // Description
-        doc.setFont("Inter", "normal");
-        doc.setFontSize(7.5);
-        doc.setTextColor(...COLORS.muted);
-        doc.text(descLines, LIST_X + 4, y);
-        y += descLines.length * 3.5 + 2;
-
-        // Sets / Reps / Frequency
-        doc.setFontSize(7);
-        doc.setTextColor(...COLORS.foreground);
-        doc.text(srLines, LIST_X + 4, y);
-        y += srLines.length * 3.5;
-
-        // Link clicável para a demonstração (mesma regra da tela). Sem ele, quem
-        // só tem o PDF fica sem ver o movimento.
-        if (videoUrl) {
-          const videoLabel = videoIsSearch
-            ? (language === "pt" ? "Buscar demonstração no YouTube" : language === "es" ? "Buscar demostración en YouTube" : "Search for a demonstration on YouTube")
-            : language === "pt" ? "Ver demonstração em vídeo (YouTube)"
-            : language === "es" ? "Ver demostración en video (YouTube)"
-            : "Watch video demonstration (YouTube)";
-          doc.setFont("Inter", "bold");
-          doc.setFontSize(7);
-          doc.setTextColor(...COLORS.primary);
-          doc.textWithLink(videoLabel, LIST_X + 4, y + 0.5, { url: videoUrl });
-          const w = doc.getTextWidth(videoLabel);
-          doc.setDrawColor(...COLORS.primary);
-          doc.setLineWidth(0.15);
-          doc.line(LIST_X + 4, y + 1.3, LIST_X + 4 + w, y + 1.3);
-          y += 4;
-        }
-        y = Math.max(y, blockTop + blockH - 3) + 3;
-      }
-
-      // Perto dos QRs da fase: o destino é uma busca, não um vídeo revisado.
-      if (patientSelf && phase.exercises.some((ex) => patientVideo.get(ex)?.search)) {
-        doc.setFont("Inter", "italic");
-        doc.setFontSize(7);
-        const noticeLines = doc.splitTextToSize(videoSearchNotice(language), LIST_TEXT_W);
-        y = checkPage(doc, y, noticeLines.length * 3.3 + 2);
-        doc.setFont("Inter", "italic");
-        doc.setFontSize(7);
-        doc.setTextColor(...COLORS.muted);
-        doc.text(noticeLines, LIST_X, y);
-        y += noticeLines.length * 3.3 + 1;
-      }
-
-      y += 4;
-    }
-
-    // General Guidelines
-    if (treatmentPlan.generalGuidelines && treatmentPlan.generalGuidelines.length > 0) {
-      // Keep title + first guideline together
-      y = checkPage(doc, y, 26);
-      doc.setFont("Inter", "bold");
-      doc.setFontSize(9);
-      doc.setTextColor(...COLORS.foreground);
-      doc.text(isPt ? "Orientações Gerais" : "General Guidelines", SECTION_X, y);
-      y += 6;
-      doc.setFont("Inter", "normal");
-      doc.setFontSize(8);
-      doc.setTextColor(...COLORS.muted);
-      for (const g of treatmentPlan.generalGuidelines) {
-        y = checkPage(doc, y, 8);
-        const gLines = doc.splitTextToSize(`- ${g}`, LIST_TEXT_W);
-        doc.text(gLines, LIST_X, y);
-        y += gLines.length * 3.5 + 2;
-      }
-      y += 4;
-    }
-
-    // Progression Criteria
-    if (treatmentPlan.progressionCriteria) {
-      y = checkPage(doc, y, 20);
-      y = renderSubSection(doc, y, isPt ? "Critérios de Progressão" : "Progression Criteria", treatmentPlan.progressionCriteria);
-    }
-  } // end if (treatmentPlan)
-
-  // ── Professional Notes ──
-  if (professionalNotes) {
-    y = checkPage(doc, y, 30);
-    doc.setDrawColor(...COLORS.border);
-    doc.setLineWidth(0.3);
-    doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
-    y += 8;
-    const notesCardOpts: TextCardOptions = {
-      fill: [245, 243, 240],
-      stroke: COLORS.border,
-      padX: 6,
-      padY: 7,
-      body: { font: "Inter", weight: "italic", size: 8, lineHeight: 4, textColor: COLORS.muted },
-      bottomSafety: 2,
-    };
-    y = keepTitleWithCard(doc, y, 12, professionalNotes, notesCardOpts);
-    y = renderSectionTitle(doc, y, isPt ? "Notas do Profissional" : "Professional Notes", COLORS.primary);
-    y = drawTextCard(doc, y, professionalNotes, notesCardOpts);
-
-    y += 4;
-  }
-
-  // ── Informações adicionais (adendos) ──
-  const addendaRows = (addenda || []).filter((a) => (a.content || "").trim().length > 0);
-  if (addendaRows.length > 0) {
-    y = checkPage(doc, y, 26);
-    y = renderSectionTitle(
-      doc,
-      y,
-      isPt ? "Informações Adicionais" : language === "es" ? "Información Adicional" : "Additional Information",
-      COLORS.primary,
-    );
-    for (const row of addendaRows) {
-      const who = row.author_name
-        || (row.author_type === "patient"
-          ? (isPt ? "Paciente" : language === "es" ? "Paciente" : "Patient")
-          : (isPt ? "Profissional" : language === "es" ? "Profesional" : "Professional"));
-      const when = row.created_at
-        ? new Date(row.created_at).toLocaleDateString(isPt ? "pt-BR" : language === "es" ? "es-ES" : "en-US")
-        : "";
-      y = checkPage(doc, y, 14);
-      doc.setFont("Inter", "bold");
-      doc.setFontSize(8);
-      doc.setTextColor(...COLORS.foreground);
-      doc.text(`${who}${when ? ` — ${when}` : ""}`, SECTION_X, y);
-      y += 4;
-      doc.setFont("Inter", "normal");
-      doc.setTextColor(...COLORS.muted);
-      const lines = doc.splitTextToSize(row.content.trim(), SECTION_TEXT_W);
-      for (const line of lines) {
-        y = checkPage(doc, y, 8);
-        doc.text(line, SECTION_X, y);
-        y += 3.8;
-      }
-      y += 3;
-    }
-    y += 2;
-  }
+  y = renderNotesAndAddenda(doc, y, professionalNotes, addenda, language);
 
   // ── Disclaimer ──
   y = checkPage(doc, y, 40);
@@ -3436,6 +3470,21 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
   }
 
   return doc;
+}
+
+
+/** Renderers of this file handed to the professional layout, so both layouts draw shared sections the same way. */
+function professionalReportKit(): ProfessionalReportKit {
+  return {
+    COLORS, MARGIN, PAGE_WIDTH, CONTENT_WIDTH, SECTION_X, SECTION_TEXT_W, PAGE_BOTTOM,
+    createPdfDoc, checkPage, drawRoundedRect, sanitizePdfText, truncateToWidth, drawTextCard, measureTextCardHeight,
+    renderSectionTitle, renderRedFlagsCard, renderRedFlagsAuditTable, loadLogoBase64, measureImage: _measureImage, fitContain,
+    buildAnamnesisFields, renderPainMechanismBlock, renderDifferentialBlock, renderTestResultsSection, renderSpecialtyResultsSection,
+    renderStrengthTableSection, renderMeasurementFollowUpSection, generatePainMapImages, renderVasBar, painRegionLabel,
+    renderTreatmentPlanSection, renderNotesAndAddenda,
+    loadExternalImageAsBase64, drawBrandLogo, renderSpineBiomechanicsSection,
+    translate: translateKey,
+  };
 }
 
 // ── Helper: Section Title ──

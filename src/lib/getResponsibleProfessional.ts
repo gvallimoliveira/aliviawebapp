@@ -61,6 +61,8 @@ export async function resolveResponsibleProfessional(opts: {
     active_profile_mode?: string | null;
     student_institution?: string | null;
     student_period?: string | null;
+    /** Printed with the date in the signature block; solo professionals only. */
+    city?: string | null;
   } | null;
   clinicId?: string | null;
   clinicOwnerUserId?: string | null;
@@ -179,6 +181,7 @@ export async function resolveResponsibleProfessional(opts: {
     name: resolved.name,
     crefito: resolved.crefito,
     signatureImageDataUrl,
+    city: opts.ownProfessional?.full_name === resolved.name ? opts.ownProfessional?.city?.trim() || undefined : undefined,
     isStudent: resolved.isStudent,
     studentInstitution: resolved.studentInstitution,
     studentPeriod: resolved.studentPeriod,

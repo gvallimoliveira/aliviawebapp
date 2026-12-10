@@ -14,7 +14,7 @@ export async function downloadPayoutPdf(o: { payout: ProfessionalPayout; month: 
   const doc = new jsPDF();
   const pal = applyPdfBranding(doc, o.brandColor) as any;
   registerInterFonts(doc);
-  const primary: [number, number, number] = pal?.primary ?? [39, 124, 103];
+  const primary: [number, number, number] = pal?.primary ?? [43, 150, 129];
   const font = (s: "normal" | "bold", size: number, c = FG) => { doc.setFont("Inter", s); doc.setFontSize(size); doc.setTextColor(...c); };
   const [y0, m0] = o.month.split("-").map(Number);
   const monthName = new Date(Date.UTC(y0, m0 - 1, 15)).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });

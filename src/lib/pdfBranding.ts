@@ -1,7 +1,7 @@
 import type jsPDF from "jspdf";
 
 export type PdfRGB = [number, number, number];
-const PRIMARY: PdfRGB = [39, 124, 103];
+const PRIMARY: PdfRGB = [43, 150, 129];
 const LIGHT: PdfRGB = [230, 245, 241];
 const SOFT: PdfRGB = [150, 200, 186];
 
@@ -35,4 +35,16 @@ export function applyPdfBranding(doc: jsPDF, color?: string | null) {
     Object.defineProperty(doc, method, { value: rebound, writable: true, configurable: true });
   }
   return palette;
+}
+
+/** Darker brand tone for text on white: the brand colour itself is kept for fills and bars. */
+export const PDF_DEFAULT_INK: PdfRGB = [28, 98, 84];
+
+/** Unbranded report: text asked in the brand colour prints in the darker ink; fills are untouched. */
+export function applyPdfInk(doc: jsPDF): PdfRGB {
+  const original = doc.setTextColor.bind(doc) as (...args: (string | number)[]) => jsPDF;
+  const rebound = (...args: (string | number)[]) =>
+    args.length === 3 && PRIMARY.every((v, i) => args[i] === v) ? original(...PDF_DEFAULT_INK) : original(...args);
+  Object.defineProperty(doc, "setTextColor", { value: rebound, writable: true, configurable: true });
+  return PDF_DEFAULT_INK;
 }

@@ -59,7 +59,7 @@ export async function resolveAssessmentBranding(opts: {
     try {
       const { data } = await supabase
         .from("professionals")
-        .select("full_name, crefito, logo_url, signature_image_url, is_student, active_profile_mode, student_institution, student_period, user_id")
+        .select("full_name, crefito, city, logo_url, signature_image_url, is_student, active_profile_mode, student_institution, student_period, user_id")
         .eq("id", opts.professionalId)
         .maybeSingle();
       proRow = data;
@@ -71,7 +71,7 @@ export async function resolveAssessmentBranding(opts: {
     try {
       const { data } = await supabase
         .from("professionals")
-        .select("full_name, crefito, logo_url, signature_image_url, is_student, active_profile_mode, student_institution, student_period, user_id")
+        .select("full_name, crefito, city, logo_url, signature_image_url, is_student, active_profile_mode, student_institution, student_period, user_id")
         .eq("user_id", opts.userId)
         .maybeSingle();
       proRow = data;
@@ -96,6 +96,7 @@ export async function resolveAssessmentBranding(opts: {
             active_profile_mode: proRow.active_profile_mode,
             student_institution: proRow.student_institution,
             student_period: proRow.student_period,
+            city: proRow.city,
           }
         : null,
       clinicId: opts.clinicId || null,

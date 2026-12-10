@@ -13,7 +13,7 @@ import { PLANNED_LOAD_LABEL, TRACK_LABEL } from "@/components/dashboard/periodiz
  */
 
 const COLORS = {
-  primary: [39, 124, 103] as [number, number, number],
+  primary: [43, 150, 129] as [number, number, number],
   primaryLight: [230, 245, 241] as [number, number, number],
   foreground: [35, 28, 22] as [number, number, number],
   muted: [120, 110, 100] as [number, number, number],

@@ -984,6 +984,8 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
           const blob = await generateAssessmentPdfBlob({
             diagnosis: a.diagnosis,
             treatmentPlan: a.treatment_plan,
+            assessmentDate: (a as any).created_at,
+            finalHypothesis: (a as any).final_hypothesis?.trim() || undefined,
             language: lang as "pt" | "en",
             userName: a.patient_name || "Paciente",
             anamnesisData: a.anamnesis_data,

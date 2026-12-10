@@ -19,7 +19,22 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached impressions are regenerated. */
-const PROMPT_VERSION = "ci-v8-hypothesis-certainty";
+const PROMPT_VERSION = "ci-v9-sections-sex";
+
+/** Section titles are fixed here, never written by the model, so reports read the same in every case. */
+const SECTION_TITLES: Record<string, [string, string, string]> = {
+  pt: ["Quadro", "Exame", "Medidas e evolução"],
+  es: ["Cuadro", "Examen", "Medidas y evolución"],
+  en: ["Presentation", "Examination", "Measurements and progress"],
+};
+
+/** Patient sex only as recorded; anything else is unknown and is never guessed. */
+const patientSex = (raw: unknown): "female" | "male" | null => {
+  const v = String(raw ?? "").toLowerCase();
+  if (/female|femin|mulher|mujer/.test(v)) return "female";
+  if (/male|mascul|homem|hombre/.test(v)) return "male";
+  return null;
+};
 
 const num = (v: unknown): number | null => {
   if (v == null) return null;
@@ -156,6 +171,7 @@ serve(async (req) => {
     if (quotaBlock) return quotaBlock;
     const isPt = language === "pt";
     const isEs = language === "es";
+    const sex = patientSex(anamnesisData?.sex);
 
     const langLabel = isEs ? "español" : isPt ? "português brasileiro" : "English";
 
@@ -182,7 +198,9 @@ serve(async (req) => {
 
 Rules:
 ${preventiveReasoningPolicy(anamnesisData)}
-- Write a substantive overview (8-14 lines, in flowing clinical prose separated into short paragraphs) integrating: chief complaint, onset, pain characteristics and intensity per region, duration, functional questionnaire scores, and the preliminary clinical hypothesis.${multiAssessment ? "\n- When multiple assessments exist, describe the clinical trajectory over time: whether the patient improved, worsened, or remained stable, referencing specific score changes." : ""}
+- Write a substantive impression (8-14 lines in total, flowing clinical prose) split into the three parts of the tool: "picture" (chief complaint, onset, pain characteristics and intensity per region, duration, functional questionnaire scores and the preliminary clinical hypothesis), "examination" (the physiotherapist's observations and exam/test findings, interpreted) and "measurements" (ROM, dynamometry, dated re-measurements and the trajectory over time, with the actual numbers). Do not repeat the same fact in two parts and do not write the part titles inside the text. A part with no recorded data is an empty string.
+- PATIENT SEX: ${sex === "female" ? "female" : sex === "male" ? "male" : "NOT RECORDED"}. ${sex ? "Use it only for grammatical agreement (e.g. \"Paciente atendida\" / \"Paciente atendido\")." : "Do not state or guess the sex: open with the neutral form (\"Paciente atendido(a)\") once and keep neutral wording afterwards."} Never write alternatives joined by a slash such as "masculino/feminino", "do sexo masculino/feminino" or "male/female".
+- Do not write the acronym D.I.F.I (or DIFI) in the text: describe the finding itself in plain clinical words.${multiAssessment ? "\n- When multiple assessments exist, describe the clinical trajectory over time: whether the patient improved, worsened, or remained stable, referencing specific score changes." : ""}
 - OBJECTIVE TESTS ARE MANDATORY CONTENT when present. If dynamometry (strength) data is provided, you MUST dedicate an explicit part of the overview to it: cite the actual values (mean and best in kgf), the number of trials and reliability (CV% — above 15% means questionable reproducibility), left/right asymmetries and agonist/antagonist ratios within the same side, naming the movements. Interpret asymmetries above 10% as clinically relevant (deficit/inhibition per D.I.F.I) and state which side and which movement is deficient. Never treat these numbers as a footnote and never omit them.
 - If range of motion (ROM) data is provided, likewise discuss it explicitly: which joints/movements are restricted, side comparison, and how the restriction relates to the hypothesis and to the strength findings.
 - Explicitly CORRELATE the objective findings (strength, ROM) with the symptoms, the functional scores and the preliminary clinical hypothesis — do not list data without interpreting it.
@@ -205,6 +223,7 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}- Respond in ${langL
       lines.push(`- ${label}: ${Array.isArray(value) ? value.join(", ") : value}`);
     };
 
+    if (sex) push("Patient sex (for grammatical agreement only)", sex);
     push("Chief complaint", anamnesisData?.chiefComplaint);
     push("Custom complaint", anamnesisData?.customComplaint);
     push("Onset", anamnesisData?.onset);
@@ -330,9 +349,17 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}- Respond in ${langL
           parameters: {
             type: "object",
             properties: {
-              overview: {
+              picture: {
                 type: "string",
-                description: "Deep integrative clinical overview (8-14 lines, short paragraphs) that explicitly analyses dynamometry values/asymmetries, ROM findings and professional examination observations when provided, plus timeline perspective when multiple assessments exist",
+                description: "Clinical picture (3-5 lines): complaint, onset, pain behaviour and intensity, functional questionnaire scores and the preliminary clinical hypothesis",
+              },
+              examination: {
+                type: "string",
+                description: "Examination (2-5 lines): the physiotherapist's observations and exam/test findings, including negative ones, interpreted. Empty string when none was recorded",
+              },
+              measurements: {
+                type: "string",
+                description: "Measurements and progress (3-6 lines): ROM and dynamometry with the actual numbers, asymmetries and reliability, dated re-measurements and the timeline across assessments. Empty string when nothing was measured",
               },
               therapeuticObjectives: {
                 type: "array",
@@ -342,7 +369,7 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}- Respond in ${langL
                 maxItems: 2,
               },
             },
-            required: ["overview", "therapeuticObjectives"],
+            required: ["picture", "examination", "measurements", "therapeuticObjectives"],
             additionalProperties: false,
           },
         },
@@ -379,15 +406,21 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}- Respond in ${langL
     const result = await response.json();
     const toolCall = result.choices?.[0]?.message?.tool_calls?.[0];
 
-    let clinicalImpression: { overview: string; therapeuticObjectives: string[] };
+    let clinicalImpression: { overview: string; therapeuticObjectives: string[]; sections?: Array<{ titulo: string; texto: string }> };
 
     if (toolCall?.function?.arguments) {
       const args = typeof toolCall.function.arguments === "string"
         ? JSON.parse(toolCall.function.arguments)
         : toolCall.function.arguments;
+      const titles = SECTION_TITLES[isPt ? "pt" : isEs ? "es" : "en"];
+      const sections = [args.picture, args.examination, args.measurements]
+        .map((text, i) => ({ titulo: titles[i], texto: String(text ?? "").trim() }))
+        .filter((section) => section.texto);
+      // `overview` stays the full text for every screen that reads it; sections are the same text, split.
       clinicalImpression = {
-        overview: args.overview || "",
+        overview: sections.length > 0 ? sections.map((section) => section.texto).join("\n\n") : String(args.overview || ""),
         therapeuticObjectives: (args.therapeuticObjectives || []).slice(0, 2),
+        ...(sections.length > 0 ? { sections } : {}),
       };
     } else {
       const content = result.choices?.[0]?.message?.content || "";

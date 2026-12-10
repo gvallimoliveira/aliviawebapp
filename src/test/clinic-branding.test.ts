@@ -25,13 +25,13 @@ describe("institutional branding", () => {
     const fill = vi.spyOn(a, "setFillColor"), text = vi.spyOn(a, "setTextColor");
     applyPdfBranding(a, "#d97706");
     applyPdfBranding(b, "#2563eb");
-    a.setFillColor(39, 124, 103);
-    a.setTextColor(39, 124, 103);
+    a.setFillColor(43, 150, 129);
+    a.setTextColor(43, 150, 129);
     expect(fill).toHaveBeenLastCalledWith(217, 119, 6);
     expect(text).toHaveBeenLastCalledWith(...pdfBrandPalette("#d97706").ink);
     a.setFillColor(200, 60, 60);
     expect(fill).toHaveBeenLastCalledWith(200, 60, 60);
-    expect(pdfBrandPalette("bad").primary).toEqual([39, 124, 103]);
+    expect(pdfBrandPalette("bad").primary).toEqual([43, 150, 129]);
     expect(pdfBrandPalette("#ffffff").foreground).toEqual([0, 0, 0]);
   });
   it("generates all three report families with institutional branding", async () => {

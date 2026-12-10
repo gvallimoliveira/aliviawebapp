@@ -18,7 +18,7 @@ import { profileEducation, CARDIO_EDUCATION } from "@/lib/cardioEducation";
 
 type RGB = [number, number, number];
 const C = {
-  primary: [39, 124, 103] as RGB,
+  primary: [43, 150, 129] as RGB,
   primaryLight: [230, 245, 241] as RGB,
   primarySoft: [150, 200, 186] as RGB,
   foreground: [35, 28, 22] as RGB,

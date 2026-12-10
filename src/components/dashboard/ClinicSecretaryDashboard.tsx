@@ -144,6 +144,8 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
       await generateAssessmentPdf({
         diagnosis: assessment.diagnosis,
         treatmentPlan: assessment.treatment_plan,
+        assessmentDate: (assessment as any).created_at,
+        finalHypothesis: (assessment as any).final_hypothesis?.trim() || undefined,
         language: pdfLang as "pt" | "en",
         userName: assessment.patient_name || "Paciente",
         anamnesisData: assessment.anamnesis_data,

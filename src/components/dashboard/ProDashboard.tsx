@@ -466,6 +466,8 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
       await generateAssessmentPdf({
         diagnosis: assessment.diagnosis,
         treatmentPlan: assessment.treatment_plan,
+        assessmentDate: (assessment as any).created_at,
+        finalHypothesis: (assessment as any).final_hypothesis?.trim() || undefined,
         language: lang as "pt" | "en",
         userName: assessment.patient_name || "Paciente",
         anamnesisData: assessment.anamnesis_data,
@@ -514,6 +516,8 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
       const pdfBlob = await generateAssessmentPdfBlob({
         diagnosis: assessment.diagnosis,
         treatmentPlan: assessment.treatment_plan,
+        assessmentDate: (assessment as any).created_at,
+        finalHypothesis: (assessment as any).final_hypothesis?.trim() || undefined,
         language: lang as "pt" | "en",
         userName: assessment.patient_name || "Paciente",
         anamnesisData: assessment.anamnesis_data,
