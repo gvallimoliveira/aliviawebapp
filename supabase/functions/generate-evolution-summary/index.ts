@@ -5,7 +5,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { buildMeasurementEvolutionBlock, MEASUREMENT_EVOLUTION_RULE } from "../_shared/measurementEvolution.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
-import { describeStrength, describeRom } from "../_shared/objective-tests.ts";
+import { describeStrength, describeRom, WHOLE_DEGREES_RULE } from "../_shared/objective-tests.ts";
+import { CERTAINTY_PRESERVATION_RULE } from "../_shared/clinical-hypothesis-policy.ts";
 import { buildRlcaReference, RLCA_REFERENCE_VERSION } from "../_shared/rlca-reference.ts";
 
 const corsHeaders = {
@@ -15,7 +16,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached summaries are regenerated. */
-const PROMPT_VERSION = "evo-v3-clinical-hypothesis";
+const PROMPT_VERSION = "evo-v4-certainty-degrees";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -74,7 +75,9 @@ Mandatory rules:
 - "sessionNotesSynthesis": when therapist session/evolution notes are provided, extract the clinically useful signal (response to load, pain behaviour between sessions, adherence, intercurrences) and summarise the treatment course. If none provided, return an empty string.
 - "conclusion": 4-8 lines correlating everything — symptoms, function, objective tests and clinical course — and justifying the recommendation. Point out remaining deficits and next clinical steps.
 - Only comment on data actually provided. Never invent scores, values, dates or interventions.
-${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE} Write this in "objectiveFindings".\n` : ""}- TERMINOLOGY: never write "diagnosis", "diagnostic hypothesis", "hipótese diagnóstica", "diagnóstico" or "hipótesis diagnóstica". Always use "preliminary clinical hypothesis" / "hipótese clínica preliminar" / "hipótesis clínica preliminar" (or "hipótese fisioterapêutica" in Portuguese).`;
+${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE} Write this in "objectiveFindings".\n` : ""}${WHOLE_DEGREES_RULE}
+${CERTAINTY_PRESERVATION_RULE}
+- TERMINOLOGY: never write "diagnosis", "diagnostic hypothesis", "hipótese diagnóstica", "diagnóstico" or "hipótesis diagnóstica". Always use "preliminary clinical hypothesis" / "hipótese clínica preliminar" / "hipótesis clínica preliminar" (or "hipótese fisioterapêutica" in Portuguese).`;
 
     const fmtQ = (qs: any) =>
       Array.isArray(qs) && qs.length > 0

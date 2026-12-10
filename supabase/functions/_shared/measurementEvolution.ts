@@ -9,7 +9,7 @@ const MAX_MOVEMENTS = 20;
 const MAX_POINTS = 12;
 
 export interface EvolutionPoint { date: string; source: "assessment" | "entry"; left?: number; right?: number; single?: number }
-export interface EvolutionSeries { movement: string; points: EvolutionPoint[] }
+export interface EvolutionSeries { movement: string; points: EvolutionPoint[]; /** Mobility typed in cm keeps one decimal; every other mobility value is an angle. */ unit?: "cm" }
 export interface MeasurementTimeline { rom: EvolutionSeries[]; strength: EvolutionSeries[] }
 
 const isDay = (v: unknown): v is string => {
@@ -50,7 +50,7 @@ function normalizeSeries(raw: unknown): EvolutionSeries[] {
     points.sort((a, b) => a.date.localeCompare(b.date));
     if (points.length < 2) continue;
     // Long series keep the starting point and the most recent readings.
-    out.push({ movement, points: points.length > MAX_POINTS ? [points[0], ...points.slice(-(MAX_POINTS - 1))] : points });
+    out.push({ movement, points: points.length > MAX_POINTS ? [points[0], ...points.slice(-(MAX_POINTS - 1))] : points, ...((item as any)?.unit === "cm" ? { unit: "cm" as const } : {}) });
   }
   return out;
 }
@@ -68,32 +68,37 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(M
 const sideDiffPct = (a?: number, b?: number): number | null =>
   a == null || b == null || a <= 0 || b <= 0 ? null : Math.round((Math.abs(a - b) / Math.max(a, b)) * 100);
 
-const change = (points: EvolutionPoint[], side: "left" | "right" | "single"): string | null => {
+/** How a value is written: whole degrees for angles (as in the report's mobility table), else the number plus its unit. */
+type Format = { value: (n: number) => string; delta: (n: number) => string; /** Number the change is computed from: what is printed, so the text adds up. */ shown: (n: number) => number };
+const PLAIN = (unit: string): Format => ({ value: (n) => `${n}${unit}`, delta: (n) => `${signed(n)}${unit}`, shown: (n) => n });
+const DEGREES: Format = { value: (n) => `${Math.round(n)}°`, delta: (n) => `${signed(n)}°`, shown: (n) => Math.round(n) };
+
+const change = (points: EvolutionPoint[], side: "left" | "right" | "single", f: Format): string | null => {
   const withValue = points.filter((p) => p[side] !== undefined);
   if (withValue.length < 2) return null;
   const first = withValue[0][side] as number;
   const last = withValue[withValue.length - 1][side] as number;
-  return `${first} → ${last} (${signed(last - first)})`;
+  return `${f.value(first)} → ${f.value(last)} (${f.delta(f.shown(last) - f.shown(first))})`;
 };
 
 const daysBetween = (a: string, b: string) =>
   Math.round((new Date(`${b}T12:00:00Z`).getTime() - new Date(`${a}T12:00:00Z`).getTime()) / 86_400_000);
 
-function describe(series: EvolutionSeries, unit: string): string {
+function describe(series: EvolutionSeries, f: Format): string {
   const pts = series.points;
   const readings = pts
     .map((p) => {
       const tag = p.source === "entry" ? "re-measurement" : "assessment";
       const values = p.single !== undefined
-        ? `single value ${p.single}${unit}`
-        : `L ${p.left ?? "—"}${p.left !== undefined ? unit : ""} | R ${p.right ?? "—"}${p.right !== undefined ? unit : ""}`;
+        ? `single value ${f.value(p.single)}`
+        : `L ${p.left !== undefined ? f.value(p.left) : "—"} | R ${p.right !== undefined ? f.value(p.right) : "—"}`;
       return `[${p.date}, ${tag}] ${values}`;
     })
     .join(" → ");
   const changes = [
-    ["L", change(pts, "left")],
-    ["R", change(pts, "right")],
-    ["single value", change(pts, "single")],
+    ["L", change(pts, "left", f)],
+    ["R", change(pts, "right", f)],
+    ["single value", change(pts, "single", f)],
   ].filter((c) => c[1]).map((c) => `${c[0]} ${c[1]}`);
   const firstDiff = sideDiffPct(pts[0].left, pts[0].right);
   const lastDiff = sideDiffPct(pts[pts.length - 1].left, pts[pts.length - 1].right);
@@ -110,12 +115,12 @@ export function buildMeasurementEvolutionBlock(raw: unknown): string {
     "- **DATED MEASUREMENT TIMELINE (objective evolution, oldest first) — MUST BE DISCUSSED EXPLICITLY. Tables recorded with an assessment show what was measured on that assessment day; the LATEST dated reading below is the most recent measured status. Changes were computed by the system from the recorded numbers:**",
   ];
   if (timeline.rom.length > 0) {
-    parts.push("  RANGE OF MOTION (values as recorded; degrees unless the movement is measured in cm):");
-    parts.push(...timeline.rom.map((s) => describe(s, "")));
+    parts.push("  RANGE OF MOTION (angles in whole degrees, as printed in the report's mobility table; cm where the movement is measured in cm):");
+    parts.push(...timeline.rom.map((s) => describe(s, s.unit === "cm" ? PLAIN(" cm") : DEGREES)));
   }
   if (timeline.strength.length > 0) {
     parts.push("  DYNAMOMETRY (kgf; mean of the trials of each day):");
-    parts.push(...timeline.strength.map((s) => describe(s, " kgf")));
+    parts.push(...timeline.strength.map((s) => describe(s, PLAIN(" kgf"))));
   }
   return parts.join("\n");
 }

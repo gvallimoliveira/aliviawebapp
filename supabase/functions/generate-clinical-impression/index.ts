@@ -10,6 +10,7 @@ import { buildRlcaReference, RLCA_REFERENCE_VERSION } from "../_shared/rlca-refe
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { buildPhysioTechBlock } from "./physiotechContext.ts";
 import { buildMeasurementEvolutionBlock, MEASUREMENT_EVOLUTION_RULE } from "../_shared/measurementEvolution.ts";
+import { WHOLE_DEGREES_RULE, wholeDegrees } from "../_shared/objective-tests.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
 
 const corsHeaders = {
@@ -19,7 +20,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached impressions are regenerated. */
-const PROMPT_VERSION = "ci-v9-sections-sex";
+const PROMPT_VERSION = "ci-v10-certainty-degrees-sex";
 
 /** Section titles are fixed here, never written by the model, so reports read the same in every case. */
 const SECTION_TITLES: Record<string, [string, string, string]> = {
@@ -28,9 +29,9 @@ const SECTION_TITLES: Record<string, [string, string, string]> = {
   en: ["Presentation", "Examination", "Measurements and progress"],
 };
 
-/** Patient sex only as recorded; anything else is unknown and is never guessed. */
+/** Patient sex only as recorded (assessment, else the patient record); anything else is unknown and is never guessed. */
 const patientSex = (raw: unknown): "female" | "male" | null => {
-  const v = String(raw ?? "").toLowerCase();
+  const v = String(typeof raw === "string" ? raw : "").slice(0, 40).toLowerCase();
   if (/female|femin|mulher|mujer/.test(v)) return "female";
   if (/male|mascul|homem|hombre/.test(v)) return "male";
   return null;
@@ -142,17 +143,19 @@ serve(async (req) => {
 
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const { anamnesisData: rawAnamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, forceRefresh, physiotechReports, measurementTimeline } = await req.json();
+    const { anamnesisData: rawAnamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, forceRefresh, physiotechReports, measurementTimeline, patientSex: recordSex } = await req.json();
     // Dated mobility/strength readings: recomputed here, absent input changes nothing.
     const measurementBlock = buildMeasurementEvolutionBlock(measurementTimeline);
     const anamnesisData = normalizeAssessmentPurpose(rawAnamnesisData || {});
     const preventive = isPreventiveAssessment(anamnesisData);
+    // The assessment's own answer wins; the patient record fills in when the assessment has none (manual assessments).
+    const sex = patientSex(anamnesisData?.sex) ?? patientSex(recordSex);
 
     // Cache: identical clinical context → identical impression (7d).
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const admin = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY) : null;
-    const cachePayload = { v: PROMPT_VERSION, reference: RLCA_REFERENCE_VERSION, anamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, physiotechReports: buildPhysioTechBlock(physiotechReports) || undefined, measurementEvolution: measurementBlock || undefined };
+    const cachePayload = { v: PROMPT_VERSION, reference: RLCA_REFERENCE_VERSION, anamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, physiotechReports: buildPhysioTechBlock(physiotechReports) || undefined, measurementEvolution: measurementBlock || undefined, sex: sex || undefined };
     if (admin && !forceRefresh) {
       const cached = await getCachedAiResponse<{ clinicalImpression: { overview: string; therapeuticObjectives: string[] } }>(
         admin,
@@ -171,7 +174,6 @@ serve(async (req) => {
     if (quotaBlock) return quotaBlock;
     const isPt = language === "pt";
     const isEs = language === "es";
-    const sex = patientSex(anamnesisData?.sex);
 
     const langLabel = isEs ? "español" : isPt ? "português brasileiro" : "English";
 
@@ -198,7 +200,7 @@ serve(async (req) => {
 
 Rules:
 ${preventiveReasoningPolicy(anamnesisData)}
-- Write a substantive impression (8-14 lines in total, flowing clinical prose) split into the three parts of the tool: "picture" (chief complaint, onset, pain characteristics and intensity per region, duration, functional questionnaire scores and the preliminary clinical hypothesis), "examination" (the physiotherapist's observations and exam/test findings, interpreted) and "measurements" (ROM, dynamometry, dated re-measurements and the trajectory over time, with the actual numbers). Do not repeat the same fact in two parts and do not write the part titles inside the text. A part with no recorded data is an empty string.
+- Write a substantive impression (8-14 lines in total, flowing clinical prose) split into the three parts of the tool: "picture" (chief complaint, onset, pain characteristics and intensity per region, duration, functional questionnaire scores and the preliminary clinical hypothesis), "examination" (the physiotherapist's observations and exam/test findings, interpreted without changing the certainty they wrote) and "measurements" (ROM, dynamometry, dated re-measurements and the trajectory over time, with the actual numbers). Do not repeat the same fact in two parts and do not write the part titles inside the text. A part with no recorded data is an empty string.
 - PATIENT SEX: ${sex === "female" ? "female" : sex === "male" ? "male" : "NOT RECORDED"}. ${sex ? "Use it only for grammatical agreement (e.g. \"Paciente atendida\" / \"Paciente atendido\")." : "Do not state or guess the sex: open with the neutral form (\"Paciente atendido(a)\") once and keep neutral wording afterwards."} Never write alternatives joined by a slash such as "masculino/feminino", "do sexo masculino/feminino" or "male/female".
 - Do not write the acronym D.I.F.I (or DIFI) in the text: describe the finding itself in plain clinical words.${multiAssessment ? "\n- When multiple assessments exist, describe the clinical trajectory over time: whether the patient improved, worsened, or remained stable, referencing specific score changes." : ""}
 - OBJECTIVE TESTS ARE MANDATORY CONTENT when present. If dynamometry (strength) data is provided, you MUST dedicate an explicit part of the overview to it: cite the actual values (mean and best in kgf), the number of trials and reliability (CV% — above 15% means questionable reproducibility), left/right asymmetries and agonist/antagonist ratios within the same side, naming the movements. Interpret asymmetries above 10% as clinically relevant (deficit/inhibition per D.I.F.I) and state which side and which movement is deficient. Never treat these numbers as a footnote and never omit them.
@@ -210,7 +212,8 @@ ${preventiveReasoningPolicy(anamnesisData)}
 - Do NOT mention specific exercises, treatment techniques, or therapeutic approaches.
 - Select exactly 2 main therapeutic objectives from this list ONLY: ${preventive ? "exposição gradativa à carga, mobilidade, controle motor, fortalecimento, estabilização segmentar" : "controle do quadro álgico, reequilibrar tensões miofasciais, exposição gradativa à carga, mobilidade, controle motor, fortalecimento, estabilização segmentar, modulação da dor"}.
 - TERMINOLOGY: name AI interpretations "preliminary clinical hypothesis" / "hipótese clínica preliminar" / "hipótesis clínica preliminar", never "diagnosis" or "hipótese diagnóstica" as an AI conclusion. Attribute any existing diagnosis explicitly to the clinician/report that documented it; do not overwrite it or claim to confirm it.
-${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}- Respond in ${langLabel}.
+${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}${WHOLE_DEGREES_RULE}
+- Respond in ${langLabel}.
 - Use the tool provided to return the structured output.${timelineInstruction}`;
 
 
@@ -269,7 +272,7 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}- Respond in ${langL
           `- **RANGE OF MOTION (ROM) — MUST BE DISCUSSED EXPLICITLY:**\n${rom
             .map((r: any) => {
               const asym = asymmetryPct(num(r.leftValue), num(r.rightValue));
-              return `    • ${r.joint || "?"}: L ${r.leftValue || "—"} | R ${r.rightValue || "—"}${asym != null ? ` | L/R difference ${asym}%${asym > 10 ? " (RELEVANT, >10%)" : ""}` : ""}${r.notes ? ` | notes: ${r.notes}` : ""}`;
+              return `    • ${r.joint || "?"}: L ${wholeDegrees(r.leftValue)} | R ${wholeDegrees(r.rightValue)}${asym != null ? ` | L/R difference ${asym}%${asym > 10 ? " (RELEVANT, >10%)" : ""}` : ""}${r.notes ? ` | notes: ${r.notes}` : ""}`;
             })
             .join("\n")}`,
         );

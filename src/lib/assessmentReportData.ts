@@ -137,13 +137,15 @@ export function buildAdmReport(anamnesis: Record<string, unknown> | null | undef
 
   const rows = order.map((key) => map.get(key)!);
   for (const row of rows) {
+    // Differences and gains in degrees are taken from the whole degrees printed, so the row adds up (113° − 68° = 45°).
+    const shown = (n: number) => (row.unit === "°" ? Math.round(n) : n);
     const first = row.base && row.base.left != null && row.base.right != null ? row.base : row.last;
     if (!row.single && first && first.left != null && first.right != null && first.left !== first.right) {
       row.affected = first.left < first.right ? "left" : "right";
     }
     const basePct = row.base ? sidePercent(row.base.left, row.base.right) : null;
     row.difference = row.base && row.base.left != null && row.base.right != null
-      ? Math.round(Math.abs(row.base.left - row.base.right) * 10) / 10
+      ? Math.round(Math.abs(shown(row.base.left) - shown(row.base.right)) * 10) / 10
       : null;
     if (row.last) {
       const left = row.last.left ?? row.base?.left ?? null;
@@ -152,11 +154,11 @@ export function buildAdmReport(anamnesis: Record<string, unknown> | null | undef
       row.asymmetry = sidePercent(left, right);
       row.previousAsymmetry = basePct;
       if (row.single) {
-        row.gain = row.base?.single != null && row.last.single != null ? row.last.single - row.base.single : null;
+        row.gain = row.base?.single != null && row.last.single != null ? shown(row.last.single) - shown(row.base.single) : null;
       } else if (row.affected && row.base) {
         const before = row.base[row.affected];
         const now = row.last[row.affected];
-        row.gain = before != null && now != null ? now - before : null;
+        row.gain = before != null && now != null ? shown(now) - shown(before) : null;
       }
     } else {
       row.asymmetry = basePct;
@@ -262,18 +264,62 @@ export function reportIndicators(input: {
 
 const plain = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
-/** Drops a first sentence of the summary that only restates the hypothesis printed right above it. */
+const capitalized = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/**
+ * Drops the opening of the summary when it only restates the hypothesis printed right above it:
+ * a first line equal to the hypothesis (manual assessments store it as the first line of the text),
+ * or a first sentence that says the same thing. A summary that is nothing but the hypothesis becomes "".
+ */
 export function dedupeSummary(summary: string | undefined | null, hypothesis: string | undefined | null): string {
   const text = String(summary || "").trim();
   const hyp = plain(String(hypothesis || ""));
-  if (!text || hyp.length < 12) return text;
+  if (!text || !hyp) return text;
+  const lineEnd = text.search(/\r?\n/);
+  const firstLine = lineEnd < 0 ? text : text.slice(0, lineEnd);
+  const line = plain(firstLine);
+  // The stored hypothesis may be the first line cut at its size limit.
+  if (line === hyp || (hyp.length >= 200 && line.startsWith(hyp))) return capitalized(text.slice(firstLine.length).trim());
+  if (hyp.length < 12) return text;
   const end = text.search(/[.!?:](\s|$)/);
   if (end < 0) return text;
   const first = plain(text.slice(0, end));
   const rest = text.slice(end + 1).trim();
+  if (first === hyp) return capitalized(rest);
   if (rest.length < 40) return text;
   const restates = first.includes(hyp) && first.length <= hyp.length * 1.6 + 30;
-  return restates ? rest.charAt(0).toUpperCase() + rest.slice(1) : text;
+  return restates ? capitalized(rest) : text;
+}
+
+/** Typed text keeps its words; only a stray space before a comma or a full stop goes ("dor , ao subir ." → "dor, ao subir."). */
+export const tidyTypedText = (text: string | undefined | null): string =>
+  String(text ?? "").replace(/[ \t\u00A0]+([.,])(?!\d)/g, "$1");
+
+/**
+ * Widths of the data strip. Every column starts at a floor; the columns in `oneLine` (date, physiotherapist)
+ * then take what their text needs, in that order; the others share what is left in proportion to what
+ * they still lack and wrap. Spare room is shared in proportion to the need. The sum is always `total`.
+ */
+export function stripColumnWidths(natural: number[], total: number, oneLine: number[], floor = 28): number[] {
+  const widths = natural.map((n) => Math.min(n, floor));
+  let room = total - widths.reduce((s, w) => s + w, 0);
+  for (const i of oneLine) {
+    const add = Math.max(0, Math.min(natural[i] - widths[i], room));
+    widths[i] += add;
+    room -= add;
+  }
+  const lacking = natural.map((n, i) => Math.max(0, n - widths[i]));
+  const lack = lacking.reduce((s, n) => s + n, 0);
+  if (lack > 0 && room > 0) {
+    const share = Math.min(1, room / lack);
+    lacking.forEach((n, i) => { widths[i] += n * share; });
+    room -= lack * share;
+  }
+  if (room > 0.001) {
+    const sum = natural.reduce((s, n) => s + n, 0) || 1;
+    return widths.map((w, i) => w + (room * natural[i]) / sum);
+  }
+  return widths;
 }
 
 /** The method's acronym stays out of the report text; the finding itself is kept. */

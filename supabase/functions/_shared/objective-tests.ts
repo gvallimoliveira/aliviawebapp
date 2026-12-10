@@ -8,6 +8,22 @@ export const num = (v: unknown): number | null => {
 
 export const round1 = (n: number) => Math.round(n * 10) / 10;
 
+/**
+ * A mobility value as the report's mobility table prints it: a lone number is an angle and becomes
+ * whole degrees ("68.3" → "68°"); anything typed with a unit or a remark ("12 cm", "90° com dor") stays as typed.
+ */
+export const wholeDegrees = (raw: unknown): string => {
+  const typed = String(raw ?? "").trim();
+  if (!typed) return "—";
+  if (!/^-?\d+(?:[.,]\d+)?\s*°?$/.test(typed)) return typed;
+  const n = num(typed.replace("°", ""));
+  return n == null ? typed : `${Math.round(n)}°`;
+};
+
+/** Fixed system rule: angles in the text match the mobility table of the report. */
+export const WHOLE_DEGREES_RULE =
+  "- ANGLES: write every joint angle as a whole number of degrees with the ° sign, exactly as supplied in the data (the values are already rounded like the mobility table of the report). Never write decimal degrees (\"68,3°\", \"68.3°\") and never recompute a change, difference or percentage that the data already supplies.";
+
 /** Asymmetry (%) between two values, relative to the greater one. */
 export const asymmetryPct = (a: number | null, b: number | null): number | null => {
   if (a == null || b == null || a <= 0 || b <= 0) return null;
@@ -132,10 +148,10 @@ export const describeStrength = (rows: unknown): string | null => {
 export const describeRom = (rows: unknown): string | null => {
   const rom = Array.isArray(rows) ? rows.filter((r: any) => r?.joint || r?.leftValue || r?.rightValue) : [];
   if (rom.length === 0) return null;
-  return `RANGE OF MOTION (ROM) AND MUSCLE FLEXIBILITY (values in degrees or cm as written):\n${rom
+  return `RANGE OF MOTION (ROM) AND MUSCLE FLEXIBILITY (angles in whole degrees; other values as written):\n${rom
     .map((r: any) => {
       const asym = asymmetryPct(num(r.leftValue), num(r.rightValue));
-      return `    • ${r.joint || "?"}: L ${r.leftValue || "—"} | R ${r.rightValue || "—"}${asym != null ? ` | L/R difference ${asym}%${asym > 10 ? " (RELEVANT, >10%)" : ""}` : ""}${r.notes ? ` | notes: ${r.notes}` : ""}`;
+      return `    • ${r.joint || "?"}: L ${wholeDegrees(r.leftValue)} | R ${wholeDegrees(r.rightValue)}${asym != null ? ` | L/R difference ${asym}%${asym > 10 ? " (RELEVANT, >10%)" : ""}` : ""}${r.notes ? ` | notes: ${r.notes}` : ""}`;
     })
     .join("\n")}`;
 };

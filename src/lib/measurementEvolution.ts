@@ -151,6 +151,8 @@ export function deltaFromFirst(m: MovementEvolution, index: number, side: "left"
 
 export interface EvolutionPayloadSeries {
   movement: string;
+  /** Sent only for mobility typed in cm; every other mobility value is an angle. */
+  unit?: "cm";
   points: Array<{ date: string; source: "assessment" | "entry"; left?: number; right?: number; single?: number }>;
 }
 
@@ -158,6 +160,7 @@ export interface EvolutionPayloadSeries {
 export const evolutionPayload = (list: MovementEvolution[]): EvolutionPayloadSeries[] =>
   list.map((m) => ({
     movement: m.label,
+    ...(m.unit === " cm" ? { unit: "cm" as const } : {}),
     points: m.readings.filter((r) => r.day).map((r) => ({
       date: r.day,
       source: r.source,

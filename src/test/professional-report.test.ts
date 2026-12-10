@@ -14,7 +14,8 @@ describe("laudo profissional: tabela de mobilidade", () => {
     expect(adm.hasFollowUp).toBe(false);
     expect(adm.rows[0].base?.leftText).toBe("113°");
     expect(adm.rows[0].base?.rightText).toBe("68°");
-    expect(reportMeasure(adm.rows[0].difference, "°", "pt")).toBe("44°");
+    // 112,5° e 68,3° são impressos 113° e 68°: a diferença acompanha o que está impresso.
+    expect(reportMeasure(adm.rows[0].difference, "°", "pt")).toBe("45°");
     expect(adm.rows[0].asymmetry).toBe(39);
   });
 

@@ -1,6 +1,7 @@
 import { useRegistrationPending } from "@/hooks/useRegistrationPending";
 import { WORK_DEMAND_IDS, workDemandLabel, formatParticipationContext, parseWorkDemands, toggleWorkDemand } from "@/lib/participationContext";
 import RegistrationRequiredDialog from "@/components/dashboard/RegistrationRequiredDialog";
+import { resolvePatientSex } from "@/lib/patientSex";
 import PatientReleaseOnSaveDialog from "@/components/assessment/PatientReleaseOnSaveDialog";
 import { shouldOfferReleaseAfterSave } from "@/lib/assessmentRelease";
 import AssessmentPurposeFields, { purposeCopy } from "@/components/assessment/AssessmentPurposeFields";
@@ -1200,9 +1201,13 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     if (demoMode) { demoUpsellToast(); return; }
     setGeneratingCi(true);
     try {
+      const anamnesisData = buildAnamnesisData();
+      // The manual form has no sex field: the patient record supplies it, else the text stays neutral.
+      const patientSex = await resolvePatientSex({ anamnesis: anamnesisData as Record<string, unknown>, email: patientEmail, name: patientName, clinicId, professionalId });
       const { data, error } = await supabase.functions.invoke("generate-clinical-impression", {
         body: {
-          anamnesisData: buildAnamnesisData(),
+          anamnesisData,
+          patientSex,
           painRegions: preventive ? [] : painRegions,
           painScore: preventive ? null : painScore,
           questionnaireResults,

@@ -9,6 +9,7 @@ import { mockClinicalImpressions } from "@/data/mockPatientData";
 import { useEffect, useState } from "react";
 import { Brain, FileCheck, Loader2, Lock, RefreshCw, Sparkles } from "lucide-react";
 import { careScope } from "@/lib/careScope";
+import { resolvePatientSex } from "@/lib/patientSex";
 import { evolutionPayload, patientEvolution, readRomRow, readStrengthRow } from "@/lib/measurementEvolution";
 import { ROM_KIND, STRENGTH_KIND } from "./measurementKinds";
 
@@ -327,6 +328,13 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
             if (reps?.length) physiotechReports = reps;
           }
         } catch { physiotechReports = undefined; }
+        const patientSex = await resolvePatientSex({
+          anamnesis: assessment.anamnesis_data as Record<string, unknown> | null,
+          email: (assessment as any).patient_email,
+          name: (assessment as any).patient_name,
+          clinicId: assessment.clinic_id,
+          professionalId: assessment.professional_id,
+        });
         const { data, error } = await supabase.functions.invoke("generate-clinical-impression", {
           body: {
             anamnesisData: assessment.anamnesis_data,
@@ -340,6 +348,7 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
             voiceNotes,
             physiotechReports,
             measurementTimeline: buildMeasurementTimeline(),
+            patientSex,
             forceRefresh,
           },
         });

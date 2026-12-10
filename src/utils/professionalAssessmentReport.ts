@@ -11,7 +11,7 @@ import { preventionGoalLabels } from "@/components/assessment/AssessmentPurposeF
 import { assessmentFollowUp, readStrengthRow } from "@/lib/measurementEvolution";
 import { STRENGTH_KIND } from "@/components/dashboard/patient-evolution/measurementKinds";
 import {
-  buildAdmReport, dedupeSummary, reportIndicators, reportMeasure, reportOptionLabel, reportSigned, withoutMethodAcronym,
+  buildAdmReport, dedupeSummary, reportIndicators, reportMeasure, reportOptionLabel, reportSigned, stripColumnWidths, tidyTypedText, withoutMethodAcronym,
   type AdmReportRow,
 } from "@/lib/assessmentReportData";
 import { questionnaires } from "@/data/questionnaireData";
@@ -97,6 +97,8 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
     COLORS: Record<string, RGB>; MARGIN: number; PAGE_WIDTH: number; CONTENT_WIDTH: number; SECTION_X: number; SECTION_TEXT_W: number; PAGE_BOTTOM: number;
   };
   const doc: jsPDF = k.createPdfDoc();
+  // Section rhythm: about 8 mm of air above a title and 3 mm below it, shared sections included.
+  (doc as unknown as { __sectionTitleSpacing: { before: number; after: number } }).__sectionTitleSpacing = { before: 6, after: 3 };
   const branded = !!o.brandColor && /^#[\da-f]{6}$/i.test(o.brandColor);
   const palette = applyPdfBranding(doc, o.brandColor);
   if (!branded) applyPdfInk(doc);
@@ -237,25 +239,23 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
       ? T("Preventiva, sem dor atual", "Preventive, no current pain", "Preventiva, sin dolor actual")
       : regions.length === 0 ? "—"
       : regions.slice(0, 2).map((id) => sentenceCase(k.painRegionLabel(id, isPt))).join(", ") + (regions.length > 2 ? ` +${regions.length - 2}` : "");
-    const cols: Array<{ label: string; value: string; extra?: string; w: number }> = prof?.name
-      ? [
-          { label: T("Paciente", "Patient", "Paciente"), value: o.userName?.trim() || T("Paciente", "Patient", "Paciente"), w: 47 },
-          { label: T("Data da avaliação", "Assessment date", "Fecha de evaluación"), value: shortDate(assessmentDay), w: 31 },
-          { label: T("Região", "Region", "Región"), value: regionText, w: 41 },
-          { label: prof.isStudent ? T("Estudante", "Student", "Estudiante") : T("Fisioterapeuta", "Physiotherapist", "Fisioterapeuta"), value: prof.name, extra: council || undefined, w: 51 },
-        ]
-      : [
-          { label: T("Paciente", "Patient", "Paciente"), value: o.userName?.trim() || T("Paciente", "Patient", "Paciente"), w: 66 },
-          { label: T("Data da avaliação", "Assessment date", "Fecha de evaluación"), value: shortDate(assessmentDay), w: 38 },
-          { label: T("Região", "Region", "Región"), value: regionText, w: 66 },
-        ];
+    const cols: Array<{ label: string; value: string; extra?: string; w: number }> = [
+      { label: T("Paciente", "Patient", "Paciente"), value: o.userName?.trim() || T("Paciente", "Patient", "Paciente"), w: 0 },
+      { label: T("Data da avaliação", "Assessment date", "Fecha de evaluación"), value: shortDate(assessmentDay), w: 0 },
+      { label: T("Região", "Region", "Región"), value: regionText, w: 0 },
+      ...(prof?.name ? [{ label: prof.isStudent ? T("Estudante", "Student", "Estudiante") : T("Fisioterapeuta", "Physiotherapist", "Fisioterapeuta"), value: prof.name, extra: council || undefined, w: 0 }] : []),
+    ];
+    // Widths follow the text: the date and the physiotherapist get one line first, then patient and region.
+    const textWidth = (text: string, weight: "normal" | "bold", size: number) => { doc.setFont("Inter", weight); doc.setFontSize(size); return doc.getTextWidth(text); };
+    const natural = cols.map((col) => Math.max(textWidth(col.label.toUpperCase(), "normal", 7), textWidth(col.value, "bold", 10), col.extra ? textWidth(col.extra, "normal", 8.5) : 0) + 6);
+    stripColumnWidths(natural, CONTENT_WIDTH, cols.length === 4 ? [1, 3, 0, 2] : [1, 0, 2]).forEach((w, i) => { cols[i].w = w; });
     let x = MARGIN;
     let maxH = 0;
     for (const col of cols) {
       font("normal", 7, COLORS.muted);
       doc.text(col.label.toUpperCase(), x, y + 2.5);
       font("bold", 10, COLORS.foreground);
-      const lines = split(col.value, col.w - 4).slice(0, 2);
+      const lines = split(col.value, col.w - 3.5).slice(0, 3);
       lines.forEach((line, i) => doc.text(k.truncateToWidth(doc, line, col.w - 3), x, y + 7.6 + i * 4.4));
       let h = 7.6 + lines.length * 4.4;
       if (col.extra) {
@@ -334,7 +334,8 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   }
 
   // ── Summary (without restating the hypothesis) ──
-  const summary = dedupeSummary(clean(diagnosis.summary), hypothesis);
+  // Also against the stored hypothesis: a manual assessment keeps it as the first line of this text.
+  const summary = dedupeSummary(dedupeSummary(clean(diagnosis.summary), String(diagnosis.hypothesis || "")), hypothesis);
   if (summary) {
     y = title(y + 1, T("Resumo", "Summary", "Resumen"), 14);
     y = flowText(y, summary) + 3;
@@ -342,7 +343,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
 
   // ── Pain map + VAS in full width, or preventive goals ──
   const objectives: string[] = Array.isArray(diagnosis.clinicalImpression?.therapeuticObjectives) ? diagnosis.clinicalImpression.therapeuticObjectives.filter(Boolean) : [];
-  const objectivesH = objectives.length > 0 ? 17 : 0;
+  const objectivesH = objectives.length > 0 ? 15 : 0;
   const score: number | null = typeof anamnesis.painScore === "number" ? anamnesis.painScore : null;
   const perRegion: Array<[string, number]> = anamnesis.painScoreMode === "per_region" && anamnesis.painScoresPerRegion
     ? (Object.entries(anamnesis.painScoresPerRegion) as Array<[string, number]>) : [];
@@ -359,9 +360,9 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
     const views = assets.painMap;
     const viewLabel = (v: string) => isPt ? v : ({ Frontal: T("", "Front", "Frontal"), Posterior: T("", "Back", "Posterior"), "Lat. Esq.": T("", "Left side", "Lat. izq."), "Lat. Dir.": T("", "Right side", "Lat. der.") } as Record<string, string>)[v] || v;
     const below = views.length !== 1 && score != null ? 21 + (perRegion.length > 0 ? 4 : 0) : 0;
-    // Title (12) + view label and gap (8) + bar below + objectives must end on this page.
+    // Title (11) + view label and gap + bar below + objectives must end on this page.
     const single1 = views.length === 1;
-    const avail = PAGE_BOTTOM + 2 - (y + 12) - 8 - below - objectivesH;
+    const avail = PAGE_BOTTOM + 3 - (y + 11) - (single1 ? 11 : 7) - below - objectivesH;
     const wanted = views.length > 0 ? (single1 ? 64 : 56) : 22;
     let mapH = Math.min(wanted, avail);
     if (views.length > 0 && mapH < 34) mapH = wanted; // not enough room left: the block moves to the next page
@@ -438,7 +439,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
       label: sentenceCase(f.label),
       value: f.key === "painDuration"
         ? `${f.value}${T(", na data da avaliação", ", on the assessment date", ", en la fecha de evaluación")}`
-        : f.value.split(", ").map((v) => sentenceCase(reportOptionLabel(v))).join(", "),
+        : tidyTypedText(f.value.split(", ").map((v) => sentenceCase(reportOptionLabel(v))).join(", ")),
     }));
   const patientAccount = [anamnesis.customComplaint !== anamnesis.chiefComplaint ? anamnesis.customComplaint : "", anamnesis.source === "manual" ? "" : anamnesis.history]
     .map((t) => String(t || "").trim()).filter(Boolean).join("\n\n");
@@ -477,7 +478,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
     }
     if (clinicalHistory) { y = subLabel(y + 3, T("História clínica", "Clinical history", "Historia clínica")); y = flowText(y, clinicalHistory); }
     if (exams) { y = subLabel(y + 3, T("Exames complementares", "Complementary exams", "Exámenes complementarios")); y = flowText(y, exams); }
-    y += 6;
+    y += 2.5;
   }
 
   // A mark is set only where content is sure to follow: an empty unit must never become the anchor.
@@ -485,15 +486,15 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   y = k.renderPainMechanismBlock(doc, y, diagnosis.pain_mechanism ?? o.painMechanism, o.painExtent ?? null, isPt);
 
   // ── Physical exam findings ──
+  // Tests and exam text come first and need no subtitle: the section title already names them.
   const findings: Array<[string, string]> = ([
+    ["", anamnesis.functionalTests],
     [T("Observações do fisioterapeuta", "Physiotherapist's observations", "Observaciones del fisioterapeuta"), anamnesis.additionalClinicalNotes],
-    [T("Testes e exame físico", "Tests and physical exam", "Pruebas y examen físico"), anamnesis.functionalTests],
     [T("Conteúdo da avaliação externa", "External assessment content", "Contenido de la evaluación externa"), anamnesis.additionalExternalInfo],
   ] as Array<[string, unknown]>).map(([l, v]) => [l, typeof v === "string" ? v.trim() : ""] as [string, string]).filter(([, v]) => v);
   if (findings.length > 0) {
     y = title(y, T("Achados do exame físico", "Physical exam findings", "Hallazgos del examen físico"), 16);
-    for (const [label, text] of findings) { y = subLabel(y, label); y = flowText(y, text) + 3; }
-    y += 3;
+    for (const [label, text] of findings) { if (label) y = subLabel(y, label); y = flowText(y, text) + 3; }
   }
 
   // ── Questionnaires ──
@@ -560,7 +561,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
       }
       y += cardH + 4;
     });
-    y += 2;
+    y -= 1;
   }
   const otherTests = testItems.filter((t) => t && !t.questionnaireId);
   if (otherTests.length > 0) y = k.renderTestResultsSection(doc, y, otherTests, isPt, lang);
@@ -618,7 +619,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
       y += 3;
       font("normal", 7.5, COLORS.muted);
       doc.text(T("Diferença entre os lados; percentual em relação ao lado de maior valor.", "Difference between sides; percentage relative to the side with the larger value.", "Diferencia entre lados; porcentaje respecto al lado de mayor valor."), SECTION_X, y + 1.5);
-      y += 8;
+      y += 5;
     } else {
       const moveW = 44, bW = 19, lLW = 21, lRW = 29, aW = W - moveW - bW * 2 - lLW - lRW;
       const xBL = X + moveW, xBR = xBL + bW, xLL = xBR + bW, xLR = xLL + lLW, xA = xLR + lRW;
@@ -702,7 +703,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
           y += 3.4;
         }
       }
-      y += 5;
+      y += 1.5;
     }
   }
 
@@ -727,7 +728,6 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
     } else {
       y = flowText(y, impression.overview) + 3;
     }
-    y += 3;
   }
 
   // ── Reasoning behind the hypothesis and differentials ──
@@ -737,7 +737,6 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
     y = title(y, T("Raciocínio clínico", "Clinical reasoning", "Razonamiento clínico"), 16);
     if (explanation) { y = subLabel(y, T("O que está acontecendo", "What is happening", "Qué está ocurriendo")); y = flowText(y, explanation) + 3; }
     if (reasoning) { if (explanation) y = subLabel(y, T("Fundamentação", "Rationale", "Fundamentación")); y = flowText(y, reasoning) + 3; }
-    y += 3;
   }
   const differential = diagnosis.differentialDiagnosis;
   const hasDifferential = !!differential?.includeInPdf && (differential?.differentials || []).some((d: { hypothesis?: string }) => d?.hypothesis);

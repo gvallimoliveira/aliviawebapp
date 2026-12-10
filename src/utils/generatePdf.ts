@@ -19,6 +19,7 @@ import { normalizeMovementKey, pickMovementLabel, parseMeasurementValue } from "
 import { assessmentFollowUp, deltaFromFirst, readRomRow, readStrengthRow, type MovementEvolution } from "@/lib/measurementEvolution";
 import { ROM_KIND, STRENGTH_KIND } from "@/components/dashboard/patient-evolution/measurementKinds";
 import { registerInterFonts } from "./fonts/registerInterFonts";
+import { tidyTypedText } from "@/lib/assessmentReportData";
 import { buildProfessionalAssessmentDoc, isProfessionalAssessmentReport, type ProfessionalReportKit } from "./professionalAssessmentReport";
 import { emptyStar, evaluateSpine, hasSpineContent, type MaigneAxis, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
 import { MAIGNE_CENTER, MAIGNE_ENDS, savedSpineExams } from "@/lib/spinePresentation";
@@ -463,7 +464,7 @@ interface TextCardOptions {
 
 function sanitizePdfText(input: string | undefined | null): string {
   if (!input) return "";
-  return String(input)
+  return tidyTypedText(String(input))
     // strip zero-width chars
     .replace(/[\u200B-\u200D\uFEFF]/g, "")
     // normalize line breaks
@@ -3492,6 +3493,22 @@ function renderSectionTitle(doc: jsPDF, y: number, title: string, color: [number
   // Proteção global contra título órfão: além do título (14mm), exige espaço
   // mínimo para o início do conteúdo da seção (>= 30mm) em TODOS os PDFs.
   const MIN_CONTENT_GUARD = 30;
+  // The professional report sets its own rhythm on the document (more air before a title, less after),
+  // so the sections it shares with the other reports follow it without a second title renderer.
+  const spacing = (doc as unknown as { __sectionTitleSpacing?: { before: number; after: number } }).__sectionTitleSpacing;
+  if (spacing) {
+    const start = y <= MARGIN + 0.5 ? y : y + spacing.before;
+    y = checkPage(doc, start, 5 + spacing.after + Math.max(extraContentHeight, MIN_CONTENT_GUARD));
+    doc.setDrawColor(...color);
+    doc.setLineWidth(2);
+    doc.line(MARGIN, y, MARGIN + 12, y);
+    doc.setFont("Inter", "bold");
+    doc.setFontSize(13);
+    doc.setTextColor(...color);
+    doc.text(title, MARGIN + 16, y + 1);
+    doc.setLineWidth(0.3);
+    return y + 1 + spacing.after;
+  }
   y = checkPage(doc, y, 14 + Math.max(extraContentHeight, MIN_CONTENT_GUARD));
 
   doc.setDrawColor(...color);

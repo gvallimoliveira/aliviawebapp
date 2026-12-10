@@ -90,10 +90,11 @@ describe("measurement evolution for reports and AI", () => {
       ],
     });
     const block = buildMeasurementEvolutionBlock({ rom, strength: [] });
-    expect(block).toContain("[2026-10-19, assessment] L 112.5 | R 68.3");
-    expect(block).toContain("[2026-12-10, re-measurement] L 115 | R 80");
-    expect(block).toContain("L 112.5 → 115 (+2.5)");
-    expect(block).toContain("R 68.3 → 80 (+11.7)");
+    // Angles reach the model as the report's mobility table prints them: whole degrees, changes that add up.
+    expect(block).toContain("[2026-10-19, assessment] L 113° | R 68°");
+    expect(block).toContain("[2026-12-10, re-measurement] L 115° | R 80°");
+    expect(block).toContain("L 113° → 115° (+2°)");
+    expect(block).toContain("R 68° → 80° (+12°)");
     expect(block).toContain("L/R difference 39% → 30%");
     expect(block).toContain("over 52 day(s)");
     expect(block).not.toContain("DYNAMOMETRY");
