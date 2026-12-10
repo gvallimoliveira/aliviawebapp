@@ -16,6 +16,8 @@ import esLocale from "@/locales/es.json";
 import { formatHealthConditions, formatContinuousMedication } from "@/lib/healthHistory";
 import { formatRomDifference, romSideDifference } from "@/lib/romAsymmetry";
 import { normalizeMovementKey, pickMovementLabel, parseMeasurementValue } from "@/lib/movementNormalize";
+import { assessmentFollowUp, deltaFromFirst, readRomRow, readStrengthRow, type MovementEvolution } from "@/lib/measurementEvolution";
+import { ROM_KIND, STRENGTH_KIND } from "@/components/dashboard/patient-evolution/measurementKinds";
 import { registerInterFonts } from "./fonts/registerInterFonts";
 import { emptyStar, evaluateSpine, hasSpineContent, type MaigneAxis, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
 import { MAIGNE_CENTER, MAIGNE_ENDS, savedSpineExams } from "@/lib/spinePresentation";
@@ -1394,6 +1396,135 @@ export function renderSpineBiomechanicsSection(doc: jsPDF, y: number, data: Spin
   if (h.label && !pt) y = renderSubSection(doc, y, es ? "Hipótesis biomecánica revisable" : "Revisable biomechanical hypothesis", `${h.classification} — ${h.side === "right" ? (es ? "Derecha" : "Right") : (es ? "Izquierda" : "Left")}`);
   if (data.notes?.trim()) y = renderSubSection(doc, y, pt ? "Observações" : es ? "Observaciones" : "Notes", data.notes);
   return renderSubSection(doc, y, pt ? "Ressalva clínica" : es ? "Advertencia clínica" : "Clinical caveat", pt ? "Hipótese clínica revisável; não substitui red flags nem exame neurológico." : es ? "Hipótesis clínica revisable; no sustituye la evaluación de señales de alarma ni el examen neurológico." : "Revisable clinical hypothesis; does not replace red-flag screening or neurological examination.");
+}
+
+/**
+ * Measurements recorded after the assessment (dated entries), listed per movement under the
+ * assessment's own table, which stays as measured on the assessment day. The variation is the
+ * difference to the first reading of that side: descriptive only, no clinical judgement.
+ */
+function renderMeasurementFollowUpSection(
+  doc: jsPDF,
+  y: number,
+  series: MovementEvolution[],
+  kind: "rom" | "strength",
+  language: string,
+): number {
+  if (!series || series.length === 0) return y;
+  const pt = language === "pt";
+  const es = language === "es";
+  const locale = pt ? "pt-BR" : es ? "es-ES" : "en-US";
+  const num = (n: number | null) => (n == null ? "—" : String(Math.round(n * 10) / 10).replace(".", pt || es ? "," : "."));
+  const signed = (n: number | null, unit: string) =>
+    // ASCII minus: the embedded font has no U+2212 glyph and would print the loss without its sign.
+    n == null ? "" : `${n > 0 ? "+" : n < 0 ? "-" : ""}${num(Math.abs(n))}${unit}`;
+  const dayLabel = (day: string) =>
+    day
+      ? new Date(`${day}T12:00:00`).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "2-digit" })
+      : pt ? "Avaliação" : es ? "Evaluación" : "Assessment";
+
+  const title =
+    kind === "rom"
+      ? pt ? "Reaferições de mobilidade" : es ? "Nuevas mediciones de movilidad" : "Mobility re-measurements"
+      : pt ? "Reaferições de força (kgf)" : es ? "Nuevas mediciones de fuerza (kgf)" : "Strength re-measurements (kgf)";
+  const caption = pt
+    ? "Medidas feitas depois da avaliação. Variação em relação à primeira medida de cada lado."
+    : es
+      ? "Mediciones hechas después de la evaluación. Variación respecto a la primera medida de cada lado."
+      : "Measurements taken after the assessment. Change relative to the first reading of each side.";
+  const colMove = pt ? "Movimento" : es ? "Movimiento" : "Movement";
+  const colDate = pt ? "Data" : es ? "Fecha" : "Date";
+  const colLeft = pt ? "Esq" : es ? "Izq" : "Left";
+  const colRight = pt ? "Dir" : es ? "Der" : "Right";
+  const colChange = pt ? "Variação" : es ? "Variación" : "Change";
+  const sideL = pt ? "E" : es ? "I" : "L";
+  const sideR = pt ? "D" : es ? "D" : "R";
+
+  // Columns inside the 158mm useful width.
+  const dateW = 24;
+  const valueW = 20;
+  const changeW = 40;
+  const moveW = SECTION_TEXT_W - dateW - valueW * 2 - changeW;
+  const xMove = SECTION_X;
+  const xDate = xMove + moveW;
+  const xLeft = xDate + dateW;
+  const xRight = xLeft + valueW;
+  const xChange = xRight + valueW;
+  const rowH = 6.2;
+  const headerH = 7;
+
+  y = checkPage(doc, y, 14 + 5 + headerH + rowH * 3);
+  y = renderSectionTitle(doc, y, title, COLORS.primary);
+  doc.setFont("Inter", "normal");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLORS.muted);
+  doc.text(caption, SECTION_X, y + 1);
+  y += 5;
+
+  const drawHeader = (yy: number) => {
+    drawRoundedRect(doc, MARGIN, yy, CONTENT_WIDTH, headerH, 1.5, COLORS.primaryLight, COLORS.border);
+    doc.setFont("Inter", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(...COLORS.primary);
+    doc.text(colMove, xMove, yy + 4.8);
+    doc.text(colDate, xDate + dateW / 2, yy + 4.8, { align: "center" });
+    doc.text(colLeft, xLeft + valueW / 2, yy + 4.8, { align: "center" });
+    doc.text(colRight, xRight + valueW / 2, yy + 4.8, { align: "center" });
+    doc.text(colChange, xChange + changeW / 2, yy + 4.8, { align: "center" });
+    return yy + headerH;
+  };
+  y = drawHeader(y);
+
+  const MAX_READINGS = 12;
+  series.forEach((full, groupIndex) => {
+    // Long series keep the starting point and the most recent dates, so a movement fits the page.
+    const m: MovementEvolution = full.readings.length > MAX_READINGS
+      ? { ...full, readings: [full.readings[0], ...full.readings.slice(-(MAX_READINGS - 1))] }
+      : full;
+    doc.setFont("Inter", "normal");
+    doc.setFontSize(8.5);
+    const nameLines: string[] = doc.splitTextToSize(m.label || "—", moveW - 3);
+    const groupH = Math.max(m.readings.length * rowH, nameLines.length * 3.8 + 2.5);
+    // A movement and its dates stay together; a table continued on a new page repeats the header.
+    if (y + Math.min(groupH, 120) > PAGE_BOTTOM) {
+      y = checkPage(doc, y, Math.min(groupH, 120) + headerH);
+      y = drawHeader(y);
+    }
+    drawRoundedRect(doc, MARGIN, y, CONTENT_WIDTH, groupH, 0.8, groupIndex % 2 === 1 ? [248, 246, 242] : COLORS.white, COLORS.border);
+    doc.setFont("Inter", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...COLORS.foreground);
+    doc.text(nameLines, xMove, y + 4.3);
+
+    m.readings.forEach((r, i) => {
+      const yy = y + i * rowH + 4.3;
+      doc.setFont("Inter", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(...COLORS.muted);
+      doc.text(dayLabel(r.day), xDate + dateW / 2, yy, { align: "center" });
+      doc.setFont("Inter", "bold");
+      doc.setFontSize(8.5);
+      doc.setTextColor(...COLORS.primary);
+      let change = "";
+      if (m.single || r.single != null) {
+        doc.text(num(r.single), xLeft + valueW, yy, { align: "center" });
+        change = signed(deltaFromFirst(m, i, "single"), m.unit);
+      } else {
+        doc.text(num(r.left), xLeft + valueW / 2, yy, { align: "center" });
+        doc.text(num(r.right), xRight + valueW / 2, yy, { align: "center" });
+        const dl = signed(deltaFromFirst(m, i, "left"), m.unit);
+        const dr = signed(deltaFromFirst(m, i, "right"), m.unit);
+        change = [dl ? `${sideL} ${dl}` : "", dr ? `${sideR} ${dr}` : ""].filter(Boolean).join(" · ");
+      }
+      doc.setFont("Inter", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(...COLORS.foreground);
+      doc.text(change || "—", xChange + changeW / 2, yy, { align: "center" });
+    });
+    y += groupH;
+  });
+
+  return y + 6;
 }
 
 // ── Longitudinal evolution charts (ROM / dynamometry) ──
@@ -2916,12 +3047,15 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
   if (anamnesisData?.romTable && anamnesisData.romTable.length > 0) {
     y = renderRomTableSection(doc, y, anamnesisData.romTable, isPt, language);
   }
+  // Mobility measured again after the assessment: listed apart, the table above stays as measured that day.
+  y = renderMeasurementFollowUpSection(doc, y, assessmentFollowUp(anamnesisData as any, ROM_KIND, readRomRow), "rom", language);
 
   // ── Dynamometry / Muscle Strength — right after ROM ──
   y = renderSpineBiomechanicsSection(doc, y, anamnesisData?.spineBiomechanics, language);
   if (anamnesisData?.strengthTable && anamnesisData.strengthTable.length > 0) {
     y = renderStrengthTableSection(doc, y, anamnesisData.strengthTable, isPt, language);
   }
+  y = renderMeasurementFollowUpSection(doc, y, assessmentFollowUp(anamnesisData as any, STRENGTH_KIND, readStrengthRow), "strength", language);
 
   // ── Pain Map ──
   const regions = painRegions || anamnesisData?.painRegions;
@@ -3536,8 +3670,12 @@ export interface EvolutionPdfOptions {
     pain_regions: string[];
     test_results: any;
     hypothesis?: string;
-    /** Joint mobility / ROM table measured at the last assessment. */
+    /** Joint mobility / ROM table: the latest measure (the last assessment's own, or a later dated one). */
     romTable?: Array<{ joint: string; leftValue: string; rightValue: string; singleValue?: string }>;
+    /** Day of that measure when it is not the assessment date. */
+    romMeasuredAt?: string;
+    /** True when the table is a dated re-measurement recorded after the last assessment. */
+    romIsFollowUp?: boolean;
     spineBiomechanics?: SpineBiomechanicsData;
   };
   /**
@@ -3869,15 +4007,21 @@ export async function generateEvolutionPdfBlob(options: EvolutionPdfOptions): Pr
     (r: any) => (r?.joint || "").trim() || (r?.leftValue || "").trim() || (r?.rightValue || "").trim() || (r?.singleValue || "").trim(),
   );
   if (lastRom.length > 0) {
-    const romDate = new Date(options.lastAssessment.date).toLocaleDateString(
+    const romDate = new Date(options.lastAssessment.romMeasuredAt || options.lastAssessment.date).toLocaleDateString(
       isPt ? "pt-BR" : isEs ? "es-ES" : "en-US",
       { day: "2-digit", month: "short", year: "numeric" },
     );
-    const romCaption = isPt
-      ? `Valores medidos na última avaliação (${romDate})`
-      : isEs
-        ? `Valores medidos en la última evaluación (${romDate})`
-        : `Values measured at the last assessment (${romDate})`;
+    const romCaption = options.lastAssessment.romIsFollowUp
+      ? isPt
+        ? `Valores da aferição mais recente (${romDate})`
+        : isEs
+          ? `Valores de la medición más reciente (${romDate})`
+          : `Values of the latest re-measurement (${romDate})`
+      : isPt
+        ? `Valores medidos na última avaliação (${romDate})`
+        : isEs
+          ? `Valores medidos en la última evaluación (${romDate})`
+          : `Values measured at the last assessment (${romDate})`;
     y = renderRomTableSection(doc, y, lastRom, isPt, options.language, romCaption);
   }
 

@@ -29,7 +29,10 @@ import PhysioTechReportsSection from "./PhysioTechReportsSection";
 import PatientStrengthSection from "./PatientStrengthSection";
 import PatientRomSection from "./PatientRomSection";
 import { buildTimeline } from "@/lib/measurementHistory";
+import { evolutionPayload, movementEvolution, readRomRow, readStrengthRow } from "@/lib/measurementEvolution";
 import { ROM_KIND, STRENGTH_KIND } from "./measurementKinds";
+import type { RomRow } from "@/components/assessment/RomTable";
+import type { StrengthRow } from "@/components/assessment/StrengthTable";
 import PatientPhotosSection from "../PatientPhotosSection";
 import QuestionnaireResultCard from "@/components/assessment/QuestionnaireResultCard";
 import PatientPainEvolution from "./PatientPainEvolution";
@@ -641,6 +644,15 @@ export default function PatientDetailView(props: any) {
       const winStart = new Date(firstA.created_at); winStart.setHours(0, 0, 0, 0);
       const winEnd = new Date(lastA.created_at); winEnd.setHours(23, 59, 59, 999);
       const inWindow = (d: any) => { const t = new Date(d).getTime(); return t >= winStart.getTime() && t <= winEnd.getTime(); };
+      // Mobility and strength over time: each assessment's own table plus the measurements recorded
+      // later in it. A dated measurement follows its assessment, so the ones taken after the last
+      // selected assessment are part of the report.
+      const hostInWindow = new Map<string, boolean>(
+        (patient.assessments || []).map((a: any, i: number) => [String(a?.id ?? `a${i}`), inWindow(a.created_at)]),
+      );
+      const romPoints = buildTimeline<RomRow>(patient.assessments || [], ROM_KIND).filter((p) => hostInWindow.get(p.assessmentId));
+      const strengthPoints = buildTimeline<StrengthRow>(patient.assessments || [], STRENGTH_KIND).filter((p) => hostInWindow.get(p.assessmentId));
+      const hasFollowUps = [...romPoints, ...strengthPoints].some((p) => p.kind === "entry");
       let summary: any;
       if (isDemo) {
         await new Promise((r) => setTimeout(r, 1500));
@@ -699,6 +711,14 @@ export default function PatientDetailView(props: any) {
           assessments: withDiagnosis.map(buildAssessmentPayload),
           sessionNotes,
           language,
+          // Sent only when something was measured again between assessments, so reports without
+          // dated measurements keep the same request (and the same cached summary).
+          ...(hasFollowUps
+            ? { measurementTimeline: {
+                rom: evolutionPayload(movementEvolution(romPoints, readRomRow).filter((m) => m.readings.length >= 2)),
+                strength: evolutionPayload(movementEvolution(strengthPoints, readStrengthRow).filter((m) => m.readings.length >= 2)),
+              } }
+            : {}),
         };
         const { data: summaryData, error } = await supabase.functions.invoke("generate-evolution-summary", { body: payload });
 
@@ -709,17 +729,15 @@ export default function PatientDetailView(props: any) {
       }
       const { resolveAssessmentBranding } = await import("@/lib/resolveAssessmentBranding");
       const _branding = await resolveAssessmentBranding({ clinicId: clinicId || null, professionalId: professionalId || null, userId: null });
-      const longitudinalAssessments = (patient.assessments || [])
-        .slice()
-        .sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-        .filter((a: any) => inWindow(a.created_at))
-        .map((a: any) => ({
-          date: a.created_at,
-          romTable: Array.isArray(a.anamnesis_data?.romTable) ? a.anamnesis_data.romTable : undefined,
-          spineBiomechanics: a.anamnesis_data?.spineBiomechanics,
-          strengthTable: Array.isArray(a.anamnesis_data?.strengthTable) ? a.anamnesis_data.strengthTable : undefined,
-        }));
-      const blob = await generateEvolutionPdfBlob({ patientName: patient.name, firstAssessment: { date: firstA.created_at, pain_score: firstA.pain_score, pain_regions: firstA.pain_regions || [], test_results: firstA.test_results, hypothesis: firstA.diagnosis?.hypothesis }, lastAssessment: { date: lastA.created_at, pain_score: lastA.pain_score, pain_regions: lastA.pain_regions || [], test_results: lastA.test_results, hypothesis: lastA.diagnosis?.hypothesis, romTable: Array.isArray(lastA.anamnesis_data?.romTable) ? lastA.anamnesis_data.romTable : undefined }, longitudinalAssessments, totalAssessments: withDiagnosis.length, summary: summary as EvolutionSummary, language, professionalLogoUrl: _branding.professionalLogoUrl ?? professionalLogoUrl, clinicLogoUrl: _branding.clinicLogoUrl ?? clinicLogoUrl, clinicName: _branding.clinicName ?? clinicName, brandColor: _branding.brandColor, responsibleProfessional: _branding.responsibleProfessional });
+      const longitudinalAssessments = [
+        ...(patient.assessments || [])
+          .filter((a: any) => inWindow(a.created_at))
+          .map((a: any) => ({ date: a.created_at as string, spineBiomechanics: a.anamnesis_data?.spineBiomechanics })),
+        ...romPoints.map((p) => ({ date: new Date(p.at).toISOString(), romTable: p.rows })),
+        ...strengthPoints.map((p) => ({ date: new Date(p.at).toISOString(), strengthTable: p.rows as any })),
+      ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      const lastRomPoint = romPoints[romPoints.length - 1];
+      const blob = await generateEvolutionPdfBlob({ patientName: patient.name, firstAssessment: { date: firstA.created_at, pain_score: firstA.pain_score, pain_regions: firstA.pain_regions || [], test_results: firstA.test_results, hypothesis: firstA.diagnosis?.hypothesis }, lastAssessment: { date: lastA.created_at, pain_score: lastA.pain_score, pain_regions: lastA.pain_regions || [], test_results: lastA.test_results, hypothesis: lastA.diagnosis?.hypothesis, romTable: lastRomPoint ? lastRomPoint.rows : Array.isArray(lastA.anamnesis_data?.romTable) ? lastA.anamnesis_data.romTable : undefined, romMeasuredAt: lastRomPoint ? new Date(lastRomPoint.at).toISOString() : undefined, romIsFollowUp: lastRomPoint?.kind === "entry" }, longitudinalAssessments, totalAssessments: withDiagnosis.length, summary: summary as EvolutionSummary, language, professionalLogoUrl: _branding.professionalLogoUrl ?? professionalLogoUrl, clinicLogoUrl: _branding.clinicLogoUrl ?? clinicLogoUrl, clinicName: _branding.clinicName ?? clinicName, brandColor: _branding.brandColor, responsibleProfessional: _branding.responsibleProfessional });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

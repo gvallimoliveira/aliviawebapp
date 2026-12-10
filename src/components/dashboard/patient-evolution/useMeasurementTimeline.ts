@@ -38,7 +38,7 @@ async function saveMeasurementPatch(
   const next = patch(((current as any).anamnesis_data || {}) as Record<string, unknown>);
   const { data: written, error } = await supabase
     .from("assessments")
-    .update({ anamnesis_data: next as any })
+    .update({ anamnesis_data: next as any, needs_reimpression: true })
     .eq("id", assessmentId)
     .select("id");
   if (error) throw error;

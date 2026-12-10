@@ -4,7 +4,10 @@
 - [x] Cards de Mobilidade e Dinamometria: "Nova aferição" com data, lista de datas, edição e exclusão por data; a medida da avaliação não é reescrita.
 - [x] "Evolução por movimento" junta avaliações e aferições, com variação da primeira para a última.
 - [x] 11 testes da regra e do salvamento; cards conferidos na demonstração em 1280 e 440 px; Suporte pt/en/es e clínica atualizados.
-- [ ] PDFs (avaliação, evolução, dinamometria), trajetória pós-operatória e textos de IA ainda leem só a medida da avaliação: aguardam decisão do Guilherme.
+- [x] 10/12, 13h55: reaferições no laudo da avaliação (abaixo da tabela do dia), nos gráficos e no texto do relatório de evolução e na impressão clínica (regenerada a pedido; prontuário avisa que há novos dados). 8 testes novos, 59 no conjunto; laudo pt/en/es e relatório de evolução gerados e lidos; função de impressão chamada com caso fictício.
+- [x] Decisão: relatório de evolução segue exigindo 2 avaliações.
+- [ ] Relatório avulso de dinamometria e trajetória pós-operatória ainda leem só a medida da avaliação.
+- [ ] Guilherme: regenerar a impressão clínica do Lucas depois de salvar a aferição e baixar o laudo; percurso não exercitado em conta real.
 - [ ] Salvamento em conta real (Lucas Kegele) não exercitado no navegador, para não gravar no banco de produção. Não publicado.
 
 ## Cartão específico no compartilhamento (10/12, 00h08)

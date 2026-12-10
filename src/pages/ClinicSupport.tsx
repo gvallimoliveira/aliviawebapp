@@ -127,7 +127,7 @@ const categories: ToolCategory[] = [
         key: "dated_measurements",
         icon: FileText,
         title: "Novas medidas sem nova avaliação",
-        desc: "Nos cards de Mobilidade e de Dinamometria do prontuário, toque em \"Nova aferição\", confira a data e preencha: os testes da última medida já vêm listados. A medida da avaliação e as aferições anteriores continuam guardadas, e \"Evolução por movimento\" mostra o gráfico e a variação da primeira para a última. O PDF da avaliação e os textos de IA continuam usando a medida da própria avaliação.",
+        desc: "Nos cards de Mobilidade e de Dinamometria do prontuário, toque em \"Nova aferição\", confira a data e preencha: os testes da última medida já vêm listados. A medida da avaliação e as aferições anteriores continuam guardadas, e \"Evolução por movimento\" mostra o gráfico e a variação da primeira para a última. O PDF da avaliação lista as reaferições abaixo da medida do dia da avaliação, o relatório de evolução inclui essas datas nos gráficos e a impressão clínica, ao ser regenerada, interpreta a evolução das medidas.",
       },
       {
         key: "white_label_pdf",

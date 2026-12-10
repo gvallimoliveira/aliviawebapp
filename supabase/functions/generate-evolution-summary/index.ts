@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireUser } from "../_shared/caller-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
+import { buildMeasurementEvolutionBlock, MEASUREMENT_EVOLUTION_RULE } from "../_shared/measurementEvolution.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
 import { describeStrength, describeRom } from "../_shared/objective-tests.ts";
 import { buildRlcaReference, RLCA_REFERENCE_VERSION } from "../_shared/rlca-reference.ts";
@@ -22,7 +23,9 @@ serve(async (req) => {
   try {
     const __gate = await requireUser(req, corsHeaders);
     if (__gate instanceof Response) return __gate;
-    const { assessments, language = "pt", forceRefresh, sessionNotes } = await req.json();
+    const { assessments, language = "pt", forceRefresh, sessionNotes, measurementTimeline } = await req.json();
+    // Dated mobility/strength readings between assessments; absent input changes nothing.
+    const measurementBlock = buildMeasurementEvolutionBlock(measurementTimeline);
 
 
     if (!assessments || !Array.isArray(assessments) || assessments.length < 2) {
@@ -38,7 +41,7 @@ serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const admin = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY) : null;
-    const cachePayload = { v: PROMPT_VERSION, reference: RLCA_REFERENCE_VERSION, assessments, language, sessionNotes };
+    const cachePayload = { v: PROMPT_VERSION, reference: RLCA_REFERENCE_VERSION, assessments, language, sessionNotes, measurementEvolution: measurementBlock || undefined };
     if (admin && !forceRefresh) {
       const cached = await getCachedAiResponse<Record<string, unknown>>(admin, "generate-evolution-summary", cachePayload);
       if (cached) {
@@ -71,7 +74,7 @@ Mandatory rules:
 - "sessionNotesSynthesis": when therapist session/evolution notes are provided, extract the clinically useful signal (response to load, pain behaviour between sessions, adherence, intercurrences) and summarise the treatment course. If none provided, return an empty string.
 - "conclusion": 4-8 lines correlating everything — symptoms, function, objective tests and clinical course — and justifying the recommendation. Point out remaining deficits and next clinical steps.
 - Only comment on data actually provided. Never invent scores, values, dates or interventions.
-- TERMINOLOGY: never write "diagnosis", "diagnostic hypothesis", "hipótese diagnóstica", "diagnóstico" or "hipótesis diagnóstica". Always use "preliminary clinical hypothesis" / "hipótese clínica preliminar" / "hipótesis clínica preliminar" (or "hipótese fisioterapêutica" in Portuguese).`;
+${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE} Write this in "objectiveFindings".\n` : ""}- TERMINOLOGY: never write "diagnosis", "diagnostic hypothesis", "hipótese diagnóstica", "diagnóstico" or "hipótesis diagnóstica". Always use "preliminary clinical hypothesis" / "hipótese clínica preliminar" / "hipótesis clínica preliminar" (or "hipótese fisioterapêutica" in Portuguese).`;
 
     const fmtQ = (qs: any) =>
       Array.isArray(qs) && qs.length > 0
@@ -122,7 +125,7 @@ Mandatory rules:
           .join("\n")}`
       : "";
 
-    const userPrompt = `${blocks.join("\n\n")}${notesBlock}
+    const userPrompt = `${blocks.join("\n\n")}${measurementBlock ? `\n\n${measurementBlock}` : ""}${notesBlock}
 
 Total assessments in period: ${assessments.length}
 

@@ -9,6 +9,8 @@ import { mockClinicalImpressions } from "@/data/mockPatientData";
 import { useEffect, useState } from "react";
 import { Brain, FileCheck, Loader2, Lock, RefreshCw, Sparkles } from "lucide-react";
 import { careScope } from "@/lib/careScope";
+import { evolutionPayload, patientEvolution, readRomRow, readStrengthRow } from "@/lib/measurementEvolution";
+import { ROM_KIND, STRENGTH_KIND } from "./measurementKinds";
 
 export function normalizeTestResults(tr: any): any[] {
   if (Array.isArray(tr)) return tr;
@@ -277,6 +279,19 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
     }
   };
 
+  // Mobility and strength over time (assessment tables plus dated measurements). A past
+  // assessment is read only with what had been measured up to its own day.
+  const buildMeasurementTimeline = () => {
+    const pool = (allAssessments && allAssessments.length > 0 ? allAssessments : [assessment]).filter(Boolean);
+    const list = pool.some((a: any) => a?.id === assessment?.id)
+      ? pool.map((a: any) => (a?.id === assessment?.id ? assessment : a))
+      : [...pool, assessment];
+    const until = isHistory && assessment?.created_at ? new Date(assessment.created_at).getTime() : undefined;
+    const rom = evolutionPayload(patientEvolution(list, ROM_KIND, readRomRow, until));
+    const strength = evolutionPayload(patientEvolution(list, STRENGTH_KIND, readStrengthRow, until));
+    return rom.length + strength.length > 0 ? { rom, strength } : undefined;
+  };
+
   const generate = async (forceRefresh = false) => {
     setLoading(true);
     try {
@@ -324,6 +339,7 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
             sessionNotes,
             voiceNotes,
             physiotechReports,
+            measurementTimeline: buildMeasurementTimeline(),
             forceRefresh,
           },
         });

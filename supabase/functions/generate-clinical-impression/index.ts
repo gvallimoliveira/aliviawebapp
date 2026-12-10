@@ -9,6 +9,7 @@ import { buildProfessionalContext } from "../_shared/professional-context.ts";
 import { buildRlcaReference, RLCA_REFERENCE_VERSION } from "../_shared/rlca-reference.ts";
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { buildPhysioTechBlock } from "./physiotechContext.ts";
+import { buildMeasurementEvolutionBlock, MEASUREMENT_EVOLUTION_RULE } from "../_shared/measurementEvolution.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
 
 const corsHeaders = {
@@ -126,7 +127,9 @@ serve(async (req) => {
 
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const { anamnesisData: rawAnamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, forceRefresh, physiotechReports } = await req.json();
+    const { anamnesisData: rawAnamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, forceRefresh, physiotechReports, measurementTimeline } = await req.json();
+    // Dated mobility/strength readings: recomputed here, absent input changes nothing.
+    const measurementBlock = buildMeasurementEvolutionBlock(measurementTimeline);
     const anamnesisData = normalizeAssessmentPurpose(rawAnamnesisData || {});
     const preventive = isPreventiveAssessment(anamnesisData);
 
@@ -134,7 +137,7 @@ serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const admin = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY) : null;
-    const cachePayload = { v: PROMPT_VERSION, reference: RLCA_REFERENCE_VERSION, anamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, physiotechReports: buildPhysioTechBlock(physiotechReports) || undefined };
+    const cachePayload = { v: PROMPT_VERSION, reference: RLCA_REFERENCE_VERSION, anamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, physiotechReports: buildPhysioTechBlock(physiotechReports) || undefined, measurementEvolution: measurementBlock || undefined };
     if (admin && !forceRefresh) {
       const cached = await getCachedAiResponse<{ clinicalImpression: { overview: string; therapeuticObjectives: string[] } }>(
         admin,
@@ -189,7 +192,7 @@ ${preventiveReasoningPolicy(anamnesisData)}
 - Do NOT mention specific exercises, treatment techniques, or therapeutic approaches.
 - Select exactly 2 main therapeutic objectives from this list ONLY: ${preventive ? "exposição gradativa à carga, mobilidade, controle motor, fortalecimento, estabilização segmentar" : "controle do quadro álgico, reequilibrar tensões miofasciais, exposição gradativa à carga, mobilidade, controle motor, fortalecimento, estabilização segmentar, modulação da dor"}.
 - TERMINOLOGY: name AI interpretations "preliminary clinical hypothesis" / "hipótese clínica preliminar" / "hipótesis clínica preliminar", never "diagnosis" or "hipótese diagnóstica" as an AI conclusion. Attribute any existing diagnosis explicitly to the clinician/report that documented it; do not overwrite it or claim to confirm it.
-- Respond in ${langLabel}.
+${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}- Respond in ${langLabel}.
 - Use the tool provided to return the structured output.${timelineInstruction}`;
 
 
@@ -284,6 +287,8 @@ ${preventiveReasoningPolicy(anamnesisData)}
     } else {
       lines.push(`- Dynamometry: NOT RECORDED — do not infer or invent strength values; reason from the data above without speculating about objective strength.`);
     }
+
+    if (measurementBlock) lines.push(measurementBlock);
 
     // Session evolution notes are intentionally excluded from the impression.
     void sessionNotes;
