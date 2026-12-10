@@ -74,7 +74,7 @@ const proTools = [
   { key: "clinical_impression", icon: Brain }, // Help includes reuse of the saved manual impression without AI calls.
   { key: "differential_diagnosis", icon: Brain },
   // Localized FAQ rf22 also explains birthdate-independent dated health reminders and preserved clinician ceilings.
-  // HEP/load guidance is localized under support.pro.tool.hep.desc.
+  // HEP/load and specific WhatsApp card guidance share support.pro.tool.hep.desc.
   // Business-fit copy and photo shading guidance share localized studio_creative_network.desc.
   { key: "hep", icon: Dumbbell },
   { key: "hep_templates", icon: FileText },

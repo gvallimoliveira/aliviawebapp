@@ -25,6 +25,7 @@ import { useAutosaveDraft } from "@/hooks/useAutosaveDraft";
 import DraftResumeBanner from "@/components/common/DraftResumeBanner";
 import { HEP_TEMPLATES, type HepTemplate } from "@/data/hepTemplates";
 import { shareTextNowOrOpenWhatsApp } from "@/lib/whatsappShare";
+import { createShortAppLink } from "@/lib/shortLink";
 import { useAuth } from "@/contexts/AuthContext";
 import { isFallbackVip } from "@/lib/vipEmails";
 import { summarizeHep, spreadSessionDates, loadLevelFromTargetRpe } from "@/lib/hepLoad";
@@ -151,18 +152,6 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [shortHepLink, setShortHepLink] = useState<string | null>(null);
 
-  // Prepare the short link right after creation so the share tap needs no await
-  // (iOS drops the share sheet when the tap gesture expires).
-  useEffect(() => {
-    setShortHepLink(null);
-    if (!generatedLink) return;
-    let cancelled = false;
-    import("@/lib/shortLink")
-      .then(({ createShortAppLink }) => createShortAppLink(generatedLink, { ttlSeconds: 60 * 60 * 24 * 90 }))
-      .then((short) => { if (!cancelled && short) setShortHepLink(short); })
-      .catch((err) => console.warn("[hep] short link failed", err));
-    return () => { cancelled = true; };
-  }, [generatedLink]);
   const [copied, setCopied] = useState(false);
   const isEditing = !!editProgramId;
   const [demoDialogOpen, setDemoDialogOpen] = useState(false);
@@ -893,6 +882,10 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
       }
 
       const link = `${getPublicOrigin()}/hep/${programToken}`;
+      // Patient-card preparation is local and precedes the sharing screen;
+      // it cannot turn a saved program into a short-link write failure.
+      const shareLink = await createShortAppLink(link, { ttlSeconds: 60 * 60 * 24 * 90 });
+      setShortHepLink(shareLink);
       setGeneratedLink(link);
       window.dispatchEvent(new CustomEvent("alivia:first-steps-refresh"));
       void draft.discard();
@@ -918,25 +911,26 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
   };
 
   const handleCopy = async () => {
-    if (!generatedLink) return;
+    if (!shortHepLink) return;
     // HEP links expire in 3 months (the program is meant to be refreshed)
-    await navigator.clipboard.writeText(shortHepLink ?? generatedLink);
+    await navigator.clipboard.writeText(shortHepLink);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleWhatsApp = () => {
-    if (!generatedLink) return;
+    if (!shortHepLink) return;
     // No await here: iOS only opens its share sheet while the tap is active.
-    // The short link is prepared as soon as the program is created; until it
-    // is ready, the full program link is shared instead.
-    const link = shortHepLink ?? generatedLink;
+    // The card is prepared before sharing is enabled. Never send the raw HEP
+    // URL: it carries the generic home metadata instead of the program card.
+    const link = shortHepLink;
     const text = `Olá ${patientName}! Preparei seu programa de exercícios domiciliares. Acesse aqui: ${link}`;
     shareTextNowOrOpenWhatsApp(text, "Programa de exercícios");
   };
 
   const handleClose = () => {
     setGeneratedLink(null);
+    setShortHepLink(null);
     setSelected([]);
     setCustomExercises([]);
     setNotes("");
@@ -963,13 +957,13 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
             </p>
             <div className="flex items-center gap-2 p-3 bg-muted rounded-xl">
               <Link2 className="h-4 w-4 text-primary shrink-0" />
-              <span className="text-xs text-foreground truncate flex-1">{generatedLink}</span>
-              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={handleCopy}>
+              <span className="text-xs text-foreground truncate flex-1">{shortHepLink ?? t("hep.share_preparing")}</span>
+              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={handleCopy} disabled={!shortHepLink} aria-label={t("hep.share_copy")}>
                 {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
-              <Button onClick={handleWhatsApp} className="flex-1 gap-1.5 rounded-xl" variant="outline">
+              <Button onClick={handleWhatsApp} disabled={!shortHepLink} className="flex-1 gap-1.5 rounded-xl" variant="outline">
                 <Share2 className="h-4 w-4" />
                 Enviar via WhatsApp
               </Button>

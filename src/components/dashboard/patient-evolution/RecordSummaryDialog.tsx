@@ -1,4 +1,5 @@
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
+import { createShortAppLink } from "@/lib/shortLink";
 import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -274,7 +275,7 @@ const RecordSummaryDialog = ({ open, onOpenChange, language: l, patientName, pat
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {hep.expires_at && new Date(hep.expires_at) < new Date() && <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30">{tr(l, "Expirado", "Expired", "Expirado")}</Badge>}
-                  <Button type="button" variant="ghost" size="icon" className="h-7 w-7" title={tr(l, "Copiar link", "Copy link", "Copiar enlace")} onClick={() => { navigator.clipboard.writeText(hepLink); toast({ title: tr(l, "Link copiado!", "Link copied!", "¡Enlace copiado!") }); }}><Copy className="h-3.5 w-3.5" /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="h-7 w-7" title={tr(l, "Copiar link", "Copy link", "Copiar enlace")} onClick={async () => { try { const shareLink = await createShortAppLink(hepLink); await navigator.clipboard.writeText(shareLink); toast({ title: tr(l, "Link copiado!", "Link copied!", "¡Enlace copiado!") }); } catch { toast({ title: tr(l, "Não foi possível copiar o link", "Could not copy the link", "No se pudo copiar el enlace"), variant: "destructive" }); } }}><Copy className="h-3.5 w-3.5" /></Button>
                   <Button type="button" variant="ghost" size="icon" className="h-7 w-7" title={tr(l, "Abrir link", "Open link", "Abrir enlace")} onClick={() => window.open(hepLink, "_blank")}><ExternalLink className="h-3.5 w-3.5" /></Button>
                 </div>
               </div>

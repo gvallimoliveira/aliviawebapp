@@ -3,3 +3,5 @@
 
 - HEP load presentation keeps three compact metrics and bounded region/alert previews; full comparisons, exercises and methods open in a scrollable dialog using the same hepLoad summary, so presentation never changes dosing. External load displays per-exercise prescribed kg, never accumulated tonnage, to avoid confusing total volume with the weight used.
 - HEP validity is renewed only through `extend_hep_program` (counted from today, never shortening, same `can_manage_hep` authority): it also renews the short addresses already sent for that program, so the link the patient holds opens again; never update `expires_at` directly from the screen.
+
+- HEP sharing prepares the patient card before exposing the saved-program screen; copy/send never fall back to the raw program URL, preventing generic WhatsApp metadata.

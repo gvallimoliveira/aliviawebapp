@@ -1,5 +1,11 @@
 # Roadmap
 
+## Cartão específico no compartilhamento (10/12, 00h08)
+- [x] Preparar o cartão antes de mostrar o compartilhamento do HEP, sem enviar o endereço genérico.
+- [x] Usar cartões diretos também nos botões existentes de pré-avaliação, reavaliação e check-in, sem depender do leitor do WhatsApp ou de salvar um link curto.
+- [x] Testes de cartões/envio/prazo e compilação aprovados; quatro cartões com leitor comum sem JavaScript, destinos completos e bloqueio externo conferidos em 1280 e 440 px. Botão de cópia do resumo do prontuário alinhado.
+- [ ] Conferência final no WhatsApp real depende de publicação e envio pelo Guilherme; mensagens antigas não mudam.
+
 ## Programa de exercícios: falso erro, prazo e prévia no WhatsApp (pedido de 09/12, 22h34)
 - [x] Falso "sem permissão" ao criar o programa: o aviso ao paciente agora informa só o programa; destinatário e texto são resolvidos no servidor e paciente sem conta deixa de ser erro.
 - [x] Estender prazo (90 dias a partir de hoje) na lista de programas do prontuário, inclusive expirados; renova também os links curtos já enviados. 3 testes da regra.
