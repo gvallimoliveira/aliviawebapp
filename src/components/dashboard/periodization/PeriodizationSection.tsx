@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Gauge, Link2, Loader2, Plus } from "lucide-react";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
+import { createShortAppLink } from "@/lib/shortLink";
 import { useToast } from "@/hooks/use-toast";
 import { anchorScroll } from "@/hooks/useScrollAnchor";
 import { STEPS_PHASE_EVENT } from "@/lib/stepsPhase";
@@ -340,7 +341,8 @@ const PeriodizationSection = ({
     try {
       const link = await createLink({ patientId: id, planId: null, audience: "patient" });
       const url = `${getPublicOrigin()}/carga/${link.token}`;
-      await navigator.clipboard.writeText(url).catch(() => undefined);
+      const shareUrl = await createShortAppLink(url);
+      await navigator.clipboard.writeText(shareUrl).catch(() => undefined);
       await load({ silent: true });
       toast({ title: "Link de check-in criado", description: "Link copiado para a área de transferência." });
     } catch (e: any) {

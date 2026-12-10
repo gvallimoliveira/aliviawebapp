@@ -47,6 +47,8 @@ import ExportDataCard from "./ExportDataCard";
 import ImportDataCard from "./ImportDataCard";
 import { generateAssessmentPdf, generateAssessmentPdfBlob } from "@/utils/generatePdf";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
+import { createShortAppLink } from "@/lib/shortLink";
+import { openWhatsAppDeferred } from "@/lib/whatsappShare";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Info } from "lucide-react";
 
@@ -424,10 +426,11 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
 
   const registrationPending = (professional as any)?.registration_pending === true && !isClinicMode && !isDemoMode;
   const [registrationGateOpen, setRegistrationGateOpen] = useState(false);
-  const copyLink = () => {
+  const copyLink = async () => {
     if (registrationPending) { setRegistrationGateOpen(true); return; }
     const link = `${getPublicOrigin()}/assessment/professional/${professional.id}`;
-    void navigator.clipboard.writeText(link).then(() => {
+    const shareLink = await createShortAppLink(link);
+    void navigator.clipboard.writeText(shareLink).then(() => {
       if (user?.id) markGettingStartedLinkCopied({ userId: user.id, professionalId: professional.id });
       setLinkCopied(true);
       toast({ title: t("referral.copied") });
@@ -1020,12 +1023,13 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
             <div className="flex gap-2 shrink-0 ml-auto">
               <Button
                 size="icon"
-                onClick={() => {
+                onClick={async () => {
                   if (registrationPending) { setRegistrationGateOpen(true); return; }
                   const link = isClinicMode && activeClinic
                     ? `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`
                     : `${getPublicOrigin()}/assessment/professional/${professional.id}`;
-                  void navigator.clipboard.writeText(link).then(() => {
+                  const shareLink = await createShortAppLink(link);
+                  void navigator.clipboard.writeText(shareLink).then(() => {
                     if (user?.id) markGettingStartedLinkCopied({ userId: user.id, professionalId: professional.id, clinicId: isClinicMode ? activeClinic?.clinic_id : null });
                     setLinkCopied(true);
                     toast({ title: t("referral.copied") });
@@ -1043,19 +1047,25 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
                 size="icon"
                 onClick={async () => {
                   if (registrationPending) { setRegistrationGateOpen(true); return; }
-                  const link = isClinicMode && activeClinic
+                  const longLink = isClinicMode && activeClinic
                     ? `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`
                     : `${getPublicOrigin()}/assessment/professional/${professional.id}`;
-                  const ownerName = isClinicMode && activeClinic
-                    ? (activeClinic as any).clinics?.name || "nossa clínica"
-                    : professional?.full_name || "seu fisioterapeuta";
-                  const message = language === "pt"
-                    ? `Olá! 👋\n\nSou ${ownerName} e gostaria de convidar você para realizar sua *pré-avaliação online* pelo Aliv.iA, nosso sistema de raciocínio clínico.\n\nÉ rápido (cerca de 10 minutos), 100% seguro e me ajuda a entender seu quadro *antes* da nossa consulta — assim ganhamos tempo no atendimento e o seu tratamento começa mais direcionado.\n\n👉 Acesse: ${link}\n\nQualquer dúvida, é só me chamar por aqui.`
-                    : language === "es"
-                      ? `¡Hola! 👋\n\nSoy ${ownerName} y me gustaría invitarte a realizar tu *pre-evaluación online* a través de Aliv.iA, nuestro sistema de razonamiento clínico.\n\nEs rápido (unos 10 minutos), 100% seguro y me ayuda a entender tu caso *antes* de nuestra consulta — así ganamos tiempo y tu tratamiento empieza más enfocado.\n\n👉 Accede: ${link}\n\nCualquier duda, escríbeme por aquí.`
-                      : `Hi! 👋\n\nI'm ${ownerName} and I'd like to invite you to complete your *online pre-assessment* on Aliv.iA, our clinical reasoning system.\n\nIt's quick (about 10 minutes), fully secure and helps me understand your case *before* our appointment — saving time and making your treatment more targeted from day one.\n\n👉 Open: ${link}\n\nAny questions, just message me here.`;
-                  const { shareTextOrOpenWhatsApp } = await import("@/lib/whatsappShare");
-                  await shareTextOrOpenWhatsApp(message, "Aliv.iA");
+                  const wa = openWhatsAppDeferred();
+                  try {
+                    const link = await createShortAppLink(longLink);
+                    const ownerName = isClinicMode && activeClinic
+                      ? (activeClinic as any).clinics?.name || "nossa clínica"
+                      : professional?.full_name || "seu fisioterapeuta";
+                    const message = language === "pt"
+                      ? `Olá! 👋\n\nSou ${ownerName} e gostaria de convidar você para realizar sua *pré-avaliação online* pelo Aliv.iA, nosso sistema de raciocínio clínico.\n\nÉ rápido (cerca de 10 minutos), 100% seguro e me ajuda a entender seu quadro *antes* da nossa consulta — assim ganhamos tempo no atendimento e o seu tratamento começa mais direcionado.\n\n👉 Acesse: ${link}\n\nQualquer dúvida, é só me chamar por aqui.`
+                      : language === "es"
+                        ? `¡Hola! 👋\n\nSoy ${ownerName} y me gustaría invitarte a realizar tu *pre-evaluación online* a través de Aliv.iA, nuestro sistema de razonamiento clínico.\n\nEs rápido (unos 10 minutos), 100% seguro y me ayuda a entender tu caso *antes* de nuestra consulta — así ganamos tiempo y tu tratamiento empieza más enfocado.\n\n👉 Accede: ${link}\n\nCualquier duda, escríbeme por aquí.`
+                        : `Hi! 👋\n\nI'm ${ownerName} and I'd like to invite you to complete your *online pre-assessment* on Aliv.iA, our clinical reasoning system.\n\nIt's quick (about 10 minutes), fully secure and helps me understand your case *before* our appointment — saving time and making your treatment more targeted from day one.\n\n👉 Open: ${link}\n\nAny questions, just message me here.`;
+                    wa.send(message);
+                  } catch {
+                    wa.abort();
+                    toast({ title: t("first_steps.copy_error"), variant: "destructive" });
+                  }
                 }}
                 title="WhatsApp"
                 aria-label="WhatsApp"

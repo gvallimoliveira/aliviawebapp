@@ -3,7 +3,9 @@
 ## Programa de exercícios: falso erro, prazo e prévia no WhatsApp (pedido de 09/12, 22h34)
 - [x] Falso "sem permissão" ao criar o programa: o aviso ao paciente agora informa só o programa; destinatário e texto são resolvidos no servidor e paciente sem conta deixa de ser erro.
 - [x] Estender prazo (90 dias a partir de hoje) na lista de programas do prontuário, inclusive expirados; renova também os links curtos já enviados. 3 testes da regra.
-- [ ] Prévia com imagem no WhatsApp (programa, pré-avaliação, reavaliação, check-in): aguarda resposta do Guilherme sobre a prévia do link da página inicial e a aprovação das imagens.
+- [x] Prévia com imagem no WhatsApp: tags gerais antes dos scripts; mesma arte da marca com título próprio para programa, pré-avaliação, reavaliação e check-in; links curtos direcionam só o crawler ao cartão estático e pessoas ao fluxo original.
+- [x] 31 testes aprovados; quatro cartões e bloqueio de destino externo conferidos no navegador; links reais antigos de programa, pré-avaliação e reavaliação testados no redirecionador implantado.
+- [ ] Publicar e confirmar com Guilherme os cartões dentro de uma conversa real do WhatsApp; check-in ainda sem link curto real para teste externo. Não publicado.
 - [ ] Guilherme: conferir na tela do prontuário o botão "Estender" e criar um programa novo para confirmar que o aviso de erro sumiu. Não publicado.
 
 ## KEPT — déficit de extensão de joelho (pedido de 09/12, 00h15)

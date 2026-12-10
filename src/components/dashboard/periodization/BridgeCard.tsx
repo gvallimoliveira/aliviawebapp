@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
+import { createShortAppLink } from "@/lib/shortLink";
 import { Copy, Link2, Loader2, Plus, RefreshCw, ShieldAlert, Trash2, UserRound, Dumbbell } from "lucide-react";
 import type { PeriodizationLink, PlanRestriction } from "@/lib/periodizationData";
 import { addRestriction, createLink, deleteRestriction, revokeLink } from "@/lib/periodizationData";
@@ -46,7 +47,8 @@ const BridgeCard = ({ patientId, planId, restrictions, links, onChanged, readOnl
     setCreating(audience);
     try {
       const link = await createLink({ patientId, planId, audience, renew });
-      await navigator.clipboard.writeText(linkUrl(link.token)).catch(() => undefined);
+      const shareUrl = await createShortAppLink(linkUrl(link.token));
+      await navigator.clipboard.writeText(shareUrl).catch(() => undefined);
       onChanged();
       toast({
         title: renew ? "Novo link gerado" : audience === "coach" ? "Link do preparador pronto" : "Link do paciente pronto",
@@ -60,7 +62,8 @@ const BridgeCard = ({ patientId, planId, restrictions, links, onChanged, readOnl
   };
 
   const copy = async (token: string) => {
-    await navigator.clipboard.writeText(linkUrl(token)).catch(() => undefined);
+    const shareUrl = await createShortAppLink(linkUrl(token));
+    await navigator.clipboard.writeText(shareUrl).catch(() => undefined);
     toast({ title: "Link copiado" });
   };
 

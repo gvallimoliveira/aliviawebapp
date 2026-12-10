@@ -3,6 +3,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { isPhysiotechFilePath, physiotechSharerCanRead } from "../_shared/physiotechFiles.ts";
 import { safeOrigin } from "../_shared/caller-auth.ts";
+import { isSocialPreviewCrawler, socialPreviewLocation } from "../_shared/socialPreview.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -151,6 +152,15 @@ Deno.serve(async (req) => {
         own = target.protocol === "https:" && target.hostname !== "localhost" && safeOrigin(data.target_url) === target.origin;
       } catch { own = false; }
       if (!own) return htmlResponse("not_found", 404);
+      // Crawlers do not execute the SPA. Send them to a real static card on
+      // the app host; people keep the original direct 302 to the patient flow.
+      const previewLocation = isSocialPreviewCrawler(req.headers.get("user-agent")) ? socialPreviewLocation(data.target_url) : null;
+      if (previewLocation) {
+        return new Response(null, {
+          status: 302,
+          headers: { ...corsHeaders, Location: previewLocation, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
+        });
+      }
       return new Response(null, {
         status: 302,
         headers: { ...corsHeaders, Location: data.target_url, "Cache-Control": "no-store" },

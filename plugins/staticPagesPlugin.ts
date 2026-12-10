@@ -73,6 +73,17 @@ export function safeHtml(html: string): string {
     .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1="#"');
 }
 
+/** Vite may inject its bundle before the original head tags. Social crawlers
+ * need the complete card before any script, so hoist all OG/Twitter tags last. */
+export function hoistSocialMetadata(html: string): string {
+  const tags: string[] = [];
+  const without = html.replace(/\s*<meta\s+(?:property="og:[^"]+"|name="twitter:[^"]+")[^>]*>/g, (tag) => { tags.push(tag.trim()); return ""; });
+  if (!tags.length) return html;
+  const firstScript = without.search(/<script\b/i);
+  const block = `    ${tags.join("\n    ")}\n`;
+  return firstScript >= 0 ? `${without.slice(0, firstScript)}${block}${without.slice(firstScript)}` : without.replace("</head>", `${block}</head>`);
+}
+
 export function renderStaticPage(html: string, s: Snapshot): string {
   const url = canonical(s.path);
   const set = (re: RegExp, tag: string) => (re.test(html) ? (html = html.replace(re, tag)) : (html = html.replace("</head>", `    ${tag}\n  </head>`)));
@@ -101,10 +112,10 @@ export function renderStaticPage(html: string, s: Snapshot): string {
     html = html.replace("</head>", `    <script type="application/ld+json" data-seo="jsonld">${JSON.stringify(graph).replace(/</g, "\\u003c")}</script>\n  </head>`);
   }
   const body = s.body ?? textBody(s);
-  if (!body) return html;
+  if (!body) return hoistSocialMetadata(html);
   // On the home file (also served for private routes) the block leaves before the app mounts.
   const cleanup = s.path === "/" ? `<script>if(window.__aliviaPrivateRoute){var e=document.getElementById("static-page");if(e)e.parentNode.removeChild(e);}</script>` : "";
-  return html.replace(/<div id="root">\s*<\/div>/, `<div id="root"><div id="static-page">\n${body}\n</div></div>${cleanup}`);
+  return hoistSocialMetadata(html.replace(/<div id="root">\s*<\/div>/, `<div id="root"><div id="static-page">\n${body}\n</div></div>${cleanup}`));
 }
 
 /** Pages without a captured body still get a heading, their text and the site links. */

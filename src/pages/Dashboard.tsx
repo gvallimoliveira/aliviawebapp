@@ -74,6 +74,7 @@ import { useClinicalAgentAccess } from "@/hooks/useClinicalAgentAccess";
 import { Input } from "@/components/ui/input";
 import { Search, CalendarDays, Megaphone } from "lucide-react";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
+import { createShortAppLink } from "@/lib/shortLink";
 import { hasRealCrefito, isPlaceholderCrefito } from "@/lib/crefito";
 import { usePatientCare } from "@/hooks/usePatientCare";
 import { CareLinksManager, EndedCareNote } from "@/components/dashboard/CareLinksManager";
@@ -1180,9 +1181,10 @@ const Dashboard = () => {
                             {getPublicOrigin()}/assessment/clinic/{activeClinic.clinic_id}
                           </code>
                           <Button
-                            onClick={() => {
+                            onClick={async () => {
                               const link = `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`;
-                              void navigator.clipboard.writeText(link).then(() => {
+                              const shareLink = await createShortAppLink(link);
+                              void navigator.clipboard.writeText(shareLink).then(() => {
                                 if (user?.id) markGettingStartedLinkCopied({ userId: user.id, clinicId: activeClinic.clinic_id });
                                 setClinicLinkCopied(true);
                                 setTimeout(() => setClinicLinkCopied(false), 2000);

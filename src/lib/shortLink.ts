@@ -61,7 +61,8 @@ export async function createShortShareLink(opts: {
 /**
  * Shorten an arbitrary in-app URL on demand (e.g. assessment, reassessment, HEP,
  * feedback survey links). Resolves to a `https://<ref>.supabase.co/functions/v1/s/<slug>`
- * URL that 302-redirects to the original.
+ * URL that 302-redirects people to the original. For HEP, assessment/reassessment
+ * and check-in targets, social crawlers go to the branded static card instead.
  *
  * **Safe by design**: if anything fails (no auth, DB error, network), this function
  * returns the original long URL — callers can use the result unconditionally.

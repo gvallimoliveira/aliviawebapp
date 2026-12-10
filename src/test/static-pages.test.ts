@@ -65,6 +65,15 @@ describe("static public pages", () => {
     expect(html).toContain("<p>Comparar lados</p>");
     expect(html).toContain('href="/inclinometer-manifest.webmanifest"');
   });
+  it("entrega título, descrição e imagem social antes de qualquer script", () => {
+    const source = fs.readFileSync("index.html", "utf8").replace("<head>", '<head><script src="/assets/injected.js"></script>');
+    const html = renderStaticPage(source, { path: "/", title: "Início | Aliv.iA", description: "Descrição", text: "" });
+    const firstScript = html.indexOf("<script");
+    for (const tag of ['property="og:title"', 'property="og:description"', 'property="og:image"', 'name="twitter:title"', 'name="twitter:description"']) {
+      expect(html.indexOf(tag), tag).toBeGreaterThan(-1);
+      expect(html.indexOf(tag), tag).toBeLessThan(firstScript);
+    }
+  });
 });
 
 describe("blog articles and sitemap", () => {

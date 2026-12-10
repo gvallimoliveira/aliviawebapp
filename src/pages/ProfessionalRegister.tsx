@@ -21,6 +21,7 @@ import { hasRealCrefito, isPlaceholderCrefito } from "@/lib/crefito";
 import logoAlivia from "@/assets/logo-alivia.png";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
+import { createShortAppLink } from "@/lib/shortLink";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -496,8 +497,9 @@ const ProfessionalRegister = () => {
                   variant="outline"
                   size="sm"
                   className="shrink-0 gap-1.5"
-                  onClick={() => {
-                    navigator.clipboard.writeText(`${getPublicOrigin()}/assessment/professional/${existing.id}`);
+                  onClick={async () => {
+                    const shareLink = await createShortAppLink(`${getPublicOrigin()}/assessment/professional/${existing.id}`);
+                    await navigator.clipboard.writeText(shareLink);
                     setLinkCopied(true);
                     toast({ title: t("prof.link_copied") });
                     setTimeout(() => setLinkCopied(false), 2000);

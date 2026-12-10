@@ -19,6 +19,7 @@ import PatientEvolutionDashboard from "./PatientEvolutionDashboard";
 import { generateAssessmentPdf } from "@/utils/generatePdf";
 import { useToast } from "@/hooks/use-toast";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
+import { createShortAppLink } from "@/lib/shortLink";
 import { useAuth } from "@/contexts/AuthContext";
 import { markGettingStartedLinkCopied } from "@/lib/gettingStarted";
 
@@ -88,10 +89,11 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
     setLoading(false);
   };
 
-  const copyClinicLink = () => {
+  const copyClinicLink = async () => {
     if (!activeClinic) return;
     const link = `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`;
-    void navigator.clipboard.writeText(link).then(() => {
+    const shareLink = await createShortAppLink(link);
+    void navigator.clipboard.writeText(shareLink).then(() => {
       if (user?.id) markGettingStartedLinkCopied({ userId: user.id, clinicId: activeClinic.clinic_id });
       setLinkCopied(true);
       toast({ title: lang === "pt" ? "Link copiado!" : "Link copied!" });
