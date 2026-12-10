@@ -167,6 +167,34 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ sent: 0 }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
     }
+    // New exercise program: the caller only names the program. Who is told and
+    // what is said are resolved here, after checking the caller may manage it.
+    const hepProgramId = reqBody.hep_program_id ? String(reqBody.hep_program_id) : null;
+    if (hepProgramId && !preAuthorizedTargets) {
+      const json = (payload: unknown, status = 200) => new Response(JSON.stringify(payload),
+        { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (!callerUserId) return json({ error: "Unauthorized" }, 401);
+      if (!/^[0-9a-f-]{36}$/i.test(hepProgramId)) return json({ error: "Invalid program" }, 400);
+      const { data: prog } = await supabase.from("exercise_programs")
+        .select("id, professional_id, clinic_id").eq("id", hepProgramId).maybeSingle();
+      if (!prog) return json({ error: "Not found" }, 404);
+      const asCaller = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } } });
+      const { data: allowed } = await asCaller.rpc("can_manage_hep", {
+        _professional_id: prog.professional_id, _clinic_id: prog.clinic_id,
+      });
+      if (!allowed) return json({ error: "Forbidden" }, 403);
+      const { data: ids } = await supabase.rpc("hep_push_recipients", { _program_id: prog.id });
+      preAuthorizedTargets = [...new Set(((ids as any[]) || []).map((r) => r.user_id).filter(Boolean))]
+        .filter((id) => id !== callerUserId);
+      title = "🏃 Novo programa de exercícios";
+      body = "Seu fisioterapeuta enviou um novo programa de exercícios. Toque para abrir.";
+      url = "/dashboard";
+      tag = `hep-${prog.id}`;
+      category = "questionnaires";
+      user_id = undefined; clinic_id = undefined; conversation_id = undefined; email = undefined;
+      // A patient without an account (or without push) is normal, not an error.
+      if (preAuthorizedTargets.length === 0) return json({ message: "No recipients", sent: 0 });
+    }
     if (appointmentRequestId) {
       if (!callerUserId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }),

@@ -6822,6 +6822,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      extend_hep_program: {
+        Args: { _days?: number; _program_id: string }
+        Returns: string
+      }
       fulfill_ai_credit_package: {
         Args: {
           _clinic_id: string
@@ -7433,6 +7437,12 @@ export type Database = {
         Returns: boolean
       }
       hep_program_snapshot: { Args: { _program_id: string }; Returns: Json }
+      hep_push_recipients: {
+        Args: { _program_id: string }
+        Returns: {
+          user_id: string
+        }[]
+      }
       import_patient_is_unreferenced_shell: {
         Args: { p_id: string }
         Returns: boolean

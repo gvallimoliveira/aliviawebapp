@@ -1,5 +1,11 @@
 # Roadmap
 
+## Programa de exercícios: falso erro, prazo e prévia no WhatsApp (pedido de 09/12, 22h34)
+- [x] Falso "sem permissão" ao criar o programa: o aviso ao paciente agora informa só o programa; destinatário e texto são resolvidos no servidor e paciente sem conta deixa de ser erro.
+- [x] Estender prazo (90 dias a partir de hoje) na lista de programas do prontuário, inclusive expirados; renova também os links curtos já enviados. 3 testes da regra.
+- [ ] Prévia com imagem no WhatsApp (programa, pré-avaliação, reavaliação, check-in): aguarda resposta do Guilherme sobre a prévia do link da página inicial e a aprovação das imagens.
+- [ ] Guilherme: conferir na tela do prontuário o botão "Estender" e criar um programa novo para confirmar que o aviso de erro sumiu. Não publicado.
+
 ## KEPT — déficit de extensão de joelho (pedido de 09/12, 00h15)
 - [x] Substituir a extensão comum para novas medições por “Déficit de extensão de joelho (KEPT)”, preservando registros antigos.
 - [x] Ler o celular deitado contra a horizontal, congelar uma única vez e não atribuir E/D nem calcular percentual.

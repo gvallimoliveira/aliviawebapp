@@ -897,27 +897,12 @@ const CreateExerciseProgramModalInner = ({ open, onOpenChange, professionalId, p
       window.dispatchEvent(new CustomEvent("alivia:first-steps-refresh"));
       void draft.discard();
 
-      // Notify the patient that a new HEP is available (push, resolved by email)
+      // Notify the patient that a new HEP is available. Only the program is named:
+      // the server resolves the patient's account and the text, and a patient
+      // without an account is not an error.
       if (!isEditing && patientId) {
         try {
-          const { data: patientRow } = await (supabase as any)
-            .from("patients")
-            .select("email")
-            .eq("id", patientId)
-            .maybeSingle();
-          const email = patientRow?.email;
-          if (email) {
-            await supabase.functions.invoke("send-push-notification", {
-              body: {
-                email,
-                title: "🏃 Novo programa de exercícios",
-                body: "Seu fisioterapeuta enviou um novo HEP. Toque para iniciar.",
-                url: link,
-                tag: `hep-${programId}`,
-                category: "questionnaires",
-              },
-            });
-          }
+          await supabase.functions.invoke("send-push-notification", { body: { hep_program_id: programId } });
         } catch (err) {
           console.warn("HEP push failed:", err);
         }

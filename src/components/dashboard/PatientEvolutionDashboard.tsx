@@ -75,6 +75,9 @@ import FinalHypothesisEditor from "./FinalHypothesisEditor";
 import { getDisplayHypothesis, useCanEditFinalHypothesis, hasFinalOverride } from "@/lib/finalHypothesis";
 import { normalizeAssessment } from "@/lib/anamnesisCompat";
 
+/** Validade renovada ao estender um programa de exercícios. */
+const HEP_EXTENSION_DAYS = 90;
+
 // Translate i18n anamnesis keys to display text
 function translateKey(key: string): string {
   const map: Record<string, string> = {
@@ -569,6 +572,23 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
       toast({ title: "Erro ao excluir programa", variant: "destructive" });
     } finally {
       setDeletingHepId(null);
+    }
+  };
+
+  const [extendingHepId, setExtendingHepId] = useState<string | null>(null);
+  /** Renova a validade do programa (também depois de expirado) por 90 dias a partir de hoje. */
+  const handleExtendHep = async (hepId: string) => {
+    if (extendingHepId) return;
+    setExtendingHepId(hepId);
+    try {
+      const { data, error } = await (supabase as any).rpc("extend_hep_program", { _program_id: hepId, _days: HEP_EXTENSION_DAYS });
+      if (error || !data) throw error || new Error("no date");
+      setHepHistory((prev) => prev.map((h: any) => (h.id === hepId ? { ...h, expires_at: data } : h)));
+      toast({ title: "Prazo estendido", description: `O mesmo link volta a abrir e vale até ${new Date(data).toLocaleDateString("pt-BR")}.` });
+    } catch {
+      toast({ title: "Não foi possível estender o prazo", variant: "destructive" });
+    } finally {
+      setExtendingHepId(null);
     }
   };
 
@@ -1394,6 +1414,8 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
       handleSendHepViaChat={handleSendHepViaChat}
       deletingHepId={deletingHepId}
       handleDeleteHep={handleDeleteHep}
+      extendingHepId={extendingHepId}
+      handleExtendHep={handleExtendHep}
       treatmentSectionRef={treatmentSectionRef}
       treatmentHighlight={treatmentHighlight}
       lifetimeTreatment={lifetimeTreatment}
