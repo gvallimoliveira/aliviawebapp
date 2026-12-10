@@ -1,5 +1,14 @@
 # Roadmap
 
+## Laudo do profissional/clínica reorganizado (10/12, 16h31)
+- [x] Novo modelo: página 1 em sumário, anamnese na página 2, ADM em tabela única adaptativa, impressão clínica em texto corrido com seções, termo neutro e assinatura com CREFITO sempre junto do conteúdo; rodapé por emissor; cor #2B9681.
+- [x] Impressão clínica passa a sair em seções, recebe o sexo do paciente e não cita a sigla do método (função publicada; vale para novas gerações).
+- [x] Hipótese editada pelo profissional agora chega também aos PDFs baixados pelo painel PRO, secretaria, exportação em lote e avaliação manual.
+- [x] 14 testes novos + 43 no conjunto de relatórios; 3 prévias da Marina Duarte geradas no navegador e conferidas página a página; 14 tamanhos de texto sem assinatura isolada.
+- [ ] Guilherme: conferir os 3 PDFs antes de publicar. Não publicado.
+- [ ] "Concordo" com a hipótese da IA não fica registrado hoje: o selo "Revisada" só aparece quando a hipótese foi editada.
+- [ ] Não feito: página de Suporte; função da impressão não chamada com caso real (sem sessão no ambiente); PDF em conta real, com logo e assinatura reais, não exercitado.
+
 ## Aferições datadas de mobilidade e força (10/12, 13h37)
 - [x] Cards de Mobilidade e Dinamometria: "Nova aferição" com data, lista de datas, edição e exclusão por data; a medida da avaliação não é reescrita.
 - [x] "Evolução por movimento" junta avaliações e aferições, com variação da primeira para a última.

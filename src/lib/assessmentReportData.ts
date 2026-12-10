@@ -80,8 +80,12 @@ export interface AdmReport {
   carried: boolean;
 }
 
-const cell = (n: number | null, raw: unknown, unit: string, lang: string): string =>
-  reportMeasure(n, unit, lang) ?? String(raw ?? "").trim();
+const LONE_NUMBER = /^-?\d+(?:[.,]\d+)?\s*(°|º|graus?|grados?|degrees?|deg|cm|mm)?$/i;
+/** A lone number is printed in the report format; anything typed with words ("90° com dor") is kept as typed. */
+const cell = (n: number | null, raw: unknown, unit: string, lang: string): string => {
+  const typed = String(raw ?? "").trim();
+  return LONE_NUMBER.test(typed) ? reportMeasure(n, unit, lang) ?? typed : typed;
+};
 
 function reading(row: any, lang: string): AdmReading & { name: string; isSingle: boolean; unit: string } {
   const r = readRomRow(row);
