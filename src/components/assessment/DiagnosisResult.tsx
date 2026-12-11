@@ -289,10 +289,10 @@ const DiagnosisResult = ({ diagnosis, mode, onBack, onNewAssessment, onGenerateT
             <CardTitle className="text-base flex items-center gap-2">
               <Info className="h-4 w-4 text-primary" />
               {language === "en"
-                ? "Your hypothesis was refined"
+                ? "Your summary was updated"
                 : language === "es"
-                ? "Tu hipótesis fue refinada"
-                : "Sua hipótese foi refinada"}
+                ? "Tu resumen fue actualizado"
+                : "Seu resumo foi atualizado"}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -382,8 +382,8 @@ const DiagnosisResult = ({ diagnosis, mode, onBack, onNewAssessment, onGenerateT
             <p className="text-xs text-muted-foreground leading-relaxed">
               {onGenerateTreatment
                 ? t("diagnosis.report_hint_full") ||
-                  "Você já pode baixar ou enviar o laudo com a hipótese clínica. Se gerar o plano de tratamento, um novo laudo completo (com exercícios e fases) ficará disponível na tela seguinte."
-                : t("diagnosis.report_hint") || "Baixe ou envie o laudo com a hipótese clínica."}
+                  "Você já pode baixar ou enviar o relatório com o resumo. Se gerar o roteiro de cuidados, um novo relatório completo (com exercícios e fases) ficará disponível na tela seguinte."
+                : t("diagnosis.report_hint") || "Baixe ou envie o relatório com o resumo."}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={handleExportPdf} disabled={pdfLoading} className="rounded-xl gap-2">

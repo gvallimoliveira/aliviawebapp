@@ -676,3 +676,10 @@
 ## Volume de exercícios por etapa (11/12/2026)
 - [x] Curto 2–3, médio 4–5, longo 5–6 (teto 7), com aquecimento específico, mobilidade no médio prazo e cadeia cinética completa no longo; mesma regra no HEP do Agente por nível (básico até 4, intermediário 4–5, avançado 5–6).
 - [ ] Conferir em conta real: gerar um plano Premium novo e um HEP pelo Agente (planos e programas já salvos não mudam).
+
+## Linguagem e cautela ANVISA (11/12/2026)
+- [x] Páginas públicas: /, /para-pacientes, /profissionais, /clinica, /academico, llms.txt, llms-full.txt e dados estruturados sem tipos médicos.
+- [x] Telas do paciente no app (autoavaliação, resultado, compra, painel): resumo do relato, perguntas de segurança, roteiro de cuidados.
+- [ ] Aguardam parecer jurídico: telas do profissional/clínica, PDFs (inclusive o do paciente), e-mails, termos, ajuda e instruções da IA.
+- [ ] Sobras em telas do paciente: selo do mecanismo de dor ("Confiança da triagem", "provável"), texto de compartilhamento por WhatsApp ("Hipótese:") e o próprio texto escrito pela IA.
+- [ ] Conferir em conta real: tela de resultado e roteiro do Premium; inglês e espanhol na tela.

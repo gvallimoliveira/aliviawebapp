@@ -115,7 +115,7 @@ const EvolutionSummary = ({ assessments }: EvolutionSummaryProps) => {
           <p className="text-xs text-muted-foreground mt-2 italic">
             {worsened
               ? (t("evolution.consider_pro") || "Considere consultar um profissional para ajustar seu tratamento.")
-              : (t("evolution.stable_msg") || "Sua dor está estável. Continue seguindo o plano de tratamento.")}
+              : (t("evolution.stable_msg") || "Sua dor está estável. Continue seguindo as orientações do seu roteiro.")}
           </p>
         )}
       </CardContent>

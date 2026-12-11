@@ -701,10 +701,10 @@ const Assessment = () => {
         title: language === "pt" ? "Sem conexão" : language === "es" ? "Sin conexión" : "Offline",
         description:
           language === "pt"
-            ? "Vamos gerar sua hipótese preliminar assim que a internet voltar."
+            ? "Vamos gerar o resumo do seu relato assim que a internet voltar."
             : language === "es"
-            ? "Generaremos tu hipótesis preliminar cuando vuelva la conexión."
-            : "We'll generate your preliminary hypothesis as soon as you're back online.",
+            ? "Generaremos el resumen de tu relato cuando vuelva la conexión."
+            : "We'll generate the summary of your report as soon as you're back online.",
       });
       return;
     }
@@ -1015,7 +1015,7 @@ const Assessment = () => {
                   ? (premiumAccess.more_assessments_at
                       ? t("payment.first_week_limit_desc").replace("{{date}}", new Date(premiumAccess.more_assessments_at).toLocaleDateString(language === "pt" ? "pt-BR" : language === "es" ? "es-ES" : "en-US"))
                       : (t("payment.limit_reached_desc") || "Você já usou as avaliações deste período. Faça um novo pagamento para continuar."))
-                  : (t("payment.unlock_desc") || "Inclui anamnese completa, testes funcionais, hipótese preliminar detalhada com explicação e plano de tratamento personalizado por fases.")}
+                  : (t("payment.unlock_desc") || "Inclui anamnese completa, testes funcionais, resumo detalhado do seu relato com explicação e roteiro de cuidados e exercícios por fases.")}
               </p>
             </div>
 
@@ -1024,8 +1024,8 @@ const Assessment = () => {
               {[
                 { icon: ClipboardList, label: t("payment.feature_5") || "Questionários validados (KOOS, SPADI, ODI)", color: "text-primary" },
                 { icon: Activity, label: t("payment.feature_1") || "Testes funcionais guiados por vídeo", color: "text-primary" },
-                { icon: FileText, label: t("payment.feature_2") || "Hipótese preliminar com explicação detalhada", color: "text-primary" },
-                { icon: TrendingUp, label: t("payment.feature_3") || "Plano de tratamento em 3 fases", color: "text-primary" },
+                { icon: FileText, label: t("payment.feature_2") || "Resumo do seu relato com explicação detalhada", color: "text-primary" },
+                { icon: TrendingUp, label: t("payment.feature_3") || "Roteiro de cuidados e exercícios em 3 fases", color: "text-primary" },
                 { icon: Star, label: t("payment.feature_4") || "Exercícios com vídeos do YouTube", color: "text-primary" },
                 { icon: Shield, label: language === "pt" ? "Dados seguros e criptografados" : language === "es" ? "Datos seguros y encriptados" : "Secure & encrypted data", color: "text-primary" },
               ].map((feature, i) => (

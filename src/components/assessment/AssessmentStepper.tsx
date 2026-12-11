@@ -8,26 +8,26 @@ interface Step {
 }
 
 const PREMIUM_STEPS: Step[] = [
-  { id: "redflags", label_pt: "Triagem", label_en: "Screening" },
+  { id: "redflags", label_pt: "Segurança", label_en: "Safety" },
   { id: "anamnesis", label_pt: "Anamnese", label_en: "Anamnesis" },
   { id: "questionnaire", label_pt: "Questionários", label_en: "Questionnaires" },
   { id: "functional_tests", label_pt: "Testes", label_en: "Tests" },
-  { id: "result", label_pt: "Hipótese", label_en: "Hypothesis" },
-  { id: "treatment", label_pt: "Tratamento", label_en: "Treatment" },
+  { id: "result", label_pt: "Resumo", label_en: "Summary" },
+  { id: "treatment", label_pt: "Cuidados", label_en: "Care" },
 ];
 
 const BASIC_STEPS: Step[] = [
-  { id: "redflags", label_pt: "Triagem", label_en: "Screening" },
+  { id: "redflags", label_pt: "Segurança", label_en: "Safety" },
   { id: "anamnesis", label_pt: "Anamnese", label_en: "Anamnesis" },
-  { id: "result", label_pt: "Hipótese", label_en: "Hypothesis" },
+  { id: "result", label_pt: "Resumo", label_en: "Summary" },
 ];
 
 const PROFESSIONAL_STEPS: Step[] = [
-  { id: "redflags", label_pt: "Triagem", label_en: "Screening" },
+  { id: "redflags", label_pt: "Segurança", label_en: "Safety" },
   { id: "anamnesis", label_pt: "Anamnese", label_en: "Anamnesis" },
   { id: "questionnaire", label_pt: "Questionários", label_en: "Questionnaires" },
   { id: "functional_tests", label_pt: "Testes", label_en: "Tests" },
-  { id: "result", label_pt: "Hipótese", label_en: "Hypothesis" },
+  { id: "result", label_pt: "Resumo", label_en: "Summary" },
 ];
 
 

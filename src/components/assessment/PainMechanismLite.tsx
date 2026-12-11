@@ -289,9 +289,9 @@ const PainMechanismLite = ({
             </p>
             <p className="text-[10px] text-muted-foreground/80">
               {lang === "pt"
-                ? "Impressão automática de triagem — não substitui avaliação profissional."
+                ? "Resumo automático das suas respostas — não substitui avaliação profissional."
                 : lang === "es"
-                  ? "Impresión automática de triaje — no sustituye la evaluación profesional."
+                  ? "Resumen automático de tus respuestas — no sustituye la evaluación profesional."
                   : "Automatic screening impression — not a substitute for professional assessment."}
             </p>
           </div>

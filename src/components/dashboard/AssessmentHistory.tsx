@@ -104,7 +104,7 @@ const AssessmentHistory = ({
       case "completed":
         return { label: t("dashboard.completed") || "Concluída", color: "bg-emerald-500/10 text-emerald-600 border-emerald-200", icon: CheckCircle2 };
       case "diagnosis_complete":
-        return { label: t("dashboard.diagnosis_done") || "Diagnóstico pronto", color: "bg-amber-500/10 text-amber-600 border-amber-200", icon: Activity };
+        return { label: t("dashboard.diagnosis_done") || "Resumo pronto", color: "bg-amber-500/10 text-amber-600 border-amber-200", icon: Activity };
       default:
         return { label: t("dashboard.in_progress") || "Em andamento", color: "bg-blue-500/10 text-blue-600 border-blue-200", icon: Loader2 };
     }

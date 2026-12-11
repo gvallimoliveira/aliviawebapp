@@ -4,19 +4,19 @@
 
 ## O que é
 
-Sistema de raciocínio clínico com alma de fisioterapeuta. Reúne pré-avaliação online do paciente, prontuário, agenda, controle de carga, relatórios e gestão de equipe. A IA organiza informações e sugere hipóteses; a decisão é sempre do profissional. Não substitui consulta nem diagnóstico médico.
+Sistema de raciocínio clínico com alma de fisioterapeuta. Reúne pré-avaliação online do paciente, prontuário, agenda, controle de carga, relatórios e gestão de equipe. A IA organiza e resume as informações e destaca o que merece atenção; a avaliação presencial e a decisão clínica são sempre do profissional. Não substitui consulta nem diagnóstico médico.
 
 ## Metodologia
 
 - STEPS: fases do tratamento, da proteção à alta.
 - D.I.F.I.: Dor, Inibição, Fraqueza e Incapacidade como eixos de leitura do caso.
-- Triagem obrigatória de sinais de alerta (Red Flags) em toda avaliação.
+- Checklist obrigatório de sinais de alerta (Red Flags) em toda avaliação, respondido pelo paciente e revisado pelo fisioterapeuta.
 - Questionários validados conforme a região e o caso, como Oswestry, LEFS, DASH e KOOS.
 
 ## Para fisioterapeutas autônomos (PRO) — /profissionais
 
 - Link de pré-avaliação: o paciente responde anamnese, mapa de dor e questionários antes da consulta.
-- Hipótese clínica e impressão clínica de apoio, editáveis pelo profissional.
+- Resumo organizado do caso e impressão clínica de apoio, revisados e editáveis pelo profissional.
 - Prontuário com evolução, gráficos de dor e reavaliação.
 - Controle de carga com sRPE, prontidão diária e ACWR.
 - Relatórios em PDF com a marca e a assinatura do profissional.
@@ -36,7 +36,7 @@ Autoavaliação de dor guiada por fisioterapia para quem sente dor e quer entend
 
 Queixas cobertas (as mais buscadas no Brasil):
 1. Dor lombar / lombalgia / coluna travada
-2. Dor ciática / ciatalgia / dor que desce pela perna (inclui suspeita de hérnia de disco)
+2. Dor ciática / ciatalgia / dor que desce pela perna
 3. Dor cervical / no pescoço / torcicolo
 4. Dor no joelho (condromalácia, menisco, artrose, tendinite patelar)
 5. Dor no ombro (bursite, tendinite do manguito rotador, impacto)
@@ -47,11 +47,11 @@ Queixas cobertas (as mais buscadas no Brasil):
 10. Dor crônica (mais de 3 meses) e pós-operatórios ortopédicos
 
 O que a pessoa recebe:
-- Triagem de sinais de alerta (Red Flags) antes de qualquer orientação; casos de alerta são orientados a buscar atendimento presencial.
+- Perguntas sobre sinais de alerta (Red Flags) antes de qualquer conteúdo; quem marca um sinal de alerta é orientado a buscar atendimento presencial.
 - Mapa corporal da dor, questionários e testes simples de movimento.
-- Hipótese inicial explicada em linguagem simples, cuidados iniciais e indicação de quando procurar um fisioterapeuta.
+- Resumo do relato em linguagem simples, orientações gerais de cuidado, exercícios educativos e indicação de quando procurar um fisioterapeuta.
 - Relatório em PDF para levar à consulta.
-Não substitui consulta, diagnóstico médico nem fisioterapeuta.
+Conteúdo educativo: não é um diagnóstico e não substitui avaliação médica ou fisioterapêutica.
 
 ## Para estudantes — /academico
 
@@ -66,7 +66,7 @@ Não substitui consulta, diagnóstico médico nem fisioterapeuta.
 
 ## Perguntas frequentes
 
-- O Aliv.iA dá diagnóstico médico? Não. Organiza hipóteses clínicas preliminares e triagens musculoesqueléticas com as metodologias STEPS e D.I.F.I., sempre com rastreio de sinais de alerta (Red Flags). Conduta e diagnóstico são responsabilidade do profissional de saúde.
+- O Aliv.iA dá diagnóstico médico? Não. Organiza e resume as informações da avaliação musculoesquelética com as metodologias STEPS e D.I.F.I., sempre com checklist de sinais de alerta (Red Flags). Conduta e diagnóstico são responsabilidade do profissional de saúde.
 - Como funciona o teste do plano PRO? São 7 dias grátis, com cartão informado no início, com acesso a prontuário eletrônico, questionários validados e controle de carga. Depois, R$ 97/mês ou R$ 804/ano.
 - Clínicas precisam cadastrar cartão para testar? Não. O Aliv.iA Clinic tem 15 dias de teste grátis, sem cartão. Depois, o plano Clínica Essencial (até 3 membros) custa R$ 197/mês no plano mensal ou R$ 112/mês no plano anual.
 - O inclinômetro é gratuito? Sim. Funciona na maioria dos celulares com sensor de movimento, direto no navegador, e mostra a diferença entre os lados, em graus e em porcentagem.

@@ -184,7 +184,7 @@ const ClinicLandingCinematic = () => {
       items: [
         { icon: Link2, title: "Link de pré-avaliação", desc: "Personalizado por paciente, com nome pré-preenchido" },
         { icon: ClipboardList, title: "Avaliação manual", desc: "Crie no consultório sem o paciente precisar de e-mail" },
-        { icon: AlertTriangle, title: "Triagem de Red Flags", desc: "IA identifica sinais de alerta automaticamente" },
+        { icon: AlertTriangle, title: "Checklist de sinais de alerta", desc: "Respondido pelo paciente e revisado pela equipe" },
         { icon: Stethoscope, title: "Anamnese + testes funcionais", desc: "Questionários validados (NDI, ODI, Roland-Morris)" },
       ],
     },

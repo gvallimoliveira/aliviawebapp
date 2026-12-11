@@ -115,7 +115,7 @@ const WelcomeStep = ({ mode, professionalName, clinicLogoUrl, clinicName, onCont
     ? [
         {
           icon: <ClipboardList className="h-5 w-5 text-primary" />,
-          text: isPt ? "Triagem de segurança rápida" : "Quick safety screening",
+          text: isPt ? "Perguntas rápidas de segurança" : "Quick safety questions",
         },
         {
           icon: <Stethoscope className="h-5 w-5 text-primary" />,
@@ -123,14 +123,14 @@ const WelcomeStep = ({ mode, professionalName, clinicLogoUrl, clinicName, onCont
         },
         {
           icon: <Activity className="h-5 w-5 text-primary" />,
-          text: isPt ? "Hipótese preliminar detalhada + plano de tratamento" : "Detailed preliminary hypothesis + treatment plan",
+          text: isPt ? "Resumo detalhado do seu relato + roteiro de cuidados e exercícios" : "Detailed summary of your report + care and exercise guide",
         },
       ]
     : mode === "professional"
     ? [
         {
           icon: <ClipboardList className="h-5 w-5 text-primary" />,
-          text: isPt ? "Triagem de segurança rápida" : "Quick safety screening",
+          text: isPt ? "Perguntas rápidas de segurança" : "Quick safety questions",
         },
         {
           icon: <Stethoscope className="h-5 w-5 text-primary" />,
@@ -138,13 +138,13 @@ const WelcomeStep = ({ mode, professionalName, clinicLogoUrl, clinicName, onCont
         },
         {
           icon: <Activity className="h-5 w-5 text-primary" />,
-          text: isPt ? "Questionários validados e hipótese preliminar" : "Validated questionnaires and preliminary hypothesis",
+          text: isPt ? "Questionários validados e resumo para o seu fisioterapeuta" : "Validated questionnaires and a summary for your physiotherapist",
         },
       ]
     : [
         {
           icon: <ClipboardList className="h-5 w-5 text-primary" />,
-          text: isPt ? "Triagem de segurança rápida" : "Quick safety screening",
+          text: isPt ? "Perguntas rápidas de segurança" : "Quick safety questions",
         },
         {
           icon: <Stethoscope className="h-5 w-5 text-primary" />,
@@ -152,7 +152,7 @@ const WelcomeStep = ({ mode, professionalName, clinicLogoUrl, clinicName, onCont
         },
         {
           icon: <Activity className="h-5 w-5 text-primary" />,
-          text: isPt ? "Hipótese preliminar inicial" : "Initial preliminary hypothesis",
+          text: isPt ? "Resumo inicial do seu relato" : "Initial summary of your report",
         },
       ];
 

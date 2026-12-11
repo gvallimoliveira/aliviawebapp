@@ -103,8 +103,8 @@ export function setLandingJsonLd() {
     "@type": "WebApplication",
     name: SITE_NAME,
     url: SITE_URL,
-    description: "Avaliação musculoesquelética com inteligência artificial. Hipótese clínica preliminar e plano de cuidados.",
-    applicationCategory: "HealthApplication",
+    description: "Autoavaliação musculoesquelética com conteúdo educativo. Não substitui avaliação profissional.",
+    applicationCategory: "EducationalApplication",
     operatingSystem: "Web",
     offers: {
       "@type": "Offer",
@@ -212,19 +212,12 @@ export function setOrganizationJsonLd() {
 export function setMedicalBusinessJsonLd() {
   addJsonLd({
     "@context": "https://schema.org",
-    "@type": "MedicalBusiness",
+    "@type": "Organization",
     name: SITE_NAME,
     url: SITE_URL,
     logo: LOGO,
     description:
-      "Avaliação musculoesquelética com inteligência artificial. Hipótese clínica preliminar e plano de cuidados.",
-    medicalSpecialty: "Musculoskeletal",
-    availableService: {
-      "@type": "MedicalTherapy",
-      name: "Avaliação de Dor com IA",
-      description:
-        "Hipótese clínica preliminar com plano de cuidados; não substitui a consulta presencial.",
-    },
+      "Software de apoio à rotina do fisioterapeuta e conteúdo educativo sobre dor musculoesquelética.",
     areaServed: {
       "@type": "Country",
       name: "Brazil",
@@ -254,7 +247,7 @@ export function setSoftwareJsonLd(p: { name: string; url: string; description: s
     name: p.name,
     url: p.url,
     description: p.description,
-    applicationCategory: "HealthApplication",
+    applicationCategory: "BusinessApplication",
     applicationSubCategory: "Fisioterapia",
     operatingSystem: "Web, iOS, Android (PWA)",
     inLanguage: ["pt-BR", "en", "es"],
@@ -282,17 +275,16 @@ export const PAIN_CONDITIONS = [
 export function setPatientHealthJsonLd(url: string) {
   addJsonLd({
     "@context": "https://schema.org",
-    "@type": "MedicalWebPage",
+    "@type": "WebPage",
     name: "Autoavaliação de dor e fisioterapia online",
     url,
     inLanguage: "pt-BR",
     audience: { "@type": "PeopleAudience", audienceType: "Pessoas com dor musculoesquelética" },
-    specialty: "Physiotherapy",
-    about: PAIN_CONDITIONS.map((c) => ({ "@type": "MedicalCondition", name: c.name, alternateName: c.alt })),
+    about: PAIN_CONDITIONS.map((c) => ({ "@type": "Thing", name: c.name, alternateName: c.alt })),
     mainEntity: {
       "@type": "WebApplication",
       name: "Autoavaliação de dor Aliv.iA",
-      applicationCategory: "HealthApplication",
+      applicationCategory: "EducationalApplication",
       operatingSystem: "Web",
       offers: { "@type": "Offer", price: "0", priceCurrency: "BRL", description: "Avaliação básica gratuita" },
     },

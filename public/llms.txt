@@ -2,7 +2,7 @@
 
 > Sistema de raciocínio clínico com alma de fisioterapeuta: IA especializada em fisioterapia para pré-avaliação, prontuário eletrônico, questionários validados, controle de carga e gestão de clínicas. Disponível no Brasil (pt-BR, com versões em inglês e espanhol).
 
-O Aliv.iA organiza o raciocínio clínico pela metodologia STEPS (6 fases da reabilitação) e D.I.F.I. (Dor, Inibição, Fraqueza, Incapacidade). Toda avaliação inclui triagem obrigatória de sinais de alerta (Red Flags). A IA apoia o fisioterapeuta e não substitui consulta, diagnóstico médico nem decisão profissional.
+O Aliv.iA organiza o raciocínio clínico pela metodologia STEPS (6 fases da reabilitação) e D.I.F.I. (Dor, Inibição, Fraqueza, Incapacidade). Toda avaliação inclui um checklist obrigatório de sinais de alerta (Red Flags), respondido pelo paciente e revisado pelo fisioterapeuta. A IA apoia o fisioterapeuta e não substitui consulta, diagnóstico médico nem decisão profissional.
 
 Fundador: Guilherme Vallim, fisioterapeuta, Rio de Janeiro.
 
@@ -11,7 +11,7 @@ Versão detalhada para assistentes de IA: [llms-full.txt](/llms-full.txt)
 ## Ferramentas gratuitas
 
 - [Inclinômetro Digital](/inclinometro): Mede amplitude de movimento (ADM) com os sensores do celular, direto no navegador, sem login e sem baixar app. Compara os lados esquerdo e direito do mesmo teste (lunge, rotações de ombro e quadril, entre outros) e mostra a diferença entre os lados em graus e porcentagem. Medição por sensor em validação; rotação em modo experimental.
-- [Autoavaliação para Pacientes](/para-pacientes): Triagem online guiada de dor musculoesquelética (lombar, ciático, cervical, ombro, quadril, joelho) com sinais de alerta. Versão básica gratuita; avaliação Premium avulsa por R$ 109,00 (com check-in do dia por 12 semanas); plano Premium trimestral por R$ 197 a cada 3 meses (até 6 avaliações por período, check-in e histórico completo).
+- [Autoavaliação para Pacientes](/para-pacientes): Questionário online guiado para organizar o relato de dor musculoesquelética (lombar, ciático, cervical, ombro, quadril, joelho), com conteúdo educativo e orientação sobre quando procurar atendimento. Versão básica gratuita; avaliação Premium avulsa por R$ 109,00 (com check-in do dia por 12 semanas); plano Premium trimestral por R$ 197 a cada 3 meses (até 6 avaliações por período, check-in e histórico completo).
 
 ## Planos
 
