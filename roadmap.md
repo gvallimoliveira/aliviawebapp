@@ -1,5 +1,10 @@
 # Roadmap
 
+## Cota da autoavaliação básica do administrador (11/12/2026)
+- [x] Isentar somente administradores autenticados, mantendo reservas e cota dos pacientes; sem alterar questionários ou outros limites.
+- [x] Dez testes passaram e a definição foi confirmada no Lovable Cloud; compilação sem erros.
+- [ ] Conferir a terceira autoavaliação no navegador com a conta administradora; sem sessão autenticada disponível neste ambiente.
+
 ## Ambiente do HEP do Agente (11/12, 10h53)
 - [x] Gerar HEP pergunta onde o paciente treina (IA decide, Casa, Academia, Pesos livres); a escolha chega ao servidor, entra no texto do programa e na mensagem do Agente.
 - [x] Casa e pesos livres nunca recebem exercício de máquina, barra, Smith ou polia (filtro antes e depois da IA); 7 testes da regra; ajuda pt/en/es.
