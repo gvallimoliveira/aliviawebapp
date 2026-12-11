@@ -665,3 +665,8 @@
 - [x] Ajustes da Parte 1 (08/12): textos da página inicial, demos/Studio/cadastro profissional/links fora da busca, Organization em todo JSON-LD, frase de /profissionais sem aspas. Aguarda conferência para publicar.
 - Limite conhecido: a hospedagem responde 200 para endereço inexistente e não processa `_headers`/X-Robots-Tag; `404.html` não é documentado. O script do arquivo inicial continua sendo o mecanismo.
 - [ ] /studio não abre na prévia de desenvolvimento (peça indefinida ao montar); abre no site gerado. Origem não investigada.
+
+
+## Volume de exercícios por etapa (11/12/2026)
+- [x] Curto 2–3, médio 4–5, longo 5–6 (teto 7), com aquecimento específico, mobilidade no médio prazo e cadeia cinética completa no longo; mesma regra no HEP do Agente por nível (básico até 4, intermediário 4–5, avançado 5–6).
+- [ ] Conferir em conta real: gerar um plano Premium novo e um HEP pelo Agente (planos e programas já salvos não mudam).

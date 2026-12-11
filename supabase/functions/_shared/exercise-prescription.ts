@@ -1,5 +1,5 @@
 // Shared clinical direction; the same version invalidates both generation caches.
-export const EXERCISE_PRESCRIPTION_VERSION = "functional-prescription-v5";
+export const EXERCISE_PRESCRIPTION_VERSION = "functional-prescription-v6";
 
 const RESPIRATORY = /\b(dpoc|copd|dispneia|dyspnea|disnea|asma|asthma|enfisema|emphysema|reabilitacao pulmonar|pulmonary rehabilitation|rehabilitacion pulmonar|fraqueza inspiratoria|inspiratory weakness)\b|falta de ar|shortness of breath|cirurgia torac|thoracic surgery|cirurgia abdominal|abdominal surgery/;
 const EXPLICIT_BREATHING = /respira.*(diafrag|relaxa|controle|treino)|diaphragmatic breathing|breathing.*(relaxation|training)|respiracion.*(diafrag|relaja)/;
@@ -42,6 +42,35 @@ export function filterIndicatedExercises<T extends { category?: unknown; name?: 
   return exercises.filter(exercise => !isFusedSegmentMobilization(exercise) && (breathingAllowed || !isBreathingExercise(exercise)));
 }
 
+/** Exercise count per moment: `min`/`max` are the prompt target, `ceiling` the most a validator accepts. */
+export const PHASE_VOLUME = {
+  short_term: { min: 2, max: 3, ceiling: 3 },
+  medium_term: { min: 4, max: 5, ceiling: 6 },
+  long_term: { min: 5, max: 6, ceiling: 7 },
+} as const;
+export type PhaseId = keyof typeof PHASE_VOLUME;
+
+/** Supervised HEP: the challenge level stands for the moment of care (one more item allowed at the start). */
+export const HEP_LEVEL_VOLUME = {
+  beginner: { min: 2, max: 4 },
+  intermediate: { min: PHASE_VOLUME.medium_term.min, max: PHASE_VOLUME.medium_term.max },
+  advanced: { min: PHASE_VOLUME.long_term.min, max: PHASE_VOLUME.long_term.max },
+} as const;
+export type HepLevel = keyof typeof HEP_LEVEL_VOLUME;
+
+/** Most items a generated HEP keeps for the level; unknown levels get the most conservative cap. */
+export function hepItemCap(level: unknown): number {
+  return (HEP_LEVEL_VOLUME as Record<string, { max: number }>)[String(level)]?.max ?? HEP_LEVEL_VOLUME.beginner.max;
+}
+
+const V = PHASE_VOLUME;
+export const PHASE_COMPOSITION_POLICY = `- VOLUME E COMPOSIÇÃO POR MOMENTO (do foco local à cadeia completa). O volume cresce com a capacidade, para construir capacidade física e tolerância à sobrecarga na região tratada:
+  * Curto prazo / momento inicial / HEP nível básico — FOCO LOCAL: ${V.short_term.min}–${V.short_term.max} exercícios essenciais na região tratada (HEP supervisionado: até ${HEP_LEVEL_VOLUME.beginner.max}), menor dose útil, sem acumular tarefas equivalentes.
+  * Médio prazo / HEP nível intermediário — TRANSIÇÃO: ${V.medium_term.min}–${V.medium_term.max} exercícios, nesta ordem de papéis: (1) aquecimento específico, que prepara em baixa intensidade o gesto do exercício principal; (2) um exercício de mobilidade associado à região ou a um elo vizinho, para entregar movimento além de sobrecarga; (3) estímulo principal de sobrecarga na região tratada; (4) variação unilateral ou de apoio reduzido quando pertinente; (5) controle motor de um elo vizinho da cadeia (tronco/pelve, quadril, pé/tornozelo, escápula).
+  * Longo prazo / HEP nível avançado — CADEIA COMPLETA: ${V.long_term.min}–${V.long_term.max} exercícios (nunca mais de ${V.long_term.ceiling}): (1) aquecimento dinâmico específico antes do exercício mais intenso, nunca entrar em alta intensidade de primeira; (2) padrão composto global com a maior sobrecarga; (3) exercício integrado de cadeia cinética, com transferência de força entre pé, joelho, quadril e tronco (ou mão, cotovelo, ombro, escápula e tronco); (4) controle de tronco/pelve; (5) exercício de alta capacidade para o tecido tratado; (6) gesto do objetivo real do paciente, quando houver.
+- CADEIA CINÉTICA: os segmentos trabalham em conjunto e a repercussão corre nos dois sentidos. No membro inferior, quadril, joelho e tornozelo/pé dividem estabilidade e transferência de energia: perda de controle de tronco ou pelve repercute no joelho (descendente) e perda de controle do pé/tornozelo repercute acima (ascendente). No membro superior valem tronco, escápula, ombro, cotovelo e punho. Por isso um exercício de elo vizinho com nexo funcional com a queixa, a tarefa ou o objetivo NÃO é preenchimento. Justifique-o como integração, estabilidade ou transferência de força na cadeia; NUNCA afirme fraqueza, encurtamento, valgo, pronação ou instabilidade que não foram avaliados.
+- Limites dessa composição: papéis são guia, não cota. Aquecimento e mobilidade contam dentro do total. Não repita dois exercícios com o mesmo padrão e o mesmo objetivo. Aquecimento é movimento específico do gesto, nunca respiração nem alongamento passivo genérico. Mobilidade não se aplica a segmento com restrição estrutural (artrodese) nem a amplitude provocativa. Alta irritabilidade, sinais de alarme, restrições cirúrgicas e falta de opção pertinente permitem menos exercícios: nunca complete a contagem com item sem nexo nem aumente a dose para compensar.`;
+
 export const EXERCISE_PRESCRIPTION_POLICY = `
 CALIBRAÇÃO CLÍNICA DE EXERCÍCIOS — regra prioritária sobre exemplos genéricos de protocolos:
 - Raciocine como assistente especializado em fisioterapia ortopédica funcional/esportiva e força e condicionamento, sem substituir o exame e a decisão do fisioterapeuta. Adapte outros domínios às condições documentadas.
@@ -51,7 +80,7 @@ CALIBRAÇÃO CLÍNICA DE EXERCÍCIOS — regra prioritária sobre exemplos gené
 - Se o objetivo for musculação/AVDs sem esporte de impacto declarado, NÃO acrescente salto, aterrissagem ou mudança de direção como etapa obrigatória de alta. Etapas finais retomam a tarefa real. Não afirme encurtamento para justificar alongamento não avaliado.
 - ARTRODESE: diferencie restrição estrutural de rigidez potencialmente reversível. Uma articulação/segmento artrodesado NÃO tem objetivo de recuperar mobilidade no local fusionado: não prescreva mobilização, alongamento forçado ou ganho de ADM nesse local, nem prometa desfazer a fusão com exercício. Não confunda artrodese com artroplastia ou reparo do manguito. Se local, níveis, lado, consolidação ou liberação não estiverem claros, explicite o desconhecido e solicite esclarecimento antes de orientar movimento/carga dependentes dessa informação; não invente limites cirúrgicos.
 - Após artrodese, mudanças do gesto e redistribuição de demanda PODEM envolver articulações vizinhas, músculos do membro operado e lado contralateral. Hipermobilidade adjacente e sobrecarga são possibilidades a investigar, NÃO consequências obrigatórias nem causas confirmadas da dor. Não infira assimetria, fraqueza ou hipermobilidade sem relato/exame; não tente compensar a fusão exigindo maior amplitude das articulações vizinhas. Quando sustentado pelos achados e liberação, priorize controle, estabilidade, capacidade de carga e adaptação da tarefa/marcha; mobilidade apenas em segmentos não fusionados com restrição real e indicação, respeitando sintomas e protocolo cirúrgico. No paciente sem exame presencial, não invente correção biomecânica individual ou aval médico; oriente avaliação profissional.
-- Priorize poucos estímulos úteis e sem redundância. Mais avançado NÃO significa mais exercícios. Não complete vagas com regiões adjacentes sem justificativa nem aumente dose por falta de opções na biblioteca.
+${PHASE_COMPOSITION_POLICY}
 - Em CADA exercício de resistência, escreva descanso e esforço alvo na description (plano) ou observations (HEP), além de séries, repetições OU duração e frequência compatíveis com capacidade, irritabilidade, equipamento e rotina. Para resistência, use RPE de esforço 0–10 OU RIR explicado (repetições que ainda conseguiria fazer), sem tratar as escalas como idênticas. Cadência lenta é opção quando pertinente, não obrigação universal. Não transforme dinamometria isométrica em carga de treino ou 1RM por porcentagem direta.
 - Dor alta isolada NÃO proíbe ativação/fortalecimento nem determina isometria a 70% da CVM por 30–45 s. Avalie irritabilidade, trauma, edema, restrições, resposta durante e depois e capacidade basal; ofereça movimento/carga tolerados quando seguros. Isometrias são opção, com efeito analgésico variável, nunca garantia nem protocolo universal.
 - Progressão depende de resposta à sessão e nas 24 h seguintes, execução, função e tolerância; ajuste uma variável por vez (amplitude, repetições, carga, velocidade ou complexidade) e ofereça regressão. Tempos STEPS são estimativas, não transições automáticas nem liberação esportiva. Restrições pós-operatórias e sinais de alarme têm prioridade. Em sensibilização, priorize consistência/exposição gradual sem ignorar sintomas novos ou piora sustentada.

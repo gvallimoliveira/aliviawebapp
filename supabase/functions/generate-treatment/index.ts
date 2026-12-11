@@ -366,9 +366,10 @@ THERMOTHERAPY AND INJURY PROTOCOL GUIDELINES:
 
 EXERCISE GUIDELINES (UNIVERSAL — applies to all cases):
 - Every phase MUST contain a non-empty "exercises" array with concrete, prescribable exercises. NEVER return a phase with only goal/focus and no exercises.
-- Short-term: usually 3-5 relevant exercises, including tolerated activation/loading when safe; do not add exercises solely to reach a quota.
-- Medium-term: 4-6 exercises adding strengthening and functional movements (individualize count, without mandatory cardio/geri quotas)
-- Long-term: 4-6 exercises for return to full activity and prevention (individualize count, without mandatory cardio/geri quotas)
+- Short-term: usually 3-4 relevant exercises focused on the treated region, including tolerated activation/loading when safe; do not add exercises solely to reach a quota.
+- Medium-term: 4-5 exercises: a specific warm-up, an associated mobility exercise, the main loading exercise for the treated region and functional/neighbouring-link work (without mandatory cardio/geri quotas)
+- Long-term: 5-6 exercises (never more than 7): a specific dynamic warm-up, global compound loading, whole kinetic-chain integration, trunk/pelvis control and high-capacity work for the treated tissue (without mandatory cardio/geri quotas)
+- The count and roles per phase follow the "VOLUME E COMPOSIÇÃO POR MOMENTO" and "CADEIA CINÉTICA" rules below; list the warm-up first in its phase.
 - Each movement exercise MUST have "searchQueryPro" and "searchQueryShorts" fields (NOT videoUrls or searchQuery); "guidance" items have neither
 - Adapt exercises based on equipment availability: ${hasGym ? "gym equipment available" : "bodyweight and resistance bands only"}
 - Adapt intensity based on activity level: ${anamnesisData?.activityLevel || "not specified"}
@@ -414,7 +415,7 @@ Write in ${lang}. ${equipmentContext}
 Keep the existing JSON structure: generalGuidelines and short_term, medium_term, long_term phases, each with goal, duration, stepsMapping and a nonempty exercises array. Exercises need name, sets, reps, frequency, observations, searchQueryPro and searchQueryShorts.
 Use STEPS only where applicable: short_term maps to Steps 3-4 (mobility, general strength and motor control); medium_term and long_term progressively use Steps 4-6, according to actual goals and findings. Steps 1-2 are not indicated without current injury/pain findings. Never assume a D.I.F.I pain cycle; omit difiContext and painMechanismStrategy.
 Base progression on actual function, activity and tolerance; do not assume disability from posture or injury history. Preserve safety screening, red flags and referral precautions. Do not invent clearance, norms or measured values. Do not prescribe passive analgesic or tissue repair modalities without actual indications. Do not use BOSU/wobble boards.
-Include 3-5 appropriate exercises per phase, and avoid positions contraindicated by recorded findings. Include only references relevant to actual findings.
+Include 3-4 exercises in short_term, 4-5 in medium_term and 5-6 in long_term (specific warm-up first in the later phases, mobility associated in medium_term, whole kinetic chain in long_term), and avoid positions contraindicated by recorded findings. Include only references relevant to actual findings.
 ${formatHealthHistoryForPrompt(anamnesisData)}` : symptomaticSystemPrompt;
 
     const painfulTests = testResults?.filter((t: any) => t.painful).map((t: any) => t.testId) || [];

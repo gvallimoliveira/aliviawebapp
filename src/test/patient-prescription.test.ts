@@ -19,6 +19,16 @@ describe("plano conservador e individualização premium", () => {
     expect(() => validatePatientPlan(plan(3), evidence)).not.toThrow();
     expect(() => validatePatientPlan(plan(4), evidence)).toThrow("limite conservador");
   });
+  it("médio prazo aceita até 6 e longo prazo até 7; acima disso rejeita", () => {
+    const later = (medium: number, long: number) => ({ phases: [{ id: "short_term", exercises: [exercise] }, { id: "medium_term", exercises: Array.from({ length: medium }, () => exercise) }, { id: "long_term", exercises: Array.from({ length: long }, () => exercise) }] });
+    expect(() => validatePatientPlan(later(5, 6), evidence)).not.toThrow();
+    expect(() => validatePatientPlan(later(6, 7), evidence)).not.toThrow();
+    expect(() => validatePatientPlan(later(7, 6), evidence)).toThrow("limite de exercícios");
+    expect(() => validatePatientPlan(later(5, 8), evidence)).toThrow("limite de exercícios");
+  });
+  it("não exige mínimo nas etapas futuras quando a segurança pede menos", () => {
+    expect(() => validatePatientPlan(plan(2), evidence)).not.toThrow();
+  });
   it("permite orientação sem exercício quando segurança impede prescrição", () => {
     expect(() => validatePatientPlan(plan(0), evidence)).not.toThrow();
   });

@@ -1,4 +1,4 @@
-import { EXERCISE_PRESCRIPTION_POLICY, EXERCISE_PRESCRIPTION_VERSION, filterIndicatedExercises } from "../_shared/exercise-prescription.ts";
+import { EXERCISE_PRESCRIPTION_POLICY, EXERCISE_PRESCRIPTION_VERSION, HEP_LEVEL_VOLUME, filterIndicatedExercises, hepItemCap } from "../_shared/exercise-prescription.ts";
 import { canUseAgentScope } from "../_shared/agent-care-scope.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -169,9 +169,14 @@ serve(async (req) => {
       return `${d}: ${n}`;
     }).join(" | ");
 
-    const libIndex = lib.map((e: any) =>
+    // The same sorted rows feed the prompt and the cache key, so a catalog
+    // edit that keeps the ids still produces a new answer.
+    const libRows = lib.map((e: any) =>
       `${e.id}|${e.name_pt}|${e.body_region}|${e.category}|${e.difficulty}`
-    ).join("\n");
+    ).sort();
+    const libIndex = libRows.join("\n");
+    const volumeRule = (["beginner", "intermediate", "advanced"] as const)
+      .map((l) => `${l}: ${HEP_LEVEL_VOLUME[l].min}–${HEP_LEVEL_VOLUME[l].max}`).join(" | ");
 
     const levelInstruction = requestedLevel === "auto"
       ? `O NÍVEL DE DESAFIO NÃO FOI FIXADO PELO PROFISSIONAL — determine-o você a partir do raciocínio clínico:
@@ -182,7 +187,7 @@ serve(async (req) => {
 Se houver conflito, prevalece o critério mais conservador entre dor aguda e capacidade basal, mas NÃO subestime pacientes ativos e com dor baixa: nesses casos escolha intermediate ou advanced.`
       : `O PROFISSIONAL FIXOU O NÍVEL DE DESAFIO: "${requestedLevel}". Respeite-o e selecione exercícios coerentes com esse nível (a menos que haja risco clínico evidente — nesse caso explique em level_rationale).`;
 
-    const prompt = `Você é fisioterapeuta. Selecione até 10 exercícios pertinentes da BIBLIOTECA abaixo para compor um HEP (programa de exercícios domiciliares) para o paciente, considerando hipótese, queixa, regiões de dor, capacidade basal e a conversa recente entre o profissional e o agente. Use poucos estímulos úteis, sem redundância; maior nível não exige mais exercícios. Pode usar menos de 5 se faltarem opções pertinentes e explique a limitação.
+    const prompt = `Você é fisioterapeuta. Selecione exercícios pertinentes da BIBLIOTECA abaixo para compor um HEP (programa de exercícios domiciliares) para o paciente, considerando hipótese, queixa, regiões de dor, capacidade basal e a conversa recente entre o profissional e o agente. A quantidade segue o nível escolhido (${volumeRule} exercícios), sem redundância. Pode usar menos se faltarem opções pertinentes ou houver restrição, e explique a limitação.
 
 PACIENTE: ${patient.full_name}
 HIPÓTESE: ${hypothesis}
@@ -213,10 +218,10 @@ REGRAS:
 - PRINCÍPIO DE COMPOSIÇÃO (não use números fixos, use o bom senso clínico): o nível define o CENTRO DE GRAVIDADE do programa, não a exclusividade. Todo HEP deve ser uma pirâmide: alguns exercícios de mobilidade/ativação mais fáceis servindo de aquecimento e preparo, o núcleo do estímulo no nível escolhido, e opcionalmente 1 exercício acima do nível como desafio/progressão.
   * beginner → núcleo em "beginner"; pode haver 1 "intermediate" como progressão final.
   * intermediate → núcleo em "intermediate"; 1-2 "beginner" como aquecimento e eventualmente 1 "advanced" como desafio.
-  * advanced → a MAIORIA em "advanced", complementada por alguns "intermediate" e 1-2 "beginner" apenas como aquecimento/mobilidade preparatória (ex.: em 10 exercícios, algo próximo de 6 avançados, 2 intermediários e 2 básicos — proporção ilustrativa, ajuste ao caso).
+  * advanced → a MAIORIA em "advanced", complementada por alguns "intermediate" e 1-2 "beginner" apenas como aquecimento/mobilidade preparatória (ex.: em 6 exercícios, algo próximo de 3-4 avançados, 1-2 intermediários e 1 básico — proporção ilustrativa, ajuste ao caso).
 - Deixe claro nas observações quais exercícios são aquecimento/preparo e quais são o estímulo principal.
 - Se faltarem exercícios pertinentes, reduza a quantidade e explique a lacuna. Só use região adjacente com nexo funcional; não aumente dose para compensar catálogo limitado.
-- Selecione mobilidade/ativação apenas quando necessárias; organize o núcleo por padrões funcionais relevantes e déficits locais documentados, com dose e regressão.
+- QUANTIDADE E PAPÉIS: siga "VOLUME E COMPOSIÇÃO POR MOMENTO" e "CADEIA CINÉTICA" das regras do sistema. beginner = foco local; intermediate = aquecimento específico + mobilidade associada + sobrecarga da região + elo vizinho; advanced = aquecimento dinâmico específico + composto global + integração da cadeia cinética completa + controle de tronco/pelve + capacidade do tecido tratado. Devolva os itens na ordem de execução, com o aquecimento primeiro, e organize o núcleo por padrões funcionais relevantes e déficits locais documentados, com dose e regressão.
 - EVITE exercícios em superfície instável (bosu, disco, almofada). Prefira estabilidade em solo firme com perturbações por carga, elásticos ou mudança do centro de gravidade, e redução da base de apoio (ponta de pé, apoio em anilhas para demanda de foot core).
 - TRIAGEM ERGONÔMICA / POSICIONAL (obrigatória, vale também para mobilidade e alongamento): avalie a POSIÇÃO exigida pelo exercício, não apenas carga e intensidade. Uma carga leve numa posição provocativa continua sendo provocativa.
   * Dor anterior de joelho (condropatia patelar/DFP, tendinopatia patelar ou quadricipital, hoffite), irritabilidade alta ou restrição de flexão de joelho → selecione APENAS exercícios amigáveis ao joelho: NÃO use posições ajoelhada ou semi-ajoelhada (ex.: alongamento de flexores de quadril ajoelhado), agachamento/afundo em amplitude final, flexão profunda sob carga ou pressão direta sobre a patela/gordura infrapatelar.
@@ -253,7 +258,7 @@ Responda APENAS em JSON válido no formato:
       requested_level: requestedLevel,
       pain_mechanism: painMechanism,
       pain_extent: painExtent,
-      library: lib.map((e: any) => e.id).sort(),
+      library: libRows,
     };
 
 
@@ -305,9 +310,13 @@ Responda APENAS em JSON válido no formato:
 
 
     const validIds = new Set(lib.map((e: any) => e.id));
+    const effectiveLevel = requestedLevel !== "auto"
+      ? requestedLevel
+      : (LEVELS.includes(parsed?.level) ? parsed.level : "beginner");
+    // Kept in execution order (warm-up first); the cap follows the level.
     const items = (parsed.items || [])
       .filter((it: any) => it?.exercise_id && validIds.has(it.exercise_id))
-      .slice(0, 10);
+      .slice(0, hepItemCap(effectiveLevel));
 
     if (items.length === 0) {
       return new Response(JSON.stringify({ error: "ai_no_items" }), {
@@ -315,9 +324,6 @@ Responda APENAS em JSON válido no formato:
       });
     }
 
-    const effectiveLevel = requestedLevel !== "auto"
-      ? requestedLevel
-      : (LEVELS.includes(parsed?.level) ? parsed.level : "beginner");
     const LEVEL_PT: Record<string, string> = {
       beginner: "Básico", intermediate: "Intermediário", advanced: "Avançado",
     };

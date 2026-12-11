@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterIndicatedExercises, hasBreathingIndication } from "../../supabase/functions/_shared/exercise-prescription";
+import { EXERCISE_PRESCRIPTION_POLICY, HEP_LEVEL_VOLUME, PHASE_VOLUME, filterIndicatedExercises, hasBreathingIndication, hepItemCap } from "../../supabase/functions/_shared/exercise-prescription";
 
 const exercises = [
   { name: "Respiração diafragmática", category: "breathing" },
@@ -73,5 +73,30 @@ describe("prescrição respiratória por indicação, não por preenchimento", (
     const original = structuredClone(exercises);
     filterIndicatedExercises(exercises, {});
     expect(exercises).toEqual(original);
+  });
+});
+
+describe("volume por momento: do foco local à cadeia completa", () => {
+  it("curto prazo 2–3, médio prazo 4–5 e longo prazo 5–6, com teto 7", () => {
+    expect(PHASE_VOLUME.short_term).toMatchObject({ min: 2, max: 3, ceiling: 3 });
+    expect(PHASE_VOLUME.medium_term).toMatchObject({ min: 4, max: 5 });
+    expect(PHASE_VOLUME.long_term).toMatchObject({ min: 5, max: 6, ceiling: 7 });
+  });
+  it("o HEP do Agente segue os mesmos números por nível", () => {
+    expect(HEP_LEVEL_VOLUME.intermediate).toEqual({ min: 4, max: 5 });
+    expect(HEP_LEVEL_VOLUME.advanced).toEqual({ min: 5, max: 6 });
+    expect([hepItemCap("beginner"), hepItemCap("intermediate"), hepItemCap("advanced")]).toEqual([4, 5, 6]);
+  });
+  it("nível desconhecido recebe o teto mais conservador", () => {
+    expect(hepItemCap(undefined)).toBe(4);
+    expect(hepItemCap("expert")).toBe(4);
+  });
+  it("a diretriz enviada à IA leva os números, o aquecimento, a mobilidade e a cadeia cinética", () => {
+    expect(EXERCISE_PRESCRIPTION_POLICY).toContain("4–5 exercícios");
+    expect(EXERCISE_PRESCRIPTION_POLICY).toContain("5–6 exercícios (nunca mais de 7)");
+    expect(EXERCISE_PRESCRIPTION_POLICY).toContain("aquecimento específico");
+    expect(EXERCISE_PRESCRIPTION_POLICY).toContain("mobilidade associado");
+    expect(EXERCISE_PRESCRIPTION_POLICY).toContain("CADEIA CINÉTICA");
+    expect(EXERCISE_PRESCRIPTION_POLICY).not.toContain("Mais avançado NÃO significa mais exercícios");
   });
 });
