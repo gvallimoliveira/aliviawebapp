@@ -6,6 +6,7 @@ import { callAiWithFallback } from "../_shared/ai-fallback.ts";
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
 import { parseHepResponse } from "./parseHep.ts";
+import { ENVIRONMENT_PT, allowedInEnvironment, effectiveEnvironment, environmentInstruction, requestedEnvironment } from "./environment.ts";
 import { mechanismContextBlock, mechanismHepRules, resolveStoredMechanism } from "../_shared/pain-mechanism.ts";
 
 
@@ -41,7 +42,8 @@ serve(async (req) => {
       });
     }
 
-    const { thread_id, patient_id, forceRefresh, challenge_level, clinic_id } = await req.json();
+    const { thread_id, patient_id, forceRefresh, challenge_level, clinic_id, environment } = await req.json();
+    const requestedEnv = requestedEnvironment(environment);
     if (!thread_id || !patient_id) {
       return new Response(JSON.stringify({ error: "missing_params" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -116,7 +118,11 @@ serve(async (req) => {
       .from("exercise_library")
       .select("id, name_pt, body_region, category, difficulty");
 
-    const lib = filterIndicatedExercises(library || [], assessment.anamnesis_data);
+    // A fixed home/hybrid choice removes gym-only exercises before the model
+    // sees the catalog; an undecided one is filtered after the model decides.
+    const lib = allowedInEnvironment(
+      filterIndicatedExercises(library || [], assessment.anamnesis_data), requestedEnv,
+    );
     if (lib.length === 0) {
       return new Response(JSON.stringify({ error: "library_empty" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -187,7 +193,7 @@ serve(async (req) => {
 Se houver conflito, prevalece o critério mais conservador entre dor aguda e capacidade basal, mas NÃO subestime pacientes ativos e com dor baixa: nesses casos escolha intermediate ou advanced.`
       : `O PROFISSIONAL FIXOU O NÍVEL DE DESAFIO: "${requestedLevel}". Respeite-o e selecione exercícios coerentes com esse nível (a menos que haja risco clínico evidente — nesse caso explique em level_rationale).`;
 
-    const prompt = `Você é fisioterapeuta. Selecione exercícios pertinentes da BIBLIOTECA abaixo para compor um HEP (programa de exercícios domiciliares) para o paciente, considerando hipótese, queixa, regiões de dor, capacidade basal e a conversa recente entre o profissional e o agente. A quantidade segue o nível escolhido (${volumeRule} exercícios), sem redundância. Pode usar menos se faltarem opções pertinentes ou houver restrição, e explique a limitação.
+    const prompt = `Você é fisioterapeuta. Selecione exercícios pertinentes da BIBLIOTECA abaixo para compor um HEP (programa de exercícios que o paciente faz por conta própria, em casa ou na academia conforme o AMBIENTE abaixo) para o paciente, considerando hipótese, queixa, regiões de dor, capacidade basal e a conversa recente entre o profissional e o agente. A quantidade segue o nível escolhido (${volumeRule} exercícios), sem redundância. Pode usar menos se faltarem opções pertinentes ou houver restrição, e explique a limitação.
 
 PACIENTE: ${patient.full_name}
 HIPÓTESE: ${hypothesis}
@@ -207,6 +213,8 @@ CONVERSA RECENTE (pode conter decisões do fisioterapeuta sobre o nível desejad
 ${convo || "(sem histórico)"}
 
 ${levelInstruction}
+
+${environmentInstruction(requestedEnv, assessment.anamnesis_data)}
 
 BIBLIOTECA DE EXERCÍCIOS (id|nome|região|categoria|dificuldade):
 ${libIndex}
@@ -235,6 +243,7 @@ Responda APENAS em JSON válido no formato:
 {
   "level": "beginner" | "intermediate" | "advanced",
   "level_rationale": "1-2 frases justificando o nível (dor, estágio, capacidade basal).",
+  "environment": "home" | "gym" | "hybrid",
   "items": [
     { "exercise_id": "uuid", "sets": "3", "reps": "12", "frequency": "3x/semana", "observations": "..." }
   ],
@@ -256,6 +265,7 @@ Responda APENAS em JSON válido no formato:
       pain_score: assessment.pain_score ?? null,
       anamnesis: assessment.anamnesis_data ?? null,
       requested_level: requestedLevel,
+      requested_environment: requestedEnv,
       pain_mechanism: painMechanism,
       pain_extent: painExtent,
       library: libRows,
@@ -302,14 +312,17 @@ Responda APENAS em JSON válido no formato:
       if (!hep.truncated && hep.items.length > 0) {
         await setCachedAiResponse(
           adminClient, "agent-generate-hep", cachePayload,
-          { items: parsed.items, notes: parsed.notes ?? null, level: parsed.level ?? null, level_rationale: parsed.level_rationale ?? null },
+          { items: parsed.items, notes: parsed.notes ?? null, level: parsed.level ?? null, level_rationale: parsed.level_rationale ?? null, environment: parsed.environment ?? null },
           AI_CACHE_TTL_30D,
         );
       }
     }
 
 
-    const validIds = new Set(lib.map((e: any) => e.id));
+    const effectiveEnv = effectiveEnvironment(requestedEnv, parsed?.environment, assessment.anamnesis_data);
+    // Home and hybrid programs never keep a gym-only exercise, even when the
+    // model picked one after deciding the environment by itself.
+    const validIds = new Set(allowedInEnvironment(lib, effectiveEnv).map((e: any) => e.id));
     const effectiveLevel = requestedLevel !== "auto"
       ? requestedLevel
       : (LEVELS.includes(parsed?.level) ? parsed.level : "beginner");
@@ -349,6 +362,7 @@ Responda APENAS em JSON válido no formato:
         patient_name: patient.full_name,
         notes: [
           `Nível de desafio: ${LEVEL_PT[effectiveLevel]}${parsed.level_rationale ? ` — ${parsed.level_rationale}` : ""}`,
+          `Ambiente: ${ENVIRONMENT_PT[effectiveEnv]}`,
           parsed.notes || null,
         ].filter(Boolean).join("\n\n"),
       })
@@ -452,6 +466,7 @@ Responda APENAS em JSON válido no formato:
 
 **Nível de desafio:** ${LEVEL_PT[effectiveLevel]}${requestedLevel === "auto" ? " (definido pela IA)" : " (definido por você)"}${mixLabel ? ` · composição: ${mixLabel}` : ""}
 ${parsed.level_rationale ? `**Por quê:** ${parsed.level_rationale}` : ""}
+**Ambiente:** ${ENVIRONMENT_PT[effectiveEnv]}${requestedEnv === "auto" ? " (definido pela IA; troque em Gerar HEP se não for o caso)" : " (definido por você)"}
 
 [👉 Abrir HEP](${hepUrl})
 
@@ -469,6 +484,7 @@ Você pode editar o HEP a partir do prontuário do paciente.`;
     return new Response(JSON.stringify({
       url: hepUrl, token: program.token, items_count: items.length,
       level: effectiveLevel, level_rationale: parsed.level_rationale ?? null,
+      environment: effectiveEnv,
     }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 

@@ -150,6 +150,7 @@ const ClinicalAgent = () => {
   const [generatingHep, setGeneratingHep] = useState(false);
   const [exportingThreadId, setExportingThreadId] = useState<string | null>(null);
   const [hepLevel, setHepLevel] = useState<"auto" | "beginner" | "intermediate" | "advanced">("auto");
+  const [hepEnvironment, setHepEnvironment] = useState<"auto" | "home" | "gym" | "hybrid">("auto");
   const [hepMenuOpen, setHepMenuOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
@@ -444,6 +445,7 @@ const ClinicalAgent = () => {
           clinic_id: careClinicId,
           patient_id: activeThread.patient_id,
           ...(level !== "auto" ? { challenge_level: level } : {}),
+          ...(hepEnvironment !== "auto" ? { environment: hepEnvironment } : {}),
         },
       });
       if (error || data?.error) {
@@ -1018,7 +1020,42 @@ const ClinicalAgent = () => {
               </PopoverTrigger>
               <PopoverContent align="end" className="w-72 p-2">
                 <p className="px-2 pb-1 pt-1 text-xs font-medium text-muted-foreground">
-                  Nível de desafio do HEP
+                  1. Onde o paciente treina
+                </p>
+                <div className="grid grid-cols-2 gap-1 px-1 pb-1" role="radiogroup" aria-label="Onde o paciente treina">
+                  {([
+                    { key: "auto", label: "IA decide" },
+                    { key: "home", label: "Casa" },
+                    { key: "gym", label: "Academia" },
+                    { key: "hybrid", label: "Pesos livres" },
+                  ] as const).map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={hepEnvironment === opt.key}
+                      disabled={generatingHep}
+                      onClick={() => setHepEnvironment(opt.key)}
+                      className={`rounded-md border px-2 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
+                        hepEnvironment === opt.key
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="px-2 pb-2 text-xs text-muted-foreground">
+                  {{
+                    auto: "Segue a conversa e a avaliação; sem informação, casa.",
+                    home: "Peso corporal, elásticos e itens de casa.",
+                    gym: "Libera máquinas, barras, Smith e polias.",
+                    hybrid: "Halteres, kettlebell e elásticos; sem máquinas.",
+                  }[hepEnvironment]}
+                </p>
+                <p className="border-t px-2 pb-1 pt-2 text-xs font-medium text-muted-foreground">
+                  2. Nível de desafio (toque para gerar)
                 </p>
                 {([
                   { key: "auto", label: "IA decide (recomendado)", hint: "Pondera dor, estágio da lesão e capacidade basal do paciente" },

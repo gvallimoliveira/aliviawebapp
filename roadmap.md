@@ -1,5 +1,11 @@
 # Roadmap
 
+## Ambiente do HEP do Agente (11/12, 10h53)
+- [x] Gerar HEP pergunta onde o paciente treina (IA decide, Casa, Academia, Pesos livres); a escolha chega ao servidor, entra no texto do programa e na mensagem do Agente.
+- [x] Casa e pesos livres nunca recebem exercício de máquina, barra, Smith ou polia (filtro antes e depois da IA); 7 testes da regra; ajuda pt/en/es.
+- [ ] Guilherme: gerar um HEP real em Academia e outro em Casa para o mesmo paciente e comparar; geração real e menu não exercitados (sem sessão no ambiente). Não publicado; a função já vale no app publicado.
+- [ ] A biblioteca não tem campo de equipamento: o filtro lê o nome do exercício. Um campo próprio seria mais seguro para exercícios novos.
+
 ## Laudo do profissional/clínica reorganizado (10/12, 16h31)
 - [x] Novo modelo: página 1 em sumário, anamnese na página 2, ADM em tabela única adaptativa, impressão clínica em texto corrido com seções, termo neutro e assinatura com CREFITO sempre junto do conteúdo; rodapé por emissor; cor #2B9681.
 - [x] Impressão clínica passa a sair em seções, recebe o sexo do paciente e não cita a sigla do método (função publicada; vale para novas gerações).
