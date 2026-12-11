@@ -83,7 +83,7 @@ const PatientLandingCinematic = () => {
   useEffect(() => {
     setSeo({
       title: "Autoavaliação de dor online e gratuita | Aliv.iA",
-      description: "Perguntas guiadas sobre a sua dor, sinais de alerta antes de tudo e uma hipótese clínica preliminar. A básica é gratuita e leva cerca de 15 minutos.",
+      description: "Perguntas guiadas sobre a sua dor, quando procurar ajuda e um resumo organizado do seu relato. A básica é gratuita e leva cerca de 15 minutos.",
       url: "https://aliviawebapp.com.br/para-pacientes",
       type: "website",
     });
@@ -91,10 +91,10 @@ const PatientLandingCinematic = () => {
     setPatientHealthJsonLd("https://aliviawebapp.com.br/para-pacientes");
     setFAQPageJsonLd([
       { question: "Como avaliar minha dor nas costas ou lombar online?", answer: "Na autoavaliação do Aliv.iA você marca a dor no mapa do corpo, responde perguntas guiadas e testes simples de movimento. Em cerca de 15 minutos recebe uma orientação inicial e um relatório para levar ao fisioterapeuta. Não substitui a consulta." },
-      { question: "Quando a dor lombar ou ciática exige atendimento urgente?", answer: "Procure atendimento imediato se houver perda de força progressiva na perna, alteração no controle da urina ou fezes, dormência na região íntima, febre, perda de peso sem explicação ou dor após trauma forte. A autoavaliação rastreia esses sinais de alerta antes de qualquer orientação." },
+      { question: "Quando a dor lombar ou ciática exige atendimento urgente?", answer: "Procure atendimento imediato se houver perda de força progressiva na perna, alteração no controle da urina ou fezes, dormência na região íntima, febre, perda de peso sem explicação ou dor após trauma forte. A autoavaliação pergunta sobre esses sinais de alerta antes de qualquer orientação." },
       { question: "A autoavaliação serve para dor no pescoço, ombro, joelho, quadril ou pé?", answer: "Sim. Ela cobre as queixas musculoesqueléticas mais comuns: lombar, ciático, cervical, torácica, ombro, quadril, joelho, punho e mão, fascite plantar e dor crônica." },
       { question: "Como saber se preciso de fisioterapia?", answer: "Se a dor limita movimentos do dia a dia, volta com frequência ou dura mais de algumas semanas, a fisioterapia costuma ajudar. A autoavaliação organiza seus sintomas e mostra quando procurar um fisioterapeuta." },
-      { question: "A autoavaliação é gratuita?", answer: "Existe uma avaliação básica gratuita e uma avaliação completa paga, com relatório detalhado e plano de cuidados inicial." },
+      { question: "A autoavaliação é gratuita?", answer: "Existe uma avaliação básica gratuita e uma avaliação completa paga, com relatório detalhado e orientações gerais de cuidado." },
     ]);
   }, []);
 
@@ -232,7 +232,7 @@ const PatientLandingCinematic = () => {
           </Link>
         </div>
         <SelfAssessmentDisclaimerSection />
-        <BrandMarquee />
+        <BrandMarquee audience="patient" />
         <PatientStatement />
         <PatientJourneyShowcase />
         <Reveal><HighlightsSection /></Reveal>

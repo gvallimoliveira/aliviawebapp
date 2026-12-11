@@ -5,9 +5,10 @@ import { useLanguage } from "@/contexts/LanguageContext";
  * Pure CSS transform animation (no JS per frame) and paused for
  * reduced-motion users.
  */
-const BrandMarquee = () => {
+const BrandMarquee = ({ audience }: { audience?: "patient" }) => {
   const { t } = useLanguage();
-  const items = [1, 2, 3, 4, 5].map((n) => t(`cine.marquee.${n}`));
+  // A página do paciente usa linguagem educativa própria nos itens 2 e 4.
+  const items = [1, 2, 3, 4, 5].map((n) => t(audience === "patient" && (n === 2 || n === 4) ? `cine.marquee.patient.${n}` : `cine.marquee.${n}`));
   const loop = [...items, ...items];
 
   return (

@@ -23,14 +23,14 @@ const SelfAssessmentDisclaimerSection = () => {
         t("selfassess.item1.title") || "Preenchimento feito por você",
       desc:
         t("selfassess.item1.desc") ||
-        "Todas as respostas são fornecidas pelo próprio usuário. A precisão do resultado depende diretamente da honestidade e clareza das informações preenchidas.",
+        "Todas as respostas são fornecidas pelo próprio usuário. O resumo reflete as informações que você preencher; quanto mais claras, mais útil ele será para o seu profissional.",
     },
     {
       icon: Info,
       title: t("selfassess.item2.title") || "Guiado por método clínico",
       desc:
         t("selfassess.item2.desc") ||
-        "O processo é orientado por um método de raciocínio clínico baseado em evidência, formulado por fisioterapeuta especialista. O sistema apresenta hipóteses e orientações educacionais — não um diagnóstico médico.",
+        "O processo é orientado por um método de raciocínio clínico baseado em evidência, formulado por fisioterapeuta especialista. O sistema apresenta informações educativas e um resumo do seu relato — não um diagnóstico.",
     },
     {
       icon: FileText,
@@ -38,7 +38,7 @@ const SelfAssessmentDisclaimerSection = () => {
         t("selfassess.item3.title") || "Não substitui consulta presencial",
       desc:
         t("selfassess.item3.desc") ||
-        "A autoavaliação é uma ferramenta de triagem e educação em saúde. Ela não substitui consulta médica ou fisioterapêutica presencial, não estabelece relação clínica profissional-paciente e não deve ser usada em situações de emergência.",
+        "A autoavaliação é uma ferramenta de educação em saúde e organização do seu relato. Ela não substitui consulta médica ou fisioterapêutica presencial, não estabelece relação clínica profissional-paciente e não deve ser usada em situações de emergência.",
     },
   ];
 

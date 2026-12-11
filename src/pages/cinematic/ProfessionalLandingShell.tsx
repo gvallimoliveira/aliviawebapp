@@ -16,10 +16,10 @@ const ProfessionalLandingShell = () => {
   useEffect(() => {
     setSeo({
       title: "Prontuário eletrônico com IA para fisioterapeutas | Aliv.iA",
-      description: "Pré-avaliação por link, avaliação guiada, hipóteses e programa de exercícios no mesmo prontuário. A decisão clínica é sua. PRO com 7 dias de teste.",
+      description: "Pré-avaliação por link, avaliação guiada, raciocínio organizado e exercícios no mesmo prontuário. A decisão clínica é sua. PRO com 7 dias de teste.",
       url: "https://aliviawebapp.com.br/profissionais", type: "website",
     });
-    setSoftwareJsonLd({ name: "Aliv.iA PRO", url: "https://aliviawebapp.com.br/profissionais", description: "Prontuário eletrônico e raciocínio clínico com IA especializada em fisioterapia para fisioterapeutas autônomos.", audience: "Fisioterapeutas autônomos", features: ["Pré-avaliação online", "Questionários validados", "Triagem de sinais de alerta", "STEPS e D.I.F.I.", "Programa de exercícios por link", "Painel do paciente", "Reavaliação comparativa", "Agenda"] });
+    setSoftwareJsonLd({ name: "Aliv.iA PRO", url: "https://aliviawebapp.com.br/profissionais", description: "Prontuário eletrônico e raciocínio clínico com IA especializada em fisioterapia para fisioterapeutas autônomos.", audience: "Fisioterapeutas autônomos", features: ["Pré-avaliação online", "Questionários validados", "Checklist de sinais de alerta", "STEPS e D.I.F.I.", "Programa de exercícios por link", "Painel do paciente", "Reavaliação comparativa", "Agenda"] });
     setOrganizationJsonLd();
     setFAQPageJsonLd(journeyFaq(language));
   }, [language]);

@@ -76,3 +76,4 @@
 - PRO trial: pro_trial_ends_at caps AI credits at 5 (always blocks).
 - AI clinical texts append `_shared/cif-reasoning.ts` (CIF ↔ D.I.F.I ↔ STEPS relational guide) to every reasoning prompt; the INSS report template uses CIF sections; codes only when data exists, never invented.
 - Public pages are static files per route (`plugins/staticPagesPlugin.ts`, `seo/`); read `plugins/AGENTS.md` before touching public routes, SEO titles, prices in metadata or `index.html` head.
+- Public copy on `/`, `/para-pacientes` and `/profissionais` (visible text, meta, JSON-LD, pt/en/es) follows the regulatory vocabulary in memory `constraints/public-language-samd.md`; patient-only variants get their own keys (e.g. `BrandMarquee audience="patient"`) so shared landings and in-app screens keep their wording until legal review.
