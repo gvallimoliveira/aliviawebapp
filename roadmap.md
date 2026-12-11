@@ -680,6 +680,8 @@
 ## Linguagem e cautela ANVISA (11/12/2026)
 - [x] Páginas públicas: /, /para-pacientes, /profissionais, /clinica, /academico, llms.txt, llms-full.txt e dados estruturados sem tipos médicos.
 - [x] Telas do paciente no app (autoavaliação, resultado, compra, painel): resumo do relato, perguntas de segurança, roteiro de cuidados.
-- [ ] Aguardam parecer jurídico: telas do profissional/clínica, PDFs (inclusive o do paciente), e-mails, termos, ajuda e instruções da IA.
-- [ ] Sobras em telas do paciente: selo do mecanismo de dor ("Confiança da triagem", "provável"), texto de compartilhamento por WhatsApp ("Hipótese:") e o próprio texto escrito pela IA.
+- [x] PDF da autoavaliação, selo do mecanismo de dor, mensagem de WhatsApp do paciente, ajuda do paciente, Termos, Privacidade e 9 frases em 4 artigos do blog (alteração do blog já vale no site publicado).
+- [ ] Aguardam parecer jurídico: telas e PDFs do profissional/clínica, ajuda do profissional/clínica/acadêmico, e-mails e instruções da IA (o texto que a IA escreve ao paciente não mudou).
+- [ ] Termos e Privacidade mudaram de texto sem nova versão/data: decidir com o jurídico.
+- [ ] Blog: versão em inglês de um artigo e artigo não publicado de pós-operatório seguem com os termos antigos.
 - [ ] Conferir em conta real: tela de resultado e roteiro do Premium; inglês e espanhol na tela.

@@ -52,6 +52,12 @@ const T = {
   source: { pt: "Origem", en: "Source", es: "Origen" },
   rules: { pt: "regras clínicas", en: "clinical rules", es: "reglas clínicas" },
   ai: { pt: "refinado pela IA", en: "AI-refined", es: "refinado por IA" },
+  confidenceLay: { pt: "Consistência das respostas", en: "Answer consistency", es: "Consistencia de las respuestas" },
+  noteLay: {
+    pt: "Leitura educativa a partir das suas respostas. Complementa o resumo — não é um diagnóstico.",
+    en: "Educational reading based on your answers. It complements the summary — it is not a diagnosis.",
+    es: "Lectura educativa a partir de tus respuestas. Complementa el resumen — no es un diagnóstico.",
+  },
   note: {
     pt: "Complementa a hipótese clínica preliminar — não a substitui.",
     en: "Complements the preliminary clinical hypothesis — does not replace it.",
@@ -109,7 +115,7 @@ const PainMechanismBadge = ({
         <div className="flex items-center gap-2">
           <Badge variant="outline" className={`text-[10px] ${getMechanismTokenClass(parsed.mechanism)}`}>{label}</Badge>
           <span className="text-muted-foreground">
-            {T.confidence[language]}: {confidenceLabel}
+            {(lay ? T.confidenceLay : T.confidence)[language]}: {confidenceLabel}
           </span>
         </div>
         <p className="leading-relaxed text-foreground">{explanation}</p>
@@ -138,7 +144,7 @@ const PainMechanismBadge = ({
             </p>
           )}
         </div>
-        <p className="border-t border-border pt-2 text-[10px] text-muted-foreground">{T.note[language]}</p>
+        <p className="border-t border-border pt-2 text-[10px] text-muted-foreground">{(lay ? T.noteLay : T.note)[language]}</p>
       </PopoverContent>
     </Popover>
   );

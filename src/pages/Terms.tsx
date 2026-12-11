@@ -50,7 +50,7 @@ const Terms = () => {
           <Section title="2. Natureza do serviço e limites clínicos">
             <p>
               A Aliv.iA é um <strong>sistema de apoio ao raciocínio clínico musculoesquelético</strong>. Os
-              resultados gerados — hipóteses, planos de tratamento, exercícios domiciliares e resumos — são{" "}
+              resultados gerados — resumos, sugestões de apoio ao raciocínio, roteiros de cuidados e exercícios domiciliares — são{" "}
               <strong>sugestões</strong> e não constituem diagnóstico médico, prescrição ou substituto de
               avaliação presencial por profissional habilitado.
             </p>

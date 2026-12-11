@@ -57,7 +57,7 @@ const PrivacyPolicy = () => {
           <Section title="2. Quais dados tratamos">
             <ul className="list-disc pl-5 space-y-1">
               <li><strong>Cadastro:</strong> nome, e-mail, telefone, CPF/CNPJ (quando informado), CREFITO, cidade/estado, dados de instituição para contas acadêmicas.</li>
-              <li><strong>Dados de saúde (dados sensíveis, art. 11 da LGPD):</strong> queixas, mapa de dor, respostas de anamnese e questionários validados, testes funcionais, hipóteses e planos de tratamento, notas de sessão, diário de dor, fotos e documentos enviados pelo profissional.</li>
+              <li><strong>Dados de saúde (dados sensíveis, art. 11 da LGPD):</strong> queixas, mapa de dor, respostas de anamnese e questionários validados, testes funcionais, resumos e sugestões gerados pelo sistema, conclusões e planos registrados pelo profissional, notas de sessão, diário de dor, fotos e documentos enviados pelo profissional.</li>
               <li><strong>Uso da plataforma:</strong> registros técnicos de acesso, erros da aplicação, contadores de uso de recursos de IA.</li>
               <li><strong>Pagamento:</strong> identificadores de assinatura e transação. <strong>Não armazenamos dados de cartão</strong> — o processamento é feito integralmente pela Stripe.</li>
             </ul>
@@ -75,8 +75,8 @@ const PrivacyPolicy = () => {
 
           <Section title="4. Uso de inteligência artificial">
             <p>
-              A Aliv.iA usa modelos de IA para apoiar o raciocínio clínico, gerar hipóteses, planos de
-              exercícios e transcrever notas de voz. Antes do envio aos modelos, aplicamos{" "}
+              A Aliv.iA usa modelos de IA para apoiar o raciocínio clínico, organizar e resumir as informações
+              da avaliação, sugerir exercícios e transcrever notas de voz. Antes do envio aos modelos, aplicamos{" "}
               <strong>minimização e pseudonimização</strong>: nome completo, e-mail, telefone, CPF e endereço
               são removidos ou substituídos por iniciais e identificador curto, e textos livres passam por
               limpeza automática de CPF, telefone e e-mail.

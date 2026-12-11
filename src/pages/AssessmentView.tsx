@@ -380,7 +380,7 @@ const AssessmentView = () => {
       const origin = getPublicOrigin();
       const pdfLine = pdfUrl ? `\n\n📄 ${isPt ? "Relatório em PDF" : "PDF Report"}:\n${pdfUrl}` : "";
       const displayHypothesis = finalHypothesis || assessment.diagnosis.hypothesis;
-      const text = `🩺 *Aliv.iA — ${isPt ? "Relatório de Avaliação" : "Assessment Report"}*\n\n📋 *${isPt ? "Hipótese" : "Hypothesis"}:* ${displayHypothesis}${pdfLine}\n\n💡 ${origin}`;
+      const text = `🩺 *Aliv.iA — ${isPt ? "Relatório de Avaliação" : "Assessment Report"}*\n\n📋 *${isProfessionalView ? (isPt ? "Hipótese" : "Hypothesis") : (isPt ? "Resumo" : "Summary")}:* ${displayHypothesis}${pdfLine}\n\n💡 ${origin}`;
       await shareTextOrOpenWhatsApp(text, "Aliv.iA");
     } catch {
       toast({ title: isPt ? "Erro ao compartilhar" : "Error sharing", variant: "destructive" });

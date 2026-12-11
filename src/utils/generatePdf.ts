@@ -2579,7 +2579,7 @@ export async function generateBasicReportPdfBlob(options: BasicReportOptions): P
 
 
   // Diagnosis section
-  y = renderSectionTitle(doc, y, isPt ? "Hipótese Preliminar" : "Preliminary Hypothesis", COLORS.primary);
+  y = renderSectionTitle(doc, y, isPt ? "Resumo do seu relato" : "Summary of your report", COLORS.primary);
 
   // Hypothesis card — RIGID layout (measure with the SAME font used to render)
   y = drawTextCard(doc, y, options.finalHypothesis?.trim() || options.diagnosis.hypothesis, {
@@ -2616,6 +2616,7 @@ export async function generateBasicReportPdfBlob(options: BasicReportOptions): P
     (options.diagnosis as any)?.pain_mechanism ?? (options as any).painMechanism,
     (options as any).painExtent ?? null,
     isPt,
+    !options.responsibleProfessional || !!options.responsibleProfessional.platformResponsible,
   );
 
   // ── Pain Score (VAS) — uses shared renderer ──
@@ -2653,7 +2654,7 @@ export async function generateBasicReportPdfBlob(options: BasicReportOptions): P
     "+ Explicacao clinica detalhada do seu quadro",
     "+ Raciocinio clinico baseado em evidencias cientificas",
     "+ Recomendacoes personalizadas para o seu caso",
-    "+ Plano de tratamento completo em 3 fases progressivas",
+    "+ Roteiro de cuidados e exercicios em 3 fases progressivas",
     "+ Exercicios com series, repeticoes e progressao",
   ];
   const bulletsEn = [
@@ -2783,7 +2784,14 @@ async function renderTreatmentPlanSection(doc: jsPDF, y: number, treatmentPlan: 
     doc.setLineWidth(0.3);
     doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
     y += 8;
-    y = renderSectionTitle(doc, y, isPt ? "Plano de Tratamento" : "Treatment Plan", COLORS.primary);
+    const selfGuide = !responsibleProfessional || !!responsibleProfessional.platformResponsible;
+    y = renderSectionTitle(
+      doc, y,
+      selfGuide
+        ? (isPt ? "Roteiro de cuidados e exercícios" : "Care and exercise guide")
+        : (isPt ? "Plano de Tratamento" : "Treatment Plan"),
+      COLORS.primary,
+    );
 
     // Autoavaliação do paciente: regra de parada fixa da plataforma e um único
     // destino de vídeo por exercício, no endereço curto próprio. O fluxo do
@@ -3206,7 +3214,15 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
 
 
   // ── Diagnosis Section (FIRST after patient info) ──
-  y = renderSectionTitle(doc, y, isPt ? "Hipótese Preliminar" : "Preliminary Hypothesis", COLORS.primary, 30);
+  // Autoavaliação pura (sem emissor profissional): rótulo de cautela regulatória.
+  const patientSelfReport = !responsibleProfessional || !!responsibleProfessional.platformResponsible;
+  y = renderSectionTitle(
+    doc, y,
+    patientSelfReport
+      ? (isPt ? "Resumo do seu relato" : "Summary of your report")
+      : (isPt ? "Hipótese Preliminar" : "Preliminary Hypothesis"),
+    COLORS.primary, 30,
+  );
 
   // Hypothesis card — RIGID
   y = drawTextCard(doc, y, finalHypothesis?.trim() || diagnosis.hypothesis, {
@@ -3327,6 +3343,7 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
     (diagnosis as any)?.pain_mechanism ?? painMechanism,
     painExtent ?? null,
     isPt,
+    !responsibleProfessional || !!responsibleProfessional.platformResponsible,
   );
 
   // ── Additional External Info (from external assessment upload) ──
@@ -3409,11 +3426,11 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
   doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
   y += 6;
 
-  const isSelfAssessment = !responsibleProfessional;
+  const isSelfAssessment = !responsibleProfessional || !!responsibleProfessional.platformResponsible;
   const disclaimerText = isSelfAssessment
     ? (isPt
-        ? "AUTOAVALIAÇÃO — Este relatório foi gerado a partir de uma autoavaliação preenchida pelo próprio usuário, processada por sistema de inteligência artificial baseado em método clínico. As hipóteses e sugestões NÃO constituem diagnóstico médico nem substituem consulta presencial. Devem ser validadas por um profissional habilitado antes de serem seguidas. Em caso de dor intensa, piora dos sintomas, trauma recente ou qualquer emergência, procure atendimento imediato ou ligue 192 (SAMU)."
-        : "SELF-ASSESSMENT — This report was generated from a self-assessment completed by the user, processed by an artificial intelligence system based on a clinical method. The hypotheses and suggestions do NOT constitute a medical diagnosis and do not replace an in-person consultation. They must be validated by a qualified professional before being followed. In case of severe pain, worsening symptoms, recent trauma, or any emergency, seek immediate care or call your local emergency number (192 in Brazil — SAMU).")
+        ? "AUTOAVALIAÇÃO — Este relatório foi gerado a partir de uma autoavaliação preenchida pelo próprio usuário, processada por sistema de inteligência artificial baseado em método clínico. O resumo e as orientações têm caráter educativo: NÃO constituem diagnóstico médico nem substituem consulta presencial. Devem ser validados por um profissional habilitado antes de serem seguidas. Em caso de dor intensa, piora dos sintomas, trauma recente ou qualquer emergência, procure atendimento imediato ou ligue 192 (SAMU)."
+        : "SELF-ASSESSMENT — This report was generated from a self-assessment completed by the user, processed by an artificial intelligence system based on a clinical method. The summary and guidance are educational: they do NOT constitute a medical diagnosis and do not replace an in-person consultation. They must be validated by a qualified professional before being followed. In case of severe pain, worsening symptoms, recent trauma, or any emergency, seek immediate care or call your local emergency number (192 in Brazil — SAMU).")
     : (isPt
         ? "Este relatório foi gerado por um sistema de inteligência artificial e tem caráter exclusivamente informativo e educacional. Ele NÃO substitui uma consulta médica, avaliação fisioterapêutica presencial ou qualquer outro atendimento profissional de saúde. As hipóteses clínicas preliminares e sugestões de conduta apresentadas devem ser validadas por um profissional habilitado antes de serem seguidas. Em caso de dor intensa, piora dos sintomas ou qualquer emergência, procure atendimento médico imediatamente."
         : "This report was generated by an artificial intelligence system and is for informational and educational purposes only. It does NOT replace a medical consultation, in-person physiotherapy assessment, or any other professional healthcare. The diagnostic hypotheses and treatment suggestions presented must be validated by a qualified professional before being followed. In case of severe pain, worsening symptoms, or any emergency, seek medical attention immediately.");
@@ -3531,6 +3548,7 @@ function renderPainMechanismBlock(
   mechanismRaw: unknown,
   painExtent: number | null | undefined,
   isPt: boolean,
+  patientSelf: boolean = false,
 ): number {
   const parsed = parseStoredMechanism(mechanismRaw);
   if (!parsed || parsed.mechanism === "unknown") return y;
@@ -3553,7 +3571,7 @@ function renderPainMechanismBlock(
       ? (isPt ? "sensibilização central provável" : "central sensitization likely")
       : null,
     typeof parsed.csi_score === "number" ? `CSI: ${parsed.csi_score}` : null,
-    `${isPt ? "confiança da triagem" : "screening confidence"}: ${confMap[parsed.confidence] || parsed.confidence}`,
+    `${patientSelf ? (isPt ? "consistência das respostas" : "answer consistency") : (isPt ? "confiança da triagem" : "screening confidence")}: ${confMap[parsed.confidence] || parsed.confidence}`,
     typeof painExtent === "number"
       ? `${isPt ? "extensão da dor" : "pain extent"}: ~${painExtent}% ${isPt ? "da superfície corporal" : "of body surface"}`
       : null,
@@ -3575,11 +3593,15 @@ function renderPainMechanismBlock(
     explanation,
     technical && technical !== explanation ? `\n${technical}` : null,
     criteriaLabels.length
-      ? `\n${isPt ? "Critérios marcados na triagem" : "Criteria marked in screening"}:\n${criteriaLabels.join("\n")}`
+      ? `\n${patientSelf ? (isPt ? "Itens marcados nas respostas" : "Items marked in the answers") : (isPt ? "Critérios marcados na triagem" : "Criteria marked in screening")}:\n${criteriaLabels.join("\n")}`
       : null,
-    `\n${isPt
-      ? "Classificação por critérios clínicos (Kosek 2021 / Finnerup 2016). Complementa a hipótese clínica preliminar — não a substitui."
-      : "Classification based on clinical criteria (Kosek 2021 / Finnerup 2016). Complements the diagnostic hypothesis — does not replace it."}`,
+    `\n${patientSelf
+      ? (isPt
+        ? "Leitura educativa a partir das suas respostas (critérios de Kosek 2021 / Finnerup 2016). Complementa o resumo — não o substitui nem é um diagnóstico."
+        : "Educational reading based on your answers (Kosek 2021 / Finnerup 2016 criteria). It complements the summary — it does not replace it and is not a diagnosis.")
+      : (isPt
+        ? "Classificação por critérios clínicos (Kosek 2021 / Finnerup 2016). Complementa a hipótese clínica preliminar — não a substitui."
+        : "Classification based on clinical criteria (Kosek 2021 / Finnerup 2016). Complements the diagnostic hypothesis — does not replace it.")}`,
   ].filter(Boolean).join("\n");
 
   const cardOpts: TextCardOptions = {
