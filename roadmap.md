@@ -1,5 +1,13 @@
 # Roadmap
 
+## Modelos privados de avaliação (12/12/2026)
+- [x] Tabelas e regras de acesso só do dono; recurso liberado só para gvallimoliveira@gmail.com; ficha cadastrada como dado, fora do git.
+- [x] Renderizador genérico (texto, número com unidade, data, escolha única, múltipla, sim/não com detalhe, escala, grade linhas × colunas com média, anexo, calculado), bloco no prontuário, PDF próprio e IA opcional por avaliação em painel separado.
+- [x] Isolamento conferido com outra conta autenticada e sem login: nada listado, alterado ou criado; função de IA responde "não encontrado".
+- [ ] Percurso como dono (criar, salvar, reabrir, IA desligada e ligada, PDF) e PDF de amostra da Marina Duarte.
+- [ ] Guilherme: conferir a prévia e o PDF antes de publicar. Não publicado; a função de IA já existe no servidor, mas só responde ao dono com o interruptor ligado.
+- [ ] Fora da fase 1: aproveitar dinamometria e inclinômetro dentro da ficha; tela para criar/editar modelos; etiqueta na lista de pacientes; página de Suporte (recurso de uma conta só).
+
 ## Cota da autoavaliação básica do administrador (11/12/2026)
 - [x] Isentar somente administradores autenticados, mantendo reservas e cota dos pacientes; sem alterar questionários ou outros limites.
 - [x] Dez testes passaram e a definição foi confirmada no Lovable Cloud; compilação sem erros.

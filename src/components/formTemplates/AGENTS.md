@@ -1,0 +1,5 @@
+# Private form templates
+- A form's content (questions, sections, labels, template name, badge, PDF title) is data in `private_assessment_templates.schema`, never in git: seed or change it with the data tool, and keep every file, test and migration free of any label of a stored form, because the partner's form is confidential.
+- The engine (`supabase/functions/_shared/formTemplate.ts`, re-exported by `src/lib/formTemplate.ts`) knows field types only; screen, PDF (`src/utils/formTemplateReport.ts`, same kit and closing anchor as the professional report) and the suggestions function read answers through `fieldEntry`/`filledSections`, so empty fields never print and the three never disagree.
+- Access is owner-only RLS plus `can_use_private_templates` (service-only `private_template_access`); `PatientFormTemplatesSection` renders nothing for other accounts. Never add these rows to lists, metrics, exports, the Agent, patient views or share links.
+- AI is per assessment, off by default, and runs only on the owner's click; it shows in `FormTemplateInsightsPanel`, never writes into a field, and the PDF never mentions AI.

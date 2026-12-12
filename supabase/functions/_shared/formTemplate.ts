@@ -164,7 +164,7 @@ export function fieldEntry(field: TemplateField, responses: TemplateResponses, c
   const short = (value: string): FieldEntry | null => (value || detail ? { field, label, kind: "short", value, detail } : null);
 
   switch (field.type) {
-    case "text": return short(text(raw));
+    case "text": return short(withUnit(text(raw), field.unit));
     case "textarea": { const v = text(raw); return v ? { field, label, kind: "long", value: v } : null; }
     case "number":
     case "scale": {
