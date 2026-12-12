@@ -1747,8 +1747,12 @@ export default function PatientDetailView(props: any) {
 
 
       {/* Private form templates: renders nothing unless the signed-in account owns one. */}
-      {!isDemo && !readOnly && patient?.patientRecord?.id && (
-        <PatientFormTemplatesSection patientId={patient.patientRecord.id} patient={patient.patientRecord} lang={language === "pt" ? "pt" : language === "es" ? "es" : "en"} />
+      {!isDemo && !readOnly && (
+        <PatientFormTemplatesSection
+          patientKey={`${clinicId ?? professionalId ?? ""}:${patient?.patientRecord?.id ?? patient?.groupKey ?? patient?.email ?? patient?.name ?? ""}`}
+          resolvePatient={() => fetchPatientRow(patient?.patientRecord?.id)}
+          lang={language === "pt" ? "pt" : language === "es" ? "es" : "en"}
+        />
       )}
 
       {/* Histórico detalhado — notas privadas por avaliação (Extra A: título renomeado) — colapsável (fechado por padrão para reduzir muro de texto) */}

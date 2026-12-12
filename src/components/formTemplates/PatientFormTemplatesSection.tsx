@@ -20,9 +20,12 @@ type Lang = "pt" | "en" | "es";
 const tr = (lang: Lang, pt: string, en: string, es: string) => (lang === "pt" ? pt : lang === "es" ? es : en);
 const PREVIEW = 4;
 
+interface PatientRow { id: string; full_name?: string | null; sex?: string | null; birth_date?: string | null }
 interface Props {
-  patientId: string;
-  patient: { full_name?: string | null; sex?: string | null; birth_date?: string | null };
+  /** Identifies the open record (scope + patient), so the lookup below is cached per record. */
+  patientKey: string;
+  /** Finds the patient's registration inside the current care scope; only called for an account that has templates. */
+  resolvePatient: () => Promise<PatientRow | null>;
   lang: Lang;
 }
 
@@ -30,7 +33,7 @@ interface Props {
  * Assessments filled with the signed-in user's private form templates, inside the patient record.
  * Renders nothing for an account without the feature or without templates: the database returns no row to them.
  */
-export default function PatientFormTemplatesSection({ patientId, patient, lang }: Props) {
+export default function PatientFormTemplatesSection({ patientKey, resolvePatient, lang }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -43,10 +46,14 @@ export default function PatientFormTemplatesSection({ patientId, patient, lang }
 
   const access = useQuery({ queryKey: ["form-templates", "access", user?.id], queryFn: canUseFormTemplates, enabled: !!user?.id, staleTime: Infinity });
   const templates = useQuery({ queryKey: ["form-templates", "list", user?.id], queryFn: listFormTemplates, enabled: access.data === true, staleTime: 5 * 60_000 });
+  const ready = access.data === true && !!templates.data?.length;
+  const record = useQuery({ queryKey: ["form-templates", "patient", user?.id, patientKey], queryFn: resolvePatient, enabled: ready, staleTime: 60_000 });
+  const patientId = record.data?.id || null;
   const listKey = ["form-templates", "assessments", user?.id, patientId];
-  const assessments = useQuery({ queryKey: listKey, queryFn: () => listFormTemplateAssessments(patientId), enabled: access.data === true && !!templates.data?.length });
+  const assessments = useQuery({ queryKey: listKey, queryFn: () => listFormTemplateAssessments(patientId!), enabled: ready && !!patientId });
 
-  if (access.data !== true || !templates.data?.length) return null;
+  if (!ready || !templates.data) return null;
+  const patient: Omit<PatientRow, "id"> = record.data || {};
   const patientName = patient.full_name?.trim() || tr(lang, "Paciente", "Patient", "Paciente");
   const byId = new Map(templates.data.map((t) => [t.id, t]));
   const rows = (assessments.data || []).filter((a) => byId.has(a.template_id));
@@ -54,6 +61,7 @@ export default function PatientFormTemplatesSection({ patientId, patient, lang }
   const refresh = () => queryClient.invalidateQueries({ queryKey: listKey });
 
   const start = async (template: FormTemplate) => {
+    if (!patientId) return;
     setBusy(`new:${template.id}`);
     try {
       const assessment = await createFormTemplateAssessment({ templateId: template.id, patientId, assessmentDate: localISODate(), responses: prefillFromPatient(template.schema, {}, patient) });
@@ -100,7 +108,7 @@ export default function PatientFormTemplatesSection({ patientId, patient, lang }
     } finally { setBusy(null); }
   };
 
-  const creating = !!busy?.startsWith("new:");
+  const creating = !!busy?.startsWith("new:") || !patientId;
   return (
     <section id="sec-modelos-privados" aria-label={tr(lang, "Avaliações com modelo privado", "Private template assessments", "Evaluaciones con modelo privado")} className="scroll-mt-24 rounded-xl border border-border bg-card p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -138,7 +146,7 @@ export default function PatientFormTemplatesSection({ patientId, patient, lang }
       </div>
 
       {rows.length === 0 ? (
-        <p className="pt-2 text-xs text-muted-foreground">{assessments.isLoading ? tr(lang, "Carregando…", "Loading…", "Cargando…") : tr(lang, "Nenhuma avaliação com modelo privado para este paciente.", "No private template assessment for this patient.", "Ninguna evaluación con modelo privado para este paciente.")}</p>
+        <p className="pt-2 text-xs text-muted-foreground">{record.isLoading || assessments.isLoading ? tr(lang, "Carregando…", "Loading…", "Cargando…") : !patientId ? tr(lang, "Este paciente ainda não tem cadastro. Complete o cadastro dele para usar um modelo privado.", "This patient has no registration yet. Complete it to use a private template.", "Este paciente aún no tiene registro. Complétalo para usar un modelo privado.") : tr(lang, "Nenhuma avaliação com modelo privado para este paciente.", "No private template assessment for this patient.", "Ninguna evaluación con modelo privado para este paciente.")}</p>
       ) : (
         <ul className={`mt-2 space-y-1.5 ${showAll ? "max-h-72 overflow-y-auto pr-1" : ""}`}>
           {visible.map((a) => {

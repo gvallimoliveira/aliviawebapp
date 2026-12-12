@@ -189,7 +189,7 @@ export default function FormTemplateAssessmentDialog({ open, onOpenChange, templ
   let lastGroup = "";
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) void close(); }}>
-      <DialogContent data-form-template-dialog className="flex h-[94dvh] w-[calc(100vw-1rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent data-form-template-dialog onOpenAutoFocus={(e) => e.preventDefault()} className="flex h-[94dvh] w-[calc(100vw-1rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="space-y-2 border-b border-border px-4 pb-3 pt-4 text-left sm:px-6">
           <div className="flex flex-wrap items-center gap-2 pr-8">
             <DialogTitle className="text-base">{template.document_title || template.name}</DialogTitle>

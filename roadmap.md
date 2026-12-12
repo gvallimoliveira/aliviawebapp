@@ -4,7 +4,8 @@
 - [x] Tabelas e regras de acesso só do dono; recurso liberado só para gvallimoliveira@gmail.com; ficha cadastrada como dado, fora do git.
 - [x] Renderizador genérico (texto, número com unidade, data, escolha única, múltipla, sim/não com detalhe, escala, grade linhas × colunas com média, anexo, calculado), bloco no prontuário, PDF próprio e IA opcional por avaliação em painel separado.
 - [x] Isolamento conferido com outra conta autenticada e sem login: nada listado, alterado ou criado; função de IA responde "não encontrado".
-- [ ] Percurso como dono (criar, salvar, reabrir, IA desligada e ligada, PDF) e PDF de amostra da Marina Duarte.
+- [x] Percurso como dono no navegador (conta gvallimoliveira, aprovada por ele): abrir a amostra da Marina, editar, salvar sozinho, recarregar, IA desligada (sem botão e sem chamada; função responde "desligada"), IA ligada (1 chamada, sugestões no painel, campo de conclusão intacto), PDF baixado sem menção a IA, nova avaliação preenchida pelo cadastro e excluída; 440 px sem rolagem lateral. 8 testes da regra.
+- [ ] A amostra da Marina ficou com a IA ligada e as sugestões salvas, para ele ver o painel. Logo do modelo, anexos e assinatura em imagem não exercitados.
 - [ ] Guilherme: conferir a prévia e o PDF antes de publicar. Não publicado; a função de IA já existe no servidor, mas só responde ao dono com o interruptor ligado.
 - [ ] Fora da fase 1: aproveitar dinamometria e inclinômetro dentro da ficha; tela para criar/editar modelos; etiqueta na lista de pacientes; página de Suporte (recurso de uma conta só).
 
