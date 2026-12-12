@@ -1,5 +1,11 @@
 # Roadmap
 
+## Troca de serviço replicada na Agenda (12/12/2026)
+- [x] Ao trocar o serviço de um card, a Agenda pergunta: só este, todos os próximos em aberto ou datas escolhidas; realizadas, faltas, cancelamentos e compromissos ficam intactos; "Voltar" não salva nada.
+- [x] 6 testes da regra; percurso na Agenda de demonstração em 1280 e 440 px (pergunta, voltar, trocar em todos, outro card já como Pilates, sem pergunta quando o serviço não muda); ajuda pt/en/es e da clínica.
+- [ ] Gravação em conta real (clínica e PRO autônomo) não exercitada: a demonstração não grava no servidor. Guilherme ou a clínica: trocar o serviço de um paciente com vários agendamentos e conferir.
+- [ ] Paciente agendado ora com e-mail, ora sem: os cards sem e-mail não são reconhecidos como o mesmo paciente. Não publicado.
+
 ## Modelos privados de avaliação (12/12/2026)
 - [x] Tabelas e regras de acesso só do dono; recurso liberado só para gvallimoliveira@gmail.com; ficha cadastrada como dado, fora do git.
 - [x] Renderizador genérico (texto, número com unidade, data, escolha única, múltipla, sim/não com detalhe, escala, grade linhas × colunas com média, anexo, calculado), bloco no prontuário, PDF próprio e IA opcional por avaliação em painel separado.

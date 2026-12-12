@@ -30,6 +30,8 @@ import {
   Loader2, Trash2, GripVertical, Upload, Check, Pencil,
 } from "lucide-react";
 import AgendaImportModal from "./AgendaImportModal";
+import ServiceSpreadDialog, { type ServiceSpreadRequest } from "./ServiceSpreadDialog";
+import { spreadCandidates, sameService, type SpreadRow } from "@/lib/appointmentServiceSpread";
 import AppointmentEditorDialog, { AppointmentEditorPayload, AppointmentEditorExtras, AptInput } from "./AppointmentEditorDialog";
 
 interface Appointment {
@@ -294,6 +296,10 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteScope, setDeleteScope] = useState<"one" | "following">("one");
   const [deleting, setDeleting] = useState(false);
+  // Service change on one card: ask whether the patient's other open cards follow it.
+  const [spreadRequest, setSpreadRequest] = useState<ServiceSpreadRequest | null>(null);
+  const spreadResolver = useRef<((ids: string[] | null) => void) | null>(null);
+  const appointmentsRef = useRef<Appointment[]>([]);
   const [batchConfirming, setBatchConfirming] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [knownPatients, setKnownPatients] = useState<KnownPatient[]>([]);
@@ -411,6 +417,7 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
   const rangeEnd = format(days[days.length - 1], "yyyy-MM-dd");
 
   const timeSlots = getTimeRange(appointments);
+  appointmentsRef.current = appointments;
   const requestGate = useRef(createLatestRequestGate());
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -679,6 +686,65 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
     });
   }, []);
 
+  /**
+   * When an edit changes the service, finds the same patient's other open cards in this care scope
+   * and asks which ones follow. Returns the chosen ids, or null when the user goes back to the editor.
+   */
+  const resolveServiceSpread = useCallback(async (
+    editId: string, payload: AppointmentEditorPayload, seriesRebuilt: boolean,
+  ): Promise<{ ids: string[] | null; unchecked?: boolean }> => {
+    const cols = "id, patient_name, patient_email, appointment_date, appointment_time, status, service_type, service_id, series_id";
+    const tbl = () => (supabase.from("professional_appointments" as any) as any);
+    const today = format(new Date(), "yyyy-MM-dd");
+    let before: SpreadRow | null = null;
+    let rows: SpreadRow[] = [];
+    let unchecked = false;
+    if (isSimulated) {
+      before = (appointmentsRef.current.find((a) => a.id === editId) as unknown as SpreadRow) || null;
+      rows = appointmentsRef.current as unknown as SpreadRow[];
+    } else {
+      const { data: saved, error: savedErr } = await tbl().select(cols).eq("id", editId).maybeSingle();
+      before = savedErr ? ((appointmentsRef.current.find((a) => a.id === editId) as unknown as SpreadRow) || null) : saved;
+      if (!before || sameService(before, payload) || before.service_type === "compromisso" || payload.service_type === "compromisso") return { ids: [] };
+      const email = (before.patient_email || "").trim();
+      let q = tbl().select(cols).eq("status", "scheduled").neq("id", editId)
+        .gte("appointment_date", format(addDays(new Date(), -30), "yyyy-MM-dd"))
+        .order("appointment_date", { ascending: true }).limit(400);
+      q = clinicId ? q.eq("clinic_id", clinicId) : q.eq("professional_id", professionalId).is("clinic_id", null);
+      q = email ? q.ilike("patient_email", email) : q.eq("patient_name", before.patient_name || "");
+      const { data, error } = await q;
+      if (error) unchecked = true;
+      rows = (data as SpreadRow[]) || [];
+    }
+    if (!before) return { ids: [] };
+    const cands = spreadCandidates({ before, after: payload, rows, today, seriesRebuiltAfter: seriesRebuilt ? payload.appointment_date : null });
+    if (!cands.length) return { ids: [], unchecked };
+    // Catalog names (inactive included) so each date shows the service it carries today.
+    const names = new Map<string, string>();
+    const svcIds = Array.from(new Set([before.service_id, payload.service_id, ...cands.map((c) => c.service_id)].filter(Boolean))) as string[];
+    if (svcIds.length && !isSimulated) {
+      const { data } = await (supabase.from("care_services" as any) as any).select("id, name").in("id", svcIds);
+      ((data as { id: string; name: string }[]) || []).forEach((s) => names.set(s.id, s.name));
+    }
+    const lang = language === "en" || language === "es" ? language : "pt";
+    const label = (r: { service_type?: string | null; service_id?: string | null }) =>
+      (r.service_id && names.get(r.service_id)) || SERVICE_TYPE_LABELS[r.service_type || "fisioterapia"]?.[lang] || r.service_type || "";
+    const ids = await new Promise<string[] | null>((resolve) => {
+      spreadResolver.current = resolve;
+      setSpreadRequest({
+        patientName: before!.patient_name || payload.patient_name,
+        fromLabel: label(before!), toLabel: label(payload),
+        candidates: cands.map((c) => ({ ...c, serviceLabel: label(c) })),
+      });
+    });
+    return { ids, unchecked };
+  }, [clinicId, professionalId, isSimulated, language]);
+  const closeSpread = (ids: string[] | null) => {
+    setSpreadRequest(null);
+    spreadResolver.current?.(ids);
+    spreadResolver.current = null;
+  };
+
   // ---- Mutations (called by child or local handlers) ----
   const handleSubmitAppointment = useCallback(async ({
     isEdit, editId, payload, extras,
@@ -690,9 +756,24 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
   }): Promise<boolean> => {
     try {
       const effectiveProfId = payload.professional_id;
+      let spreadIds: string[] = [];
+      let spreadUnchecked = false;
+      if (isEdit && editId) {
+        const asked = await resolveServiceSpread(editId, payload, !!extras.recurrence);
+        if (asked.ids === null) return false; // back to the editor, nothing saved
+        spreadIds = asked.ids;
+        spreadUnchecked = !!asked.unchecked;
+      }
+      const serviceOnly = { service_type: payload.service_type, service_id: payload.service_id ?? null };
+      const lang3 = language === "en" || language === "es" ? language : "pt";
       if (isSimulated) {
         if (isEdit && editId) {
-          setAppointments(prev => prev.map(a => a.id === editId ? { ...a, ...payload } : a));
+          setAppointments(prev => prev.map(a => a.id === editId ? { ...a, ...payload } : spreadIds.includes(a.id) ? { ...a, ...serviceOnly } : a));
+          if (spreadIds.length) {
+            toast({ title: { pt: `Serviço trocado neste e em mais ${spreadIds.length} agendamento(s)`, en: `Service changed here and on ${spreadIds.length} more appointment(s)`, es: `Servicio cambiado en esta y en ${spreadIds.length} cita(s) más` }[lang3] });
+            closeAppointmentModal();
+            return true;
+          }
         } else {
           const newApt: Appointment = { id: `sim-${Date.now()}`, ...payload, status: "scheduled", created_at: new Date().toISOString() };
           setAppointments(prev => [...prev, newApt]);
@@ -703,6 +784,7 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
       }
 
       let seriesToast: { title: string; description?: string; variant?: "destructive"; duration?: number } | null = null;
+      let spreadToast: typeof seriesToast = null;
       const isCommitmentPayload = payload.service_type === "compromisso";
       const trimmedEmail = (payload.patient_email || "").trim();
       const patientRow: any = {
@@ -717,8 +799,32 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
       else if (effectiveProfId) patientRow.professional_id = effectiveProfId;
 
       if (isEdit && editId) {
-        await (supabase.from("professional_appointments" as any) as any)
+        const { error: saveErr } = await (supabase.from("professional_appointments" as any) as any)
           .update(payload).eq("id", editId);
+        if (saveErr) throw saveErr;
+        if (spreadIds.length) {
+          // Only cards still open: a session realized meanwhile keeps the service it was delivered with.
+          const { data: changed, error: spreadErr } = await (supabase.from("professional_appointments" as any) as any)
+            .update(serviceOnly).in("id", spreadIds).eq("status", "scheduled").select("id");
+          const n = spreadErr ? 0 : ((changed as unknown[]) || []).length;
+          const missed = spreadIds.length - n;
+          spreadToast = {
+            title: n
+              ? { pt: `Serviço trocado neste e em mais ${n} agendamento(s)`, en: `Service changed here and on ${n} more appointment(s)`, es: `Servicio cambiado en esta y en ${n} cita(s) más` }[lang3]
+              : { pt: "Só este agendamento foi alterado", en: "Only this appointment was changed", es: "Solo se cambió esta cita" }[lang3],
+            description: missed
+              ? { pt: `${missed} agendamento(s) escolhido(s) não foram alterados. Confira na Agenda.`, en: `${missed} chosen appointment(s) were not changed. Check the schedule.`, es: `${missed} cita(s) elegida(s) no se cambiaron. Revise la Agenda.` }[lang3]
+              : undefined,
+            variant: missed ? "destructive" : undefined,
+            duration: missed ? 9000 : 4000,
+          };
+        } else if (spreadUnchecked) {
+          spreadToast = {
+            title: t("schedule.updated"),
+            description: { pt: "Não foi possível conferir os outros agendamentos deste paciente; só este foi alterado.", en: "The patient's other appointments could not be checked; only this one changed.", es: "No se pudieron revisar las otras citas del paciente; solo se cambió esta." }[lang3],
+            duration: 9000,
+          };
+        }
         const rule = extras.recurrence;
         if (rule) {
           const tbl = () => (supabase.from("professional_appointments" as any) as any);
@@ -811,7 +917,9 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
       }
 
       // The series summary is the last word: the generic confirmation used to replace it on screen.
-      toast(seriesToast ?? { title: isEdit ? t("schedule.updated") : t("schedule.created") });
+      // One toast shows at a time: the service summary joins the series one.
+      if (seriesToast && spreadToast) seriesToast.description = [spreadToast.title, spreadToast.description, seriesToast.description].filter(Boolean).join(" ");
+      toast(seriesToast ?? spreadToast ?? { title: isEdit ? t("schedule.updated") : t("schedule.created") });
       closeAppointmentModal();
       setKnownPatients((prev) => {
         if (trimmedEmail && !prev.find((p) => p.email === trimmedEmail)) {
@@ -825,7 +933,7 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
       toast({ title: t("schedule.error"), variant: "destructive" });
       return false;
     }
-  }, [clinicId, closeAppointmentModal, fetchAppointments, isSimulated, language, t, toast]);
+  }, [clinicId, closeAppointmentModal, fetchAppointments, isSimulated, language, resolveServiceSpread, t, toast]);
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -1400,6 +1508,8 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
           onEvolutionChanged={() => setEvolutionReloadTick((v) => v + 1)}
         />
       )}
+
+      {spreadRequest && <ServiceSpreadDialog request={spreadRequest} language={language} onResolve={closeSpread} />}
 
       {/* Delete confirmation */}
       <AlertDialog open={!!deleteId} onOpenChange={(open) => { if (!open) { setDeleteId(null); setDeleteScope("one"); } }}>
