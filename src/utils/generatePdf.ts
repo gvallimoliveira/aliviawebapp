@@ -21,6 +21,7 @@ import { ROM_KIND, STRENGTH_KIND } from "@/components/dashboard/patient-evolutio
 import { registerInterFonts } from "./fonts/registerInterFonts";
 import { tidyTypedText } from "@/lib/assessmentReportData";
 import { buildProfessionalAssessmentDoc, isProfessionalAssessmentReport, type ProfessionalReportKit } from "./professionalAssessmentReport";
+import { buildFormTemplateDoc, type FormTemplatePdfInput } from "./formTemplateReport";
 import { emptyStar, evaluateSpine, hasSpineContent, type MaigneAxis, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
 import { MAIGNE_CENTER, MAIGNE_ENDS, savedSpineExams } from "@/lib/spinePresentation";
 import {
@@ -2346,6 +2347,11 @@ function renderTestResultsSection(doc: jsPDF, y: number, testResults: any, isPt:
 
 
   return y;
+}
+
+/** PDF of an assessment filled with a form template (labels come from the template data; same kit as the professional report). */
+export async function generateFormTemplatePdfBlob(input: FormTemplatePdfInput): Promise<Blob> {
+  return (await buildFormTemplateDoc(input, professionalReportKit())).output("blob");
 }
 
 export async function generateAssessmentPdfBlob(options: PdfOptions): Promise<Blob> {

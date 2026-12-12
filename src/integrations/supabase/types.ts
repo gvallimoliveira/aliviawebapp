@@ -4408,6 +4408,120 @@ export type Database = {
           },
         ]
       }
+      private_assessment_templates: {
+        Row: {
+          badge_label: string | null
+          created_at: string
+          document_title: string | null
+          id: string
+          is_active: boolean
+          logo_path: string | null
+          name: string
+          owner_id: string
+          schema: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge_label?: string | null
+          created_at?: string
+          document_title?: string | null
+          id?: string
+          is_active?: boolean
+          logo_path?: string | null
+          name: string
+          owner_id?: string
+          schema?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          badge_label?: string | null
+          created_at?: string
+          document_title?: string | null
+          id?: string
+          is_active?: boolean
+          logo_path?: string | null
+          name?: string
+          owner_id?: string
+          schema?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      private_assessments: {
+        Row: {
+          ai_enabled: boolean
+          ai_generated_at: string | null
+          ai_suggestions: Json | null
+          assessment_date: string
+          created_at: string
+          id: string
+          owner_id: string
+          patient_id: string
+          responses: NonNullable<Json>
+          template_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_enabled?: boolean
+          ai_generated_at?: string | null
+          ai_suggestions?: Json | null
+          assessment_date: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          patient_id: string
+          responses?: NonNullable<Json>
+          template_id: string
+          updated_at?: string
+        }
+        Update: {
+          ai_enabled?: boolean
+          ai_generated_at?: string | null
+          ai_suggestions?: Json | null
+          assessment_date?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          patient_id?: string
+          responses?: NonNullable<Json>
+          template_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_assessments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_assessments_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "private_assessment_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      private_template_access: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       professional_addons: {
         Row: {
           addon_type: string
@@ -6621,6 +6735,10 @@ export type Database = {
         Returns: boolean
       }
       can_use_post_op_beta: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      can_use_private_templates: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }

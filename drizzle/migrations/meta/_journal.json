@@ -890,6 +890,13 @@
       "when": 1797031577674,
       "tag": "0126_basic_quota_authenticated_admin_exemption",
       "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1797034142531,
+      "tag": "0127_private_assessment_templates",
+      "breakpoints": true
     }
   ]
 }

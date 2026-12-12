@@ -26,6 +26,7 @@ import FinalHypothesisEditor from "../FinalHypothesisEditor";
 import PatientReleaseControl from "@/components/assessment/PatientReleaseControl";
 import PatientFilesSection from "../PatientFilesSection";
 import PhysioTechReportsSection from "./PhysioTechReportsSection";
+import PatientFormTemplatesSection from "@/components/formTemplates/PatientFormTemplatesSection";
 import PatientStrengthSection from "./PatientStrengthSection";
 import PatientRomSection from "./PatientRomSection";
 import { buildTimeline } from "@/lib/measurementHistory";
@@ -1744,6 +1745,11 @@ export default function PatientDetailView(props: any) {
 
 
 
+
+      {/* Private form templates: renders nothing unless the signed-in account owns one. */}
+      {!isDemo && !readOnly && patient?.patientRecord?.id && (
+        <PatientFormTemplatesSection patientId={patient.patientRecord.id} patient={patient.patientRecord} lang={language === "pt" ? "pt" : language === "es" ? "es" : "en"} />
+      )}
 
       {/* Histórico detalhado — notas privadas por avaliação (Extra A: título renomeado) — colapsável (fechado por padrão para reduzir muro de texto) */}
       <Separator className="opacity-40" />
