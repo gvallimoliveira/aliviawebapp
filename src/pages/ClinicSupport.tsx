@@ -110,7 +110,7 @@ const categories: ToolCategory[] = [
         key: "patients_home_layout",
         icon: Layers,
         title: "Tela de Pacientes reorganizada",
-        desc: "A lista de pacientes ocupa o centro. O link de avaliação da clínica é a barra junto ao título Pacientes (Padrão ou 60+, copiar e WhatsApp). No computador, a coluna lateral reúne as avaliações sem profissional atribuído, as Ferramentas e a Leitura da semana; no celular, as ferramentas ficam no menu ☰ e a leitura ao fim da lista. Para o fisioterapeuta da equipe, as avaliações a revisar aparecem no filtro Pendentes e na etiqueta Revisar; com Sim em pergunta de segurança, só podem ser marcadas como revisadas depois de abertas. A situação do plano e Instalar o aplicativo ficam no selo ao lado do nome.",
+        desc: "A lista de pacientes ocupa o centro. O link de pré-avaliação da clínica é uma barra em uma linha junto ao título Pacientes, com o endereço parcialmente visível (Padrão ou 60+, copiar e WhatsApp). No computador, a coluna lateral reúne as avaliações sem profissional atribuído, as Ferramentas e a Leitura da semana; no celular, as ferramentas ficam no menu ☰ e a leitura ao fim da lista. Para o fisioterapeuta da equipe, as avaliações a revisar aparecem no filtro Pendentes e na etiqueta Revisar; com Sim em pergunta de segurança, só podem ser marcadas como revisadas depois de abertas. A situação do plano e Instalar o aplicativo ficam no menu superior ☰, sem um segundo selo ao lado do nome.",
       },
       {
         key: "patient_files",

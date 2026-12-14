@@ -27,7 +27,7 @@ export const PRO_HOME = {
   readTitle: { pt: "Leitura da semana", en: "Read of the week", es: "Lectura de la semana" },
   readMinutes: { pt: "{m} min de leitura", en: "{m} min read", es: "{m} min de lectura" },
   dismiss: { pt: "Dispensar", en: "Dismiss", es: "Descartar" },
-  linkTitle: { pt: "Link de avaliação", en: "Assessment link", es: "Enlace de evaluación" },
+  linkTitle: { pt: "Pré-avaliação", en: "Pre-assessment", es: "Pre-evaluación" },
   linkTitleClinic: { pt: "Link de avaliação da clínica", en: "Clinic assessment link", es: "Enlace de evaluación de la clínica" },
   linkInfoClinic: {
     pt: "Compartilhe este link com pacientes da clínica. As avaliações ficarão visíveis para toda a equipe.",

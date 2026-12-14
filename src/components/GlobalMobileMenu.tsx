@@ -25,6 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import PhysioTechShortcut from "@/components/PhysioTechShortcut";
 import logoAlivia from "@/assets/logo-alivia.png";
 import AppVersionBadge from "@/components/AppVersionBadge";
+import PlanMenu from "@/components/dashboard/home/PlanMenu";
 import InstallAppDialog from "@/components/InstallAppDialog";
 import LanguageSelector from "@/components/LanguageSelector";
 import ClinicContextSelector from "@/components/dashboard/ClinicContextSelector";
@@ -289,6 +290,13 @@ const GlobalMobileMenu = () => {
             </button>
 
             {groupLabel(L.groupAccount)}
+            {user && careTools && <PlanMenu />}
+            {user && activeContext === "professional" && (
+              <button onClick={() => go("/professional/register")} className={itemCls}>
+                <UserCog className="h-4 w-4" />
+                {homeTri(PRO_HOME.editProfile, language)}
+              </button>
+            )}
             {user && (
               <button onClick={() => go("/conta")} className={itemCls}>
                 <UserCog className="h-4 w-4" />
@@ -303,7 +311,7 @@ const GlobalMobileMenu = () => {
               className={itemCls}
             >
               <Smartphone className="h-4 w-4" />
-              {L.install}
+              {careTools ? homeTri(PRO_HOME.installApp, language) : L.install}
             </button>
             <button
               onClick={() => {

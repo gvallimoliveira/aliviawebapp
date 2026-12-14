@@ -1,5 +1,11 @@
 # Roadmap
 
+## Clareza do link e menu superior (14/12/2026)
+- [x] Pré-avaliação em uma linha com endereço real abreviado; seletor compacto sem mudar destinos; referências 60+ no (i). Remover segundo PRO da saudação; plano, instalação e perfil no menu superior; ajuda pt/en/es.
+- [x] Clínica GV Fisio em 1280, 440 e 390 px: Padrão/60+ em uma linha, endereço visível e sem rolagem horizontal; nenhuma segunda tag na saudação; situação do plano no menu e diálogo de instalação aberto. Copiar e mensagem de WhatsApp conferidos com área de transferência/abertura externa simuladas, sem gravações. 12 testes existentes passaram.
+- [ ] Não exercitado: editar perfil na conta PRO autônoma, conta de secretária, inglês/espanhol e envio efetivo no WhatsApp.
+- [ ] Não publicar sem o OK do Guilherme.
+
 ## Tela de Pacientes reorganizada (14/12/2026, 13h57)
 - [x] Lista no centro; coluna lateral no computador (Para revisar, Ferramentas, Leitura da semana); link de avaliação em uma linha junto ao título; plano e atalhos no selo ao lado do nome; faixa amarela trocada por filtro "Pendentes" e etiqueta "Revisar"; leitura dispensada por artigo; Ferramentas no menu ☰; ajuda pt/en/es e da clínica.
 - [x] "Sim" em pergunta de segurança: sinal de atenção e marcar como revisada só depois de abrir. 7 testes novos.

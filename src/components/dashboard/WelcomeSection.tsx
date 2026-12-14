@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Shield, Crown, RotateCcw, Building2, Star, Briefcase, ClipboardList, UserCog } from "lucide-react";
 import AdminSupportInboxButton from "./AdminSupportInboxButton";
-import PlanMenu from "./home/PlanMenu";
 
 
 
@@ -56,7 +55,6 @@ const WelcomeSection = ({
         <div className="flex items-center gap-1.5">
           <Badge className="bg-destructive text-destructive-foreground text-[10px] px-2 py-0.5 gap-1 cursor-pointer hover:bg-destructive/80 transition-colors" onClick={() => navigate("/admin")}><Shield className="h-3 w-3" />Admin</Badge>
           <AdminSupportInboxButton userEmail={userEmail} />
-          <PlanMenu professional={professional} />
         </div>
       );
     }
@@ -89,13 +87,11 @@ const WelcomeSection = ({
           })()
         : null;
 
-    // Contexto profissional ou de clínica: o selo do plano é um menu (situação do
-    // plano, instalar o aplicativo e editar o perfil profissional).
+    // Plano e atalhos ficam no menu superior, sem duplicar o seletor de ambiente.
     if ((activeContext === "professional" && professional) || (activeContext === "clinic" && activeClinic)) {
       return (
         <div className="flex flex-wrap items-center gap-1.5">
           {clinicRoleBadge}
-          <PlanMenu professional={professional} />
           {activeContext === "professional" && professional?.is_partner && clinicActive && (
             <Badge className="bg-teal-600 text-white text-[10px] px-2 py-0.5 gap-1">
               <Building2 className="h-3 w-3" />Clínica
