@@ -29,6 +29,7 @@ describe("daily readiness independent of session load", () => {
     expect(screen.getAllByText("Set scale")).toHaveLength(1); // session effort only; daily scales are locked
     for (let i = 0; i < 3; i++) {
       fireEvent.change(screen.getByPlaceholderText("Ex.: 50"), { target: { value: "40" } });
+      fireEvent.click(screen.getByRole("button", { name: "Esforço percebido" }));
       fireEvent.click(screen.getByRole("button", { name: "Registrar sessão" }));
       await screen.findByRole("button", { name: "Registrar outra sessão" });
       fireEvent.click(screen.getByRole("button", { name: "Registrar outra sessão" }));
@@ -37,6 +38,29 @@ describe("daily readiness independent of session load", () => {
     expect(actions.filter((a) => a === "submit_srpe")).toHaveLength(3);
     expect(actions.filter((a) => a === "submit_checkin")).toHaveLength(0);
     expect(invoke.mock.calls.find((c) => c[1].body.action === "submit_srpe")?.[1].body.entry.session_id).toBe("running-today");
+  });
+  it("never records a session whose perceived effort was not chosen", async () => {
+    invoke.mockImplementation(async (_: string, { body }: any) => ({ data: body.action === "load" ? { info } : { ok: true } }));
+    render(<PeriodizationCheckin token="patient-token" embedded />);
+    await screen.findByRole("button", { name: "Ajustar respostas de hoje" });
+    fireEvent.change(screen.getByPlaceholderText("Ex.: 50"), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: "Registrar sessão" }));
+    expect(await screen.findByText("Arraste a escala de esforço percebido para registrar a sessão.")).toBeVisible();
+    expect(invoke.mock.calls.filter((c) => c[1].body.action === "submit_srpe")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Esforço percebido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Registrar sessão" }));
+    await waitFor(() => expect(invoke.mock.calls.filter((c) => c[1].body.action === "submit_srpe")).toHaveLength(1));
+    expect(invoke.mock.calls.find((c) => c[1].body.action === "submit_srpe")?.[1].body.entry.rpe).toBe(8);
+  });
+  it("sends only the scales the patient moved on a first check-in", async () => {
+    invoke.mockImplementation(async (_: string, { body }: any) => ({ data: body.action === "load" ? { info: { ...info, today_checkin: null, today_targets: [] } } : { ok: true } }));
+    render(<PeriodizationCheckin token="patient-token" embedded />);
+    fireEvent.click(await screen.findByRole("button", { name: "Dor na região tratada" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar check-in" }));
+    await waitFor(() => expect(invoke.mock.calls.filter((c) => c[1].body.action === "submit_checkin")).toHaveLength(1));
+    const sent = invoke.mock.calls.find((c) => c[1].body.action === "submit_checkin")?.[1].body.values;
+    expect(sent.pain).toBe(8);
+    for (const k of ["soreness", "sleep", "stress", "fatigue", "readiness"]) expect(sent[k]).toBeUndefined();
   });
   it("edits the same daily response only after explicitly unlocking it", async () => {
     invoke.mockImplementation(async (_: string, { body }: any) => ({ data: body.action === "load" ? { info: { ...info, today_targets: [] } } : { ok: true } }));

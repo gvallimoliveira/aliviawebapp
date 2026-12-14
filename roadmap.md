@@ -1,5 +1,14 @@
 # Roadmap
 
+## Zero Assunção nas escalas — P2 (14/12/2026, 11h19)
+- [x] Autoavaliação e links: escala de dor abre vazia, botão "Sem dor" (0), por região exige nota de cada queixa; reavaliação que não pergunta a dor grava em branco, não 5.
+- [x] Check-in (acompanhado e pessoal): só a escala arrastada é enviada; as outras ficam em branco ("—"). Dor da região tratada segue obrigatória.
+- [x] Esforço percebido da sessão e esforço alvo da dose planejada (microciclo, card de dose e link do treinador) começam sem valor e são exigidos antes de salvar.
+- [x] 9 testes novos (7 de regra, 2 de tela) e 17 no conjunto do check-in; etapa de dor conferida na prévia em 440 px (vazia, "Sem dor", por região), sem gravar.
+- [ ] Não exercitado na prévia: arrastar as escalas reais do check-in (só teste de tela com escala simulada), diálogos de dose planejada do profissional, envio real de uma autoavaliação até o resultado, inglês e espanhol.
+- [ ] Registros antigos com 5 não foram reescritos (não dá para distinguir escolha real de padrão).
+- [ ] Próximos, na ordem combinada: P4 (linguagem das telas do paciente); P1 e P3 só após cerca de 2 semanas de uso real do 60+.
+
 ## Módulo 60+ — mobilidade e prevenção de quedas (14/12/2026)
 - [x] Etapa 1: seletor "Padrão | 60+ Mobilidade" no card do link (PRO, clínica e secretaria), link 60+ com quem responde, autorização do familiar, perguntas de segurança (8 + 4), dor, quedas, força, remédios, autonomia, sentidos e resumo; tabela de referência editável por clínica ou autônomo; ajuda pt/en/es e da clínica.
 - [x] 24 testes das regras; percurso no celular (440 px) como filha da Marina até o envio e conferência do registro gravado; pergunta de segurança positiva encerrando o link (gravações simuladas); link padrão inalterado; painel em 1280 e 440 px (copiar, referências salvar/recarregar/restaurar).

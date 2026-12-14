@@ -50,5 +50,7 @@ describe("personal daily guidance availability", () => {
     expect(screen.getByRole("button", { name: "Dor na região da queixa" })).toBeVisible();
     expect(state.upsert).toHaveBeenCalledTimes(1);
     expect(state.rows[0].pain).toBe(8);
+    // Escalas não arrastadas ficam em branco, nunca 5.
+    for (const k of ["soreness", "sleep", "stress", "fatigue", "readiness"]) expect(state.rows[0][k]).toBeNull();
   });
 });

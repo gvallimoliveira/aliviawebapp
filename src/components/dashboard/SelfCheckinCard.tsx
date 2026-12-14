@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { localISODate, addIsoDays } from "@/lib/periodization";
-import { SELF_CHECKIN_KEYS, canSaveSelfCheckin, type SelfCheckinKey } from "@/lib/selfCheckin";
+import { SELF_CHECKIN_KEYS, canSaveSelfCheckin, selfCheckinAnswers, type SelfCheckinKey } from "@/lib/selfCheckin";
 import PainSignalNotice from "@/components/periodization/PainSignalNotice";
 import CrisisProtocol from "@/components/periodization/CrisisProtocol";
 import CheckinScaleGroups from "@/components/periodization/CheckinScaleGroups";
@@ -95,11 +95,12 @@ const SelfCheckinCard = ({ subscription = false }: { subscription?: boolean }) =
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [painTouched, setPainTouched] = useState(false);
+  // Escala sem resposta fica fora do objeto: nada nasce em 5 nem é salvo sem ter sido arrastado.
   const [values, setValues] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const preset: Record<string, number> = {};
-    SELF_CHECKIN_KEYS.forEach((k) => { const v = todayRow?.[k]; preset[k] = typeof v === "number" ? v : 5; });
+    SELF_CHECKIN_KEYS.forEach((k) => { const v = todayRow?.[k]; if (typeof v === "number") preset[k] = v; });
     setValues(preset);
     setPainTouched(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -108,7 +109,7 @@ const SelfCheckinCard = ({ subscription = false }: { subscription?: boolean }) =
     mutationFn: async () => {
       if (!user) throw new Error("Authentication required");
       const row = { user_id: user.id, checkin_date: today, updated_at: new Date().toISOString() } as Record<string, unknown>;
-      SELF_CHECKIN_KEYS.forEach((k) => { row[k] = values[k] ?? 5; });
+      Object.assign(row, selfCheckinAnswers(values));
       const { error } = await supabase.from("self_checkins").upsert(row as never, { onConflict: "user_id,checkin_date" });
       if (error) throw error;
     },
@@ -162,15 +163,16 @@ const SelfCheckinCard = ({ subscription = false }: { subscription?: boolean }) =
               <p className="text-xs text-muted-foreground">{ui.intro}</p>
               <CheckinScaleGroups renderScale={(k) => {
                 const [label, low, high] = SCALES[lang][k];
-                const unset = k === "pain" && !todayRow && !painTouched;
+                const unset = typeof values[k] !== "number";
                 return (
                   <div key={k} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium text-foreground">{label}</span>
-                      <Badge variant="outline" className="shrink-0 text-xs">{unset ? "—" : values[k] ?? 5}</Badge>
+                      <Badge variant="outline" className="shrink-0 text-xs">{unset ? "—" : values[k]}</Badge>
                     </div>
                     <Slider
                       compact min={1} max={10} step={1} dragOnly aria-label={label}
+                      className={unset ? "opacity-50" : undefined}
                       value={[values[k] ?? 5]}
                       onValueChange={([v]) => { if (k === "pain") setPainTouched(true); setValues((prev) => ({ ...prev, [k]: v })); }}
                     />

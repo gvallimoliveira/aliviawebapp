@@ -13,6 +13,7 @@ import { CheckCircle2, Loader2, Activity, HeartPulse, ShieldAlert, CalendarDays,
 import { setSeo } from "@/lib/seo";
 import { CHECKIN_ITEMS, TRACK_LABEL } from "@/components/dashboard/periodization/scales";
 import { plannedLoad, trainingLoad, loadLevelFromRpe } from "@/lib/periodization";
+import { effortAnswered } from "@/lib/selfCheckin";
 import CardioPrintReader from "@/components/periodization/CardioPrintReader";
 import ExternalWorkoutImport from "@/components/periodization/ExternalWorkoutImport";
 import ClinicBrandHeader from "@/components/ClinicBrandHeader";
@@ -186,7 +187,8 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
 
   const [track, setTrack] = useState("physio");
   const [duration, setDuration] = useState("");
-  const [rpe, setRpe] = useState(5);
+  // Esforço percebido começa sem resposta: a sessão só é enviada depois de a escala ser arrastada.
+  const [rpe, setRpe] = useState<number | null>(null);
   const [srpeNotes, setSrpeNotes] = useState("");
   const [sessionDate, setSessionDate] = useState("");
   const [savingSrpe, setSavingSrpe] = useState(false);
@@ -203,7 +205,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
 
   // Prescrição de dose (link do treinador/preparador)
   const [planMin, setPlanMin] = useState("");
-  const [planRpe, setPlanRpe] = useState(7);
+  const [planRpe, setPlanRpe] = useState<number | null>(null);
   const [planTitle, setPlanTitle] = useState("");
   const [savingPlan, setSavingPlan] = useState(false);
   const [planDone, setPlanDone] = useState(false);
@@ -258,11 +260,11 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
       setSessionDate(loaded.today);
       if (loaded.audience === "coach") setTrack("gym");
       applyAutoSelection(loaded);
-      // Escala parada no meio vale como resposta 5, exceto a dor, que precisa ser arrastada.
+      // Escala não arrastada fica em branco: nenhuma nota nasce em 5.
       const preset: Record<string, number> = {};
       CHECKIN_ITEMS.forEach((item) => {
         const v = loaded.today_checkin?.[item.key];
-        preset[item.key] = typeof v === "number" ? v : 5;
+        if (typeof v === "number") preset[item.key] = v;
       });
       setValues(preset);
       if (loaded.today_checkin) {
@@ -282,7 +284,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
   const checkinPending = () =>
     !checkinDone && (scalesTouched || !!restingHr || !!note?.trim());
   // Há uma sessão (carga) preenchida que ainda não foi enviada?
-  const srpePending = () => !srpeDone && srpeTouched && Number(duration) > 0;
+  const srpePending = () => !srpeDone && srpeTouched && Number(duration) > 0 && effortAnswered(rpe);
 
   const painUnset = typeof info?.today_checkin?.pain !== "number" && !painTouched;
 
@@ -315,6 +317,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
   const submitPlanned = async () => {
     const min = Number(planMin);
     if (!Number.isFinite(min) || min <= 0) { setErrorMsg("Informe a duração planejada em minutos."); return; }
+    if (!effortAnswered(planRpe)) { setErrorMsg("Arraste a escala de esforço alvo para planejar a sessão."); return; }
     setErrorMsg("");
     setSavingPlan(true);
     const { data, error } = await supabase.functions.invoke("periodization-checkin", {
@@ -345,7 +348,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
     if (selectedSessionId === t.id) {
       setSelectedSessionId(null);
       setDuration("");
-      setRpe(5);
+      setRpe(null);
       setSrpeNotes("");
       setSrpeTouched(false);
       setEditingReported(false);
@@ -397,6 +400,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
     }
     const min = Number(duration);
     if (!Number.isFinite(min) || min <= 0) { if (!opts.silent) setErrorMsg("Informe a duração da sessão em minutos."); return false; }
+    if (!effortAnswered(rpe)) { if (!opts.silent) setErrorMsg("Arraste a escala de esforço percebido para registrar a sessão."); return false; }
     const peakNum = peakHr ? Number(peakHr) : null;
     const spoNum = spo2 ? Number(spo2) : null;
     if (peakNum !== null && (peakNum < 40 || peakNum > 240)) { if (!opts.silent) setErrorMsg("FC no treino deve ficar entre 40 e 240 bpm."); return false; }
@@ -431,7 +435,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
     setSrpeDone(true);
     setDuration("");
     setSrpeNotes("");
-    setRpe(5);
+    setRpe(null);
     setPeakHr("");
     setSpo2("");
     setSelectedSessionId(null);
@@ -528,7 +532,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                         {CHECKIN_ITEMS.map((item) => (
                           <div key={item.key} className="flex justify-between gap-2 text-xs">
                             <span className="text-muted-foreground">{item.label}</span>
-                            <span className="font-medium text-foreground">{item.key === "pain" && painUnset ? "—" : `${values[item.key] ?? "—"}/10`}</span>
+                            <span className="font-medium text-foreground">{typeof values[item.key] !== "number" || (item.key === "pain" && painUnset) ? "—" : `${values[item.key]}/10`}</span>
                           </div>
                         ))}
                       </div>
@@ -546,7 +550,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-medium text-foreground">{item.label}</span>
                             <Badge variant="outline" className="shrink-0 text-xs">
-                              {item.key === "pain" && painUnset ? "—" : values[item.key] ?? 5}
+                              {typeof values[item.key] !== "number" || (item.key === "pain" && painUnset) ? "—" : values[item.key]}
                             </Badge>
                           </div>
                           <Slider
@@ -554,6 +558,7 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                             max={10}
                             step={1}
                             dragOnly
+                            className={typeof values[item.key] !== "number" ? "opacity-50" : undefined}
                             value={[values[item.key] ?? 5]}
                             aria-label={item.label}
                             onValueChange={([v]) => { setScalesTouched(true); if (item.key === "pain") setPainTouched(true); setValues((prev) => ({ ...prev, [item.key]: v })); }}
@@ -683,15 +688,15 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-medium text-foreground">Esforço alvo (0-10)</span>
-                            <Badge variant="outline" className="text-xs">{planRpe}</Badge>
+                            <Badge variant="outline" className="text-xs">{planRpe ?? "—"}</Badge>
                           </div>
-                          <Slider dragOnly min={0} max={10} step={1} value={[planRpe]} onValueChange={([v]) => setPlanRpe(v)} />
+                          <Slider dragOnly min={0} max={10} step={1} className={planRpe === null ? "opacity-50" : undefined} value={[planRpe ?? 5]} aria-label="Esforço alvo" onValueChange={([v]) => setPlanRpe(v)} />
                           <div className="flex justify-between text-[10px] text-muted-foreground">
                             <span>Muito leve</span><span>Máximo</span>
                           </div>
                         </div>
 
-                        {Number(planMin) > 0 && (
+                        {Number(planMin) > 0 && planRpe !== null && (
                           <p className="text-xs text-muted-foreground">
                             Dose alvo desta sessão: <strong>{plannedLoad(Number(planMin), planRpe)}</strong> unidades
                             ({planMin} min × {planRpe}).
@@ -899,15 +904,15 @@ const PeriodizationCheckin = ({ token: tokenProp, embedded }: { token?: string; 
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-medium text-foreground">Esforço percebido (0-10)</span>
-                          <Badge variant="outline" className="text-xs">{rpe}</Badge>
+                          <Badge variant="outline" className="text-xs">{rpe ?? "—"}</Badge>
                         </div>
-                        <Slider dragOnly min={0} max={10} step={1} value={[rpe]} onValueChange={([v]) => { setRpe(v); setSrpeTouched(true); }} />
+                        <Slider dragOnly min={0} max={10} step={1} className={rpe === null ? "opacity-50" : undefined} value={[rpe ?? 5]} aria-label="Esforço percebido" onValueChange={([v]) => { setRpe(v); setSrpeTouched(true); }} />
                         <div className="flex justify-between text-[10px] text-muted-foreground">
                           <span>Muito leve</span><span>Máximo</span>
                         </div>
                       </div>
 
-                      {Number(duration) > 0 && (
+                      {Number(duration) > 0 && rpe !== null && (
                         <p className="text-xs text-muted-foreground">
                           Carga desta sessão: <strong>{trainingLoad(Number(duration), rpe)}</strong> unidades.
                         </p>

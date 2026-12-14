@@ -72,7 +72,8 @@ const MicroWeekGrid = ({
   const [track, setTrack] = useState("physio");
   const [title, setTitle] = useState("");
   const [plannedMin, setPlannedMin] = useState("");
-  const [plannedRpe, setPlannedRpe] = useState(7);
+  // Alvo de esforço começa sem valor: o profissional escolhe, nada é prescrito por padrão.
+  const [plannedRpe, setPlannedRpe] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   // Atalho: clicar numa sessão planejada (hoje ou até 7 dias atrás) abre o
@@ -118,7 +119,7 @@ const MicroWeekGrid = ({
     setTrack(session?.track ?? "physio");
     setTitle(session?.title ?? "");
     setPlannedMin(session?.planned_duration_min != null ? String(session.planned_duration_min) : "");
-    setPlannedRpe(session?.planned_rpe ?? 7);
+    setPlannedRpe(session?.planned_rpe ?? null);
     setEditing({ date, session });
   };
 
@@ -127,6 +128,10 @@ const MicroWeekGrid = ({
     const duration = plannedMin.trim() === "" ? 0 : Number(plannedMin);
     if (!Number.isFinite(duration) || duration < 0 || duration > 600) {
       toast({ title: "Informe uma duração entre 0 e 600 minutos", variant: "destructive" });
+      return;
+    }
+    if (plannedRpe === null) {
+      toast({ title: "Escolha o sRPE alvo (0 a 10)", variant: "destructive" });
       return;
     }
     setSaving(true);
@@ -432,15 +437,19 @@ const MicroWeekGrid = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">sRPE alvo (0-10)</span>
                   <div className="flex items-center gap-1">
-                    <Badge variant="outline" className="text-xs">{plannedRpe}</Badge>
-                    <Badge variant="outline" className={`text-[10px] border-0 ${PLANNED_LOAD_CLASS[load] || ""}`}>
-                      {PLANNED_LOAD_LABEL[load]}
-                    </Badge>
+                    <Badge variant="outline" className="text-xs">{plannedRpe ?? "—"}</Badge>
+                    {plannedRpe !== null && (
+                      <Badge variant="outline" className={`text-[10px] border-0 ${PLANNED_LOAD_CLASS[load] || ""}`}>
+                        {PLANNED_LOAD_LABEL[load]}
+                      </Badge>
+                    )}
                   </div>
                 </div>
-                <Slider min={0} max={10} step={1} value={[plannedRpe]} onValueChange={([v]) => setPlannedRpe(v)} />
+                <Slider min={0} max={10} step={1} aria-label="sRPE alvo" className={plannedRpe === null ? "opacity-50" : undefined} value={[plannedRpe ?? 5]} onValueChange={([v]) => setPlannedRpe(v)} />
                 <p className="text-[10px] text-muted-foreground">
-                  {Number(plannedMin) > 0 ? (
+                  {plannedRpe === null ? (
+                    <>Escolha o sRPE alvo na escala para salvar.</>
+                  ) : Number(plannedMin) > 0 ? (
                     <>
                       Carga alvo: <strong>{plannedLoad(Number(plannedMin), plannedRpe)}</strong> — será comparada ao sRPE
                       que o paciente relatar.

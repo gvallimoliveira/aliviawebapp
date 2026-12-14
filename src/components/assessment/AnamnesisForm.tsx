@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { painScoreStepAnswered, withUnmeasuredPain } from "@/lib/anamnesisPainScore";
 import { WORK_DEMAND_IDS, workDemandLabel, parseWorkDemands, toggleWorkDemand } from "@/lib/participationContext";
 import { motion } from "framer-motion";
 import { Info } from "lucide-react";
@@ -132,6 +133,8 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
   const [mechanismStage, setMechanismStage] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [activeDragRegion, setActiveDragRegion] = useState<string | null>(null);
+  // A nota de dor só existe depois de escolhida: a escala abre vazia e nada nasce em 5.
+  const [painAnswered, setPainAnswered] = useState(false);
   const vasBarRef = useRef<HTMLDivElement>(null);
   const vasBarRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [data, setData] = useState<AnamnesisData>({
@@ -510,10 +513,10 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
   const pendingRestoreStepRef = useRef<StepId | null>(null);
 
   // ── Autosave (local + nuvem) ─────────────────────────────────────────────
-  const draft = useAutosaveDraft<{ step: number; stepId?: StepId; data: AnamnesisData }>({
+  const draft = useAutosaveDraft<{ step: number; stepId?: StepId; data: AnamnesisData; painAnswered?: boolean }>({
     formKey: "anamnesis",
     scopeKey: draftScopeKey ?? null,
-    state: { step, stepId: stepSequence[safeStep], data },
+    state: { step, stepId: stepSequence[safeStep], data, painAnswered },
     enabled: !!draftScopeKey,
   });
   const handleRestoreDraft = useCallback(() => {
@@ -522,6 +525,8 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
     setStep(0);
     pendingRestoreStepRef.current = p.stepId || null;
     if (p.data) setData((prev) => ({ ...prev, ...p.data }));
+    // Rascunho antigo não diz se a nota foi escolhida: a pessoa confirma de novo na etapa de dor.
+    setPainAnswered(p.painAnswered === true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft.draftPayload]);
 
@@ -1237,7 +1242,7 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
         const hasMultipleRegions = data.chiefComplaints.length > 1;
         const regionLabels = data.chiefComplaints.map(c => t(c));
 
-        const renderVasBar = (score: number, onScoreChange: (s: number) => void, refKey?: string) => (
+        const renderVasBar = (score: number | null, onScoreChange: (s: number) => void, refKey?: string) => (
           <div className="px-2 space-y-3">
             <div
               ref={refKey ? (el) => { vasBarRefs.current[refKey] = el; } : vasBarRef}
@@ -1262,12 +1267,14 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
               onPointerUp={() => { setIsDragging(false); setActiveDragRegion(null); }}
               onPointerCancel={() => { setIsDragging(false); setActiveDragRegion(null); }}
             >
-              <motion.div
-                className="absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border-[3px] shadow-lg z-10 pointer-events-none"
-                style={{ borderColor: gradientColors[score] }}
-                animate={{ left: `calc(${(score / 10) * 100}% - 12px)` }}
-                transition={isDragging ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 25 }}
-              />
+              {score !== null && (
+                <motion.div
+                  className="absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border-[3px] shadow-lg z-10 pointer-events-none"
+                  style={{ borderColor: gradientColors[score] }}
+                  animate={{ left: `calc(${(score / 10) * 100}% - 12px)` }}
+                  transition={isDragging ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 25 }}
+                />
+              )}
             </div>
             <div className="flex justify-between">
               {Array.from({ length: 11 }, (_, i) => (
@@ -1278,8 +1285,13 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
                 </button>
               ))}
             </div>
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>{t("anamnesis.no_pain")}</span>
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <Button
+                type="button" size="sm" variant={score === 0 ? "default" : "outline"}
+                className="h-7 rounded-full px-3 text-xs" onClick={() => onScoreChange(0)}
+              >
+                {t("anamnesis.no_pain")}
+              </Button>
               <span>{t("anamnesis.worst_pain")}</span>
             </div>
           </div>
@@ -1312,9 +1324,8 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
                     variant={data.painScoreMode === "per_region" ? "default" : "outline"}
                     size="sm" className="rounded-xl h-auto py-2.5"
                     onClick={() => {
-                      const initial: Record<string, number> = {};
-                      data.chiefComplaints.forEach(c => { if (!data.painScoresPerRegion?.[c]) initial[c] = 5; });
-                      setData({ ...data, painScoreMode: "per_region", painScoresPerRegion: { ...initial, ...data.painScoresPerRegion } });
+                      // Cada região abre sem nota; só entra na conta depois de escolhida.
+                      setData({ ...data, painScoreMode: "per_region", painScoresPerRegion: { ...data.painScoresPerRegion } });
                     }}
                   >
                     {t("anamnesis.pain_score_mode_per_region")}
@@ -1327,15 +1338,20 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
             {(data.painScoreMode === "general" || !hasMultipleRegions) && (
               <>
                 <div className="text-center space-y-1">
-                  <motion.span key={data.painScore} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-5xl inline-block">
-                    {faces[data.painScore]}
-                  </motion.span>
-                  <div className="text-5xl font-black tabular-nums transition-colors duration-300" style={{ color: gradientColors[data.painScore] }}>
-                    {data.painScore}
+                  {painAnswered && (
+                    <motion.span key={data.painScore} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-5xl inline-block">
+                      {faces[data.painScore]}
+                    </motion.span>
+                  )}
+                  <div
+                    className="text-5xl font-black tabular-nums transition-colors duration-300" data-testid="pain-score-value"
+                    style={{ color: painAnswered ? gradientColors[data.painScore] : "hsl(var(--muted-foreground))" }}
+                  >
+                    {painAnswered ? data.painScore : "—"}
                   </div>
                   <p className="text-sm text-muted-foreground">{t("anamnesis.pain_score_desc")}</p>
                 </div>
-                {renderVasBar(data.painScore, (s) => setData(prev => ({ ...prev, painScore: s })))}
+                {renderVasBar(painAnswered ? data.painScore : null, (s) => { setPainAnswered(true); setData(prev => ({ ...prev, painScore: s })); })}
               </>
             )}
 
@@ -1343,19 +1359,21 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
             {data.painScoreMode === "per_region" && hasMultipleRegions && (
               <div className="space-y-6">
                 {data.chiefComplaints.map((complaint, idx) => {
-                  const score = data.painScoresPerRegion?.[complaint] ?? 5;
+                  const stored = data.painScoresPerRegion?.[complaint];
+                  const score = typeof stored === "number" ? stored : null;
                   const color = regionColors[idx % regionColors.length];
                   return (
                     <div key={complaint} className="space-y-2">
                       <div className="flex items-center gap-2">
                         <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: color }} />
                         <span className="text-sm font-semibold">{t(complaint)}</span>
-                        <span className="text-lg font-black ml-auto" style={{ color: gradientColors[score] }}>{score}</span>
-                        <span className="text-xl">{faces[score]}</span>
+                        <span className="text-lg font-black ml-auto" style={{ color: score === null ? undefined : gradientColors[score] }}>{score ?? "—"}</span>
+                        {score !== null && <span className="text-xl">{faces[score]}</span>}
                       </div>
                       {renderVasBar(score, (s) => {
                         const updated = { ...data.painScoresPerRegion, [complaint]: s };
-                        const avg = Math.round(Object.values(updated).reduce((a, b) => a + b, 0) / Object.values(updated).length);
+                        const answered = data.chiefComplaints.map((c) => updated[c]).filter((v): v is number => typeof v === "number");
+                        const avg = Math.round(answered.reduce((a, b) => a + b, 0) / answered.length);
                         setData(prev => ({ ...prev, painScoresPerRegion: updated, painScore: avg }));
                       }, complaint)}
                     </div>
@@ -1366,11 +1384,11 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
                   {data.chiefComplaints.map((c, idx) => (
                     <div key={c} className="flex items-center gap-1.5 text-xs">
                       <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: regionColors[idx % regionColors.length] }} />
-                      <span>{t(c)}: <strong>{data.painScoresPerRegion?.[c] ?? 5}</strong></span>
+                      <span>{t(c)}: <strong>{data.painScoresPerRegion?.[c] ?? "—"}</strong></span>
                     </div>
                   ))}
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground ml-auto">
-                    <span>{t("anamnesis.pain_score_average")}: <strong>{data.painScore}</strong></span>
+                    <span>{t("anamnesis.pain_score_average")}: <strong>{painScoreStepAnswered(data, painAnswered) ? data.painScore : "—"}</strong></span>
                   </div>
                 </div>
               </div>
@@ -1426,7 +1444,7 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
       case "duration": return data.painDuration !== "";
       case "pain_frequency": return !!data.painPattern && !!data.painNightWaking && !!data.painSettleTime && !!data.painEasilyProvoked && (data.painPattern !== "anamnesis.pain_pattern.intermittent" || !!data.painWeeklyFrequency);
       case "gym": return data.hasGymAccess !== "";
-      case "painscore": return true;
+      case "painscore": return painScoreStepAnswered(data, painAnswered);
     }
   };
 
@@ -1439,7 +1457,10 @@ const AnamnesisForm = ({ mode, onComplete, onBack, initialPainRegions, initialCh
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       void draft.discard();
-      onComplete(normalizeAssessmentPurpose(data));
+      onComplete(normalizeAssessmentPurpose(withUnmeasuredPain(data, {
+        asked: stepSequence.includes("painscore"),
+        answered: painScoreStepAnswered(data, painAnswered),
+      })));
     }
   };
 

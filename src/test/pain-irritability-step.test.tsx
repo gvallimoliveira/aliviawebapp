@@ -30,6 +30,13 @@ it("etapa do padrão da dor só avança com as duas perguntas de irritabilidade 
   fireEvent.click(screen.getByRole("button", { name: "anamnesis.easily_provoked.yes" }));
   expect(next()).not.toBeDisabled();
   for (let i = 0; i < 10 && !onComplete.mock.calls.length; i++) { if (next().hasAttribute("disabled")) break; fireEvent.click(next()); }
+  // A nota de dor herdada (4) não vale como resposta: a etapa final só libera depois da escolha.
+  expect(onComplete).not.toHaveBeenCalled();
+  expect(screen.getByTestId("pain-score-value")).toHaveTextContent("—");
+  expect(next()).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "anamnesis.no_pain" }));
+  fireEvent.click(next());
   expect(onComplete).toHaveBeenCalledOnce();
+  expect(onComplete.mock.calls[0][0].painScore).toBe(0);
   expect(onComplete.mock.calls[0][0]).toMatchObject({ painSettleTime: "anamnesis.settle_time.over_1h", painEasilyProvoked: "anamnesis.easily_provoked.yes" });
 });

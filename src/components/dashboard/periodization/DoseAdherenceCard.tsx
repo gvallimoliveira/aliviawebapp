@@ -173,7 +173,7 @@ const DoseAdherenceCard = ({ patientId, planId, sessions, entries, onChanged, re
   const [track, setTrack] = useState("gym");
   const [date, setDate] = useState(() => localISODate());
   const [duration, setDuration] = useState("");
-  const [rpe, setRpe] = useState(7);
+  const [rpe, setRpe] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const [saving, setSaving] = useState(false);
   const [copyDays, setCopyDays] = useState<string[]>([]);
@@ -182,6 +182,10 @@ const DoseAdherenceCard = ({ patientId, planId, sessions, entries, onChanged, re
     const min = Number(duration);
     if (!Number.isFinite(min) || min <= 0) {
       toast({ title: "Informe a duração planejada", variant: "destructive" });
+      return;
+    }
+    if (rpe === null) {
+      toast({ title: "Escolha o sRPE alvo (0 a 10)", variant: "destructive" });
       return;
     }
     setSaving(true);
@@ -200,6 +204,7 @@ const DoseAdherenceCard = ({ patientId, planId, sessions, entries, onChanged, re
         });
       }
       setDuration("");
+      setRpe(null);
       setTitle("");
       setCopyDays([]);
       setOpen(false);
@@ -263,13 +268,13 @@ const DoseAdherenceCard = ({ patientId, planId, sessions, entries, onChanged, re
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-muted-foreground">Esforço alvo (0-10)</span>
-                        <Badge variant="outline" className="text-xs">{rpe}</Badge>
+                        <Badge variant="outline" className="text-xs">{rpe ?? "—"}</Badge>
                       </div>
-                      <Slider min={0} max={10} step={1} value={[rpe]} onValueChange={([v]) => setRpe(v)} />
+                      <Slider min={0} max={10} step={1} aria-label="sRPE alvo" className={rpe === null ? "opacity-50" : undefined} value={[rpe ?? 5]} onValueChange={([v]) => setRpe(v)} />
                     </div>
                     <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Descrição curta (opcional)" />
                     <CopyToDaysPicker baseDate={date} value={copyDays} onChange={setCopyDays} />
-                    {Number(duration) > 0 && (
+                    {Number(duration) > 0 && rpe !== null && (
                       <p className="text-xs text-muted-foreground">
                         Carga alvo: <strong>{plannedLoad(Number(duration), rpe)}</strong> unidades.
                       </p>
