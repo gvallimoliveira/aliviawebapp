@@ -1261,15 +1261,15 @@ export default function PatientDetailView(props: any) {
             <DialogTitle>{language === "pt" ? "Continuar a pré-avaliação?" : language === "es" ? "¿Continuar la pre-evaluación?" : "Continue the pre-assessment?"}</DialogTitle>
             <DialogDescription>
               {language === "pt"
-                ? `${patient.name} respondeu a pré-avaliação pelo link em ${continuationChoice?.created_at ? new Date(continuationChoice.created_at).toLocaleDateString("pt-BR") : ""}. Você pode completar essa mesma avaliação em consulta — queixa, mapa de dor, saúde geral e questionários já vêm preenchidos — ou começar uma avaliação do zero.`
+                ? `${patient.name} respondeu a pré-avaliação pelo link em ${continuationChoice?.created_at ? new Date(continuationChoice.created_at).toLocaleDateString("pt-BR") : ""}. Você pode completar essa mesma avaliação em consulta — queixa, mapa de dor, saúde geral e questionários já vêm preenchidos — ou abrir uma nova avaliação sem usar o link. Nos dois casos, as respostas do link continuam no histórico.`
                 : language === "es"
-                ? `${patient.name} respondió la pre-evaluación por enlace el ${continuationChoice?.created_at ? new Date(continuationChoice.created_at).toLocaleDateString("es") : ""}. Puede completar esa misma evaluación en consulta o empezar de cero.`
-                : `${patient.name} answered the pre-assessment via link on ${continuationChoice?.created_at ? new Date(continuationChoice.created_at).toLocaleDateString("en") : ""}. You can complete that same assessment in person or start from scratch.`}
+                ? `${patient.name} respondió la pre-evaluación por enlace el ${continuationChoice?.created_at ? new Date(continuationChoice.created_at).toLocaleDateString("es") : ""}. Puede completar esa misma evaluación en consulta o abrir una nueva evaluación sin usar el enlace. En ambos casos, las respuestas del enlace siguen en el historial.`
+                : `${patient.name} answered the pre-assessment via link on ${continuationChoice?.created_at ? new Date(continuationChoice.created_at).toLocaleDateString("en") : ""}. You can complete that same assessment in person or open a new assessment without using the link. Either way, the link answers stay in the history.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-2">
             <Button variant="outline" onClick={() => { setContinuationChoice(null); setManualAssessmentOpen(true); }}>
-              {language === "pt" ? "Começar do zero" : language === "es" ? "Empezar de cero" : "Start from scratch"}
+              {language === "pt" ? "Nova avaliação sem usar o link" : language === "es" ? "Nueva evaluación sin usar el enlace" : "New assessment without the link"}
             </Button>
             <Button onClick={() => { const a = continuationChoice; setContinuationChoice(null); setContinuingLink(true); setResumeAssessment(a); }}>
               {language === "pt" ? "Continuar a pré-avaliação" : language === "es" ? "Continuar la pre-evaluación" : "Continue pre-assessment"}

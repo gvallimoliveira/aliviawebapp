@@ -871,7 +871,8 @@ const ClinicAssessment = () => {
       </header>
 
       <main className="container max-w-2xl py-8 px-4">
-        {step !== "welcome" && step !== "patient_info" && step !== "resume_summary" && step !== "thank_you" && step !== "diagnosis_error" && (
+        {/* O link 60+ tem etapas próprias e mostra o seu progresso ("Parte i de n"). */}
+        {!isSeniorLink && step !== "welcome" && step !== "patient_info" && step !== "resume_summary" && step !== "thank_you" && step !== "diagnosis_error" && (
           <AssessmentStepper
             currentStep={step}
             mode="professional"

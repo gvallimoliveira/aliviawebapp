@@ -1012,7 +1012,7 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
       {!isSimulated && !hideForClinicTabs && (
         <Card data-onboarding="pro-link" className="border-primary/20">
           <CardContent className="py-3 px-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-[10rem] flex-1">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 shrink-0">
                 <Link2 className="h-4 w-4 text-primary" />
               </div>

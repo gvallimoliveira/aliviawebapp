@@ -547,6 +547,10 @@ const faqKeys = [
     a: "Em modo Clínica, a equipe deve usar sempre o link institucional da clínica. Isso garante que o paciente seja vinculado ao prontuário compartilhado da clínica e não ao perfil pessoal do profissional. Evita também uso indevido dos recursos da clínica para pacientes particulares.",
   },
   {
+    q: "Como envio a pré-avaliação para um paciente de 60 anos ou mais?",
+    a: "No card do link de pré-avaliação da clínica, escolha “60+ Mobilidade” antes de copiar ou enviar. O link passa a fazer perguntas sobre quedas, equilíbrio, força, remédios e dia a dia (cerca de 3 minutos), além das perguntas de segurança, e pode ser respondido pela própria pessoa ou por um familiar ou cuidador, que confirma estar autorizado. Quem responde vê só o resumo do que relatou, nunca pontuação. O seletor volta para “Padrão” toda vez que o painel é aberto. Os valores de referência do módulo (TUG, SARC-F, preensão, panturrilha e outros) valem para toda a equipe da clínica: a equipe clínica altera, a secretaria só consulta.",
+  },
+  {
     q: "Os tratamentos têm custo extra por paciente?",
     a: "Não. Em modo Clínica, todos os tratamentos, programas de exercício, IA, armazenamento e funcionalidades estão inclusos na assinatura. Você paga apenas o plano mensal/anual conforme o porte da clínica.",
   },

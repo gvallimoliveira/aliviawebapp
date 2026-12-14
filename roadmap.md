@@ -1,5 +1,15 @@
 # Roadmap
 
+## Módulo 60+ — mobilidade e prevenção de quedas (14/12/2026)
+- [x] Etapa 1: seletor "Padrão | 60+ Mobilidade" no card do link (PRO, clínica e secretaria), link 60+ com quem responde, autorização do familiar, perguntas de segurança (8 + 4), dor, quedas, força, remédios, autonomia, sentidos e resumo; tabela de referência editável por clínica ou autônomo; ajuda pt/en/es e da clínica.
+- [x] 24 testes das regras; percurso no celular (440 px) como filha da Marina até o envio e conferência do registro gravado; pergunta de segurança positiva encerrando o link (gravações simuladas); link padrão inalterado; painel em 1280 e 440 px (copiar, referências salvar/recarregar/restaurar).
+- [ ] As respostas do 60+ ficam gravadas, mas o prontuário ainda não as mostra: card-resumo e etiqueta "60+" são das Etapas 2 e 3. Não publicar a Etapa 1 sozinha.
+- [ ] Etapa 2: modal de continuação, card-resumo no topo da avaliação manual (também no fluxo padrão), Parte B.
+- [ ] Etapa 3: painel de Funcionalidade e Quedas, síntese por domínio, seção do laudo, reavaliação comparativa, etiqueta 60+ e convite ao final do link padrão para 60 anos ou mais.
+- [ ] Não exercitado: link da clínica e painel da secretaria no navegador (mesmo código, sem conta de clínica no teste); WhatsApp do 60+ (só o texto foi testado); inglês e espanhol na tela. Link personalizado da lista de pacientes ainda não oferece o 60+.
+- [ ] Guilherme: revisar o texto das 4 perguntas de segurança novas. A avaliação de teste da Marina (14/12, link 60+) ficou no prontuário dela para a Etapa 2.
+
+
 ## Troca de serviço replicada na Agenda (12/12/2026)
 - [x] Ao trocar o serviço de um card, a Agenda pergunta: só este, todos os próximos em aberto ou datas escolhidas; realizadas, faltas, cancelamentos e compromissos ficam intactos; "Voltar" não salva nada.
 - [x] 6 testes da regra; percurso na Agenda de demonstração em 1280 e 440 px (pergunta, voltar, trocar em todos, outro card já como Pilates, sem pergunta quando o serviço não muda); ajuda pt/en/es e da clínica.
