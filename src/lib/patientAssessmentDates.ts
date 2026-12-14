@@ -1,3 +1,5 @@
+import { isPendingSeniorPreAssessment } from "@/lib/seniorModule";
+
 export interface DatedAssessment {
   created_at?: string | null;
   anamnesis_data?: Record<string, unknown> | null;
@@ -17,10 +19,11 @@ export function isPlaceholderAssessment(a: DatedAssessment) {
     (Array.isArray(ad.strengthTable) && ad.strengthTable.length > 0) || a.test_results || a.questionnaire_results);
 }
 
+/** Data mostrada como "Última avaliação": nunca um registro vazio nem a pré-avaliação 60+ ainda pendente de consulta. */
 export function lastRealAssessmentDate(assessments: DatedAssessment[]) {
   let latest: string | null = null;
   for (const a of assessments) {
-    if (isPlaceholderAssessment(a) || !a.created_at || !Number.isFinite(Date.parse(a.created_at))) continue;
+    if (isPlaceholderAssessment(a) || isPendingSeniorPreAssessment(a) || !a.created_at || !Number.isFinite(Date.parse(a.created_at))) continue;
     if (!latest || Date.parse(a.created_at) > Date.parse(latest)) latest = a.created_at;
   }
   return latest;

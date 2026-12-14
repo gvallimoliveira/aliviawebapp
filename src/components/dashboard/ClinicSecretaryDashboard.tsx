@@ -154,6 +154,7 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
         language: pdfLang as "pt" | "en",
         userName: assessment.patient_name || "Paciente",
         anamnesisData: assessment.anamnesis_data,
+        seniorPriorReport: (assessment as any).seniorPriorReport,
         painRegions: assessment.pain_regions,
         testResults: assessment.test_results,
         redFlags: (assessment.red_flags as any)?.detected,

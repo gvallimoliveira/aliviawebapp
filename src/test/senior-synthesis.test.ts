@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { answersWithExam, examSignals, isPendingSeniorPreAssessment, type SeniorAnswers, type SeniorExam } from "@/lib/seniorModule";
 import {
   SENIOR_DOMAINS, domainSynthesis, isSeniorTagged, latestSeniorAssessment, offersSeniorAddOn, previousSeniorAssessment,
-  recordReferences, seniorComparison, seniorMeasures,
+  lastSeniorReport, priorSeniorReportAmong, recordReferences, seniorComparison, seniorMeasures,
 } from "@/lib/seniorSynthesis";
 import { pdfSafe, seniorEvolutionSection, seniorReportSection, seniorView } from "@/lib/seniorPresentation";
 import { withSeniorAddOn, withSeniorAddOnSafety } from "@/lib/seniorAnamnesis";
@@ -211,5 +211,71 @@ describe("apresentação: tela e laudo com a mesma montagem", () => {
 describe("fase STEPS sugerida", () => {
   it("60+ sem dor relatada sugere Acompanhamento e prevenção", () => {
     expect(suggestStepsStep({ pain_score: null, anamnesis_data: { assessmentPurpose: "prevention", ...record(link) } })).toBe("maintenance");
+  });
+});
+
+describe("reavaliação: último relato do link nos domínios sem dado (60+)", () => {
+  const reported: SeniorAnswers = { ...link, vision: "yes", adlHelp: ["bathing"], weightLoss: "no", appetite: "no" };
+  const linkRow = { id: "a", created_at: "2026-12-14T12:00:00Z", patient_email: "m@x.com", anamnesis_data: { linkKind: "60mais", senior: { version: 1, answers: reported, completedAt: "2026-12-14T12:00:00Z" } } };
+  const revisit = { id: "b", created_at: "2027-01-20T12:00:00Z", patient_email: "m@x.com", anamnesis_data: { manualEntry: true, senior: { version: 1, exam: { tug: { seconds: 11.5 } } } } };
+  const prior = lastSeniorReport([linkRow, revisit], revisit);
+
+  it("encontra o relato anterior e nunca um posterior ou o da própria avaliação", () => {
+    expect(prior).toEqual({ answers: reported, date: "2026-12-14T12:00:00Z" });
+    expect(lastSeniorReport([linkRow, revisit], linkRow)).toBeNull();
+    expect(lastSeniorReport([revisit], revisit)).toBeNull();
+    expect(priorSeniorReportAmong([revisit, { ...linkRow, patient_email: "outra@x.com" }], revisit)).toBeNull();
+    expect(priorSeniorReportAmong([revisit, linkRow], revisit)?.date).toBe("2026-12-14T12:00:00Z");
+  });
+  it("sem relato anterior o domínio continua 'não avaliado'", () => {
+    const rows = Object.fromEntries(domainSynthesis(revisit.anamnesis_data).map((r) => [r.domain, r.status]));
+    expect(rows.senses).toBe("unassessed");
+    expect(rows.autonomy).toBe("unassessed");
+  });
+  it("mostra o último relato com a data só onde a reavaliação não registrou nada", () => {
+    const rows = Object.fromEntries(domainSynthesis(revisit.anamnesis_data, { priorReport: prior }).map((r) => [r.domain, r]));
+    expect(rows.senses.status).toBe("reported");
+    expect(rows.senses.reported.map((s) => s.id)).toEqual(["vision"]);
+    expect(rows.senses.link).toEqual([]);
+    expect(rows.senses.reportedAt).toBe("2026-12-14T12:00:00Z");
+    expect(rows.nutrition.status).toBe("reported");
+    expect(rows.nutrition.reported).toEqual([]);
+    // Fragilidade só existe em consulta: registrada hoje, sem relato a herdar.
+    expect(rows.frailty.status).toBe("clear");
+    expect(rows.frailty.reportedAt).toBeUndefined();
+  });
+  it("teste dentro da referência hoje não apaga a queda relatada no link", () => {
+    const rows = Object.fromEntries(domainSynthesis(revisit.anamnesis_data, { priorReport: prior }).map((r) => [r.domain, r]));
+    expect(rows.falls.exam).toEqual([]);
+    expect(rows.falls.status).toBe("reported");
+    expect(rows.falls.reported.map((s) => s.id)).toContain("falls");
+  });
+  it("achado de hoje continua sendo o sinal de atenção; o relato antigo entra só como detalhe datado", () => {
+    const slow = { manualEntry: true, senior: { version: 1, exam: { tug: { seconds: 14.2 } } } };
+    const view = seniorView(slow, { lang: "pt", refs: resolveReferences(null), priorReport: prior });
+    const falls = view.domains.find((d) => d.domain === "falls")!;
+    expect(falls.status).toBe("attention");
+    expect(falls.statusText).toBe("1 sinal de atenção");
+    expect(falls.details.some((t) => t.includes("relatado em 14/12/2026"))).toBe(true);
+  });
+  it("perguntas refeitas em consulta valem as de hoje, sem herdar o relato", () => {
+    const asked = { manualEntry: true, senior: { version: 1, exam: { sarcf: { strength: "none", assist: "none", rise: "none", climb: "none" } } } };
+    const rows = Object.fromEntries(domainSynthesis(asked, { priorReport: prior }).map((r) => [r.domain, r]));
+    expect(rows.muscle.status).toBe("clear");
+    expect(rows.muscle.reported).toEqual([]);
+  });
+  it("texto traz o achado e a data, sem parecer avaliação de hoje", () => {
+    const view = seniorView(revisit.anamnesis_data, { lang: "pt", refs: resolveReferences(null), priorReport: prior, shortDates: true });
+    const senses = view.domains.find((d) => d.domain === "senses")!;
+    expect(senses.statusText).toBe("1 sinal no relato de 14/12");
+    expect(senses.details).toEqual(["Dificuldade para enxergar, mesmo com óculos (relatado em 14/12/2026)"]);
+    expect(senses.hasSignals).toBe(true);
+    const nutrition = view.domains.find((d) => d.domain === "nutrition")!;
+    expect(nutrition.statusText).toBe("sem sinais no relato de 14/12");
+    expect(nutrition.hasSignals).toBe(false);
+    const section = seniorReportSection(revisit.anamnesis_data, "pt", undefined, prior);
+    const row = section.domains.find((d) => d.label === senses.label)!;
+    expect(row.text).toContain("relatado em 14/12/2026");
+    expect(row.attention).toBe(false);
   });
 });

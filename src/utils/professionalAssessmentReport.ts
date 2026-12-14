@@ -713,7 +713,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   const strengthRows: any[] = Array.isArray(anamnesis.strengthTable) ? anamnesis.strengthTable : [];
   if (strengthRows.some((r) => String(r?.movement || "").trim() || r?.leftValue || r?.rightValue)) y = withDecimalComma(() => k.renderStrengthTableSection(doc, mark(y), strengthRows, isPt, lang));
   y = k.renderMeasurementFollowUpSection(doc, y, assessmentFollowUp(anamnesis, STRENGTH_KIND, readStrengthRow), "strength", lang);
-  y = k.renderSeniorSection(doc, hasSeniorModule(anamnesis) ? mark(y) : y, anamnesis, lang, o.patientSex);
+  y = k.renderSeniorSection(doc, hasSeniorModule(anamnesis) ? mark(y) : y, anamnesis, lang, o.patientSex, o.seniorPriorReport);
 
   // ── Clinical impression: plain text that breaks between paragraphs, optional short subtitles ──
   const impression = diagnosis.clinicalImpression;

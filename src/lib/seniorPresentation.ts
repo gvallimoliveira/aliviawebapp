@@ -5,7 +5,7 @@
 import { answersWithExam, cleanExam, readSeniorExam, type SeniorReference } from "@/lib/seniorModule";
 import {
   domainSynthesis, seniorAnswersOf, seniorComparison, seniorMeasures,
-  type DomainStatus, type SeniorMeasure, type SeniorMeasureId, type Trend,
+  type DomainStatus, type SeniorReport, type SeniorMeasure, type SeniorMeasureId, type Trend,
 } from "@/lib/seniorSynthesis";
 import type { SeniorDomain } from "@/lib/seniorModule";
 import { hasSeniorMeasure, recordReferences } from "@/lib/seniorSynthesis";
@@ -34,6 +34,8 @@ export interface SeniorViewDomain {
   status: DomainStatus;
   statusText: string;
   details: string[];
+  /** Há sinal de atenção, medido hoje ou vindo do último relato. */
+  hasSignals: boolean;
 }
 export interface SeniorView {
   measures: SeniorViewMeasure[];
@@ -80,9 +82,16 @@ export function seniorView(anamnesis: any, opts: {
   sex?: "female" | "male";
   /** Avaliação anterior com medidas, para o antes e depois. */
   previousAnamnesis?: any;
+  /** Último relato do link, para os domínios que esta avaliação não registrou. */
+  priorReport?: SeniorReport | null;
+  /** Data curta (dia/mês) no resumo da tela; os PDFs usam a data completa. */
+  shortDates?: boolean;
 }): SeniorView {
   const { lang, refs, sex } = opts;
-  const ctx = { refs, sex };
+  const ctx = { refs, sex, priorReport: opts.priorReport };
+  const locale = lang === "pt" ? "pt-BR" : lang === "es" ? "es-ES" : "en-US";
+  const fullDay = (iso: string) => new Date(iso).toLocaleDateString(locale);
+  const rowDay = (iso: string) => (opts.shortDates ? new Date(iso).toLocaleDateString(locale, { day: "2-digit", month: "2-digit" }) : fullDay(iso));
   const measures = seniorMeasures(anamnesis, ctx);
   const comparison = opts.previousAnamnesis ? seniorComparison(opts.previousAnamnesis, anamnesis, ctx) : null;
   const exam = cleanExam(readSeniorExam(anamnesis));
@@ -104,18 +113,35 @@ export function seniorView(anamnesis: any, opts: {
     };
   });
   const domains: SeniorViewDomain[] = domainSynthesis(anamnesis, ctx).map((row) => {
+    const reported = row.reportedAt && opts.priorReport
+      ? row.reported.map((s) => fill(tri(RECORD.reportedDetail, lang), { t: linkSignalText(s.id, opts.priorReport!.answers, refs, lang), d: fullDay(row.reportedAt!) }))
+      : [];
+    if (row.status === "reported" && row.reportedAt) {
+      const n = reported.length;
+      return {
+        domain: row.domain,
+        label: tri(DOMAIN_LABELS[row.domain], lang),
+        status: row.status,
+        statusText: fill(tri(n === 0 ? RECORD.reportedClear : n === 1 ? RECORD.reportedOne : RECORD.reportedMany, lang), { n, d: rowDay(row.reportedAt) }),
+        details: reported,
+        hasSignals: n > 0,
+      };
+    }
+    const today = row.link.length + row.exam.length;
     const details = [
       ...row.link.map((s) => linkSignalText(s.id, answers, refs, lang)),
       ...row.exam.map((s) => examSignalText(s, lang, environment)),
+      ...reported,
     ];
     return {
       domain: row.domain,
       label: tri(DOMAIN_LABELS[row.domain], lang),
       status: row.status,
       statusText: row.status === "attention"
-        ? details.length === 1 ? tri(RECORD.attentionOne, lang) : fill(tri(RECORD.attentionMany, lang), { n: details.length })
-        : tri(RECORD[row.status], lang),
+        ? today === 1 ? tri(RECORD.attentionOne, lang) : fill(tri(RECORD.attentionMany, lang), { n: today })
+        : tri(row.status === "clear" ? RECORD.clear : RECORD.unassessed, lang),
       details,
+      hasSignals: details.length > 0,
     };
   });
   return {
@@ -150,8 +176,8 @@ export interface SeniorReportSection {
 }
 
 /** Seção "Mobilidade e prevenção de quedas" do laudo: mesmas medidas e síntese do painel do prontuário. */
-export function seniorReportSection(anamnesis: any, lang: SeniorLang, patientSex?: unknown): SeniorReportSection {
-  const view = seniorView(anamnesis, { lang, refs: recordReferences(anamnesis), sex: recordSex(anamnesis, patientSex) });
+export function seniorReportSection(anamnesis: any, lang: SeniorLang, patientSex?: unknown, priorReport?: SeniorReport | null): SeniorReportSection {
+  const view = seniorView(anamnesis, { lang, refs: recordReferences(anamnesis), sex: recordSex(anamnesis, patientSex), priorReport });
   const answers = seniorAnswersOf(anamnesis);
   const completedAt = anamnesis?.senior?.completedAt || anamnesis?.patientSnapshot?.senior?.completedAt;
   const who = answers ? respondentLabel(answers, lang) : "";

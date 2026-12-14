@@ -1,5 +1,6 @@
 import { careScope } from "@/lib/careScope";
 import { currentAssessment } from "@/lib/seniorModule";
+import { priorSeniorReportAmong } from "@/lib/seniorSynthesis";
 import { useAuth } from "@/contexts/AuthContext";
 import { demoPatientScope, removeDemoPatient, useDemoPatientRows } from "@/lib/demoPatientRegistration";
 import type { RegistrationSaved } from "@/lib/patientRegistration";
@@ -953,6 +954,12 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
     );
   }, [professionalId, notes]);
 
+  // O laudo de uma reavaliação 60+ leva o último relato do link do mesmo paciente (com a data).
+  const downloadPdf = useMemo(
+    () => (onDownloadPdf ? (a: any) => onDownloadPdf(a ? { ...a, seniorPriorReport: priorSeniorReportAmong(assessments as any[], a) } : a) : undefined),
+    [onDownloadPdf, assessments],
+  );
+
   const handleBatchExport = useCallback(async (targetAssessments: any[]) => {
     const withDiagnosis = targetAssessments.filter((a) => a.diagnosis);
     if (withDiagnosis.length === 0) {
@@ -966,7 +973,7 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
       const lang = document.documentElement.lang === "en" ? "en" : "pt";
       if (withDiagnosis.length === 1) {
         // Single PDF — just download directly
-        if (onDownloadPdf) { onDownloadPdf(withDiagnosis[0]); }
+        if (downloadPdf) { downloadPdf(withDiagnosis[0]); }
       } else {
         const zip = new JSZip();
         // Cache branding per (clinicId|professionalId) to avoid N queries
@@ -990,6 +997,7 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
             language: lang as "pt" | "en",
             userName: a.patient_name || "Paciente",
             anamnesisData: a.anamnesis_data,
+            seniorPriorReport: priorSeniorReportAmong(assessments as any[], a),
             painRegions: a.pain_regions,
             testResults: a.test_results,
             redFlags: (a.red_flags as any)?.detected,
@@ -1020,7 +1028,7 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
     } finally {
       setBatchExporting(false);
     }
-  }, [notes, onDownloadPdf, t, toast]);
+  }, [notes, downloadPdf, assessments, t, toast]);
 
   // Group assessments by patient_email (fallback to patient_name, then id)
   // Also merge patients from the dedicated patients table
@@ -1436,7 +1444,7 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
       setShowArchivedAssessments={setShowArchivedAssessments}
       getQuestionnaireResults={getQuestionnaireResults}
       onShareWhatsApp={onShareWhatsApp}
-      onDownloadPdf={onDownloadPdf}
+      onDownloadPdf={downloadPdf}
       archivingAssessmentId={archivingAssessmentId}
       handleRestoreAssessment={handleRestoreAssessment}
       handleArchiveAssessment={handleArchiveAssessment}

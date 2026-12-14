@@ -8,7 +8,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { isPendingSeniorPreAssessment, type SeniorReferenceOverrides } from "@/lib/seniorModule";
 import { loadSeniorOverrides } from "@/lib/seniorReferenceData";
 import { recordSex, seniorView } from "@/lib/seniorPresentation";
-import { hasSeniorModule, latestSeniorAssessment, previousSeniorAssessment, recordReferences } from "@/lib/seniorSynthesis";
+import { hasSeniorModule, lastSeniorReport, latestSeniorAssessment, previousSeniorAssessment, recordReferences } from "@/lib/seniorSynthesis";
 import { EXAM, RECORD, tri, type SeniorLang } from "@/constants/seniorModuleTexts";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +43,7 @@ export default function SeniorFunctionPanel({ assessments, viewed, patientSex, c
     [assessments, viewed],
   );
   const previous = useMemo(() => previousSeniorAssessment(assessments, source), [assessments, source]);
+  const priorReport = useMemo(() => lastSeniorReport(assessments, source), [assessments, source]);
 
   useEffect(() => {
     if (!source || demo) return;
@@ -61,14 +62,16 @@ export default function SeniorFunctionPanel({ assessments, viewed, patientSex, c
       refs: recordReferences(anamnesis, live),
       sex: recordSex(anamnesis, patientSex),
       previousAnamnesis: previous?.anamnesis_data,
+      priorReport,
+      shortDates: true,
     });
-  }, [source, previous, live, lang, patientSex]);
+  }, [source, previous, priorReport, live, lang, patientSex]);
 
   if (!source || !view) return null;
   const locale = lang === "pt" ? "pt-BR" : lang;
   const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(locale) : "");
   const pending = isPendingSeniorPreAssessment(source);
-  const attentionDomains = view.domains.filter((d) => d.status === "attention");
+  const attentionDomains = view.domains.filter((d) => d.hasSignals);
 
   return (
     <Card data-testid="senior-function-panel">
@@ -117,9 +120,9 @@ export default function SeniorFunctionPanel({ assessments, viewed, patientSex, c
           </div>
           <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
             {view.domains.map((d) => (
-              <li key={d.domain} data-testid={`senior-domain-${d.domain}`} className="flex items-baseline justify-between gap-2 border-b border-border/60 py-1 text-xs">
+              <li key={d.domain} data-testid={`senior-domain-${d.domain}`} className="flex flex-wrap items-baseline justify-between gap-x-2 border-b border-border/60 py-1 text-xs">
                 <span className="min-w-0 truncate text-foreground">{d.label}</span>
-                <span className={cn("shrink-0 text-right", d.status === "attention" ? "font-medium text-primary" : "text-muted-foreground")}>{d.statusText}</span>
+                <span className={cn("ml-auto text-right", d.status === "attention" ? "font-medium text-primary" : d.hasSignals ? "text-foreground" : "text-muted-foreground")}>{d.statusText}</span>
               </li>
             ))}
           </ul>

@@ -16,7 +16,7 @@ import {
   readSeniorRecord, resolveReferences, type SeniorExam, type SeniorReferenceOverrides,
 } from "@/lib/seniorModule";
 import { loadSeniorOverrides } from "@/lib/seniorReferenceData";
-import { isSeniorTagged, previousSeniorAssessment } from "@/lib/seniorSynthesis";
+import { isSeniorTagged, lastSeniorReport, previousSeniorAssessment } from "@/lib/seniorSynthesis";
 import { knownSex } from "@/lib/patientSex";
 import { savedClinicalImpression } from "@/lib/clinicalImpression";
 import { useNavigate } from "react-router-dom";
@@ -89,6 +89,7 @@ import {
 import { classifyMechanism, toStoredMechanism, parseStoredMechanism, getSubtypeLabel } from "@/lib/painMechanism";
 import { computePainExtent, suggestDistribution } from "@/lib/painExtent";
 import { aggregatePainScore, generalScoreOnLoad, syncSingleRegionScore } from "@/lib/regionPainScores";
+import PainScaleInput from "@/components/dashboard/PainScaleInput";
 import SpineBiomechanicsSection from "@/components/assessment/SpineBiomechanicsSection";
 import { emptySpineData, spinePayload, spineRegionsFrom, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
 import {
@@ -272,7 +273,8 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   const [complementaryExams, setComplementaryExams] = useState("");
 
   // Dor
-  const [painScore, setPainScore] = useState<number>(5);
+  // Começa vazia: nenhuma nota é gravada sem o profissional escolher ("Sem dor" = 0).
+  const [painScore, setPainScore] = useState<number | null>(null);
   // Tipo de dor global — multi-seleção. `painType` (string) é mantido como
   // "tipo principal" para compatibilidade com prefill/draft/legado.
   const [painTypes, setPainTypes] = useState<string[]>([]);
@@ -673,7 +675,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
         : [...prev.filter((r) => !dropped.includes(r)), id];
       setPainScoresPerRegion((m) => {
         const out = { ...m };
-        if (next.includes(id) && out[id] === undefined) out[id] = painScore;
+        if (next.includes(id) && out[id] === undefined && painScore != null) out[id] = painScore;
         for (const r of dropped) delete out[r];
         return out;
       });
@@ -705,8 +707,11 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   // Uma única região: a intensidade geral É a nota dela (não se pergunta duas
   // vezes). Mantém o registro por região alinhado para o histórico regional.
   useEffect(() => {
+    // Sobrou uma região já pontuada e a intensidade geral ainda está vazia: a nota dela passa a ser a geral.
+    const only = painRegions.length === 1 ? painScoresPerRegion[painRegions[0]] : undefined;
+    if (painScore == null && typeof only === "number") { setPainScore(only); return; }
     setPainScoresPerRegion((m) => syncSingleRegionScore(painRegions, painScore, m));
-  }, [painRegions, painScore]);
+  }, [painRegions, painScore, painScoresPerRegion]);
 
   const setRegionPainType = (id: string, v: string) => {
     setPainTypesPerRegion((m) => ({ ...m, [id]: v }));
@@ -761,7 +766,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     aiClinicalImpression, spineBiomechanics, seniorExam,
   };
   // Rascunho só existe quando há conteúdo real digitado/selecionado.
-  // Campos no estado inicial (step, painScore 5, tabelas vazias) NÃO contam —
+  // Campos no estado inicial (step, dor sem nota, tabelas vazias) NÃO contam —
   // evita o banner "rascunho na nuvem" para avaliações nunca preenchidas.
   const isDraftEmpty = (s: typeof draftState): boolean => {
     if (isPreventiveAssessment(s.purpose)) return false;
@@ -774,7 +779,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
       s.clinicalImpression, s.diagnosisText, s.treatmentText,
     ];
     if (texts.some((t) => typeof t === "string" && t.trim())) return false;
-    if (s.painScore !== 5) return false;
+    if (s.painScore != null) return false;
     if ((s.painRegions?.length ?? 0) > 0) return false;
     if ((s.painTypes?.length ?? 0) > 0) return false;
     if (s.painType) return false;
@@ -844,7 +849,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setWorkDemand((p as any).workDemand ?? "");
     setParticipationGoal((p as any).participationGoal ?? "");
     setComplementaryExams(p.complementaryExams ?? "");
-    setPainScore(p.painScore ?? 5);
+    setPainScore(p.painScore ?? null);
     setPainTypes(
       Array.isArray((p as any).painTypes) && (p as any).painTypes.length > 0
         ? ((p as any).painTypes as string[])
@@ -1652,6 +1657,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
         language: isPt ? "pt" : "en",
         userName: a.patient_name || (isPt ? "Paciente" : "Patient"),
         anamnesisData: a.anamnesis_data,
+        seniorPriorReport: lastSeniorReport(seniorHistory, a),
         painRegions: a.pain_regions,
         testResults: a.test_results,
         redFlags: (a.red_flags as any)?.detected,
@@ -1963,7 +1969,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setStep(0);
     setChiefComplaint(""); setHistory(""); setDuration(""); setOnset("");
     setAggravating(""); setRelieving(""); setMedications(""); setPreviousSurgeries("");
-    setComorbidities(""); setOccupation(""); setPainScore(5); setPainType("");
+    setComorbidities(""); setOccupation(""); setPainScore(null); setPainType("");
     setPainRegions([]); setPainScoresPerRegion({}); setPainTypesPerRegion({});
     setRedFlagsChecked([]); setAdditionalClinicalNotes("");
     setSeniorExam({});
@@ -2625,12 +2631,10 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                 {painRegions.length <= 1 && (
                   <>
                     <div>
-                      <Label className="text-xs">{isPt ? "Intensidade da dor (0-10)" : "Pain intensity (0-10)"}: <span className="font-bold text-primary">{painScore}</span></Label>
-                      <DemoShield on={demoMode} onAutofill={() => autofill(painScore, MOCK_MANUAL_CASE.painScore, setPainScore, 5)}>
-                        <div className="flex items-center gap-2 mt-2">
-                          <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0" disabled={demoMode || painScore <= 0} onClick={() => setPainScore(Math.max(0, painScore - 1))} aria-label="−1">−</Button>
-                          <Slider value={[painScore]} onValueChange={(v) => setPainScore(v[0])} min={0} max={10} step={1} className="flex-1" />
-                          <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0" disabled={demoMode || painScore >= 10} onClick={() => setPainScore(Math.min(10, painScore + 1))} aria-label="+1">+</Button>
+                      <Label className="text-xs">{isPt ? "Intensidade da dor (0-10)" : "Pain intensity (0-10)"}: <span className="font-bold text-primary">{painScore ?? "—"}</span></Label>
+                      <DemoShield on={demoMode} onAutofill={() => autofill<number | null>(painScore, MOCK_MANUAL_CASE.painScore, setPainScore, null)}>
+                        <div className="mt-2">
+                          <PainScaleInput value={painScore} onChange={setPainScore} disabled={demoMode} isPt={isPt} label={isPt ? "Intensidade da dor" : "Pain intensity"} />
                         </div>
                       </DemoShield>
                     </div>
@@ -2703,24 +2707,12 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                     <div className="space-y-2 pt-1">
                       {painRegions.map((id) => {
                         const lbl = regionLabelMap[id];
-                        const v = painScoresPerRegion[id] ?? painScore;
+                        const v = painScoresPerRegion[id] ?? null;
+                        const name = lbl ? (isPt ? lbl.label_pt : lbl.label_en) : id;
                         return (
                           <div key={id} className="flex items-center gap-2">
-                            <span className="text-xs text-foreground w-28 sm:w-32 shrink-0 truncate">
-                              {lbl ? (isPt ? lbl.label_pt : lbl.label_en) : id}
-                            </span>
-                            <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0" disabled={demoMode || v <= 0} onClick={() => setRegionPainScore(id, Math.max(0, v - 1))} aria-label="−1">−</Button>
-                            <Slider
-                              value={[v]}
-                              onValueChange={(arr) => setRegionPainScore(id, arr[0])}
-                              min={0}
-                              max={10}
-                              step={1}
-                              className="flex-1 min-w-0"
-                              disabled={demoMode}
-                            />
-                            <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0" disabled={demoMode || v >= 10} onClick={() => setRegionPainScore(id, Math.min(10, v + 1))} aria-label="+1">+</Button>
-                            <span className="text-xs font-bold text-primary tabular-nums w-8 text-right">{v}/10</span>
+                            <span className="text-xs text-foreground w-28 sm:w-32 shrink-0 truncate">{name}</span>
+                            <PainScaleInput compact value={v} onChange={(n) => setRegionPainScore(id, n)} disabled={demoMode} isPt={isPt} label={name} />
                           </div>
                         );
                       })}

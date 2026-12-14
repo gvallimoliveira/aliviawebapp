@@ -24,4 +24,11 @@ describe("real assessment dates", () => {
     expect(lastRealAssessmentDate([{ created_at: "invalid" }, {}, { created_at: "2026-11-20" }])).toBe("2026-11-20");
     expect(lastRealAssessmentDate([{ created_at: "invalid" }])).toBeNull();
   });
+  it("does not count a 60+ link answer still pending the in-person visit", () => {
+    const pending = { created_at: "2026-12-14T10:00:00Z", anamnesis_data: { linkKind: "60mais" } };
+    const real = { created_at: "2026-11-23T10:00:00Z" };
+    expect(lastRealAssessmentDate([real, pending])).toBe("2026-11-23T10:00:00Z");
+    expect(lastRealAssessmentDate([pending])).toBeNull();
+    expect(lastRealAssessmentDate([real, { ...pending, anamnesis_data: { linkKind: "60mais", completedInPerson: true } }])).toBe("2026-12-14T10:00:00Z");
+  });
 });

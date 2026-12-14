@@ -1,4 +1,4 @@
-import { hasSeniorModule } from "@/lib/seniorSynthesis";
+import { hasSeniorModule, type SeniorReport } from "@/lib/seniorSynthesis";
 import { seniorReportSection, type SeniorEvolutionSection } from "@/lib/seniorPresentation";
 import { getAllRegions } from "@/components/assessment/painMapData";
 import { isPreventiveAssessment, type PurposeData } from "@/lib/assessmentPurpose";
@@ -221,6 +221,8 @@ export interface PdfOptions {
   responsibleProfessional?: ResponsibleProfessional;
   /** Sexo do cadastro, só para as referências por sexo do módulo 60+ quando a avaliação não o traz. */
   patientSex?: string | null;
+  /** Módulo 60+: último relato do link anterior a esta avaliação, para os domínios que ela não registrou. */
+  seniorPriorReport?: SeniorReport | null;
 }
 
 /** Renders the "Responsável Técnico" signature block above the footer.
@@ -1450,10 +1452,10 @@ function renderFourColumnTable(doc: jsPDF, y: number, columns: string[], rows: s
 }
 
 /** Módulo 60+: medidas da consulta e síntese por domínio, as mesmas do painel do prontuário. */
-function renderSeniorSection(doc: jsPDF, y: number, anamnesis: unknown, language: string, patientSex?: unknown): number {
+function renderSeniorSection(doc: jsPDF, y: number, anamnesis: unknown, language: string, patientSex?: unknown, priorReport?: SeniorReport | null): number {
   if (!hasSeniorModule(anamnesis)) return y;
   const lang = language === "pt" ? "pt" : language === "es" ? "es" : "en";
-  const section = seniorReportSection(anamnesis, lang, patientSex);
+  const section = seniorReportSection(anamnesis, lang, patientSex, priorReport);
   y = renderSectionTitle(doc, y, section.title, COLORS.primary);
   if (section.linkLine) {
     doc.setFont("Inter", "normal");
@@ -3183,7 +3185,7 @@ function renderNotesAndAddenda(doc: jsPDF, y: number, professionalNotes: string 
   return y;
 }
 
-async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothesis, treatmentPlan, language, userName, anamnesisData, painRegions, testResults, redFlags, redFlagsDismissal, redFlagAnswers, redFlagsAnsweredAt, professionalNotes, addenda, professionalLogoUrl, clinicLogoUrl, clinicName, brandColor, responsibleProfessional }: PdfOptions): Promise<jsPDF> {
+async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothesis, treatmentPlan, language, userName, anamnesisData, painRegions, testResults, redFlags, redFlagsDismissal, redFlagAnswers, redFlagsAnsweredAt, professionalNotes, addenda, professionalLogoUrl, clinicLogoUrl, clinicName, brandColor, responsibleProfessional, patientSex, seniorPriorReport }: PdfOptions): Promise<jsPDF> {
   // Report issued by a professional or a clinic: own layout. Patient self-assessment keeps the one below.
   if (isProfessionalAssessmentReport(arguments[0])) return buildProfessionalAssessmentDoc(arguments[0], professionalReportKit());
   const doc = createPdfDoc();
@@ -3490,7 +3492,7 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
     y = renderStrengthTableSection(doc, y, anamnesisData.strengthTable, isPt, language);
   }
   y = renderMeasurementFollowUpSection(doc, y, assessmentFollowUp(anamnesisData as any, STRENGTH_KIND, readStrengthRow), "strength", language);
-  y = renderSeniorSection(doc, y, anamnesisData, language);
+  y = renderSeniorSection(doc, y, anamnesisData, language, patientSex, seniorPriorReport);
 
   // ── Pain Map ──
   const regions = painRegions || anamnesisData?.painRegions;

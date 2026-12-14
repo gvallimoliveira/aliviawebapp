@@ -48,9 +48,14 @@ export interface SeniorMeasure {
   stage?: BalanceStage;
 }
 
+/** Último relato do link anterior à avaliação em leitura, com a data em que foi respondido. */
+export interface SeniorReport { answers: SeniorAnswers; date: string }
+
 export interface SeniorContext {
   refs?: SeniorReference[];
   sex?: "female" | "male";
+  /** Preenche só os domínios que a avaliação em leitura não registrou. */
+  priorReport?: SeniorReport | null;
 }
 
 interface Source { answers: SeniorAnswers; exam: SeniorExam; grip: number | null; signals: ExamSignal[]; refs: SeniorReference[] }
@@ -93,20 +98,39 @@ export function seniorMeasures(anamnesis: any, ctx: SeniorContext = {}): SeniorM
 export const hasSeniorMeasure = (anamnesis: any): boolean =>
   hasSeniorModule(anamnesis) && seniorMeasures(anamnesis).some((m) => m.value != null);
 
-export type DomainStatus = "attention" | "clear" | "unassessed";
+/** "reported": nenhum achado nesta avaliação e as perguntas do link não foram refeitas; vale o último relato, sempre com a data dele. */
+export type DomainStatus = "attention" | "clear" | "unassessed" | "reported";
 export interface DomainRow {
   domain: SeniorDomain;
   status: DomainStatus;
   link: SeniorSignal[];
   exam: ExamSignal[];
+  /** Sinais do último relato do link, quando esta avaliação não refez as perguntas do domínio. Nunca contam como achado de hoje. */
+  reported: SeniorSignal[];
+  /** Data do relato de onde `reported` veio; presente sempre que o relato anterior respondeu este domínio. */
+  reportedAt?: string;
 }
 
 const answered = (...values: unknown[]): boolean => values.some((v) => (Array.isArray(v) ? v.length > 0 : v != null && v !== ""));
 
+/** Domínios que o relato do link pergunta, e se foram respondidos. Fragilidade e humor só existem em consulta. */
+const reportAnswered = (a: SeniorAnswers): Partial<Record<SeniorDomain, boolean>> => ({
+  falls: answered(a.falls12m, a.unsteady, a.fearOfFalling, a.dizzyOnStanding),
+  muscle: answered(a.sarcfStrength, a.sarcfAssist, a.sarcfRise, a.sarcfClimb),
+  meds: answered(a.medCount, a.riskMeds),
+  autonomy: answered(a.adlHelp),
+  senses: answered(a.vision, a.hearing),
+  nutrition: answered(a.weightLoss, a.appetite),
+  environment: answered(a.livesAlone),
+});
+
 /**
  * Síntese pelos 9 domínios. Domínio com dado e sem achado sai "clear" (sem
  * sinais de atenção); domínio sem nenhum dado sai "unassessed", nunca "clear".
- * Humor e cognição só entra quando foi preenchido.
+ * Humor e cognição só entra quando foi preenchido. Com `priorReport`, o domínio
+ * cujas perguntas do link não foram refeitas nesta avaliação traz o último
+ * relato com a data (um teste normal hoje não apaga uma queda relatada), nunca
+ * como se tivesse sido perguntado hoje.
  */
 export function domainSynthesis(anamnesis: any, ctx: SeniorContext = {}): DomainRow[] {
   const { answers: a, exam: e, grip, signals, refs } = sourceOf(anamnesis, ctx);
@@ -124,10 +148,19 @@ export function domainSynthesis(anamnesis: any, ctx: SeniorContext = {}): Domain
     frailty: examDone || a.weightLoss === "yes",
     mood: answered(e.gds15, e.cognitive?.score),
   };
+  const prior = ctx.priorReport;
+  const askedNow = reportAnswered(a);
   return SENIOR_DOMAINS.filter((d) => d !== "mood" || assessed.mood).map((domain) => {
     const l = link.filter((s) => s.domain === domain);
     const x = signals.filter((s) => s.domain === domain);
-    return { domain, link: l, exam: x, status: l.length || x.length ? "attention" : assessed[domain] ? "clear" : "unassessed" };
+    const carried = prior && !askedNow[domain] && reportAnswered(prior.answers)[domain]
+      ? linkSignals(prior.answers, refs).filter((s) => s.domain === domain)
+      : null;
+    const base = { domain, link: l, exam: x, reported: carried || [], ...(carried ? { reportedAt: prior!.date } : {}) };
+    if (l.length || x.length) return { ...base, status: "attention" as const };
+    if (carried?.length) return { ...base, status: "reported" as const };
+    if (assessed[domain]) return { ...base, status: "clear" as const };
+    return { ...base, status: carried ? ("reported" as const) : ("unassessed" as const) };
   });
 }
 
@@ -167,6 +200,29 @@ export function previousSeniorAssessment<T extends Dated>(list: T[] | null | und
   if (!current?.created_at) return null;
   const earlier = (list || []).filter((a) => !a.archived_at && a.id !== current.id && String(a.created_at) < String(current.created_at) && hasSeniorMeasure(a.anamnesis_data));
   return earlier.length ? earlier[earlier.length - 1] : null;
+}
+
+/** Último relato do link respondido antes de `current` (o relato guardado numa continuação também vale). `list` cronológica. */
+export function lastSeniorReport(list: Dated[] | null | undefined, current: Dated | null | undefined): SeniorReport | null {
+  if (!current?.created_at) return null;
+  const earlier = (list || []).filter((a) => !a.archived_at && a.id !== current.id && String(a.created_at) < String(current.created_at) && seniorAnswersOf(a.anamnesis_data));
+  const last = earlier[earlier.length - 1];
+  if (!last) return null;
+  const an = last.anamnesis_data;
+  return { answers: seniorAnswersOf(an)!, date: an?.senior?.completedAt || an?.patientSnapshot?.senior?.completedAt || String(last.created_at) };
+}
+
+/**
+ * Último relato do mesmo paciente numa lista com vários (painel, exportação):
+ * mesma chave do agrupamento da lista de pacientes (e-mail; sem e-mail, nome).
+ */
+export function priorSeniorReportAmong(all: Array<Dated & { patient_email?: string | null; patient_name?: string | null }> | null | undefined, current: (Dated & { patient_email?: string | null; patient_name?: string | null }) | null | undefined): SeniorReport | null {
+  if (!current) return null;
+  const key = (a: { patient_email?: string | null; patient_name?: string | null }) => a.patient_email || a.patient_name || null;
+  const mine = key(current);
+  if (!mine) return null;
+  const same = (all || []).filter((a) => key(a) === mine).sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)));
+  return lastSeniorReport(same, current);
 }
 
 /** Convite ao bloco 60+ no fim do link padrão: 60 anos ou mais, ou reavaliação de quem já tem o módulo. Nunca no próprio link 60+. */
