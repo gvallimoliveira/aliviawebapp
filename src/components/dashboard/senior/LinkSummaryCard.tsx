@@ -61,7 +61,7 @@ export default function LinkSummaryCard({ assessment, refs, onGoToExam }: Props)
     (Array.isArray(ids) ? ids : []).map((id: string) => (lang === "pt" ? regions[id]?.label_pt : regions[id]?.label_en) || id).join(", ");
   const painScore = original.painScore ?? assessment?.pain_score;
   const painLine = painScore != null && (original.painRegions || []).length
-    ? `${fill(tri(CARD.pain, lang), { v: painScore })} · ${regionNames(original.painRegions)}`
+    ? `${painScore}/10 · ${regionNames(original.painRegions)}`
     : "";
 
   let chips: string[] = [];
@@ -115,7 +115,7 @@ export default function LinkSummaryCard({ assessment, refs, onGoToExam }: Props)
         type="button"
         onClick={() => setOpen(!expanded)}
         aria-expanded={expanded}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left"
+        className="flex w-full items-center gap-2 py-2 pl-3 pr-16 text-left"
       >
         <ClipboardCheck className="h-4 w-4 shrink-0 text-primary" />
         <span className="min-w-0 flex-1 truncate font-semibold text-foreground">
@@ -145,7 +145,7 @@ export default function LinkSummaryCard({ assessment, refs, onGoToExam }: Props)
               {hidden > 0 ? fill(tri(CARD.seeAllMore, lang), { n: hidden }) : tri(CARD.seeAll, lang)}
             </Button>
             {senior && onGoToExam && (
-              <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-primary" onClick={onGoToExam}>
+              <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-primary" onClick={() => { if (isMobile) setOpen(false); onGoToExam(); }}>
                 {tri(CARD.goToExam, lang)}
               </Button>
             )}

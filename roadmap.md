@@ -3,11 +3,12 @@
 ## Módulo 60+ — mobilidade e prevenção de quedas (14/12/2026)
 - [x] Etapa 1: seletor "Padrão | 60+ Mobilidade" no card do link (PRO, clínica e secretaria), link 60+ com quem responde, autorização do familiar, perguntas de segurança (8 + 4), dor, quedas, força, remédios, autonomia, sentidos e resumo; tabela de referência editável por clínica ou autônomo; ajuda pt/en/es e da clínica.
 - [x] 24 testes das regras; percurso no celular (440 px) como filha da Marina até o envio e conferência do registro gravado; pergunta de segurança positiva encerrando o link (gravações simuladas); link padrão inalterado; painel em 1280 e 440 px (copiar, referências salvar/recarregar/restaurar).
-- [ ] As respostas do 60+ ficam gravadas, mas o prontuário ainda não as mostra: card-resumo e etiqueta "60+" são das Etapas 2 e 3. Não publicar a Etapa 1 sozinha.
-- [ ] Etapa 2: modal de continuação, card-resumo no topo da avaliação manual (também no fluxo padrão), Parte B.
-- [ ] Etapa 3: painel de Funcionalidade e Quedas, síntese por domínio, seção do laudo, reavaliação comparativa, etiqueta 60+ e convite ao final do link padrão para 60 anos ou mais.
-- [ ] Não exercitado: link da clínica e painel da secretaria no navegador (mesmo código, sem conta de clínica no teste); WhatsApp do 60+ (só o texto foi testado); inglês e espanhol na tela. Link personalizado da lista de pacientes ainda não oferece o 60+.
-- [ ] Guilherme: revisar o texto das 4 perguntas de segurança novas. A avaliação de teste da Marina (14/12, link 60+) ficou no prontuário dela para a Etapa 2.
+- [x] Pendências da Etapa 1 conferidas (14/12): WhatsApp do 60+ com a mensagem aprovada e o link 60+; card da clínica (o mesmo que a secretaria vê) e aba Clínica → Link com o seletor; link público da clínica abrindo a variante 60+ em 440 px.
+- [x] Etapa 2: resposta do link 60+ como "pré-avaliação pendente" (nunca a Atual), aviso "Continuar em consulta", modal de continuação com quem respondeu, card-resumo fixo no topo (60+ e link padrão), "Sim" das 8 perguntas de segurança como sinal de atenção, Parte B na etapa de testes funcionais (sinais vitais, PA deitado/em pé, TUG, sentar e levantar, equilíbrio em 4 etapas, panturrilha, ambiente, vulnerabilidades, opcionais) com sinais de atenção pelas referências.
+- [x] 17 testes novos (41 no módulo); percurso com a Marina (filha) em 1280 e 440 px, salvamento real conferido no banco e no prontuário; card do link padrão conferido sem gravar; avaliação de teste da Marina apagada.
+- [ ] Etapa 3: painel de Funcionalidade e Quedas, síntese por domínio, seção do laudo, reavaliação comparativa, etiqueta 60+, fase STEPS sugerida, 60+ no link personalizado da lista de pacientes e convite ao final do link padrão para 60 anos ou mais.
+- [ ] Não exercitado na Etapa 2: login com papel de secretária (o card é o mesmo componente visto pelo dono); preensão lida da dinamometria e referência por sexo na tela (só nos testes de regra); inglês e espanhol na tela; PDF ainda não mostra a Parte B (Etapa 3).
+- [ ] Guilherme: revisar o texto das 4 perguntas de segurança novas. Não publicar sem OK.
 
 
 ## Troca de serviço replicada na Agenda (12/12/2026)

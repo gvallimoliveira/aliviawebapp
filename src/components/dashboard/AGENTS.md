@@ -5,3 +5,5 @@
 - HEP validity is renewed only through `extend_hep_program` (counted from today, never shortening, same `can_manage_hep` authority): it also renews the short addresses already sent for that program, so the link the patient holds opens again; never update `expires_at` directly from the screen.
 
 - HEP sharing prepares the patient card before exposing the saved-program screen; copy/send never fall back to the raw program URL, preventing generic WhatsApp metadata.
+
+- The manual assessment shows `senior/LinkSummaryCard` fixed above the steps whenever it continues a link answer (standard or 60+): it reads the original answers from `patientSnapshot`, shows attention signs only to the professional (neutral icon, max 8, rest under "Ver tudo") and never edits them. `senior/SeniorExamSection` sits at the top of the functional-tests step for 60+ answers or patients aged 60+, with no required field.
