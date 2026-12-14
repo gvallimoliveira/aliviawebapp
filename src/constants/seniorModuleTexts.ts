@@ -665,13 +665,14 @@ const EXAM_SIGNAL_TEXT: Record<string, Tri> = {
   sts5_arms: { pt: "Sentar e levantar 5x: não conseguiu sem usar os braços", en: "5x sit to stand: could not do it without the arms", es: "Sentarse y levantarse 5x: no pudo sin usar los brazos" },
   balance: { pt: "Equilíbrio: {s} {v} s (referência {r} s)", en: "Balance: {s} {v} s (reference {r} s)", es: "Equilibrio: {s} {v} s (referencia {r} s)" },
   grip: { pt: "Preensão {v} kgf (referência ≥ {r} kgf)", en: "Handgrip {v} kgf (reference ≥ {r} kgf)", es: "Prensión {v} kgf (referencia ≥ {r} kgf)" },
+  sarcf: { pt: "SARC-F {v} pontos (referência < {r})", en: "SARC-F {v} points (reference < {r})", es: "SARC-F {v} puntos (referencia < {r})" },
   grip_sarcf: { pt: "Força reduzida com rastreio SARC-F positivo", en: "Reduced strength with positive SARC-F screening", es: "Fuerza reducida con tamizaje SARC-F positivo" },
   calf: { pt: "Panturrilha {v} cm (referência configurada ≥ {r} cm)", en: "Calf {v} cm (configured reference ≥ {r} cm)", es: "Pantorrilla {v} cm (referencia configurada ≥ {r} cm)" },
   environment: { pt: "Ambiente: {v} barreira(s) ({l})", en: "Home: {v} barrier(s) ({l})", es: "Ambiente: {v} barrera(s) ({l})" },
   gds15: { pt: "GDS-15: {v} (referência < {r})", en: "GDS-15: {v} (reference < {r})", es: "GDS-15: {v} (referencia < {r})" },
 };
 
-const formatNumber = (value: number | undefined, lang: SeniorLang): string =>
+export const formatNumber = (value: number | null | undefined, lang: SeniorLang): string =>
   value == null ? "" : (Math.round(value * 10) / 10).toLocaleString(lang === "en" ? "en-US" : lang === "es" ? "es" : "pt-BR", { maximumFractionDigits: 1 });
 
 /** Frase neutra de um sinal de atenção da Parte B: resultado e referência, sem "risco". */
@@ -686,3 +687,115 @@ export function examSignalText(signal: ExamSignal, lang: SeniorLang, environment
     .replace("{s}", signal.stage ? tri(BALANCE_SHORT[signal.stage], lang) : "")
     .replace("{l}", environment.map((b) => tri(ENV_OPTIONS[b], lang).toLowerCase()).join(", "));
 }
+
+// ── Etapa 3: prontuário, laudo, reavaliação e convite no link padrão ──
+export const RECORD = {
+  tag: { pt: "60+", en: "60+", es: "60+" },
+  tagTitle: {
+    pt: "Paciente com avaliação de mobilidade e prevenção de quedas (60+)",
+    en: "Patient with a mobility and fall-prevention assessment (60+)",
+    es: "Paciente con evaluación de movilidad y prevención de caídas (60+)",
+  },
+  panelTitle: { pt: "Funcionalidade e quedas", en: "Function and falls", es: "Funcionalidad y caídas" },
+  fromExam: { pt: "Avaliação de {d}", en: "Assessment of {d}", es: "Evaluación del {d}" },
+  fromLink: {
+    pt: "Relato do link de {d}, ainda sem os testes da consulta",
+    en: "Link answers from {d}, in-person tests not recorded yet",
+    es: "Relato del enlace del {d}, aún sin las pruebas de la consulta",
+  },
+  synthesis: { pt: "Síntese por domínio", en: "Summary by domain", es: "Síntesis por dominio" },
+  clear: { pt: "sem sinais de atenção", en: "no attention signs", es: "sin señales de atención" },
+  unassessed: { pt: "não avaliado", en: "not assessed", es: "no evaluado" },
+  attentionOne: { pt: "1 sinal de atenção", en: "1 attention sign", es: "1 señal de atención" },
+  attentionMany: { pt: "{n} sinais de atenção", en: "{n} attention signs", es: "{n} señales de atención" },
+  details: { pt: "Ver detalhes", en: "See details", es: "Ver detalles" },
+  detailsDesc: {
+    pt: "Resultados e referências usadas. Os sinais de atenção apoiam a sua decisão clínica; não são diagnóstico.",
+    en: "Results and references used. Attention signs support your clinical decision; they are not a diagnosis.",
+    es: "Resultados y referencias usadas. Las señales de atención apoyan su decisión clínica; no son diagnóstico.",
+  },
+  noMeasures: {
+    pt: "Testes de mobilidade ainda não registrados.",
+    en: "Mobility tests not recorded yet.",
+    es: "Pruebas de movilidad aún no registradas.",
+  },
+  notMeasured: { pt: "não medido", en: "not measured", es: "no medido" },
+  notDone: { pt: "não realizado ({m})", en: "not done ({m})", es: "no realizado ({m})" },
+  previous: { pt: "anterior: {v} ({d})", en: "previous: {v} ({d})", es: "anterior: {v} ({d})" },
+  previousShort: { pt: "Anterior ({d}): {v}", en: "Previous ({d}): {v}", es: "Anterior ({d}): {v}" },
+  reference: { pt: "ref. {r}", en: "ref. {r}", es: "ref. {r}" },
+  refPerStage: { pt: "{r} s por posição", en: "{r} s per position", es: "{r} s por posición" },
+  ofTotal: { pt: "{v} de {t}", en: "{v} of {t}", es: "{v} de {t}" },
+  better: { pt: "melhora", en: "improved", es: "mejora" },
+  worse: { pt: "piora", en: "worsened", es: "empeora" },
+  same: { pt: "sem mudança", en: "no change", es: "sin cambio" },
+  pdfTitle: { pt: "Mobilidade e prevenção de quedas", en: "Mobility and fall prevention", es: "Movilidad y prevención de caídas" },
+  colTest: { pt: "Teste", en: "Test", es: "Prueba" },
+  colResult: { pt: "Resultado", en: "Result", es: "Resultado" },
+  colReference: { pt: "Referência", en: "Reference", es: "Referencia" },
+  colBefore: { pt: "Antes ({d})", en: "Before ({d})", es: "Antes ({d})" },
+  colAfter: { pt: "Depois ({d})", en: "After ({d})", es: "Después ({d})" },
+  colChange: { pt: "Variação", en: "Change", es: "Variación" },
+  linkLine: {
+    pt: "Relato enviado pelo link em {d}. Preenchido por: {w}.",
+    en: "Answers sent through the link on {d}. Filled in by: {w}.",
+    es: "Relato enviado por el enlace el {d}. Completado por: {w}.",
+  },
+  pdfNote: {
+    pt: "Sinais de atenção são resultados fora da referência adotada pelo serviço. Não são diagnóstico.",
+    en: "Attention signs are results outside the reference adopted by the service. They are not a diagnosis.",
+    es: "Las señales de atención son resultados fuera de la referencia adoptada por el servicio. No son diagnóstico.",
+  },
+  withinRef: { pt: "dentro da referência", en: "within reference", es: "dentro de la referencia" },
+  attentionShort: { pt: "sinal de atenção", en: "attention sign", es: "señal de atención" },
+  colReading: { pt: "Leitura", en: "Reading", es: "Lectura" },
+  evolutionTitle: {
+    pt: "Mobilidade e prevenção de quedas: antes e depois",
+    en: "Mobility and fall prevention: before and after",
+    es: "Movilidad y prevención de caídas: antes y después",
+  },
+  sarcfConsult: { pt: "SARC-F em consulta", en: "SARC-F in person", es: "SARC-F en consulta" },
+  sarcfConsultHint: {
+    pt: "Pergunte de novo para comparar com a avaliação anterior. As quedas são perguntadas uma vez só.",
+    en: "Ask again to compare with the previous assessment. Falls are asked only once.",
+    es: "Pregunte de nuevo para comparar con la evaluación anterior. Las caídas se preguntan una sola vez.",
+  },
+  linkMenuStandard: { pt: "Copiar link padrão", en: "Copy standard link", es: "Copiar enlace estándar" },
+  linkMenuSenior: { pt: "Copiar link 60+ Mobilidade", en: "Copy 60+ Mobility link", es: "Copiar enlace 60+ Movilidad" },
+} satisfies Record<string, Tri>;
+
+export const MEASURE_LABELS: Record<"tug" | "sts5" | "balance" | "grip" | "sarcf", Tri> = {
+  tug: { pt: "TUG", en: "TUG", es: "TUG" },
+  sts5: { pt: "Sentar e levantar 5x", en: "5x sit to stand", es: "Sentarse y levantarse 5x" },
+  balance: { pt: "Equilíbrio em 4 posições", en: "4-position balance", es: "Equilibrio en 4 posiciones" },
+  grip: { pt: "Preensão manual", en: "Handgrip", es: "Prensión manual" },
+  sarcf: { pt: "SARC-F", en: "SARC-F", es: "SARC-F" },
+};
+
+/** Convite ao bloco 60+ no fim do link padrão. Mesma linguagem do link 60+: sem "triagem", "risco" ou "alerta". */
+export const ADDON = {
+  inviteTitle: {
+    pt: "Mais 3 minutos sobre equilíbrio e dia a dia?",
+    en: "Three more minutes about balance and daily life?",
+    es: "¿3 minutos más sobre equilibrio y día a día?",
+  },
+  inviteBody: {
+    pt: "São perguntas rápidas sobre equilíbrio, força e autonomia que ajudam {name} a preparar a consulta. É opcional: suas respostas anteriores já foram enviadas.",
+    en: "Quick questions about balance, strength and independence that help {name} prepare the visit. It is optional: your previous answers have already been sent.",
+    es: "Son preguntas rápidas sobre equilibrio, fuerza y autonomía que ayudan a {name} a preparar la consulta. Es opcional: sus respuestas anteriores ya fueron enviadas.",
+  },
+  inviteBodyNoName: {
+    pt: "São perguntas rápidas sobre equilíbrio, força e autonomia que ajudam a preparar a consulta. É opcional: suas respostas anteriores já foram enviadas.",
+    en: "Quick questions about balance, strength and independence that help prepare the visit. It is optional: your previous answers have already been sent.",
+    es: "Son preguntas rápidas sobre equilibrio, fuerza y autonomía que ayudan a preparar la consulta. Es opcional: sus respuestas anteriores ya fueron enviadas.",
+  },
+  accept: { pt: "Responder agora", en: "Answer now", es: "Responder ahora" },
+  decline: { pt: "Agora não", en: "Not now", es: "Ahora no" },
+  safetyTitle: { pt: "Perguntas de segurança", en: "Safety questions", es: "Preguntas de seguridad" },
+  doneTitle: { pt: "Respostas enviadas", en: "Answers sent", es: "Respuestas enviadas" },
+  doneBody: {
+    pt: "Obrigado. Essas respostas também chegaram ao fisioterapeuta.",
+    en: "Thank you. These answers have also reached the physiotherapist.",
+    es: "Gracias. Estas respuestas también llegaron al fisioterapeuta.",
+  },
+} satisfies Record<string, Tri>;

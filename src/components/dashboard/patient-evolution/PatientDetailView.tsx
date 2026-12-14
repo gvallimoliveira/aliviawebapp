@@ -21,6 +21,10 @@ import CreateExerciseProgramModal from "../CreateExerciseProgramModal";
 import ManualAssessmentModal from "../ManualAssessmentModal";
 import { findPendingPreAssessment } from "@/lib/preAssessmentContinuation";
 import { isPendingSeniorPreAssessment, readSeniorRecord } from "@/lib/seniorModule";
+import { isSeniorTagged } from "@/lib/seniorSynthesis";
+import { seniorEvolutionSection } from "@/lib/seniorPresentation";
+import SeniorFunctionPanel from "@/components/dashboard/senior/SeniorFunctionPanel";
+import { RECORD as SENIOR_RECORD } from "@/constants/seniorModuleTexts";
 import { CARD as SENIOR_CARD, respondentLabel as seniorRespondentLabel, tri as seniorTri } from "@/constants/seniorModuleTexts";
 import ExternalAssessmentUploadModal from "../ExternalAssessmentUploadModal";
 import AddPatientModal, { type PatientToEdit } from "../AddPatientModal";
@@ -740,7 +744,7 @@ export default function PatientDetailView(props: any) {
         ...strengthPoints.map((p) => ({ date: new Date(p.at).toISOString(), strengthTable: p.rows as any })),
       ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
       const lastRomPoint = romPoints[romPoints.length - 1];
-      const blob = await generateEvolutionPdfBlob({ patientName: patient.name, firstAssessment: { date: firstA.created_at, pain_score: firstA.pain_score, pain_regions: firstA.pain_regions || [], test_results: firstA.test_results, hypothesis: firstA.diagnosis?.hypothesis }, lastAssessment: { date: lastA.created_at, pain_score: lastA.pain_score, pain_regions: lastA.pain_regions || [], test_results: lastA.test_results, hypothesis: lastA.diagnosis?.hypothesis, romTable: lastRomPoint ? lastRomPoint.rows : Array.isArray(lastA.anamnesis_data?.romTable) ? lastA.anamnesis_data.romTable : undefined, romMeasuredAt: lastRomPoint ? new Date(lastRomPoint.at).toISOString() : undefined, romIsFollowUp: lastRomPoint?.kind === "entry" }, longitudinalAssessments, totalAssessments: withDiagnosis.length, summary: summary as EvolutionSummary, language, professionalLogoUrl: _branding.professionalLogoUrl ?? professionalLogoUrl, clinicLogoUrl: _branding.clinicLogoUrl ?? clinicLogoUrl, clinicName: _branding.clinicName ?? clinicName, brandColor: _branding.brandColor, responsibleProfessional: _branding.responsibleProfessional });
+      const blob = await generateEvolutionPdfBlob({ patientName: patient.name, firstAssessment: { date: firstA.created_at, pain_score: firstA.pain_score, pain_regions: firstA.pain_regions || [], test_results: firstA.test_results, hypothesis: firstA.diagnosis?.hypothesis }, lastAssessment: { date: lastA.created_at, pain_score: lastA.pain_score, pain_regions: lastA.pain_regions || [], test_results: lastA.test_results, hypothesis: lastA.diagnosis?.hypothesis, romTable: lastRomPoint ? lastRomPoint.rows : Array.isArray(lastA.anamnesis_data?.romTable) ? lastA.anamnesis_data.romTable : undefined, romMeasuredAt: lastRomPoint ? new Date(lastRomPoint.at).toISOString() : undefined, romIsFollowUp: lastRomPoint?.kind === "entry" }, longitudinalAssessments, seniorEvolution: seniorEvolutionSection(patient.assessments, language as any, patient?.patientRecord?.sex), totalAssessments: withDiagnosis.length, summary: summary as EvolutionSummary, language, professionalLogoUrl: _branding.professionalLogoUrl ?? professionalLogoUrl, clinicLogoUrl: _branding.clinicLogoUrl ?? clinicLogoUrl, clinicName: _branding.clinicName ?? clinicName, brandColor: _branding.brandColor, responsibleProfessional: _branding.responsibleProfessional });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -841,6 +845,7 @@ export default function PatientDetailView(props: any) {
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="text-lg font-semibold text-foreground">{patient.name}</h3>
+            {isSeniorTagged(patient.assessments) && <Badge variant="outline" data-testid="senior-tag" title={seniorTri(SENIOR_RECORD.tagTitle, language as any)} className="text-[10px] border-primary/40 text-primary">{seniorTri(SENIOR_RECORD.tag, language as any)}</Badge>}
             {patient.assessments.some((a: any) => a.treatment_plan) ? (
               <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-200 gap-1"><FileCheck className="h-3 w-3" /> Tratamento Liberado</Badge>
             ) : null}
@@ -1298,6 +1303,7 @@ export default function PatientDetailView(props: any) {
           continuationOfLink={continuingLink}
           patientBirthDate={patient?.patientRecord?.birth_date ?? null}
           patientSex={patient?.patientRecord?.sex ?? null}
+          seniorHistory={patient.assessments}
           demoMode={isDemo}
         />
       )}
@@ -1316,6 +1322,7 @@ export default function PatientDetailView(props: any) {
           patientId={patient.id}
           patientBirthDate={patient?.patientRecord?.birth_date ?? null}
           patientSex={patient?.patientRecord?.sex ?? null}
+          seniorHistory={patient.assessments}
           prefillData={externalPrefill}
           demoMode={isDemo}
         />
@@ -1586,6 +1593,9 @@ export default function PatientDetailView(props: any) {
 
 
 
+
+      {/* 60+: Funcionalidade e quedas vem acima dos blocos de dor, sem substituí-los */}
+      <div id="sec-funcionalidade" className="scroll-mt-24 empty:hidden"><SeniorFunctionPanel assessments={patient.assessments} viewed={isViewingHistory ? viewedAssessment : null} patientSex={patient?.patientRecord?.sex ?? null} clinicId={clinicId} professionalId={professionalId} demo={isDemo} /></div>
 
       <div id="sec-evolucao-dor" className="scroll-mt-24">{hiddenCycleCount > 0 && <div className="flex justify-end -mb-2"><Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" onClick={() => setShowAllCycles((v) => !v)}>{showAllCycles ? "Mostrar só este ciclo" : `Incluir outros ciclos (${hiddenCycleCount})`}</Button></div>}<PatientPainEvolution assessments={cycleList} checkins={visibleCheckins} diary={visibleDiary} /></div>
 

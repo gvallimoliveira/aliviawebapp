@@ -52,3 +52,33 @@ export function buildSeniorAnamnesis(input: SeniorLinkInput, now: Date = new Dat
     senior,
   });
 }
+
+/**
+ * Bloco 60+ respondido ao final do link padrão (ou da reavaliação): acrescenta
+ * o relato à avaliação já enviada, sem alterar o que foi respondido antes.
+ */
+export function withSeniorAddOn(
+  anamnesis: Record<string, any> | null | undefined,
+  answers: SeniorAnswers,
+  now: Date = new Date(),
+  basics: { sex?: string; birthDate?: string } = {},
+): Record<string, any> {
+  const { hasPain: _pain, ...rest } = cleanAnswers(answers);
+  const senior: SeniorRecord = { version: SENIOR_MODULE_VERSION, answers: rest, completedAt: now.toISOString() };
+  const linkKind: AssessmentLinkKind = "padrao+60mais";
+  const base = anamnesis || {};
+  return {
+    ...base,
+    // Sexo e nascimento só preenchem o que a avaliação ainda não tinha.
+    ...(!base.sex && basics.sex ? { sex: basics.sex } : {}),
+    ...(!base.birthDate && basics.birthDate ? { birthDate: basics.birthDate } : {}),
+    linkKind,
+    senior,
+  };
+}
+
+/** "Sim" numa das 4 perguntas de segurança do bloco: fica registrado como sinal de atenção, sem apagar nada. */
+export function withSeniorAddOnSafety(anamnesis: Record<string, any> | null | undefined, yesKeys: string[]): Record<string, any> {
+  const previous = Array.isArray(anamnesis?.linkRedFlags) ? anamnesis!.linkRedFlags : [];
+  return { ...(anamnesis || {}), linkRedFlags: [...new Set([...previous, ...yesKeys])] };
+}

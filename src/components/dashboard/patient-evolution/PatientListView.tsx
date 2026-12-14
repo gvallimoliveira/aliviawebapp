@@ -11,6 +11,10 @@ import AddPatientModal from "../AddPatientModal";
 import ManualAssessmentModal from "../ManualAssessmentModal";
 import logoAlivia from "@/assets/logo-alivia.png";
 import { isPlaceholderAssessment, lastRealAssessmentDate } from "@/lib/patientAssessmentDates";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { withLinkKind, type AssessmentLinkKind } from "@/lib/seniorModule";
+import { isSeniorTagged } from "@/lib/seniorSynthesis";
+import { RECORD as SENIOR_RECORD, tri as seniorTri } from "@/constants/seniorModuleTexts";
 
 export default function PatientListView(props: any) {
   const {
@@ -302,6 +306,7 @@ export default function PatientListView(props: any) {
                         <div className="flex-1 min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="text-sm font-semibold text-foreground flex items-center gap-1.5"><User className="h-3.5 w-3.5 text-muted-foreground" />{p.name}</p>
+                            {isSeniorTagged(p.assessments) && <Badge variant="outline" data-testid="senior-tag" title={seniorTri(SENIOR_RECORD.tagTitle, language as any)} className="text-[10px] border-primary/40 text-primary">{seniorTri(SENIOR_RECORD.tag, language as any)}</Badge>}
                             {isHidden && <Badge variant="outline" className="text-[10px] bg-muted text-muted-foreground">Arquivado</Badge>}
                             {realAssessments.length > 0 && (
                               <Badge variant="outline" className="text-[10px]">{realAssessments.length} {t("pro.assessments_count")}</Badge>
@@ -329,27 +334,37 @@ export default function PatientListView(props: any) {
                         </div>
                         <div className="flex w-full flex-wrap items-center gap-1 pt-1 shrink-0 sm:w-auto sm:flex-nowrap sm:justify-end sm:self-auto sm:pt-0 -mr-1 sm:mr-0">
                           {(!readOnly || allowManualAssessment) && (
-                            <Button variant="ghost" size="icon" className="h-8 w-8" title={language === "pt" ? "Nova avaliação manual" : "New manual assessment"} onClick={(e) => { e.stopPropagation(); setManualAssessmentTarget({ name: p.name, email: p.email || "" }); }}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" title={language === "pt" ? "Nova avaliação manual" : "New manual assessment"} onClick={(e) => { e.stopPropagation(); setManualAssessmentTarget({ name: p.name, email: p.email || "", id: patientRec?.id, assessments: p.assessments, birthDate: patientRec?.birth_date ?? null, sex: patientRec?.sex ?? null }); }}>
                               <FilePlus className="h-4 w-4 text-primary" />
                             </Button>
                           )}
                           {(!readOnly || allowAssessmentLink) && patientRec && (
-                            <Button variant="ghost" size="icon" className="h-8 w-8" title={language === "pt" ? "Copiar link de avaliação personalizado" : "Copy personalized assessment link"} onClick={async (e) => {
-                              e.stopPropagation();
-                              if (isDemo) { toast({ title: t("pro.demo_notice") }); return; }
-                              try {
-                                const token = await ensurePatientAssessmentToken(patientRec);
-                                const link = buildPersonalizedAssessmentLink({ professionalId, clinicId }, token);
-                                const { createShortAppLink } = await import("@/lib/shortLink");
-                                const short = await createShortAppLink(link);
-                                await navigator.clipboard.writeText(short);
-                                toast({ title: language === "pt" ? "Link copiado!" : "Link copied!", description: language === "pt" ? "Envie ao paciente. A avaliação será vinculada automaticamente a este card." : "Send to the patient. The assessment will be auto-linked to this card." });
-                              } catch (err: any) {
-                                toast({ title: "Erro", description: err.message, variant: "destructive" });
-                              }
-                            }}>
-                              <Link2 className="h-4 w-4 text-primary" />
-                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="personal-link-menu" title={language === "pt" ? "Copiar link de avaliação personalizado" : "Copy personalized assessment link"} onClick={(e) => e.stopPropagation()}>
+                                  <Link2 className="h-4 w-4 text-primary" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                                {(["padrao", "60mais"] as AssessmentLinkKind[]).map((kind) => (
+                                  <DropdownMenuItem key={kind} onSelect={async () => {
+                                    if (isDemo) { toast({ title: t("pro.demo_notice") }); return; }
+                                    try {
+                                      const token = await ensurePatientAssessmentToken(patientRec);
+                                      const link = withLinkKind(buildPersonalizedAssessmentLink({ professionalId, clinicId }, token), kind);
+                                      const { createShortAppLink } = await import("@/lib/shortLink");
+                                      const short = await createShortAppLink(link);
+                                      await navigator.clipboard.writeText(short);
+                                      toast({ title: language === "pt" ? "Link copiado!" : "Link copied!", description: language === "pt" ? "Envie ao paciente. A avaliação será vinculada automaticamente a este card." : "Send to the patient. The assessment will be auto-linked to this card." });
+                                    } catch (err: any) {
+                                      toast({ title: "Erro", description: err.message, variant: "destructive" });
+                                    }
+                                  }}>
+                                    {seniorTri(kind === "60mais" ? SENIOR_RECORD.linkMenuSenior : SENIOR_RECORD.linkMenuStandard, language as any)}
+                                  </DropdownMenuItem>
+                                ))}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           )}
                           {(!readOnly || allowQuickNote) && !isHidden && (
                             <Button variant="ghost" size="icon" className="h-8 w-8" title={language === "pt" ? "Nota rápida" : "Quick note"} onClick={(e) => {
@@ -407,6 +422,9 @@ export default function PatientListView(props: any) {
           patientName={manualAssessmentTarget.name}
           patientEmail={manualAssessmentTarget.email}
           patientId={manualAssessmentTarget.id}
+          seniorHistory={manualAssessmentTarget.assessments || null}
+          patientBirthDate={manualAssessmentTarget.birthDate ?? null}
+          patientSex={manualAssessmentTarget.sex ?? null}
           demoMode={!!isDemo}
         />
       )}

@@ -10,12 +10,12 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import PainMap from "./PainMap";
 import { getAllRegions } from "./painMapData";
 import {
-  ADL_ITEMS, ADL_NONE, SENIOR_SECTIONS, isThirdParty, respondentComplete, sectionComplete, subjectName, toggleAdl,
+  ADL_ITEMS, ADL_NONE, SENIOR_SECTIONS, SENIOR_URGENT_KEYS, isThirdParty, respondentComplete, sectionComplete, subjectName, toggleAdl,
   type SeniorAnswers, type SeniorSection,
 } from "@/lib/seniorModule";
 import {
-  ADL_OPTIONS, FALLS_OPTIONS, GAIT_OPTIONS, MED_OPTIONS, OPTIONS, QUESTIONS, RELATION_OPTIONS, RESPONDENT_OPTIONS,
-  SARCF_OPTIONS, SECTION_TITLES, SUMMARY_LABELS, UI, answerRows, ask, tri,
+  ADDON, ADL_OPTIONS, FALLS_OPTIONS, GAIT_OPTIONS, MED_OPTIONS, OPTIONS, QUESTIONS, RELATION_OPTIONS, RESPONDENT_OPTIONS,
+  SARCF_OPTIONS, SECTION_TITLES, SUMMARY_LABELS, UI, answerRows, ask, personalize, tri,
   type SeniorLang, type SeniorQuestionId,
 } from "@/constants/seniorModuleTexts";
 
@@ -188,20 +188,22 @@ function summaryRows(state: SeniorFlowState, lang: SeniorLang): { label: string;
 }
 
 /** A1b a A7 — dor, quedas, força, autonomia, sentidos e o resumo antes do envio. */
-export function SeniorQuestionsStep({ patientName, state, onChange, onBack, onSubmit }: {
+export function SeniorQuestionsStep({ patientName, state, onChange, onBack, onSubmit, sections = SENIOR_SECTIONS }: {
   patientName: string;
   state: SeniorFlowState;
   onChange: (next: SeniorFlowState) => void;
   onBack: () => void;
   /** Resolve quando o envio terminou; `false` mantém a pessoa no resumo para tentar de novo. */
   onSubmit: () => Promise<boolean>;
+  /** Bloco acrescentado ao link padrão: sem a etapa de dor, que já foi respondida. */
+  sections?: SeniorSection[];
 }) {
   const { language } = useLanguage();
   const lang = language as SeniorLang;
   const [index, setIndex] = useState(0);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const section: SeniorSection = SENIOR_SECTIONS[index];
+  const section: SeniorSection = sections[index];
   const a = state.answers;
   const name = subjectName(patientName, a);
   const q = (id: SeniorQuestionId) => ask(QUESTIONS[id], lang, name);
@@ -225,11 +227,11 @@ export function SeniorQuestionsStep({ patientName, state, onChange, onBack, onSu
     <motion.div key={section} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div className="space-y-1">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {fill(tri(UI.step, lang), { i: index + 1, n: SENIOR_SECTIONS.length })}
+          {fill(tri(UI.step, lang), { i: index + 1, n: sections.length })}
         </p>
         <h2 className="text-xl font-bold text-foreground">{tri(SECTION_TITLES[section], lang)}</h2>
         <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden" aria-hidden="true">
-          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${((index + 1) / SENIOR_SECTIONS.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${((index + 1) / sections.length) * 100}%` }} />
         </div>
       </div>
 
@@ -386,5 +388,123 @@ export function SeniorUrgentNotice({ professionalName }: { professionalName?: st
         <p className="text-sm text-muted-foreground max-w-md mx-auto">{fill(tri(UI.urgentNotified, lang), { name: professionalName })}</p>
       )}
     </motion.div>
+  );
+}
+
+const ADDON_SECTIONS: SeniorSection[] = SENIOR_SECTIONS.filter((section) => section !== "pain");
+
+/**
+ * Convite ao bloco 60+ no fim do link padrão (60 anos ou mais) ou da reavaliação
+ * de quem já tem o módulo. É um acréscimo: a avaliação já foi enviada e nada dela muda.
+ */
+export function SeniorAddOn({ patientName, professionalName, initialSex, initialBirthDate, onUrgent, onSave }: {
+  patientName: string;
+  professionalName?: string;
+  initialSex?: string;
+  initialBirthDate?: string;
+  /** Pergunta de segurança do bloco com "Sim": registra e avisa o profissional. */
+  onUrgent: (yesKeys: string[]) => Promise<void>;
+  onSave: (state: SeniorFlowState) => Promise<boolean>;
+}) {
+  const { language, t } = useLanguage();
+  const lang = language as SeniorLang;
+  const [stage, setStage] = useState<"invite" | "who" | "safety" | "questions" | "urgent" | "done" | "declined">("invite");
+  const [state, setState] = useState<SeniorFlowState>(() => ({ ...emptySeniorFlow(), sex: initialSex || "", birthDate: initialBirthDate || "" }));
+  const [safety, setSafety] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState(false);
+  const name = subjectName(patientName, state.answers);
+
+  if (stage === "declined") return null;
+  if (stage === "invite") {
+    return (
+      <Card data-testid="senior-addon-invite" className="rounded-xl text-left">
+        <CardContent className="space-y-3 pt-6">
+          <h3 className="text-lg font-semibold text-foreground">{tri(ADDON.inviteTitle, lang)}</h3>
+          <p className="text-sm text-muted-foreground">
+            {professionalName ? fill(tri(ADDON.inviteBody, lang), { name: professionalName }) : tri(ADDON.inviteBodyNoName, lang)}
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button type="button" size="lg" className="h-12 flex-1 rounded-xl text-base" onClick={() => setStage("who")}>{tri(ADDON.accept, lang)}</Button>
+            <Button type="button" size="lg" variant="outline" className="h-12 rounded-xl" onClick={() => setStage("declined")}>{tri(ADDON.decline, lang)}</Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+  if (stage === "urgent") return <SeniorUrgentNotice professionalName={professionalName} />;
+  if (stage === "done") {
+    return (
+      <div data-testid="senior-addon-done" role="status" className="space-y-1 rounded-xl border border-border p-4">
+        <p className="text-base font-semibold text-foreground">{tri(ADDON.doneTitle, lang)}</p>
+        <p className="text-sm text-muted-foreground">{tri(ADDON.doneBody, lang)}</p>
+      </div>
+    );
+  }
+  if (stage === "who") {
+    return (
+      <div className="text-left">
+        <SeniorRespondentStep patientName={patientName} state={state} onChange={setState} onBack={() => setStage("invite")} onContinue={() => { setStage("safety"); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+      </div>
+    );
+  }
+  if (stage === "safety") {
+    const complete = SENIOR_URGENT_KEYS.every((key) => safety[key] !== undefined);
+    const yesKeys = SENIOR_URGENT_KEYS.filter((key) => safety[key] === true);
+    return (
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 text-left" data-testid="senior-addon-safety">
+        <h2 className="text-xl font-bold text-foreground">{tri(ADDON.safetyTitle, lang)}</h2>
+        <Card className="rounded-xl">
+          <CardContent className="space-y-6 pt-6">
+            {SENIOR_URGENT_KEYS.map((key) => (
+              <Choice
+                key={key}
+                label={name ? personalize(t(key), lang, name) : t(key)}
+                options={YES_NO}
+                order={["yes", "no"]}
+                value={safety[key] === undefined ? undefined : safety[key] ? "yes" : "no"}
+                onChange={(v) => setSafety({ ...safety, [key]: v === "yes" })}
+                lang={lang}
+              />
+            ))}
+          </CardContent>
+        </Card>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          <Button type="button" variant="outline" disabled={busy} onClick={() => setStage("who")} className="h-12 w-full gap-2 rounded-xl sm:w-auto" size="lg">
+            <ArrowLeft className="h-4 w-4" />
+            {tri(UI.back, lang)}
+          </Button>
+          <Button
+            type="button" size="lg" disabled={!complete || busy} className="h-12 flex-1 gap-2 rounded-xl text-base font-semibold"
+            onClick={async () => {
+              if (yesKeys.length === 0) { setStage("questions"); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+              setBusy(true);
+              await onUrgent([...yesKeys]);
+              setBusy(false);
+              setStage("urgent");
+            }}
+          >
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            {tri(UI.next, lang)}
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </motion.div>
+    );
+  }
+  return (
+    <div className="text-left">
+      <SeniorQuestionsStep
+        patientName={patientName}
+        state={state}
+        onChange={setState}
+        sections={ADDON_SECTIONS}
+        onBack={() => setStage("safety")}
+        onSubmit={async () => {
+          const ok = await onSave(state);
+          if (ok) setStage("done");
+          return ok;
+        }}
+      />
+    </div>
   );
 }

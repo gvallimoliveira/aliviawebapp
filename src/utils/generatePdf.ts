@@ -1,3 +1,5 @@
+import { hasSeniorModule } from "@/lib/seniorSynthesis";
+import { seniorReportSection, type SeniorEvolutionSection } from "@/lib/seniorPresentation";
 import { getAllRegions } from "@/components/assessment/painMapData";
 import { isPreventiveAssessment, type PurposeData } from "@/lib/assessmentPurpose";
 import { preventionGoalLabels } from "@/components/assessment/AssessmentPurposeFields";
@@ -217,6 +219,8 @@ export interface PdfOptions {
   brandColor?: string;
   /** Technical responsible (name + CREFITO) printed above the footer. */
   responsibleProfessional?: ResponsibleProfessional;
+  /** Sexo do cadastro, só para as referências por sexo do módulo 60+ quando a avaliação não o traz. */
+  patientSex?: string | null;
 }
 
 /** Renders the "Responsável Técnico" signature block above the footer.
@@ -1415,6 +1419,82 @@ export function renderSpineBiomechanicsSection(doc: jsPDF, y: number, data: Spin
  * assessment's own table, which stays as measured on the assessment day. The variation is the
  * difference to the first reading of that side: descriptive only, no clinical judgement.
  */
+/** Tabela simples de 4 colunas dentro da largura útil, com cabeçalho repetido na quebra de página. */
+function renderFourColumnTable(doc: jsPDF, y: number, columns: string[], rows: string[][], widths: number[], boldRow?: (index: number) => boolean): number {
+  const rowH = 6.2;
+  const headerH = 7;
+  const xs = widths.reduce<number[]>((acc, w, i) => [...acc, i === 0 ? SECTION_X : acc[i - 1] + widths[i - 1]], []);
+  const drawHeader = (yy: number) => {
+    drawRoundedRect(doc, MARGIN, yy, CONTENT_WIDTH, headerH, 1.5, COLORS.primaryLight, COLORS.border);
+    doc.setFont("Inter", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(...COLORS.primary);
+    columns.forEach((c, i) => doc.text(truncateToWidth(doc, c, widths[i] - 2), xs[i], yy + 4.7));
+    return yy + headerH;
+  };
+  y = drawHeader(checkPage(doc, y, headerH + rowH * 2));
+  rows.forEach((row, index) => {
+    if (y + rowH > PAGE_BOTTOM) { doc.addPage(); y = drawHeader(MARGIN); }
+    doc.setFontSize(8.5);
+    doc.setTextColor(...COLORS.foreground);
+    row.forEach((cell, i) => {
+      doc.setFont("Inter", i === 0 || (i === 1 && boldRow?.(index)) ? "bold" : "normal");
+      doc.text(truncateToWidth(doc, cell, widths[i] - 2), xs[i], y + 4.3);
+    });
+    doc.setDrawColor(...COLORS.border);
+    doc.setLineWidth(0.2);
+    doc.line(MARGIN, y + rowH, MARGIN + CONTENT_WIDTH, y + rowH);
+    y += rowH;
+  });
+  return y + 3;
+}
+
+/** Módulo 60+: medidas da consulta e síntese por domínio, as mesmas do painel do prontuário. */
+function renderSeniorSection(doc: jsPDF, y: number, anamnesis: unknown, language: string, patientSex?: unknown): number {
+  if (!hasSeniorModule(anamnesis)) return y;
+  const lang = language === "pt" ? "pt" : language === "es" ? "es" : "en";
+  const section = seniorReportSection(anamnesis, lang, patientSex);
+  y = renderSectionTitle(doc, y, section.title, COLORS.primary);
+  if (section.linkLine) {
+    doc.setFont("Inter", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...COLORS.muted);
+    doc.text(truncateToWidth(doc, section.linkLine, SECTION_TEXT_W), SECTION_X, y + 1);
+    y += 5;
+  }
+  if (section.rows.length) {
+    const w = [SECTION_TEXT_W * 0.32, SECTION_TEXT_W * 0.24, SECTION_TEXT_W * 0.2, SECTION_TEXT_W * 0.24];
+    y = renderFourColumnTable(doc, y, section.columns, section.rows.map((r) => [r.label, r.value, r.reference, r.reading]), w, (i) => section.rows[i].attention);
+  }
+  y = checkPage(doc, y, 12);
+  doc.setFont("Inter", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(...COLORS.foreground);
+  doc.text(section.synthesisTitle, SECTION_X, y + 3);
+  y += 7;
+  const labelW = 52;
+  for (const d of section.domains) {
+    doc.setFont("Inter", d.attention ? "normal" : "normal");
+    doc.setFontSize(8.5);
+    const lines: string[] = doc.splitTextToSize(d.text, SECTION_TEXT_W - labelW);
+    y = checkPage(doc, y, lines.length * 3.9 + 2);
+    doc.setFont("Inter", "bold");
+    doc.setTextColor(...COLORS.foreground);
+    doc.text(truncateToWidth(doc, d.label, labelW - 2), SECTION_X, y + 3);
+    doc.setFont("Inter", "normal");
+    doc.setTextColor(...(d.attention ? COLORS.foreground : COLORS.muted));
+    lines.forEach((line, i) => doc.text(line, SECTION_X + labelW, y + 3 + i * 3.9));
+    y += lines.length * 3.9 + 1.8;
+  }
+  doc.setFont("Inter", "italic");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLORS.muted);
+  const note: string[] = doc.splitTextToSize(section.note, SECTION_TEXT_W);
+  y = checkPage(doc, y, note.length * 3.4 + 3);
+  note.forEach((line, i) => doc.text(line, SECTION_X, y + 3.5 + i * 3.4));
+  return y + note.length * 3.4 + 5;
+}
+
 function renderMeasurementFollowUpSection(
   doc: jsPDF,
   y: number,
@@ -3410,6 +3490,7 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
     y = renderStrengthTableSection(doc, y, anamnesisData.strengthTable, isPt, language);
   }
   y = renderMeasurementFollowUpSection(doc, y, assessmentFollowUp(anamnesisData as any, STRENGTH_KIND, readStrengthRow), "strength", language);
+  y = renderSeniorSection(doc, y, anamnesisData, language);
 
   // ── Pain Map ──
   const regions = painRegions || anamnesisData?.painRegions;
@@ -3504,7 +3585,7 @@ function professionalReportKit(): ProfessionalReportKit {
     createPdfDoc, checkPage, drawRoundedRect, sanitizePdfText, truncateToWidth, drawTextCard, measureTextCardHeight,
     renderSectionTitle, renderRedFlagsCard, renderRedFlagsAuditTable, loadLogoBase64, measureImage: _measureImage, fitContain,
     buildAnamnesisFields, renderPainMechanismBlock, renderDifferentialBlock, renderTestResultsSection, renderSpecialtyResultsSection,
-    renderStrengthTableSection, renderMeasurementFollowUpSection, generatePainMapImages, renderVasBar, painRegionLabel,
+    renderStrengthTableSection, renderMeasurementFollowUpSection, renderSeniorSection, generatePainMapImages, renderVasBar, painRegionLabel,
     renderTreatmentPlanSection, renderNotesAndAddenda,
     loadExternalImageAsBase64, drawBrandLogo, renderSpineBiomechanicsSection,
     translate: translateKey,
@@ -3789,6 +3870,8 @@ export interface EvolutionPdfOptions {
       rightTrials?: Array<{ value: string }>;
     }>;
   }>;
+  /** Módulo 60+: antes e depois dos testes de mobilidade (primeira e última avaliação com medidas). */
+  seniorEvolution?: SeniorEvolutionSection | null;
   totalAssessments: number;
   summary: EvolutionSummary;
   language: string;
@@ -4163,6 +4246,14 @@ export async function generateEvolutionPdfBlob(options: EvolutionPdfOptions): Pr
       for (const s of strengthSeries) y = renderLongitudinalChartCard(doc, y, s, "kgf", isPt, options.language);
       y += 2;
     }
+  }
+
+  // ── 60+: antes e depois dos testes de mobilidade ──
+  if (options.seniorEvolution && options.seniorEvolution.rows.length > 0) {
+    const se = options.seniorEvolution;
+    y = renderSectionTitle(doc, y, se.title, COLORS.primary);
+    const w = [SECTION_TEXT_W * 0.3, SECTION_TEXT_W * 0.22, SECTION_TEXT_W * 0.22, SECTION_TEXT_W * 0.26];
+    y = renderFourColumnTable(doc, y, se.columns, se.rows.map((r) => [r.label, r.before, r.after, r.change]), w) + 2;
   }
 
   // ── AI Narrative Summary ──

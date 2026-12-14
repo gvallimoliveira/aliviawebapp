@@ -7,6 +7,7 @@
 import type jsPDF from "jspdf";
 import { applyPdfBranding, applyPdfInk } from "@/lib/pdfBranding";
 import { isPreventiveAssessment } from "@/lib/assessmentPurpose";
+import { hasSeniorModule } from "@/lib/seniorSynthesis";
 import { preventionGoalLabels } from "@/components/assessment/AssessmentPurposeFields";
 import { assessmentFollowUp, readStrengthRow } from "@/lib/measurementEvolution";
 import { STRENGTH_KIND } from "@/components/dashboard/patient-evolution/measurementKinds";
@@ -712,6 +713,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   const strengthRows: any[] = Array.isArray(anamnesis.strengthTable) ? anamnesis.strengthTable : [];
   if (strengthRows.some((r) => String(r?.movement || "").trim() || r?.leftValue || r?.rightValue)) y = withDecimalComma(() => k.renderStrengthTableSection(doc, mark(y), strengthRows, isPt, lang));
   y = k.renderMeasurementFollowUpSection(doc, y, assessmentFollowUp(anamnesis, STRENGTH_KIND, readStrengthRow), "strength", lang);
+  y = k.renderSeniorSection(doc, hasSeniorModule(anamnesis) ? mark(y) : y, anamnesis, lang, o.patientSex);
 
   // ── Clinical impression: plain text that breaks between paragraphs, optional short subtitles ──
   const impression = diagnosis.clinicalImpression;

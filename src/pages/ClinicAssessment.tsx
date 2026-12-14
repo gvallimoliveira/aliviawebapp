@@ -20,9 +20,10 @@ import { useToast } from "@/hooks/use-toast";
 import RedFlagScreening from "@/components/assessment/RedFlagScreening";
 import RedFlagAlert from "@/components/assessment/RedFlagAlert";
 import RedFlagContinueScreen from "@/components/assessment/RedFlagContinueScreen";
-import { SeniorRespondentStep, SeniorQuestionsStep, SeniorUrgentNotice, emptySeniorFlow, type SeniorFlowState } from "@/components/assessment/SeniorPreAssessment";
-import { LINK_KIND_PARAM, SENIOR_URGENT_KEYS, hasSeniorUrgentFlag, isThirdParty, linkKindFromParam, subjectName } from "@/lib/seniorModule";
-import { buildSeniorAnamnesis } from "@/lib/seniorAnamnesis";
+import { SeniorAddOn, SeniorRespondentStep, SeniorQuestionsStep, SeniorUrgentNotice, emptySeniorFlow, type SeniorFlowState } from "@/components/assessment/SeniorPreAssessment";
+import { offersSeniorAddOn } from "@/lib/seniorSynthesis";
+import { LINK_KIND_PARAM, SENIOR_URGENT_KEYS, ageOnDate, hasSeniorUrgentFlag, isThirdParty, linkKindFromParam, subjectName } from "@/lib/seniorModule";
+import { buildSeniorAnamnesis, withSeniorAddOn, withSeniorAddOnSafety } from "@/lib/seniorAnamnesis";
 import { UI as SENIOR_UI, personalize, tri } from "@/constants/seniorModuleTexts";
 import { logConsent } from "@/lib/consentLog";
 import AnamnesisForm, { type AnamnesisData } from "@/components/assessment/AnamnesisForm";
@@ -578,6 +579,55 @@ const ClinicAssessment = () => {
     }
     setStep("thank_you");
     return true;
+  };
+
+  // Bloco 60+ ao final do link padrão: acréscimo à avaliação já enviada, nunca troca de fluxo.
+  const seniorAddOnOffered = !!assessmentId && offersSeniorAddOn({
+    age: ageOnDate((anamnesisData as any)?.birthDate),
+    isSeniorLink,
+    originalAnamnesis: originalAssessment?.anamnesis_data,
+  });
+
+  const handleSeniorAddOnSave = async (flow: SeniorFlowState): Promise<boolean> => {
+    if (!assessmentId) return false;
+    const data = withSeniorAddOn(anamnesisData as any, flow.answers, new Date(), { sex: flow.sex, birthDate: flow.birthDate });
+    const { error } = await supabase.from("assessments").update({ anamnesis_data: data as any }).eq("id", assessmentId).setHeader("x-assessment-id", assessmentId);
+    if (error) { console.error("Senior add-on save error:", error); return false; }
+    setAnamnesisData(data as AnamnesisData);
+    if (isThirdParty(flow.answers)) {
+      void logConsent({
+        consentType: "third_party_link_assessment",
+        subjectEmail: patientEmail || null,
+        subjectName: patientName || null,
+        scopeRef: `clinic:${clinicId}:assessment:${assessmentId}:${flow.answers.relation || flow.answers.respondent}`,
+      });
+    }
+    return true;
+  };
+
+  const handleSeniorAddOnUrgent = async (yesKeys: string[]) => {
+    if (!assessmentId) return;
+    const data = withSeniorAddOnSafety(anamnesisData as any, yesKeys);
+    setAnamnesisData(data as AnamnesisData);
+    await updateAssessment(assessmentId, { anamnesis_data: data as any });
+    if (clinicId) {
+      try {
+        await supabase.functions.invoke("send-push-notification", {
+          body: {
+            clinic_id: clinicId,
+            assessment_id: assessmentId,
+            kind: "red_flag",
+            title: "🚨 Red flag detectada",
+            body: `${patientName || "Paciente"} ativou sinais de alerta na avaliação.`,
+            url: `/assessment/view/${assessmentId}`,
+            tag: `redflag-${assessmentId}`,
+            category: "red_flags",
+          },
+        });
+      } catch (err) {
+        console.warn("Senior add-on push failed:", err);
+      }
+    }
   };
 
   const handleRedFlagEnd = async () => {
@@ -1177,6 +1227,19 @@ const ClinicAssessment = () => {
             <p className="text-muted-foreground max-w-md mx-auto">
               {t("pro.thankyou_desc").replace("{name}", clinic?.name || "")}
             </p>
+
+            {seniorAddOnOffered && (
+              <div className="max-w-md mx-auto">
+                <SeniorAddOn
+                  patientName={patientName}
+                  professionalName={clinic?.name}
+                  initialSex={(anamnesisData as any)?.sex}
+                  initialBirthDate={(anamnesisData as any)?.birthDate}
+                  onUrgent={handleSeniorAddOnUrgent}
+                  onSave={handleSeniorAddOnSave}
+                />
+              </div>
+            )}
 
             {/* Post-assessment onboarding */}
             <Card className="text-left max-w-md mx-auto border-primary/20">

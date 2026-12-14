@@ -12,10 +12,11 @@ import { mergeAnamnesisOnUpdate } from "@/lib/preAssessmentContinuation";
 import LinkSummaryCard from "@/components/dashboard/senior/LinkSummaryCard";
 import SeniorExamSection from "@/components/dashboard/senior/SeniorExamSection";
 import {
-  SENIOR_MODULE_VERSION, ageOnDate, cleanExam, examHasContent, gripFromStrengthRows, offersSeniorExam, readSeniorExam,
+  SENIOR_MODULE_VERSION, ageOnDate, cleanExam, diffFromDefaults, examHasContent, gripFromStrengthRows, offersSeniorExam, readSeniorExam,
   readSeniorRecord, resolveReferences, type SeniorExam, type SeniorReferenceOverrides,
 } from "@/lib/seniorModule";
 import { loadSeniorOverrides } from "@/lib/seniorReferenceData";
+import { isSeniorTagged, previousSeniorAssessment } from "@/lib/seniorSynthesis";
 import { knownSex } from "@/lib/patientSex";
 import { savedClinicalImpression } from "@/lib/clinicalImpression";
 import { useNavigate } from "react-router-dom";
@@ -168,6 +169,8 @@ interface ManualAssessmentModalProps {
   /** Cadastro do paciente: decide se a avaliação presencial 60+ é sugerida e qual referência por sexo vale. */
   patientBirthDate?: string | null;
   patientSex?: string | null;
+  /** Avaliações do paciente (ordem cronológica): decidem a etiqueta 60+ e o "anterior" dos testes de mobilidade. */
+  seniorHistory?: any[] | null;
 }
 
 const RED_FLAGS_PT = [
@@ -194,7 +197,7 @@ const STEPS = [
   { id: "diagnostico", label: "Hipótese" },
 ];
 
-const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinicId, patientName, patientEmail, patientId, editAssessment, prefillData, onSaved, demoMode = false, continuationOfLink = false, patientBirthDate = null, patientSex = null }: ManualAssessmentModalProps & { continuationOfLink?: boolean }) => {
+const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinicId, patientName, patientEmail, patientId, editAssessment, prefillData, onSaved, demoMode = false, continuationOfLink = false, patientBirthDate = null, patientSex = null, seniorHistory = null }: ManualAssessmentModalProps & { continuationOfLink?: boolean }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { language, t } = useLanguage();
@@ -389,7 +392,13 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   const seniorRecord = readSeniorRecord(seniorSource?.patientSnapshot) || readSeniorRecord(seniorSource);
   const seniorAge = ageOnDate(seniorSource?.birthDate || patientBirthDate);
   const seniorSex = knownSex(seniorSource?.sex) || knownSex(patientSex);
-  const seniorOffered = !demoMode && offersSeniorExam(seniorSource, seniorAge);
+  const seniorTagged = useMemo(() => isSeniorTagged(seniorHistory), [seniorHistory]);
+  const seniorOffered = !demoMode && (offersSeniorExam(seniorSource, seniorAge) || seniorTagged);
+  const seniorOpenedAt = useMemo(() => new Date().toISOString(), []);
+  const seniorPrevious = useMemo(() => {
+    const prev = previousSeniorAssessment(seniorHistory, { id: editAssessment?.id, created_at: editAssessment?.created_at || seniorOpenedAt });
+    return prev ? { anamnesis: prev.anamnesis_data, date: prev.created_at as string } : null;
+  }, [seniorHistory, editAssessment?.id, editAssessment?.created_at, seniorOpenedAt]);
   const seniorRefs = useMemo(() => resolveReferences(seniorOverrides), [seniorOverrides]);
   useEffect(() => {
     if (!open || !seniorOffered) return;
@@ -1327,6 +1336,9 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
             ...(editAssessment?.anamnesis_data?.senior || {}),
             exam: cleanExam(seniorExam),
             examAt: examHasContent(seniorExam) ? new Date().toISOString() : null,
+            // Cortes em vigor nesta consulta: o laudo lê os mesmos. Leitura falha não grava nada.
+            ...(examHasContent(seniorExam) && !seniorRefsFailed ? { refOverrides: diffFromDefaults(seniorRefs) } : {}),
+            ...(examHasContent(seniorExam) && seniorSex ? { sex: seniorSex } : {}),
           },
         }
       : {}),
@@ -3052,7 +3064,9 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                     sex={seniorSex}
                     age={seniorAge}
                     gripKgf={gripFromStrengthRows(strengthTable)}
-                    startOpen={!!seniorRecord?.answers?.respondent || examHasContent(seniorExam)}
+                    startOpen={!!seniorRecord?.answers?.respondent || examHasContent(seniorExam) || seniorTagged}
+                    previous={seniorPrevious}
+                    patientName={patientName}
                   />
                 )}
                 <div>

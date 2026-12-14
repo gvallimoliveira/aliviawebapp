@@ -10,11 +10,13 @@ import {
   BALANCE_HOLD_S, BALANCE_STAGES, ENV_BARRIERS, NOT_DONE_REASONS, TUG_NOTES, VULNERABILITIES,
   balanceStageUnlocked, cleanExam, effectiveVulnerabilities, environmentHighlighted, examSignals, orthostaticResult,
   suggestsOrthostaticBp, vulnerabilitiesAutoOpen,
-  type Bp, type CognitiveInstrument, type GaitAid, type NotDoneReason, type SeniorAnswers, type SeniorExam, type SeniorReference,
+  type Bp, type CognitiveInstrument, type Falls, type GaitAid, type NotDoneReason, type SarcfExam, type SarcfLevel, type SeniorAnswers, type SeniorExam, type SeniorReference,
 } from "@/lib/seniorModule";
+import { seniorMeasures, type SeniorMeasureId } from "@/lib/seniorSynthesis";
+import { measureValueText } from "@/lib/seniorPresentation";
 import {
-  BALANCE_STAGE_OPTIONS, CARD, COGNITIVE_OPTIONS, ENV_OPTIONS, EXAM, GAIT_OPTIONS, NOT_DONE_OPTIONS, TUG_NOTE_OPTIONS,
-  VULNERABILITY_OPTIONS, examSignalText, tri, type SeniorLang,
+  BALANCE_STAGE_OPTIONS, CARD, COGNITIVE_OPTIONS, ENV_OPTIONS, EXAM, FALLS_OPTIONS, GAIT_OPTIONS, NOT_DONE_OPTIONS, QUESTIONS, RECORD,
+  SARCF_OPTIONS, TUG_NOTE_OPTIONS, VULNERABILITY_OPTIONS, ask, examSignalText, tri, type SeniorLang,
 } from "@/constants/seniorModuleTexts";
 
 interface Props {
@@ -31,6 +33,9 @@ interface Props {
   /** Sem relato do link, o bloco é só uma sugestão e começa recolhido. */
   startOpen: boolean;
   disabled?: boolean;
+  /** Avaliação anterior com medidas do módulo: mostra o valor anterior ao lado de cada teste. */
+  previous?: { anamnesis: any; date: string } | null;
+  patientName?: string;
 }
 
 const GAIT_ORDER: GaitAid[] = ["none", "cane", "walker", "furniture", "wheelchair"];
@@ -132,7 +137,7 @@ const Block = ({ title, children, highlight }: { title: string; children: ReactN
  * vulnerabilidades e opcionais. Nada é obrigatório; os sinais de atenção
  * (ícone neutro) aparecem ao final, só para o profissional.
  */
-export default function SeniorExamSection({ value, onChange, answers = {}, refs, refsFailed, sex, age, gripKgf, startOpen, disabled }: Props) {
+export default function SeniorExamSection({ value, onChange, answers = {}, refs, refsFailed, sex, age, gripKgf, startOpen, disabled, previous, patientName = "" }: Props) {
   const { language } = useLanguage();
   const lang = (["pt", "en", "es"].includes(language) ? language : "pt") as SeniorLang;
   const [open, setOpen] = useState(startOpen);
@@ -156,6 +161,22 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
   const hasMeasures = Object.keys(cleanExam(value)).length > 0 || gripKgf != null;
   const toggle = <T extends string>(list: T[] | undefined, item: T): T[] =>
     (list || []).includes(item) ? (list || []).filter((i) => i !== item) : [...(list || []), item];
+
+  // Antes e depois: valor da avaliação anterior ao lado do teste de hoje.
+  const before = previous ? seniorMeasures(previous.anamnesis, { refs, sex }) : [];
+  const beforeDate = previous?.date ? new Date(previous.date).toLocaleDateString(lang === "pt" ? "pt-BR" : lang) : "";
+  const Before = ({ id }: { id: SeniorMeasureId }) => {
+    const m = before.find((x) => x.id === id);
+    if (!m || m.value == null) return null;
+    return <p data-testid={`senior-previous-${id}`} className="text-[11px] text-muted-foreground">{tri(RECORD.previousShort, lang).replace("{d}", beforeDate).replace("{v}", measureValueText(id, m.value, lang))}</p>;
+  };
+  // SARC-F em consulta: só quando esta avaliação não traz o relato do link (reavaliação ou paciente sem link 60+).
+  const sarcfInConsult = !answers.sarcfStrength;
+  const setSarcf = (patch: Partial<SarcfExam>) => set({ sarcf: { ...value.sarcf, ...patch } });
+  const firstName = patientName.trim().split(/\s+/)[0] || "";
+  const sarcfRows: Array<{ key: "strength" | "assist" | "rise" | "climb"; q: "sarcfStrength" | "sarcfAssist" | "sarcfRise" | "sarcfClimb" }> = [
+    { key: "strength", q: "sarcfStrength" }, { key: "assist", q: "sarcfAssist" }, { key: "rise", q: "sarcfRise" }, { key: "climb", q: "sarcfClimb" },
+  ];
 
   return (
     <div data-testid="senior-exam" id="senior-exam" className="rounded-xl border border-primary/30">
@@ -222,6 +243,7 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
                   </div>
                 </>
               )}
+              <Before id="tug" />
               <NotDone label="TUG" lang={lang} disabled={disabled} value={value.tug?.notDone} onChange={(notDone) => set({ tug: { ...value.tug, notDone } })} />
             </div>
 
@@ -240,6 +262,7 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
                   </label>
                 </>
               )}
+              <Before id="sts5" />
               <NotDone label={tri(EXAM.sts5, lang)} lang={lang} disabled={disabled} value={value.sts5?.notDone} onChange={(notDone) => set({ sts5: { ...value.sts5, notDone } })} />
             </div>
 
@@ -262,6 +285,7 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
                 </ol>
               )}
               {!value.balance?.notDone && <p className="text-[11px] text-muted-foreground">{tri(EXAM.balanceLocked, lang)}</p>}
+              <Before id="balance" />
               <NotDone label={tri(EXAM.balance, lang)} lang={lang} disabled={disabled} value={value.balance?.notDone} onChange={(notDone) => set({ balance: { ...value.balance, notDone } })} />
             </div>
           </Block>
@@ -285,8 +309,38 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
                 ))}
               </div>
             </div>
+            <Before id="grip" />
             {!sex && <p className="text-[11px] text-muted-foreground">{tri(EXAM.sexUnknown, lang)}</p>}
           </Block>
+
+          {sarcfInConsult && (
+            <Block title={tri(RECORD.sarcfConsult, lang)}>
+              <p className="text-xs text-muted-foreground">{tri(RECORD.sarcfConsultHint, lang)}</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {sarcfRows.map(({ key, q }) => (
+                  <div key={key} className="space-y-1">
+                    <Label className="text-xs leading-snug">{ask(QUESTIONS[q], lang, firstName)}</Label>
+                    <Select value={value.sarcf?.[key] || ""} onValueChange={(v) => setSarcf({ [key]: v as SarcfLevel })} disabled={disabled}>
+                      <SelectTrigger className="h-9 text-xs" aria-label={ask(QUESTIONS[q], lang, firstName)}><SelectValue placeholder="—" /></SelectTrigger>
+                      <SelectContent>
+                        {(["none", "some", "a_lot"] as SarcfLevel[]).map((level) => <SelectItem key={level} value={level}>{tri(SARCF_OPTIONS[q][level], lang)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ))}
+                <div className="space-y-1">
+                  <Label className="text-xs leading-snug">{ask(QUESTIONS.falls12m, lang, firstName)}</Label>
+                  <Select value={value.sarcf?.falls || ""} onValueChange={(v) => setSarcf({ falls: v as Falls })} disabled={disabled}>
+                    <SelectTrigger className="h-9 text-xs" aria-label={ask(QUESTIONS.falls12m, lang, firstName)}><SelectValue placeholder="—" /></SelectTrigger>
+                    <SelectContent>
+                      {(["none", "1_3", "4_plus"] as Falls[]).map((f) => <SelectItem key={f} value={f}>{tri(FALLS_OPTIONS[f], lang)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <Before id="sarcf" />
+            </Block>
+          )}
 
           <Block title={tri(EXAM.environment, lang)} highlight={environmentHighlighted(answers, refs)}>
             {environmentHighlighted(answers, refs) && <p className="text-xs font-medium text-foreground">{tri(EXAM.environmentHighlight, lang)}</p>}

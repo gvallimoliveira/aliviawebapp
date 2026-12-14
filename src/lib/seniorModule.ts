@@ -280,6 +280,10 @@ export interface SeniorRecord {
   /** Parte B, preenchida em consulta; as respostas do link ficam intactas ao lado. */
   exam?: Record<string, any>;
   examAt?: string;
+  /** Diferenças das referências em vigor quando a Parte B foi salva: o laudo lê os mesmos cortes da consulta. */
+  refOverrides?: SeniorReferenceOverrides | null;
+  /** Sexo conhecido quando a Parte B foi salva, para as referências por sexo do laudo. */
+  sex?: "female" | "male";
 }
 
 /** Bloco 60+ gravado dentro do relato da avaliação (`anamnesis_data`). */
@@ -375,6 +379,23 @@ export interface SeniorExam {
   vulnerabilities?: Vulnerability[];
   gds15?: number | null;
   cognitive?: { instrument?: CognitiveInstrument; score?: number | null; schoolingYears?: number | null };
+  /** SARC-F perguntado em consulta (reavaliação ou paciente sem link 60+); quedas perguntadas uma vez também aqui. */
+  sarcf?: SarcfExam;
+}
+
+export interface SarcfExam { strength?: SarcfLevel; assist?: SarcfLevel; rise?: SarcfLevel; climb?: SarcfLevel; falls?: Falls }
+
+/** Respostas usadas nos escores: o que foi perguntado em consulta prevalece sobre o relato do link. */
+export function answersWithExam(a: SeniorAnswers | null | undefined, exam: SeniorExam | null | undefined): SeniorAnswers {
+  const out: SeniorAnswers = { ...(a || {}) };
+  const s = exam?.sarcf;
+  if (!s) return out;
+  if (s.strength) out.sarcfStrength = s.strength;
+  if (s.assist) out.sarcfAssist = s.assist;
+  if (s.rise) out.sarcfRise = s.rise;
+  if (s.climb) out.sarcfClimb = s.climb;
+  if (s.falls) out.falls12m = s.falls;
+  return out;
 }
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -471,13 +492,18 @@ export function cleanExam(exam: SeniorExam | null | undefined): SeniorExam {
       schoolingYears: num(e.cognitive.schoolingYears),
     };
   }
+  if (e.sarcf) {
+    const sarcf: SarcfExam = {};
+    for (const key of ["strength", "assist", "rise", "climb", "falls"] as const) if (e.sarcf[key]) (sarcf as any)[key] = e.sarcf[key];
+    if (Object.keys(sarcf).length) out.sarcf = sarcf;
+  }
   return out;
 }
 
 export const examHasContent = (exam: SeniorExam | null | undefined): boolean => Object.keys(cleanExam(exam)).length > 0;
 
 export type ExamSignalId =
-  | "ortho" | "tug" | "sts5" | "sts5_arms" | "balance" | "grip" | "grip_sarcf" | "calf" | "environment"
+  | "ortho" | "tug" | "sts5" | "sts5_arms" | "balance" | "grip" | "grip_sarcf" | "sarcf" | "calf" | "environment"
   | "vuln_choking" | "vuln_skin" | "vuln_incontinence" | "vuln_low_fluids" | "vuln_weight_loss" | "gds15";
 
 export interface ExamSignal {
@@ -501,7 +527,7 @@ export interface ExamContext {
 export function examSignals(exam: SeniorExam | null | undefined, ctx: ExamContext = {}): ExamSignal[] {
   const e = cleanExam(exam);
   const refs = ctx.refs || SENIOR_REFERENCE_DEFAULTS;
-  const answers = ctx.answers || {};
+  const answers = answersWithExam(ctx.answers, e);
   const out: ExamSignal[] = [];
 
   const ortho = orthostaticResult(e, refs);
@@ -525,6 +551,10 @@ export function examSignals(exam: SeniorExam | null | undefined, ctx: ExamContex
   const sts = num(e.sts5?.seconds);
   if (sts != null && sts > referenceValue(refs, "sts5_s")) out.push({ id: "sts5", domain: "muscle", value: sts, reference: referenceValue(refs, "sts5_s") });
   if (e.sts5?.usedArms) out.push({ id: "sts5_arms", domain: "muscle" });
+  if (e.sarcf) {
+    const sarcf = seniorScores(answers, refs).sarcf;
+    if (sarcf.attention) out.push({ id: "sarcf", domain: "muscle", value: sarcf.total!, reference: referenceValue(refs, "sarcf_min") });
+  }
   const grip = num(ctx.gripKgf);
   if (grip != null && ctx.sex) {
     const reference = referenceValue(refs, ctx.sex === "male" ? "grip_male_kgf" : "grip_female_kgf");
