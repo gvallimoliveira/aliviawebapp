@@ -20,6 +20,9 @@ import { generateAssessmentPdf } from "@/utils/generatePdf";
 import { useToast } from "@/hooks/use-toast";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
 import { createShortAppLink } from "@/lib/shortLink";
+import AssessmentLinkKindToggle from "@/components/dashboard/AssessmentLinkKindToggle";
+import { withLinkKind } from "@/lib/seniorModule";
+import { PANEL as SENIOR_PANEL, tri as seniorTri } from "@/constants/seniorModuleTexts";
 import { useAuth } from "@/contexts/AuthContext";
 import { markGettingStartedLinkCopied } from "@/lib/gettingStarted";
 
@@ -47,6 +50,8 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
   const [loading, setLoading] = useState(true);
   const [selectedTherapistId, setSelectedTherapistId] = useState<string>("all");
   const [linkCopied, setLinkCopied] = useState(false);
+  // Tipo do link: só em memória, volta a "Padrão" ao recarregar.
+  const [linkKind, setLinkKind] = useState<"padrao" | "60mais">("padrao");
   // Assignment state
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [assignTarget, setAssignTarget] = useState<string>("");
@@ -91,7 +96,7 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
 
   const copyClinicLink = async () => {
     if (!activeClinic) return;
-    const link = `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`;
+    const link = withLinkKind(`${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`, linkKind);
     const shareLink = await createShortAppLink(link);
     void navigator.clipboard.writeText(shareLink).then(() => {
       if (user?.id) markGettingStartedLinkCopied({ userId: user.id, clinicId: activeClinic.clinic_id });
@@ -219,9 +224,13 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
               ? "Envie este link para pacientes. As avaliações serão integradas ao perfil da clínica."
               : "Send this link to patients. Assessments will be linked to the clinic profile."}
           </p>
+          <AssessmentLinkKindToggle value={linkKind} onChange={setLinkKind} className="mb-3" />
+          {linkKind === "60mais" && (
+            <p className="text-xs text-muted-foreground mb-3">{seniorTri(SENIOR_PANEL.seniorHint, lang)}</p>
+          )}
           <div className="flex gap-2">
             <code className="flex-1 text-xs bg-muted/60 px-3 py-2.5 rounded-lg text-muted-foreground truncate">
-              {getPublicOrigin()}/assessment/clinic/{activeClinic?.clinic_id}
+              {withLinkKind(`${getPublicOrigin()}/assessment/clinic/${activeClinic?.clinic_id}`, linkKind)}
             </code>
             <Button onClick={copyClinicLink} variant="outline" size="sm" className="gap-1.5 shrink-0">
               {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}

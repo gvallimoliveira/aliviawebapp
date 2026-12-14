@@ -50,7 +50,12 @@ import { getPublicOrigin } from "@/lib/getPublicOrigin";
 import { createShortAppLink } from "@/lib/shortLink";
 import { openWhatsAppDeferred } from "@/lib/whatsappShare";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Info } from "lucide-react";
+import { Info, SlidersHorizontal } from "lucide-react";
+import AssessmentLinkKindToggle from "@/components/dashboard/AssessmentLinkKindToggle";
+import SeniorReferenceDialog from "@/components/dashboard/SeniorReferenceDialog";
+import { withLinkKind } from "@/lib/seniorModule";
+import { canEditSeniorReferences } from "@/lib/seniorReferenceData";
+import { PANEL as SENIOR_PANEL, tri as seniorTri } from "@/constants/seniorModuleTexts";
 
 import { format } from "date-fns";
 import { ChevronDown, ChevronUp, FileArchive } from "lucide-react";
@@ -426,6 +431,9 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
 
   const registrationPending = (professional as any)?.registration_pending === true && !isClinicMode && !isDemoMode;
   const [registrationGateOpen, setRegistrationGateOpen] = useState(false);
+  // Tipo do link de pré-avaliação: só em memória, para sempre voltar a "Padrão" ao recarregar o painel.
+  const [linkKind, setLinkKind] = useState<"padrao" | "60mais">("padrao");
+  const [seniorRefsOpen, setSeniorRefsOpen] = useState(false);
   const copyLink = async () => {
     if (registrationPending) { setRegistrationGateOpen(true); return; }
     const link = `${getPublicOrigin()}/assessment/professional/${professional.id}`;
@@ -1024,14 +1032,27 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
                 </PopoverContent>
               </Popover>
             </div>
+            <AssessmentLinkKindToggle value={linkKind} onChange={setLinkKind} className="shrink-0" />
             <div className="flex gap-2 shrink-0 ml-auto">
+              {linkKind === "60mais" && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => setSeniorRefsOpen(true)}
+                  title={seniorTri(SENIOR_PANEL.refsButton, language)}
+                  aria-label={seniorTri(SENIOR_PANEL.refsButton, language)}
+                  className="rounded-xl h-8 w-8 text-muted-foreground hover:text-foreground"
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                </Button>
+              )}
               <Button
                 size="icon"
                 onClick={async () => {
                   if (registrationPending) { setRegistrationGateOpen(true); return; }
-                  const link = isClinicMode && activeClinic
+                  const link = withLinkKind(isClinicMode && activeClinic
                     ? `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`
-                    : `${getPublicOrigin()}/assessment/professional/${professional.id}`;
+                    : `${getPublicOrigin()}/assessment/professional/${professional.id}`, linkKind);
                   const shareLink = await createShortAppLink(link);
                   void navigator.clipboard.writeText(shareLink).then(() => {
                     if (user?.id) markGettingStartedLinkCopied({ userId: user.id, professionalId: professional.id, clinicId: isClinicMode ? activeClinic?.clinic_id : null });
@@ -1051,16 +1072,18 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
                 size="icon"
                 onClick={async () => {
                   if (registrationPending) { setRegistrationGateOpen(true); return; }
-                  const longLink = isClinicMode && activeClinic
+                  const longLink = withLinkKind(isClinicMode && activeClinic
                     ? `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`
-                    : `${getPublicOrigin()}/assessment/professional/${professional.id}`;
+                    : `${getPublicOrigin()}/assessment/professional/${professional.id}`, linkKind);
                   const wa = openWhatsAppDeferred();
                   try {
                     const link = await createShortAppLink(longLink);
                     const ownerName = isClinicMode && activeClinic
                       ? (activeClinic as any).clinics?.name || "nossa clínica"
                       : professional?.full_name || "seu fisioterapeuta";
-                    const message = language === "pt"
+                    const message = linkKind === "60mais"
+                      ? seniorTri(SENIOR_PANEL.whatsapp, language).replace("{link}", link)
+                      : language === "pt"
                       ? `Olá! 👋\n\nSou ${ownerName} e gostaria de convidar você para realizar sua *pré-avaliação online* pelo Aliv.iA, nosso sistema de raciocínio clínico.\n\nÉ rápido (cerca de 10 minutos), 100% seguro e me ajuda a entender seu quadro *antes* da nossa consulta — assim ganhamos tempo no atendimento e o seu tratamento começa mais direcionado.\n\n👉 Acesse: ${link}\n\nQualquer dúvida, é só me chamar por aqui.`
                       : language === "es"
                         ? `¡Hola! 👋\n\nSoy ${ownerName} y me gustaría invitarte a realizar tu *pre-evaluación online* a través de Aliv.iA, nuestro sistema de razonamiento clínico.\n\nEs rápido (unos 10 minutos), 100% seguro y me ayuda a entender tu caso *antes* de nuestra consulta — así ganamos tiempo y tu tratamiento empieza más enfocado.\n\n👉 Accede: ${link}\n\nCualquier duda, escríbeme por aquí.`
@@ -1078,7 +1101,16 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
                 <MessageCircle className="h-4 w-4" />
               </Button>
             </div>
+            {linkKind === "60mais" && (
+              <p className="basis-full text-xs text-muted-foreground">{seniorTri(SENIOR_PANEL.seniorHint, language)}</p>
+            )}
           </CardContent>
+          <SeniorReferenceDialog
+            open={seniorRefsOpen}
+            onOpenChange={setSeniorRefsOpen}
+            scope={isClinicMode && activeClinic ? { clinicId: activeClinic.clinic_id } : { professionalId: professional?.id }}
+            canEdit={canEditSeniorReferences(activeClinic?.role, !!(isClinicMode && activeClinic))}
+          />
         </Card>
       )}
 

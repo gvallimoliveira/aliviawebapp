@@ -17,9 +17,13 @@ interface RedFlagScreeningProps {
   initialAnswers?: Record<string, boolean>;
   /** Override the default subtitle (e.g. positive framing before payment). */
   introOverride?: string;
+  /** Extra question keys asked after the standard ones (e.g. the 60+ link's own safety items). */
+  extraQuestions?: readonly string[];
+  /** Rewrites a question's text (e.g. the assessed person's name when a relative answers). */
+  formatQuestion?: (text: string) => string;
 }
 
-const RedFlagScreening = ({ onPass, onFlagged, onFlaggedWithData, onAnswered, onBack, initialAnswers, introOverride }: RedFlagScreeningProps) => {
+const RedFlagScreening = ({ onPass, onFlagged, onFlaggedWithData, onAnswered, onBack, initialAnswers, introOverride, extraQuestions, formatQuestion }: RedFlagScreeningProps) => {
   const { t, language } = useLanguage();
   const [answers, setAnswers] = useState<Record<string, boolean | null>>(
     () => (initialAnswers ? { ...initialAnswers } : {}),
@@ -34,6 +38,7 @@ const RedFlagScreening = ({ onPass, onFlagged, onFlaggedWithData, onAnswered, on
     "redflags.cancer",
     "redflags.numbness_progressive",
     "redflags.recent_surgery",
+    ...(extraQuestions || []),
   ];
 
   const handleAnswer = (key: string, value: boolean) => {
@@ -78,7 +83,7 @@ const RedFlagScreening = ({ onPass, onFlagged, onFlaggedWithData, onAnswered, on
           <Card key={key} className="border-border/50">
             <CardContent className="flex items-center justify-between py-4 px-5 gap-4">
               <span className="text-sm font-medium text-foreground flex-1">
-                {i + 1}. {t(key)}
+                {i + 1}. {formatQuestion ? formatQuestion(t(key)) : t(key)}
               </span>
               <div className="flex gap-2 shrink-0">
                 <Button

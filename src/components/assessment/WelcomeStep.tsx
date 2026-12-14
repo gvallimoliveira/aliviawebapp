@@ -30,11 +30,13 @@ export interface WelcomeStepProps {
   consentType?: "professional_link_assessment" | "clinic_link_assessment";
   consentSubjectEmail?: string | null;
   consentSubjectName?: string | null;
+  /** Link 60+: perguntas de mobilidade e equilíbrio, mais curtas que a anamnese padrão. */
+  seniorVariant?: boolean;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const WelcomeStep = ({ mode, professionalName, clinicLogoUrl, clinicName, onContinue, onRestart, consentScopeRef, consentType, consentSubjectEmail, consentSubjectName }: WelcomeStepProps) => {
+const WelcomeStep = ({ mode, professionalName, clinicLogoUrl, clinicName, onContinue, onRestart, consentScopeRef, consentType, consentSubjectEmail, consentSubjectName, seniorVariant = false }: WelcomeStepProps) => {
   const { language } = useLanguage();
   const { user } = useAuth();
   const isPt = language === "pt";
@@ -107,6 +109,8 @@ const WelcomeStep = ({ mode, professionalName, clinicLogoUrl, clinicName, onCont
 
   const estimatedTime = mode === "premium"
     ? (isPt ? "5 a 8 minutos" : "5 to 8 minutes")
+    : mode === "professional" && seniorVariant
+    ? (isPt ? "3 a 4 minutos" : "3 to 4 minutes")
     : mode === "professional"
     ? (isPt ? "5 a 7 minutos" : "5 to 7 minutes")
     : (isPt ? "3 minutos" : "3 minutes");
@@ -124,6 +128,21 @@ const WelcomeStep = ({ mode, professionalName, clinicLogoUrl, clinicName, onCont
         {
           icon: <Activity className="h-5 w-5 text-primary" />,
           text: isPt ? "Resumo detalhado do seu relato + roteiro de cuidados e exercícios" : "Detailed summary of your report + care and exercise guide",
+        },
+      ]
+    : mode === "professional" && seniorVariant
+    ? [
+        {
+          icon: <ClipboardList className="h-5 w-5 text-primary" />,
+          text: isPt ? "Perguntas rápidas de segurança" : "Quick safety questions",
+        },
+        {
+          icon: <Stethoscope className="h-5 w-5 text-primary" />,
+          text: isPt ? "Perguntas sobre equilíbrio, mobilidade e dia a dia" : "Questions about balance, mobility and daily life",
+        },
+        {
+          icon: <Activity className="h-5 w-5 text-primary" />,
+          text: isPt ? "Resumo do relato para o seu fisioterapeuta" : "A summary of the answers for your physiotherapist",
         },
       ]
     : mode === "professional"

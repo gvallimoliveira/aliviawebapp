@@ -12,7 +12,9 @@ export type ConsentType =
   | "clinic_terms"
   | "marketing"
   | "professional_link_assessment"
-  | "clinic_link_assessment";
+  | "clinic_link_assessment"
+  /** Familiar ou cuidador declarou responder com autorização da pessoa avaliada (link 60+). */
+  | "third_party_link_assessment";
 
 export async function logConsent(params: {
   consentType: ConsentType;

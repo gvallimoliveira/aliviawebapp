@@ -5300,6 +5300,59 @@ export type Database = {
         }
         Relationships: []
       }
+      senior_reference_settings: {
+        Row: {
+          clinic_id: string | null
+          created_at: string
+          id: string
+          overrides: NonNullable<Json>
+          professional_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          clinic_id?: string | null
+          created_at?: string
+          id?: string
+          overrides?: NonNullable<Json>
+          professional_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          clinic_id?: string | null
+          created_at?: string
+          id?: string
+          overrides?: NonNullable<Json>
+          professional_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "senior_reference_settings_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: true
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "senior_reference_settings_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: true
+            referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "senior_reference_settings_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: true
+            referencedRelation: "professionals_directory"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       session_note_templates: {
         Row: {
           content: string

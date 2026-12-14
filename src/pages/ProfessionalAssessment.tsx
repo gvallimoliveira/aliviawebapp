@@ -19,6 +19,11 @@ import { useToast } from "@/hooks/use-toast";
 import RedFlagScreening from "@/components/assessment/RedFlagScreening";
 import RedFlagAlert from "@/components/assessment/RedFlagAlert";
 import RedFlagContinueScreen from "@/components/assessment/RedFlagContinueScreen";
+import { SeniorRespondentStep, SeniorQuestionsStep, SeniorUrgentNotice, emptySeniorFlow, type SeniorFlowState } from "@/components/assessment/SeniorPreAssessment";
+import { LINK_KIND_PARAM, SENIOR_URGENT_KEYS, hasSeniorUrgentFlag, isThirdParty, linkKindFromParam, subjectName } from "@/lib/seniorModule";
+import { buildSeniorAnamnesis } from "@/lib/seniorAnamnesis";
+import { UI as SENIOR_UI, personalize, tri } from "@/constants/seniorModuleTexts";
+import { logConsent } from "@/lib/consentLog";
 import AnamnesisForm, { type AnamnesisData } from "@/components/assessment/AnamnesisForm";
 import QuestionnaireStep from "@/components/assessment/QuestionnaireStep";
 import FunctionalTests, { type TestResult } from "@/components/assessment/FunctionalTests";
@@ -62,7 +67,7 @@ import {
 
 
 
-type ProfStep = "loading_check" | "inactive" | "welcome" | "patient_info" | "redflags" | "redflag_continue" | "redflag_alert" | "anamnesis" | "questionnaire" | "functional_tests" | "psychosocial" | "loading" | "diagnosis_error" | "thank_you" | "resume_summary";
+type ProfStep = "loading_check" | "inactive" | "welcome" | "patient_info" | "redflags" | "redflag_continue" | "redflag_alert" | "anamnesis" | "questionnaire" | "functional_tests" | "psychosocial" | "loading" | "diagnosis_error" | "thank_you" | "resume_summary" | "senior_who" | "senior" | "senior_urgent";
 
 const ProfessionalAssessment = () => {
   const { professionalId: rawProfessionalId } = useParams<{ professionalId: string }>();
@@ -72,6 +77,9 @@ const ProfessionalAssessment = () => {
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const reassessmentId = searchParams.get("reassessment");
+  // Link 60+ (`?tipo=60mais`): perguntas próprias de mobilidade; reavaliação e retomada seguem o fluxo padrão.
+  const isSeniorLink = linkKindFromParam(searchParams.get(LINK_KIND_PARAM)) === "60mais" && !reassessmentId && !searchParams.get("resume");
+  const [seniorFlow, setSeniorFlow] = useState<SeniorFlowState>(emptySeniorFlow);
   const patientToken = searchParams.get("patient");
   const resumeId = searchParams.get("resume");
   const stepsParam = searchParams.get("steps");
@@ -125,7 +133,8 @@ const ProfessionalAssessment = () => {
   const isGenericLink = !isSyncableScope(baseScopeKey);
   const [identityScope, setIdentityScope] = useState<string | null>(null);
   const progressScopeKey = isGenericLink ? identityScope || baseScopeKey : baseScopeKey;
-  const canPersistProgress = !isGenericLink || !!identityScope;
+  // O link 60+ é curto e não usa a retomada automática (ela restaura etapas do fluxo padrão).
+  const canPersistProgress = !isSeniorLink && (!isGenericLink || !!identityScope);
   const autoResumedRef = useRef(false);
   const [resumeConflict, setResumeConflict] = useState<ResumeConflictInfo | null>(null);
   const [genericResume, setGenericResume] = useState(false);
@@ -226,7 +235,7 @@ const ProfessionalAssessment = () => {
 
   // Limpa o backup quando a avaliação chega ao fim
   useEffect(() => {
-    if (step === "thank_you" || step === "redflag_alert") {
+    if (step === "thank_you" || step === "redflag_alert" || step === "senior_urgent") {
       clearAssessmentProgress(progressScopeKey);
       void clearAssessmentProgressRemote(progressScopeKey);
     }
@@ -506,7 +515,42 @@ const ProfessionalAssessment = () => {
         console.warn("Red flag push failed:", err);
       }
     }
+    // 60+: pergunta de segurança própria positiva encerra o link com orientação de urgência.
+    if (isSeniorLink && hasSeniorUrgentFlag(flaggedItems)) {
+      if (id) await updateAssessment(id, { status: "red_flagged" });
+      setStep("senior_urgent");
+      return;
+    }
     setStep("redflag_continue");
+  };
+
+  const seniorSubject = isSeniorLink ? subjectName(patientName, seniorFlow.answers) : "";
+
+  /** Envio do link 60+: grava o relato e encerra, sem gerar hipótese (nenhuma chamada de IA). */
+  const handleSeniorSubmit = async (): Promise<boolean> => {
+    const data = buildSeniorAnamnesis(seniorFlow) as AnamnesisData;
+    setAnamnesisData(data);
+    const id = await createAssessment();
+    if (!id) return false;
+    const { error } = await supabase.from("assessments").update({
+      anamnesis_data: data as any,
+      pain_regions: isPreventiveAssessment(data) ? [] : data.painRegions,
+      pain_extent: isPreventiveAssessment(data) ? null : painExtentValue(data.painRegions),
+      pain_score: isPreventiveAssessment(data) ? null : data.painScore,
+      status: "completed",
+    }).eq("id", id).setHeader("x-assessment-id", id);
+    if (error) { console.error("Senior link save error:", error); return false; }
+    if (isThirdParty(seniorFlow.answers)) {
+      void logConsent({
+        consentType: "third_party_link_assessment",
+        subjectEmail: patientEmail || null,
+        subjectName: patientName || null,
+        scopeRef: `professional:${professionalId}:assessment:${id}:${seniorFlow.answers.relation || seniorFlow.answers.respondent}`,
+      });
+    }
+    await persistPatientRecord(data);
+    setStep("thank_you");
+    return true;
   };
 
   const handleRedFlagEnd = async () => {
@@ -701,6 +745,7 @@ const ProfessionalAssessment = () => {
 
   // For reassessment, skip red flags. Route based on which steps the professional enabled.
   const handlePatientInfoContinue = async () => {
+    if (isSeniorLink) { setStep("senior_who"); return; }
     // Link genérico: só agora sabemos quem está preenchendo. Se houver rascunho
     // desta MESMA pessoa (mesmo e-mail/nome), oferecemos a retomada; caso
     // contrário segue uma avaliação nova, sem herdar nada de outro paciente.
@@ -896,6 +941,7 @@ const ProfessionalAssessment = () => {
         {step === "welcome" && professional && (
           <WelcomeStep
             mode="professional"
+            seniorVariant={isSeniorLink}
             consentScopeRef={`professional:${professional.id}`}
             consentType="professional_link_assessment"
             consentSubjectEmail={linkedPatient?.email ?? null}
@@ -969,7 +1015,7 @@ const ProfessionalAssessment = () => {
                 </div>
 
                 <div className="bg-muted/50 rounded-lg p-3 space-y-1">
-                  <p className="text-xs text-muted-foreground">{t("patient_info.steps_info")}</p>
+                  <p className="text-xs text-muted-foreground">{isSeniorLink ? tri(SENIOR_UI.infoSteps, language) : t("patient_info.steps_info")}</p>
                 </div>
               </CardContent>
             </Card>
@@ -1000,20 +1046,42 @@ const ProfessionalAssessment = () => {
 
         {step === "redflags" && (
           <RedFlagScreening
-            onPass={() => { setRedFlagData({}); if (isPreventiveAssessment(anamnesisData) && anamnesisData) { void handleAnamnesisComplete(anamnesisData, true); } else setStep("anamnesis"); }}
+            onPass={() => { setRedFlagData({}); if (isSeniorLink) setStep("senior"); else if (isPreventiveAssessment(anamnesisData) && anamnesisData) { void handleAnamnesisComplete(anamnesisData, true); } else setStep("anamnesis"); }}
             onFlagged={() => setStep("redflag_continue")}
             onFlaggedWithData={handleRedFlagged}
-            onBack={() => setStep("patient_info")}
+            onBack={() => setStep(isSeniorLink ? "senior_who" : "patient_info")}
+            extraQuestions={isSeniorLink ? SENIOR_URGENT_KEYS : undefined}
+            formatQuestion={seniorSubject ? (text) => personalize(text, language, seniorSubject) : undefined}
+            introOverride={seniorSubject ? tri(SENIOR_UI.safetyIntroOther, language).replace("{n}", seniorSubject) : undefined}
           />
         )}
         {step === "redflag_continue" && redFlagData && (
           <RedFlagContinueScreen
             flaggedItems={redFlagData}
             professionalName={professional?.full_name}
-            onContinue={() => { if (isPreventiveAssessment(anamnesisData) && anamnesisData) void handleAnamnesisComplete(anamnesisData, true); else setStep("anamnesis"); }}
+            onContinue={() => { if (isSeniorLink) setStep("senior"); else if (isPreventiveAssessment(anamnesisData) && anamnesisData) void handleAnamnesisComplete(anamnesisData, true); else setStep("anamnesis"); }}
             onEnd={handleRedFlagEnd}
           />
         )}
+        {step === "senior_who" && (
+          <SeniorRespondentStep
+            patientName={patientName}
+            state={seniorFlow}
+            onChange={setSeniorFlow}
+            onBack={() => setStep("patient_info")}
+            onContinue={() => setStep("redflags")}
+          />
+        )}
+        {step === "senior" && (
+          <SeniorQuestionsStep
+            patientName={patientName}
+            state={seniorFlow}
+            onChange={setSeniorFlow}
+            onBack={() => setStep("redflags")}
+            onSubmit={handleSeniorSubmit}
+          />
+        )}
+        {step === "senior_urgent" && <SeniorUrgentNotice professionalName={professional?.full_name} />}
         {step === "redflag_alert" && (
           <RedFlagAlert
             mode="professional"
