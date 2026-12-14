@@ -277,6 +277,9 @@ export interface SeniorRecord {
   version: number;
   answers: SeniorAnswers;
   completedAt: string;
+  /** Parte B, preenchida em consulta; as respostas do link ficam intactas ao lado. */
+  exam?: Record<string, any>;
+  examAt?: string;
 }
 
 /** Bloco 60+ gravado dentro do relato da avaliação (`anamnesis_data`). */
@@ -287,3 +290,280 @@ export const readSeniorRecord = (anamnesis: any): SeniorRecord | null =>
 
 export const assessmentLinkKind = (anamnesis: any): AssessmentLinkKind =>
   anamnesis?.linkKind === "60mais" || anamnesis?.linkKind === "padrao+60mais" ? anamnesis.linkKind : "padrao";
+
+// ── Pré-avaliação recebida, pendente de complementação ──
+/**
+ * A resposta do link 60+ é só o relato: fica pendente até ser complementada em
+ * consulta (ou até existir uma avaliação manual própria). Nunca conta como a
+ * avaliação "Atual" do prontuário.
+ */
+export const isPendingSeniorPreAssessment = (a: { anamnesis_data?: any } | null | undefined): boolean => {
+  const an = a?.anamnesis_data;
+  return !!an && an.linkKind === "60mais" && !an.completedInPerson && !an.manualEntry;
+};
+
+/** Avaliação em foco no prontuário: a mais recente que não é pré-avaliação 60+ pendente. `list` em ordem cronológica. */
+export function currentAssessment<T extends { anamnesis_data?: any }>(list: T[] | null | undefined): T | null {
+  const all = list || [];
+  for (let i = all.length - 1; i >= 0; i -= 1) if (!isPendingSeniorPreAssessment(all[i])) return all[i];
+  return all.length ? all[all.length - 1] : null;
+}
+
+// ── Card-resumo do link (topo da avaliação manual) ──
+/** Perguntas de segurança respondidas "Sim" no link: formato do link (chave → boolean) ou a cópia guardada na continuação. */
+export function linkSafetyYes(redFlags: unknown, anamnesis?: any): string[] {
+  const out = new Set<string>();
+  if (redFlags && typeof redFlags === "object" && !Array.isArray(redFlags)) {
+    for (const [key, value] of Object.entries(redFlags as Record<string, unknown>)) {
+      if (value === true && key !== "detected") out.add(key);
+    }
+  }
+  if (Array.isArray(anamnesis?.linkRedFlags)) anamnesis.linkRedFlags.forEach((k: unknown) => { if (typeof k === "string") out.add(k); });
+  return [...out];
+}
+
+export type SeniorCardItem =
+  | { kind: "respondent" }
+  | { kind: "safety"; key: string }
+  | { kind: "signal"; id: SeniorSignalId };
+
+export const SENIOR_CARD_MAX = 8;
+
+/** Só itens positivos, na ordem: quem respondeu, segurança, quedas, STEADI, SARC-F, remédios, autonomia, sentidos e peso. */
+export function seniorCardItems(
+  a: SeniorAnswers,
+  safetyYes: string[] = [],
+  refs: SeniorReference[] = SENIOR_REFERENCE_DEFAULTS,
+  max: number = SENIOR_CARD_MAX,
+): { items: SeniorCardItem[]; hidden: number } {
+  const all: SeniorCardItem[] = [
+    ...(a.respondent ? [{ kind: "respondent" } as SeniorCardItem] : []),
+    ...safetyYes.map((key) => ({ kind: "safety", key } as SeniorCardItem)),
+    ...linkSignals(a, refs).map((s) => ({ kind: "signal", id: s.id } as SeniorCardItem)),
+  ];
+  return { items: all.slice(0, max), hidden: Math.max(0, all.length - max) };
+}
+
+// ── Parte B: avaliação presencial ──
+export type NotDoneReason = "refusal" | "pain" | "unsafe" | "no_space" | "wheelchair" | "other";
+export const NOT_DONE_REASONS: NotDoneReason[] = ["refusal", "pain", "unsafe", "no_space", "wheelchair", "other"];
+export type TugNote = "short_steps" | "loses_balance" | "holds_furniture" | "hesitates_turning";
+export const TUG_NOTES: TugNote[] = ["short_steps", "loses_balance", "holds_furniture", "hesitates_turning"];
+export type EnvBarrier = "rugs" | "night_light" | "no_grab_bars" | "no_handrail" | "clutter" | "slippery" | "low_seat" | "pet";
+export const ENV_BARRIERS: EnvBarrier[] = ["rugs", "night_light", "no_grab_bars", "no_handrail", "clutter", "slippery", "low_seat", "pet"];
+export type Vulnerability = "choking" | "skin" | "incontinence" | "low_fluids" | "weight_loss";
+export const VULNERABILITIES: Vulnerability[] = ["choking", "skin", "incontinence", "low_fluids", "weight_loss"];
+export type BalanceStage = "feetTogether" | "semiTandem" | "tandem" | "oneLeg";
+export const BALANCE_STAGES: BalanceStage[] = ["feetTogether", "semiTandem", "tandem", "oneLeg"];
+export const BALANCE_HOLD_S = 10;
+export type CognitiveInstrument = "meem" | "moca" | "other";
+
+export interface Bp { sys?: number | null; dia?: number | null }
+export interface SeniorExam {
+  restBp?: Bp;
+  hr?: number | null;
+  spo2?: number | null;
+  lyingBp?: Bp;
+  standing1Bp?: Bp;
+  standing3Bp?: Bp;
+  orthoSymptoms?: boolean;
+  tug?: { seconds?: number | null; aid?: GaitAid; notes?: TugNote[]; notDone?: NotDoneReason };
+  sts5?: { seconds?: number | null; usedArms?: boolean; notDone?: NotDoneReason };
+  balance?: Partial<Record<BalanceStage, number | null>> & { notDone?: NotDoneReason };
+  calf?: { cm?: number | null; side?: "right" | "left" };
+  environment?: EnvBarrier[];
+  vulnerabilities?: Vulnerability[];
+  gds15?: number | null;
+  cognitive?: { instrument?: CognitiveInstrument; score?: number | null; schoolingYears?: number | null };
+}
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const bpFilled = (bp?: Bp): boolean => num(bp?.sys) != null || num(bp?.dia) != null;
+
+/** Uma etapa do equilíbrio só abre quando a anterior chegou a 10 s. */
+export function balanceStageUnlocked(balance: SeniorExam["balance"], stage: BalanceStage): boolean {
+  const index = BALANCE_STAGES.indexOf(stage);
+  for (let i = 0; i < index; i += 1) {
+    const held = num(balance?.[BALANCE_STAGES[i]]);
+    if (held == null || held < BALANCE_HOLD_S) return false;
+  }
+  return true;
+}
+
+export interface OrthostaticResult {
+  measured: boolean;
+  /** Maior queda (deitado − em pé) em 1 ou 3 min; negativo quando a pressão subiu. */
+  systolicDrop: number | null;
+  diastolicDrop: number | null;
+  positive: boolean;
+}
+
+export function orthostaticResult(exam: SeniorExam, refs: SeniorReference[] = SENIOR_REFERENCE_DEFAULTS): OrthostaticResult {
+  const drop = (key: "sys" | "dia"): number | null => {
+    const lying = num(exam.lyingBp?.[key]);
+    if (lying == null) return null;
+    const drops = [exam.standing1Bp, exam.standing3Bp]
+      .map((bp) => num(bp?.[key]))
+      .filter((v): v is number => v != null)
+      .map((standing) => lying - standing);
+    return drops.length ? Math.max(...drops) : null;
+  };
+  const systolicDrop = drop("sys");
+  const diastolicDrop = drop("dia");
+  const positive =
+    (systolicDrop != null && systolicDrop >= referenceValue(refs, "ortho_systolic_drop")) ||
+    (diastolicDrop != null && diastolicDrop >= referenceValue(refs, "ortho_diastolic_drop"));
+  return { measured: systolicDrop != null || diastolicDrop != null, systolicDrop, diastolicDrop, positive };
+}
+
+/** Bloco de vulnerabilidades abre sozinho com 2+ ajudas no dia a dia, andador/cadeira de rodas ou 80 anos ou mais. */
+export const vulnerabilitiesAutoOpen = (a: SeniorAnswers, age: number | null): boolean =>
+  adlCount(a) >= 2 || a.gaitAid === "walker" || a.gaitAid === "wheelchair" || (age != null && age >= 80);
+
+/** Ambiente em destaque: mora só e rastreio de quedas positivo. */
+export const environmentHighlighted = (a: SeniorAnswers, refs: SeniorReference[] = SENIOR_REFERENCE_DEFAULTS): boolean =>
+  a.livesAlone === "yes" && seniorScores(a, refs).steadi.positive;
+
+/** Perda de peso relatada no link já vem marcada nas vulnerabilidades. */
+export function effectiveVulnerabilities(exam: SeniorExam, a: SeniorAnswers): Vulnerability[] {
+  const set = new Set<Vulnerability>(exam.vulnerabilities || []);
+  if (a.weightLoss === "yes") set.add("weight_loss");
+  return VULNERABILITIES.filter((v) => set.has(v));
+}
+
+/** Remove o que ficou vazio e as medidas de um teste marcado como não realizado. */
+export function cleanExam(exam: SeniorExam | null | undefined): SeniorExam {
+  const e = exam || {};
+  const out: SeniorExam = {};
+  const bp = (key: "restBp" | "lyingBp" | "standing1Bp" | "standing3Bp") => {
+    if (bpFilled(e[key])) out[key] = { sys: num(e[key]?.sys), dia: num(e[key]?.dia) };
+  };
+  bp("restBp"); bp("lyingBp"); bp("standing1Bp"); bp("standing3Bp");
+  if (num(e.hr) != null) out.hr = e.hr;
+  if (num(e.spo2) != null) out.spo2 = e.spo2;
+  if (e.orthoSymptoms) out.orthoSymptoms = true;
+  if (e.tug?.notDone) out.tug = { notDone: e.tug.notDone };
+  else if (num(e.tug?.seconds) != null || (e.tug?.notes || []).length) {
+    out.tug = { seconds: num(e.tug?.seconds), ...(e.tug?.aid ? { aid: e.tug.aid } : {}), ...((e.tug?.notes || []).length ? { notes: e.tug!.notes } : {}) };
+  }
+  if (e.sts5?.notDone) out.sts5 = { notDone: e.sts5.notDone };
+  else if (num(e.sts5?.seconds) != null || e.sts5?.usedArms) {
+    out.sts5 = { seconds: num(e.sts5?.seconds), ...(e.sts5?.usedArms ? { usedArms: true } : {}) };
+  }
+  if (e.balance?.notDone) out.balance = { notDone: e.balance.notDone };
+  else {
+    const stages: Partial<Record<BalanceStage, number>> = {};
+    for (const stage of BALANCE_STAGES) {
+      const held = num(e.balance?.[stage]);
+      // Etapa que deixou de estar liberada não fica gravada.
+      if (held != null && balanceStageUnlocked(e.balance, stage)) stages[stage] = Math.min(BALANCE_HOLD_S, Math.max(0, held));
+    }
+    if (Object.keys(stages).length) out.balance = stages;
+  }
+  if (num(e.calf?.cm) != null) out.calf = { cm: e.calf!.cm, ...(e.calf?.side ? { side: e.calf.side } : {}) };
+  if ((e.environment || []).length) out.environment = ENV_BARRIERS.filter((b) => e.environment!.includes(b));
+  if ((e.vulnerabilities || []).length) out.vulnerabilities = VULNERABILITIES.filter((v) => e.vulnerabilities!.includes(v));
+  if (num(e.gds15) != null) out.gds15 = e.gds15;
+  if (e.cognitive && (num(e.cognitive.score) != null || num(e.cognitive.schoolingYears) != null)) {
+    out.cognitive = {
+      ...(e.cognitive.instrument ? { instrument: e.cognitive.instrument } : {}),
+      score: num(e.cognitive.score),
+      schoolingYears: num(e.cognitive.schoolingYears),
+    };
+  }
+  return out;
+}
+
+export const examHasContent = (exam: SeniorExam | null | undefined): boolean => Object.keys(cleanExam(exam)).length > 0;
+
+export type ExamSignalId =
+  | "ortho" | "tug" | "sts5" | "sts5_arms" | "balance" | "grip" | "grip_sarcf" | "calf" | "environment"
+  | "vuln_choking" | "vuln_skin" | "vuln_incontinence" | "vuln_low_fluids" | "vuln_weight_loss" | "gds15";
+
+export interface ExamSignal {
+  id: ExamSignalId;
+  domain: SeniorDomain;
+  /** Valor medido e referência usada, quando o sinal é numérico. */
+  value?: number;
+  reference?: number;
+  stage?: BalanceStage;
+}
+
+export interface ExamContext {
+  answers?: SeniorAnswers;
+  refs?: SeniorReference[];
+  sex?: "female" | "male";
+  /** Melhor valor de preensão manual da dinamometria (kgf). */
+  gripKgf?: number | null;
+}
+
+/** Sinais de atenção da Parte B. Teste não realizado ou sem medida nunca gera sinal. */
+export function examSignals(exam: SeniorExam | null | undefined, ctx: ExamContext = {}): ExamSignal[] {
+  const e = cleanExam(exam);
+  const refs = ctx.refs || SENIOR_REFERENCE_DEFAULTS;
+  const answers = ctx.answers || {};
+  const out: ExamSignal[] = [];
+
+  const ortho = orthostaticResult(e, refs);
+  if (ortho.positive) {
+    const systolicHit = ortho.systolicDrop != null && ortho.systolicDrop >= referenceValue(refs, "ortho_systolic_drop");
+    out.push({
+      id: "ortho", domain: "meds",
+      value: systolicHit ? ortho.systolicDrop! : ortho.diastolicDrop!,
+      reference: referenceValue(refs, systolicHit ? "ortho_systolic_drop" : "ortho_diastolic_drop"),
+    });
+  }
+  const tug = num(e.tug?.seconds);
+  if (tug != null && tug >= referenceValue(refs, "tug_s")) out.push({ id: "tug", domain: "falls", value: tug, reference: referenceValue(refs, "tug_s") });
+  for (const stage of ["feetTogether", "semiTandem", "tandem"] as BalanceStage[]) {
+    const held = num(e.balance?.[stage]);
+    if (held != null && held < referenceValue(refs, "tandem_s")) {
+      out.push({ id: "balance", domain: "falls", value: held, reference: referenceValue(refs, "tandem_s"), stage });
+      break;
+    }
+  }
+  const sts = num(e.sts5?.seconds);
+  if (sts != null && sts > referenceValue(refs, "sts5_s")) out.push({ id: "sts5", domain: "muscle", value: sts, reference: referenceValue(refs, "sts5_s") });
+  if (e.sts5?.usedArms) out.push({ id: "sts5_arms", domain: "muscle" });
+  const grip = num(ctx.gripKgf);
+  if (grip != null && ctx.sex) {
+    const reference = referenceValue(refs, ctx.sex === "male" ? "grip_male_kgf" : "grip_female_kgf");
+    if (grip < reference) {
+      out.push({ id: "grip", domain: "muscle", value: grip, reference });
+      if (seniorScores(answers, refs).sarcf.attention) out.push({ id: "grip_sarcf", domain: "muscle" });
+    }
+  }
+  const calf = num(e.calf?.cm);
+  if (calf != null) {
+    const male = referenceValue(refs, "calf_male_cm");
+    const female = referenceValue(refs, "calf_female_cm");
+    // Sem sexo conhecido, só há sinal quando as duas referências coincidem.
+    const reference = ctx.sex === "male" ? male : ctx.sex === "female" ? female : male === female ? male : null;
+    if (reference != null && calf < reference) out.push({ id: "calf", domain: "muscle", value: calf, reference });
+  }
+  if ((e.environment || []).length) out.push({ id: "environment", domain: "environment", value: e.environment!.length });
+  for (const v of effectiveVulnerabilities(e, answers)) out.push({ id: `vuln_${v}` as ExamSignalId, domain: "frailty" });
+  const gds = num(e.gds15);
+  if (gds != null && gds >= referenceValue(refs, "gds15_min")) out.push({ id: "gds15", domain: "mood", value: gds, reference: referenceValue(refs, "gds15_min") });
+  return out;
+}
+
+/** Preensão manual lida da tabela de dinamometria: melhor lado da linha de preensão. */
+export function gripFromStrengthRows(rows: Array<{ movement?: string; leftValue?: string; rightValue?: string }> | null | undefined): number | null {
+  let best: number | null = null;
+  for (const row of rows || []) {
+    if (!/preens|handgrip|hand grip|\bgrip\b|prensi[oó]n|aperto de m[aã]o/i.test(row?.movement || "")) continue;
+    for (const raw of [row.leftValue, row.rightValue]) {
+      const value = parseFloat(String(raw ?? "").replace(",", "."));
+      if (Number.isFinite(value) && value > 0 && (best == null || value > best)) best = value;
+    }
+  }
+  return best;
+}
+
+/** Parte B aparece para quem respondeu o módulo ou tem 60 anos ou mais; nunca é exigida. */
+export const offersSeniorExam = (anamnesis: any, age: number | null): boolean =>
+  !!readSeniorRecord(anamnesis) || assessmentLinkKind(anamnesis) !== "padrao" || (age != null && age >= 60);
+
+export const readSeniorExam = (anamnesis: any): SeniorExam =>
+  anamnesis?.senior && typeof anamnesis.senior.exam === "object" && anamnesis.senior.exam ? (anamnesis.senior.exam as SeniorExam) : {};

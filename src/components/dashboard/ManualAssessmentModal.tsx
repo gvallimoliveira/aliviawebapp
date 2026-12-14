@@ -9,6 +9,14 @@ import PainMap from "@/components/assessment/PainMap";
 import { isPreventiveAssessment, normalizeAssessmentPurpose, manualPurposeSteps, preventiveReasoningContext, type PurposeData } from "@/lib/assessmentPurpose";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { mergeAnamnesisOnUpdate } from "@/lib/preAssessmentContinuation";
+import LinkSummaryCard from "@/components/dashboard/senior/LinkSummaryCard";
+import SeniorExamSection from "@/components/dashboard/senior/SeniorExamSection";
+import {
+  SENIOR_MODULE_VERSION, ageOnDate, cleanExam, examHasContent, gripFromStrengthRows, offersSeniorExam, readSeniorExam,
+  readSeniorRecord, resolveReferences, type SeniorExam, type SeniorReferenceOverrides,
+} from "@/lib/seniorModule";
+import { loadSeniorOverrides } from "@/lib/seniorReferenceData";
+import { knownSex } from "@/lib/patientSex";
 import { savedClinicalImpression } from "@/lib/clinicalImpression";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -157,6 +165,9 @@ interface ManualAssessmentModalProps {
    * - Save/AI buttons show an upsell toast instead of triggering real flows.
    */
   demoMode?: boolean;
+  /** Cadastro do paciente: decide se a avaliação presencial 60+ é sugerida e qual referência por sexo vale. */
+  patientBirthDate?: string | null;
+  patientSex?: string | null;
 }
 
 const RED_FLAGS_PT = [
@@ -183,7 +194,7 @@ const STEPS = [
   { id: "diagnostico", label: "Hipótese" },
 ];
 
-const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinicId, patientName, patientEmail, patientId, editAssessment, prefillData, onSaved, demoMode = false, continuationOfLink = false }: ManualAssessmentModalProps & { continuationOfLink?: boolean }) => {
+const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinicId, patientName, patientEmail, patientId, editAssessment, prefillData, onSaved, demoMode = false, continuationOfLink = false, patientBirthDate = null, patientSex = null }: ManualAssessmentModalProps & { continuationOfLink?: boolean }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { language, t } = useLanguage();
@@ -370,6 +381,24 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   const [romTable, setRomTable] = useState<RomRow[]>(createInitialRomRows(2));
   const [spineBiomechanics, setSpineBiomechanics] = useState<SpineBiomechanicsData>(emptySpineData());
   const [strengthTable, setStrengthTable] = useState<StrengthRow[]>(createInitialStrengthRows(1));
+  // Módulo 60+: Parte B (avaliação presencial), guardada ao lado das respostas do link.
+  const [seniorExam, setSeniorExam] = useState<SeniorExam>({});
+  const [seniorOverrides, setSeniorOverrides] = useState<SeniorReferenceOverrides>({});
+  const [seniorRefsFailed, setSeniorRefsFailed] = useState(false);
+  const seniorSource = editAssessment?.anamnesis_data || null;
+  const seniorRecord = readSeniorRecord(seniorSource?.patientSnapshot) || readSeniorRecord(seniorSource);
+  const seniorAge = ageOnDate(seniorSource?.birthDate || patientBirthDate);
+  const seniorSex = knownSex(seniorSource?.sex) || knownSex(patientSex);
+  const seniorOffered = !demoMode && offersSeniorExam(seniorSource, seniorAge);
+  const seniorRefs = useMemo(() => resolveReferences(seniorOverrides), [seniorOverrides]);
+  useEffect(() => {
+    if (!open || !seniorOffered) return;
+    let cancelled = false;
+    loadSeniorOverrides({ clinicId, professionalId })
+      .then((o) => { if (!cancelled) { setSeniorOverrides(o); setSeniorRefsFailed(false); } })
+      .catch(() => { if (!cancelled) setSeniorRefsFailed(true); });
+    return () => { cancelled = true; };
+  }, [open, seniorOffered, clinicId, professionalId]);
   const [testSuggestions, setTestSuggestions] = useState<Array<{ name: string; category: string; rationale: string }>>([]);
   const [labralRequested, setLabralRequested] = useState(false);
   const [suggestingTests, setSuggestingTests] = useState(false);
@@ -720,7 +749,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     painScore, painType, painTypes, painRegions, painScoresPerRegion, painTypesPerRegion, painRegionRefinements,
     redFlagsChecked, additionalClinicalNotes, mechanismAnswers, questionnaireResults, deferQuestionnaires,
     functionalTests, romTable, strengthTable, clinicalImpression, diagnosisText, treatmentText,
-    aiClinicalImpression, spineBiomechanics,
+    aiClinicalImpression, spineBiomechanics, seniorExam,
   };
   // Rascunho só existe quando há conteúdo real digitado/selecionado.
   // Campos no estado inicial (step, painScore 5, tabelas vazias) NÃO contam —
@@ -766,6 +795,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
         ),
       );
     if (tableHasContent(s.romTable) || tableHasContent(s.strengthTable)) return false;
+    if (examHasContent(s.seniorExam)) return false;
     if (s.aiClinicalImpression) return false;
     return true;
   };
@@ -831,6 +861,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setRomTable(Array.isArray(p.romTable) && p.romTable.length > 0 ? p.romTable : createInitialRomRows(2));
     setSpineBiomechanics((p as any).spineBiomechanics?.star ? (p as any).spineBiomechanics : emptySpineData());
     setStrengthTable(Array.isArray(p.strengthTable) && p.strengthTable.length > 0 ? p.strengthTable : createInitialStrengthRows(1));
+    setSeniorExam((p as any).seniorExam && typeof (p as any).seniorExam === "object" ? (p as any).seniorExam : {});
     setClinicalImpression(p.clinicalImpression ?? "");
     setDiagnosisText(p.diagnosisText ?? "");
     setTreatmentText(p.treatmentText ?? "");
@@ -928,6 +959,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setRomTable(Array.isArray(an.romTable) && an.romTable.length > 0 ? an.romTable : createInitialRomRows(2));
     setSpineBiomechanics(an.spineBiomechanics?.star ? an.spineBiomechanics : emptySpineData());
     setStrengthTable(Array.isArray(an.strengthTable) && an.strengthTable.length > 0 ? an.strengthTable : createInitialStrengthRows(1));
+    setSeniorExam(readSeniorExam(an));
     const dx = a.diagnosis || {};
     setAiDiagnosis(dx && (dx.hypothesis || dx.summary) ? dx : null);
     const ci = dx.clinicalImpression;
@@ -1287,6 +1319,17 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     romTable: sanitizeRomRows(romTable), // Joint mobility / ROM table
     spineBiomechanics: spinePayload(spineBiomechanics), // Maigne + Fryette (optional)
     strengthTable: sanitizeStrengthRows(strengthTable), // Dynamometry / muscle strength
+    // Módulo 60+: a Parte B entra ao lado das respostas do link, que nunca são reescritas.
+    ...(examHasContent(seniorExam) || editAssessment?.anamnesis_data?.senior
+      ? {
+          senior: {
+            version: SENIOR_MODULE_VERSION, answers: {}, completedAt: null,
+            ...(editAssessment?.anamnesis_data?.senior || {}),
+            exam: cleanExam(seniorExam),
+            examAt: examHasContent(seniorExam) ? new Date().toISOString() : null,
+          },
+        }
+      : {}),
     patientName,
     patientEmail: patientEmail || null,
     // Specialty (cardio/geri) results applied inline during this session.
@@ -1672,6 +1715,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
           ? mergeAnamnesisOnUpdate(editAssessment.anamnesis_data, buildAnamnesisData(), {
               continuation: !!continuationOfLink || !!editAssessment.anamnesis_data?.patientSnapshot,
               userId: user?.id || null,
+              previousRedFlags: editAssessment.red_flags,
             })
           : buildAnamnesisData(),
         pain_regions: preventive ? [] : painRegions,
@@ -1910,6 +1954,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setComorbidities(""); setOccupation(""); setPainScore(5); setPainType("");
     setPainRegions([]); setPainScoresPerRegion({}); setPainTypesPerRegion({});
     setRedFlagsChecked([]); setAdditionalClinicalNotes("");
+    setSeniorExam({});
     setMechanismAnswers(createEmptyMechanismAnswers());
     setQuestionnaireResults([]); setDeferQuestionnaires(false);
     setPendingShareUrl(null); setPendingShareOpen(false); setPendingCount(null);
@@ -2003,16 +2048,20 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
               <div key={i} className={`h-1 flex-1 rounded ${i <= step ? "bg-primary" : "bg-muted"}`} />
             ))}
           </div>
+          {/* Resumo do link fixo no topo: vale para o link padrão e para o 60+. */}
+          {!demoMode && isEditing && editAssessment && (continuationOfLink || editAssessment.anamnesis_data?.patientSnapshot) && (
+            <LinkSummaryCard
+              assessment={editAssessment}
+              refs={seniorRefs}
+              onGoToExam={seniorOffered ? () => {
+                setStep(7);
+                window.setTimeout(() => document.getElementById("senior-exam")?.scrollIntoView({ block: "start" }), 80);
+              } : undefined}
+            />
+          )}
         </div>
 
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto overscroll-contain px-6">
-          {continuationOfLink && (
-            <div className="mt-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs text-foreground">
-              {isPt
-                ? "Continuando a pré-avaliação respondida pelo paciente no link. Os dados e questionários já respondidos vêm preenchidos — acrescente ou refine. As respostas originais do paciente ficam guardadas."
-                : "Continuing the pre-assessment answered by the patient via link. Existing answers and questionnaires are pre-filled — add or refine. The patient's original answers are kept."}
-            </div>
-          )}
           <div className="space-y-4 py-4">
             {externalSource && (
               <div className="rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-xs">
@@ -2993,6 +3042,19 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
             {/* STEP 7: TESTES FUNCIONAIS */}
             {step === 7 && (
               <div className="space-y-4">
+                {seniorOffered && (
+                  <SeniorExamSection
+                    value={seniorExam}
+                    onChange={setSeniorExam}
+                    answers={seniorRecord?.answers}
+                    refs={seniorRefs}
+                    refsFailed={seniorRefsFailed}
+                    sex={seniorSex}
+                    age={seniorAge}
+                    gripKgf={gripFromStrengthRows(strengthTable)}
+                    startOpen={!!seniorRecord?.answers?.respondent || examHasContent(seniorExam)}
+                  />
+                )}
                 <div>
                   <Label className="text-xs">{isPt ? "Testes funcionais e observações" : "Functional tests and observations"}</Label>
                   <DemoShield on={demoMode} onAutofill={() => autofill(functionalTests, MOCK_MANUAL_CASE.functionalTests, setFunctionalTests, "")}>

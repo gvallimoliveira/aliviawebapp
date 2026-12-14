@@ -15,7 +15,7 @@ import {
 } from "@/lib/seniorModule";
 import {
   ADL_OPTIONS, FALLS_OPTIONS, GAIT_OPTIONS, MED_OPTIONS, OPTIONS, QUESTIONS, RELATION_OPTIONS, RESPONDENT_OPTIONS,
-  SARCF_OPTIONS, SECTION_TITLES, SUMMARY_LABELS, UI, ask, tri,
+  SARCF_OPTIONS, SECTION_TITLES, SUMMARY_LABELS, UI, answerRows, ask, tri,
   type SeniorLang, type SeniorQuestionId,
 } from "@/constants/seniorModuleTexts";
 
@@ -175,38 +175,16 @@ export function SeniorRespondentStep({ patientName, state, onChange, onBack, onC
 function summaryRows(state: SeniorFlowState, lang: SeniorLang): { label: string; value: string }[] {
   const a = state.answers;
   const regions = getAllRegions();
-  const opt = (map: Record<string, Tri>, value?: string) => (value && map[value] ? tri(map[value], lang) : "");
-  const rows: { id: SeniorQuestionId | "respondent"; value: string }[] = [
-    {
-      id: "respondent",
-      value: a.respondent === "self" || !a.relation ? opt(RESPONDENT_OPTIONS, a.respondent) : opt(RELATION_OPTIONS, a.relation),
-    },
-    {
-      id: "hasPain",
-      value: a.hasPain === "yes"
-        ? `${state.painRegions.map((id) => (lang === "pt" ? regions[id]?.label_pt : regions[id]?.label_en) || id).join(", ")} · ${fill(tri(UI.painIntensity, lang), { v: state.painScore ?? "" })}`
-        : tri(UI.noPain, lang),
-    },
-    { id: "falls12m", value: opt(FALLS_OPTIONS, a.falls12m) },
-    { id: "fallInjury", value: a.falls12m && a.falls12m !== "none" ? opt(YES_NO, a.fallInjury) : "" },
-    { id: "unsteady", value: opt(YES_SOMETIMES_NO, a.unsteady) },
-    { id: "fearOfFalling", value: opt(YES_NO, a.fearOfFalling) },
-    { id: "dizzyOnStanding", value: opt(YES_SOMETIMES_NO, a.dizzyOnStanding) },
-    { id: "gaitAid", value: opt(GAIT_OPTIONS, a.gaitAid) },
-    { id: "sarcfStrength", value: opt(SARCF_OPTIONS.sarcfStrength, a.sarcfStrength) },
-    { id: "sarcfAssist", value: opt(SARCF_OPTIONS.sarcfAssist, a.sarcfAssist) },
-    { id: "sarcfRise", value: opt(SARCF_OPTIONS.sarcfRise, a.sarcfRise) },
-    { id: "sarcfClimb", value: opt(SARCF_OPTIONS.sarcfClimb, a.sarcfClimb) },
-    { id: "medCount", value: opt(MED_OPTIONS, a.medCount) },
-    { id: "riskMeds", value: opt(YES_NO_UNKNOWN, a.riskMeds) },
-    { id: "adlHelp", value: (a.adlHelp || []).map((i) => opt(ADL_OPTIONS, i)).filter(Boolean).join(", ") },
-    { id: "livesAlone", value: opt(YES_NO, a.livesAlone) },
-    { id: "vision", value: opt(YES_NO, a.vision) },
-    { id: "hearing", value: opt(YES_NO, a.hearing) },
-    { id: "weightLoss", value: opt(YES_NO_UNKNOWN, a.weightLoss) },
-    { id: "appetite", value: opt(YES_NO, a.appetite) },
-  ];
-  return rows.filter((r) => r.value).map((r) => ({ label: tri(SUMMARY_LABELS[r.id], lang), value: r.value }));
+  const rows = answerRows(a, lang).map(({ label, value }) => ({ label, value }));
+  const pain = {
+    label: tri(SUMMARY_LABELS.hasPain, lang),
+    value: a.hasPain === "yes"
+      ? `${state.painRegions.map((id) => (lang === "pt" ? regions[id]?.label_pt : regions[id]?.label_en) || id).join(", ")} · ${fill(tri(UI.painIntensity, lang), { v: state.painScore ?? "" })}`
+      : a.hasPain === "no" ? tri(UI.noPain, lang) : "",
+  };
+  // A dor vem logo depois de "quem respondeu".
+  const at = a.respondent ? 1 : 0;
+  return pain.value ? [...rows.slice(0, at), pain, ...rows.slice(at)] : rows;
 }
 
 /** A1b a A7 — dor, quedas, força, autonomia, sentidos e o resumo antes do envio. */

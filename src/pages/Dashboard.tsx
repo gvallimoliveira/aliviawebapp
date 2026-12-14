@@ -1,4 +1,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef, lazy, Suspense } from "react";
+import AssessmentLinkKindToggle from "@/components/dashboard/AssessmentLinkKindToggle";
+import { withLinkKind } from "@/lib/seniorModule";
+import { PANEL as SENIOR_PANEL, tri as seniorTri } from "@/constants/seniorModuleTexts";
 import { cn } from "@/lib/utils";
 import logoAlivia from "@/assets/logo-alivia.png";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -196,6 +199,8 @@ const Dashboard = () => {
   });
   const [unreadCount, setUnreadCount] = useState(0);
   const [clinicLinkCopied, setClinicLinkCopied] = useState(false);
+  // Tipo do link da clínica: em memória, para sempre reabrir em "Padrão".
+  const [clinicLinkKind, setClinicLinkKind] = useState<"padrao" | "60mais">("padrao");
   const [isSimulated, setIsSimulated] = useState(false);
   const [clinicActivation, setClinicActivation] = useState<null | { tier?: "small" | "medium" | "large"; plan?: "monthly" | "annual"; trial?: boolean }>(null);
   const [clinicPending, setClinicPending] = useState(false);
@@ -1176,13 +1181,17 @@ const Dashboard = () => {
                         <p className="text-sm text-muted-foreground">
                           Compartilhe este link com seus pacientes. As avaliações entram em um pool compartilhado da clínica e podem ser atribuídas a qualquer fisioterapeuta da equipe.
                         </p>
+                        <AssessmentLinkKindToggle value={clinicLinkKind} onChange={setClinicLinkKind} />
+                        {clinicLinkKind === "60mais" && (
+                          <p className="text-xs text-muted-foreground">{seniorTri(SENIOR_PANEL.seniorHint, language as any)}</p>
+                        )}
                         <div className="flex gap-2">
-                          <code className="flex-1 text-xs bg-muted/60 px-3 py-2.5 rounded-lg text-muted-foreground truncate">
-                            {getPublicOrigin()}/assessment/clinic/{activeClinic.clinic_id}
+                          <code className="flex-1 min-w-0 text-xs bg-muted/60 px-3 py-2.5 rounded-lg text-muted-foreground truncate">
+                            {withLinkKind(`${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`, clinicLinkKind)}
                           </code>
                           <Button
                             onClick={async () => {
-                              const link = `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`;
+                              const link = withLinkKind(`${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`, clinicLinkKind);
                               const shareLink = await createShortAppLink(link);
                               void navigator.clipboard.writeText(shareLink).then(() => {
                                 if (user?.id) markGettingStartedLinkCopied({ userId: user.id, clinicId: activeClinic.clinic_id });

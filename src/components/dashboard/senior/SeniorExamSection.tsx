@@ -1,0 +1,373 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronUp, Info, PersonStanding, Play, Square } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useLanguage } from "@/contexts/LanguageContext";
+import {
+  BALANCE_HOLD_S, BALANCE_STAGES, ENV_BARRIERS, NOT_DONE_REASONS, TUG_NOTES, VULNERABILITIES,
+  balanceStageUnlocked, cleanExam, effectiveVulnerabilities, environmentHighlighted, examSignals, orthostaticResult,
+  suggestsOrthostaticBp, vulnerabilitiesAutoOpen,
+  type Bp, type CognitiveInstrument, type GaitAid, type NotDoneReason, type SeniorAnswers, type SeniorExam, type SeniorReference,
+} from "@/lib/seniorModule";
+import {
+  BALANCE_STAGE_OPTIONS, CARD, COGNITIVE_OPTIONS, ENV_OPTIONS, EXAM, GAIT_OPTIONS, NOT_DONE_OPTIONS, TUG_NOTE_OPTIONS,
+  VULNERABILITY_OPTIONS, examSignalText, tri, type SeniorLang,
+} from "@/constants/seniorModuleTexts";
+
+interface Props {
+  value: SeniorExam;
+  onChange: (next: SeniorExam) => void;
+  /** Respostas do link, quando houver: herdam o apoio de marcha e decidem os destaques. */
+  answers?: SeniorAnswers;
+  refs: SeniorReference[];
+  refsFailed?: boolean;
+  sex?: "female" | "male";
+  age: number | null;
+  /** Melhor preensão manual lida da dinamometria desta avaliação. */
+  gripKgf: number | null;
+  /** Sem relato do link, o bloco é só uma sugestão e começa recolhido. */
+  startOpen: boolean;
+  disabled?: boolean;
+}
+
+const GAIT_ORDER: GaitAid[] = ["none", "cane", "walker", "furniture", "wheelchair"];
+const COG_ORDER: CognitiveInstrument[] = ["meem", "moca", "other"];
+const parse = (raw: string): number | null => {
+  const value = parseFloat(raw.replace(",", "."));
+  return raw.trim() !== "" && Number.isFinite(value) && value >= 0 ? value : null;
+};
+const show = (value: number | null | undefined): string => (value == null ? "" : String(value));
+
+function NumberField({ label, value, onChange, disabled, max, step = 1, className }: {
+  label: string; value: number | null | undefined; onChange: (v: number | null) => void; disabled?: boolean; max?: number; step?: number; className?: string;
+}) {
+  return (
+    <Input
+      type="number" inputMode="decimal" min={0} max={max} step={step}
+      aria-label={label} value={show(value)} disabled={disabled}
+      onChange={(e) => onChange(parse(e.target.value))}
+      className={`h-9 ${className || "w-24"}`}
+    />
+  );
+}
+
+function BpField({ label, value, onChange, lang, disabled }: { label: string; value?: Bp; onChange: (bp: Bp) => void; lang: SeniorLang; disabled?: boolean }) {
+  return (
+    <div className="space-y-1">
+      <Label className="text-xs">{label}</Label>
+      <div className="flex items-center gap-1">
+        <NumberField label={`${label}, ${tri(EXAM.systolic, lang)}`} value={value?.sys} onChange={(sys) => onChange({ ...value, sys })} max={300} disabled={disabled} className="w-20" />
+        <span className="text-muted-foreground">/</span>
+        <NumberField label={`${label}, ${tri(EXAM.diastolic, lang)}`} value={value?.dia} onChange={(dia) => onChange({ ...value, dia })} max={200} disabled={disabled} className="w-20" />
+      </div>
+    </div>
+  );
+}
+
+/** Cronômetro simples: ao parar, entrega os segundos com uma casa decimal (ou limitado ao teto do teste). */
+function Stopwatch({ onStop, lang, label, cap, disabled }: { onStop: (seconds: number) => void; lang: SeniorLang; label: string; cap?: number; disabled?: boolean }) {
+  const [running, setRunning] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const startRef = useRef(0);
+  const stop = (seconds: number) => {
+    setRunning(false);
+    onStop(Math.round((cap != null ? Math.min(cap, seconds) : seconds) * 10) / 10);
+  };
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => {
+      const seconds = (performance.now() - startRef.current) / 1000;
+      setElapsed(seconds);
+      if (cap != null && seconds >= cap) stop(cap);
+    }, 100);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running]);
+  return (
+    <Button
+      type="button" variant="outline" size="sm" disabled={disabled} className="h-9 gap-1.5 tabular-nums"
+      aria-label={`${tri(running ? EXAM.stop : EXAM.start, lang)}: ${label}`}
+      onClick={() => {
+        if (running) stop((performance.now() - startRef.current) / 1000);
+        else { startRef.current = performance.now(); setElapsed(0); setRunning(true); }
+      }}
+    >
+      {running ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+      {running ? `${elapsed.toFixed(1)} s` : tri(EXAM.start, lang)}
+    </Button>
+  );
+}
+
+function NotDone({ value, onChange, lang, label, disabled }: { value?: NotDoneReason; onChange: (v: NotDoneReason | undefined) => void; lang: SeniorLang; label: string; disabled?: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <Checkbox checked={!!value} disabled={disabled} onCheckedChange={(c) => onChange(c ? "other" : undefined)} aria-label={`${tri(EXAM.notDone, lang)}: ${label}`} />
+        {tri(EXAM.notDone, lang)}
+      </label>
+      {value && (
+        <Select value={value} onValueChange={(v) => onChange(v as NotDoneReason)} disabled={disabled}>
+          <SelectTrigger className="h-8 w-48 text-xs" aria-label={`${tri(EXAM.notDoneReason, lang)}: ${label}`}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {NOT_DONE_REASONS.map((r) => <SelectItem key={r} value={r}>{tri(NOT_DONE_OPTIONS[r], lang)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      )}
+    </div>
+  );
+}
+
+const Block = ({ title, children, highlight }: { title: string; children: ReactNode; highlight?: boolean }) => (
+  <section className={`space-y-3 rounded-lg border p-3 ${highlight ? "border-primary/50 bg-primary/5" : "border-border/60"}`}>
+    <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+    {children}
+  </section>
+);
+
+/**
+ * Parte B do módulo 60+: sinais vitais, bateria rápida, medidas, ambiente,
+ * vulnerabilidades e opcionais. Nada é obrigatório; os sinais de atenção
+ * (ícone neutro) aparecem ao final, só para o profissional.
+ */
+export default function SeniorExamSection({ value, onChange, answers = {}, refs, refsFailed, sex, age, gripKgf, startOpen, disabled }: Props) {
+  const { language } = useLanguage();
+  const lang = (["pt", "en", "es"].includes(language) ? language : "pt") as SeniorLang;
+  const [open, setOpen] = useState(startOpen);
+  const [vulnOpen, setVulnOpen] = useState(() => vulnerabilitiesAutoOpen(answers, age) || (value.vulnerabilities || []).length > 0);
+  const [optionalOpen, setOptionalOpen] = useState(() => value.gds15 != null || !!value.cognitive);
+  const set = (patch: Partial<SeniorExam>) => onChange({ ...value, ...patch });
+
+  // O apoio de marcha informado no link entra como dispositivo do TUG, uma vez.
+  const inheritedRef = useRef(false);
+  useEffect(() => {
+    if (inheritedRef.current || !answers.gaitAid || value.tug?.aid) return;
+    inheritedRef.current = true;
+    onChange({ ...value, tug: { ...value.tug, aid: answers.gaitAid } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answers.gaitAid]);
+
+  const ortho = orthostaticResult(value, refs);
+  const orthoSuggested = suggestsOrthostaticBp(answers);
+  const signals = examSignals(value, { answers, refs, sex, gripKgf });
+  const vulnerabilities = effectiveVulnerabilities(value, answers);
+  const hasMeasures = Object.keys(cleanExam(value)).length > 0 || gripKgf != null;
+  const toggle = <T extends string>(list: T[] | undefined, item: T): T[] =>
+    (list || []).includes(item) ? (list || []).filter((i) => i !== item) : [...(list || []), item];
+
+  return (
+    <div data-testid="senior-exam" id="senior-exam" className="rounded-xl border border-primary/30">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
+        <PersonStanding className="h-4 w-4 shrink-0 text-primary" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-foreground">{tri(EXAM.title, lang)}</span>
+          {!open && <span className="block text-[11px] text-muted-foreground">{tri(startOpen ? EXAM.intro : EXAM.suggested, lang)}</span>}
+        </span>
+        <span className="text-xs text-primary">{tri(open ? EXAM.close : EXAM.open, lang)}</span>
+        {open ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+      </button>
+      {open && (
+        <div className="space-y-3 px-3 pb-3">
+          <p className="text-xs text-muted-foreground">{tri(EXAM.intro, lang)}</p>
+          {refsFailed && <p className="text-xs text-muted-foreground">{tri(EXAM.refsLoadError, lang)}</p>}
+
+          <Block title={tri(EXAM.vitals, lang)}>
+            <div className="flex flex-wrap items-end gap-3">
+              <BpField label={tri(EXAM.restBp, lang)} value={value.restBp} onChange={(restBp) => set({ restBp })} lang={lang} disabled={disabled} />
+              <div className="space-y-1"><Label className="text-xs">{tri(EXAM.hr, lang)}</Label><NumberField label={tri(EXAM.hr, lang)} value={value.hr} onChange={(hr) => set({ hr })} max={250} disabled={disabled} className="w-20" /></div>
+              <div className="space-y-1"><Label className="text-xs">{tri(EXAM.spo2, lang)}</Label><NumberField label={tri(EXAM.spo2, lang)} value={value.spo2} onChange={(spo2) => set({ spo2 })} max={100} disabled={disabled} className="w-20" /></div>
+            </div>
+          </Block>
+
+          <Block title={tri(EXAM.ortho, lang)} highlight={orthoSuggested}>
+            {orthoSuggested && <p className="text-xs font-medium text-foreground">{tri(CARD.orthoHint, lang)}</p>}
+            <div className="flex flex-wrap items-end gap-3">
+              <BpField label={tri(EXAM.lyingBp, lang)} value={value.lyingBp} onChange={(lyingBp) => set({ lyingBp })} lang={lang} disabled={disabled} />
+              <BpField label={tri(EXAM.standing1Bp, lang)} value={value.standing1Bp} onChange={(standing1Bp) => set({ standing1Bp })} lang={lang} disabled={disabled} />
+              <BpField label={tri(EXAM.standing3Bp, lang)} value={value.standing3Bp} onChange={(standing3Bp) => set({ standing3Bp })} lang={lang} disabled={disabled} />
+            </div>
+            <label className="flex items-center gap-2 text-xs">
+              <Checkbox checked={!!value.orthoSymptoms} disabled={disabled} onCheckedChange={(c) => set({ orthoSymptoms: !!c })} />
+              {tri(EXAM.orthoSymptoms, lang)}
+            </label>
+            {ortho.measured && !ortho.positive && <p className="text-xs text-muted-foreground">{tri(EXAM.orthoNegative, lang)}</p>}
+          </Block>
+
+          <Block title={tri(EXAM.battery, lang)}>
+            <div className="space-y-2">
+              <Label className="text-xs">{tri(EXAM.tug, lang)}</Label>
+              {!value.tug?.notDone && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Stopwatch label="TUG" lang={lang} disabled={disabled} onStop={(seconds) => set({ tug: { ...value.tug, seconds } })} />
+                    <NumberField label={`TUG, ${tri(EXAM.seconds, lang)}`} value={value.tug?.seconds} step={0.1} onChange={(seconds) => set({ tug: { ...value.tug, seconds } })} disabled={disabled} />
+                    <span className="text-xs text-muted-foreground">{tri(EXAM.seconds, lang)}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-muted-foreground">{tri(EXAM.tugAid, lang)}</span>
+                    <Select value={value.tug?.aid || ""} onValueChange={(aid) => set({ tug: { ...value.tug, aid: aid as GaitAid } })} disabled={disabled}>
+                      <SelectTrigger className="h-8 w-56 text-xs" aria-label={tri(EXAM.tugAid, lang)}><SelectValue placeholder="—" /></SelectTrigger>
+                      <SelectContent>{GAIT_ORDER.map((g) => <SelectItem key={g} value={g}>{tri(GAIT_OPTIONS[g], lang)}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                    {TUG_NOTES.map((note) => (
+                      <label key={note} className="flex items-center gap-2 text-xs">
+                        <Checkbox checked={(value.tug?.notes || []).includes(note)} disabled={disabled} onCheckedChange={() => set({ tug: { ...value.tug, notes: toggle(value.tug?.notes, note) } })} />
+                        {tri(TUG_NOTE_OPTIONS[note], lang)}
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )}
+              <NotDone label="TUG" lang={lang} disabled={disabled} value={value.tug?.notDone} onChange={(notDone) => set({ tug: { ...value.tug, notDone } })} />
+            </div>
+
+            <div className="space-y-2 border-t border-border/60 pt-3">
+              <Label className="text-xs">{tri(EXAM.sts5, lang)}</Label>
+              {!value.sts5?.notDone && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Stopwatch label={tri(EXAM.sts5, lang)} lang={lang} disabled={disabled} onStop={(seconds) => set({ sts5: { ...value.sts5, seconds } })} />
+                    <NumberField label={`${tri(EXAM.sts5, lang)}, ${tri(EXAM.seconds, lang)}`} value={value.sts5?.seconds} step={0.1} onChange={(seconds) => set({ sts5: { ...value.sts5, seconds } })} disabled={disabled} />
+                    <span className="text-xs text-muted-foreground">{tri(EXAM.seconds, lang)}</span>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs">
+                    <Checkbox checked={!!value.sts5?.usedArms} disabled={disabled} onCheckedChange={(c) => set({ sts5: { ...value.sts5, usedArms: !!c } })} />
+                    {tri(EXAM.usedArms, lang)}
+                  </label>
+                </>
+              )}
+              <NotDone label={tri(EXAM.sts5, lang)} lang={lang} disabled={disabled} value={value.sts5?.notDone} onChange={(notDone) => set({ sts5: { ...value.sts5, notDone } })} />
+            </div>
+
+            <div className="space-y-2 border-t border-border/60 pt-3">
+              <Label className="text-xs">{tri(EXAM.balance, lang)}</Label>
+              {!value.balance?.notDone && (
+                <ol className="space-y-2">
+                  {BALANCE_STAGES.map((stage, index) => {
+                    const unlocked = balanceStageUnlocked(value.balance, stage);
+                    const label = tri(BALANCE_STAGE_OPTIONS[stage], lang);
+                    return (
+                      <li key={stage} className="flex flex-wrap items-center gap-2">
+                        <span className={`min-w-0 flex-1 basis-40 text-xs ${unlocked ? "text-foreground" : "text-muted-foreground"}`}>{index + 1}. {label}</span>
+                        <Stopwatch label={label} lang={lang} cap={BALANCE_HOLD_S} disabled={disabled || !unlocked} onStop={(seconds) => set({ balance: { ...value.balance, [stage]: seconds } })} />
+                        <NumberField label={`${label}, ${tri(EXAM.seconds, lang)}`} value={unlocked ? value.balance?.[stage] : null} max={BALANCE_HOLD_S} step={0.5} disabled={disabled || !unlocked} className="w-20"
+                          onChange={(seconds) => set({ balance: { ...value.balance, [stage]: seconds == null ? null : Math.min(BALANCE_HOLD_S, seconds) } })} />
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+              {!value.balance?.notDone && <p className="text-[11px] text-muted-foreground">{tri(EXAM.balanceLocked, lang)}</p>}
+              <NotDone label={tri(EXAM.balance, lang)} lang={lang} disabled={disabled} value={value.balance?.notDone} onChange={(notDone) => set({ balance: { ...value.balance, notDone } })} />
+            </div>
+          </Block>
+
+          <Block title={tri(EXAM.measures, lang)}>
+            <p className="text-xs text-muted-foreground">
+              {gripKgf != null ? tri(EXAM.gripFromTable, lang).replace("{v}", String(gripKgf).replace(".", lang === "en" ? "." : ",")) : tri(EXAM.gripMissing, lang)}
+            </p>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs">{tri(EXAM.calf, lang)}</Label>
+                <NumberField label={tri(EXAM.calf, lang)} value={value.calf?.cm} step={0.5} max={80} onChange={(cm) => set({ calf: { ...value.calf, cm } })} disabled={disabled} />
+              </div>
+              <div className="flex items-center gap-1" role="group" aria-label={tri(EXAM.calfSide, lang)}>
+                <span className="mr-1 text-xs text-muted-foreground">{tri(EXAM.calfSide, lang)}</span>
+                {(["right", "left"] as const).map((side) => (
+                  <Button key={side} type="button" size="sm" disabled={disabled} variant={value.calf?.side === side ? "default" : "outline"} className="h-9 w-9 p-0"
+                    aria-pressed={value.calf?.side === side} onClick={() => set({ calf: { ...value.calf, side } })}>
+                    {tri(EXAM[side], lang)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            {!sex && <p className="text-[11px] text-muted-foreground">{tri(EXAM.sexUnknown, lang)}</p>}
+          </Block>
+
+          <Block title={tri(EXAM.environment, lang)} highlight={environmentHighlighted(answers, refs)}>
+            {environmentHighlighted(answers, refs) && <p className="text-xs font-medium text-foreground">{tri(EXAM.environmentHighlight, lang)}</p>}
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {ENV_BARRIERS.map((barrier) => (
+                <label key={barrier} className="flex items-start gap-2 text-xs">
+                  <Checkbox className="mt-0.5" checked={(value.environment || []).includes(barrier)} disabled={disabled} onCheckedChange={() => set({ environment: toggle(value.environment, barrier) })} />
+                  {tri(ENV_OPTIONS[barrier], lang)}
+                </label>
+              ))}
+            </div>
+          </Block>
+
+          <section className="rounded-lg border border-border/60">
+            <button type="button" onClick={() => setVulnOpen(!vulnOpen)} aria-expanded={vulnOpen} className="flex w-full items-center justify-between gap-2 p-3 text-left text-sm font-semibold text-foreground">
+              {tri(EXAM.vulnerabilities, lang)}
+              {vulnOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+            </button>
+            {vulnOpen && (
+              <div className="space-y-1.5 px-3 pb-3">
+                {VULNERABILITIES.map((item) => {
+                  const inherited = item === "weight_loss" && answers.weightLoss === "yes";
+                  return (
+                    <label key={item} className="flex items-start gap-2 text-xs">
+                      <Checkbox className="mt-0.5" checked={vulnerabilities.includes(item)} disabled={disabled || inherited} onCheckedChange={() => set({ vulnerabilities: toggle(value.vulnerabilities, item) })} />
+                      <span>{tri(VULNERABILITY_OPTIONS[item], lang)}{inherited && <span className="text-muted-foreground"> ({tri(EXAM.fromLink, lang)})</span>}</span>
+                    </label>
+                  );
+                })}
+                <p className="pt-1 text-[11px] text-muted-foreground">{tri(EXAM.vulnerabilityNote, lang)}</p>
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-lg border border-border/60">
+            <button type="button" onClick={() => setOptionalOpen(!optionalOpen)} aria-expanded={optionalOpen} className="flex w-full items-center justify-between gap-2 p-3 text-left text-sm font-semibold text-foreground">
+              {tri(EXAM.optional, lang)}
+              {optionalOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+            </button>
+            {optionalOpen && (
+              <div className="space-y-3 px-3 pb-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">{tri(EXAM.gds15, lang)}</Label>
+                  <NumberField label={tri(EXAM.gds15, lang)} value={value.gds15} max={15} onChange={(gds15) => set({ gds15: gds15 == null ? null : Math.min(15, Math.round(gds15)) })} disabled={disabled} className="w-20" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">{tri(EXAM.cognitive, lang)}</Label>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <Select value={value.cognitive?.instrument || ""} onValueChange={(instrument) => set({ cognitive: { ...value.cognitive, instrument: instrument as CognitiveInstrument } })} disabled={disabled}>
+                      <SelectTrigger className="h-9 w-32 text-xs" aria-label={tri(EXAM.cogInstrument, lang)}><SelectValue placeholder={tri(EXAM.cogInstrument, lang)} /></SelectTrigger>
+                      <SelectContent>{COG_ORDER.map((c) => <SelectItem key={c} value={c}>{tri(COGNITIVE_OPTIONS[c], lang)}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <div className="space-y-1"><span className="block text-[11px] text-muted-foreground">{tri(EXAM.cogScore, lang)}</span><NumberField label={`${tri(EXAM.cognitive, lang)}: ${tri(EXAM.cogScore, lang)}`} value={value.cognitive?.score} max={30} onChange={(score) => set({ cognitive: { ...value.cognitive, score } })} disabled={disabled} className="w-20" /></div>
+                    <div className="space-y-1"><span className="block text-[11px] text-muted-foreground">{tri(EXAM.schooling, lang)}</span><NumberField label={tri(EXAM.schooling, lang)} value={value.cognitive?.schoolingYears} max={30} onChange={(schoolingYears) => set({ cognitive: { ...value.cognitive, schoolingYears } })} disabled={disabled} className="w-20" /></div>
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground">{tri(EXAM.scoreOnly, lang)}</p>
+              </div>
+            )}
+          </section>
+
+          {hasMeasures && (
+            <section data-testid="senior-exam-signals" className="space-y-1.5 rounded-lg bg-muted/40 p-3">
+              <h4 className="text-xs font-semibold text-foreground">{tri(EXAM.signals, lang)}</h4>
+              {signals.length === 0 ? (
+                <p className="text-xs text-muted-foreground">{tri(EXAM.noExamSignals, lang)}</p>
+              ) : (
+                <ul className="space-y-1">
+                  {signals.map((signal, i) => (
+                    <li key={`${signal.id}-${i}`} className="flex items-start gap-1.5 text-xs text-foreground">
+                      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                      <span>{examSignalText(signal, lang, value.environment || [])}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="pt-1 text-[11px] text-muted-foreground">{tri(CARD.footer, lang)}</p>
+            </section>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

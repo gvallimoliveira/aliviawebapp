@@ -1,4 +1,5 @@
 import { careScope } from "@/lib/careScope";
+import { currentAssessment } from "@/lib/seniorModule";
 import { useAuth } from "@/contexts/AuthContext";
 import { demoPatientScope, removeDemoPatient, useDemoPatientRows } from "@/lib/demoPatientRegistration";
 import type { RegistrationSaved } from "@/lib/patientRegistration";
@@ -1306,7 +1307,8 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
     return [...patient.assessments].reverse().find((a: any) => a.diagnosis) || null;
   }, [patient]);
 
-  const latestAssessment = patient ? patient.assessments[patient.assessments.length - 1] : null;
+  // Pré-avaliação 60+ pendente é só o relato do link: nunca vira a avaliação em foco.
+  const latestAssessment = patient ? currentAssessment(patient.assessments) : null;
   const latestAnamnesisFields = latestAssessment ? getAnamnesisFields(latestAssessment) : [];
 
   // Empty state is now rendered INSIDE PatientListView so header + add button stay visible.

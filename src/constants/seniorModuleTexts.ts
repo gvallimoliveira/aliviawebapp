@@ -366,3 +366,323 @@ export const REFERENCE_LABELS: Record<SeniorReferenceId, Tri> = {
   polypharmacy_min: { pt: "Medicamentos por dia (polifarmácia)", en: "Medicines per day (polypharmacy)", es: "Medicamentos por día (polifarmacia)" },
   gds15_min: { pt: "GDS-15 (escore informado)", en: "GDS-15 (reported score)", es: "GDS-15 (puntaje informado)" },
 };
+
+// ── Respostas do link em linhas (resumo de quem responde e "ver tudo" do profissional) ──
+import {
+  seniorScores,
+  type BalanceStage, type CognitiveInstrument, type EnvBarrier, type ExamSignal, type NotDoneReason,
+  type SeniorAnswers, type SeniorDomain, type SeniorReference, type SeniorSignalId, type TugNote, type Vulnerability,
+} from "@/lib/seniorModule";
+
+const YES_NO: Record<string, Tri> = { yes: OPTIONS.yes, no: OPTIONS.no };
+const YES_SOMETIMES_NO: Record<string, Tri> = { yes: OPTIONS.yes, sometimes: OPTIONS.sometimes, no: OPTIONS.no };
+const YES_NO_UNKNOWN: Record<string, Tri> = { yes: OPTIONS.yes, no: OPTIONS.no, unknown: OPTIONS.unknown };
+const opt = (map: Record<string, Tri>, value: string | undefined, lang: SeniorLang) => (value && map[value] ? tri(map[value], lang) : "");
+
+export const respondentLabel = (a: SeniorAnswers, lang: SeniorLang): string =>
+  a.respondent === "self" || !a.relation ? opt(RESPONDENT_OPTIONS, a.respondent, lang) : opt(RELATION_OPTIONS, a.relation, lang);
+
+/** Todas as respostas do relato, sem escore nem sinal de atenção (a dor é montada por quem tem o mapa). */
+export function answerRows(a: SeniorAnswers, lang: SeniorLang): { id: SeniorQuestionId | "respondent"; label: string; value: string }[] {
+  const rows: { id: SeniorQuestionId | "respondent"; value: string }[] = [
+    { id: "respondent", value: respondentLabel(a, lang) },
+    { id: "falls12m", value: opt(FALLS_OPTIONS, a.falls12m, lang) },
+    { id: "fallInjury", value: a.falls12m && a.falls12m !== "none" ? opt(YES_NO, a.fallInjury, lang) : "" },
+    { id: "unsteady", value: opt(YES_SOMETIMES_NO, a.unsteady, lang) },
+    { id: "fearOfFalling", value: opt(YES_NO, a.fearOfFalling, lang) },
+    { id: "dizzyOnStanding", value: opt(YES_SOMETIMES_NO, a.dizzyOnStanding, lang) },
+    { id: "gaitAid", value: opt(GAIT_OPTIONS, a.gaitAid, lang) },
+    { id: "sarcfStrength", value: opt(SARCF_OPTIONS.sarcfStrength, a.sarcfStrength, lang) },
+    { id: "sarcfAssist", value: opt(SARCF_OPTIONS.sarcfAssist, a.sarcfAssist, lang) },
+    { id: "sarcfRise", value: opt(SARCF_OPTIONS.sarcfRise, a.sarcfRise, lang) },
+    { id: "sarcfClimb", value: opt(SARCF_OPTIONS.sarcfClimb, a.sarcfClimb, lang) },
+    { id: "medCount", value: opt(MED_OPTIONS, a.medCount, lang) },
+    { id: "riskMeds", value: opt(YES_NO_UNKNOWN, a.riskMeds, lang) },
+    { id: "adlHelp", value: (a.adlHelp || []).map((i) => opt(ADL_OPTIONS, i, lang)).filter(Boolean).join(", ") },
+    { id: "livesAlone", value: opt(YES_NO, a.livesAlone, lang) },
+    { id: "vision", value: opt(YES_NO, a.vision, lang) },
+    { id: "hearing", value: opt(YES_NO, a.hearing, lang) },
+    { id: "weightLoss", value: opt(YES_NO_UNKNOWN, a.weightLoss, lang) },
+    { id: "appetite", value: opt(YES_NO, a.appetite, lang) },
+  ];
+  return rows.filter((r) => r.value).map((r) => ({ ...r, label: tri(SUMMARY_LABELS[r.id], lang) }));
+}
+
+// ── Card-resumo do link (só para o profissional) ──
+export const CARD = {
+  seniorTitle: { pt: "Pré-avaliação 60+ pelo link", en: "60+ pre-assessment via link", es: "Pre-evaluación 60+ por enlace" },
+  standardTitle: { pt: "Pré-avaliação pelo link", en: "Pre-assessment via link", es: "Pre-evaluación por enlace" },
+  answeredOn: { pt: "respondida em {d}", en: "answered on {d}", es: "respondida el {d}" },
+  filledBy: { pt: "Preenchido por: {w}", en: "Filled in by: {w}", es: "Completado por: {w}" },
+  noSignals: { pt: "Sem sinais de atenção no relato.", en: "No attention signs in the answers.", es: "Sin señales de atención en el relato." },
+  seeAll: { pt: "Ver tudo", en: "See all", es: "Ver todo" },
+  seeAllMore: { pt: "Ver tudo (+{n})", en: "See all (+{n})", es: "Ver todo (+{n})" },
+  answersTitle: { pt: "Respostas originais do link", en: "Original link answers", es: "Respuestas originales del enlace" },
+  answersDesc: {
+    pt: "O que foi respondido pelo link, sem alteração. Os sinais de atenção aparecem só para você.",
+    en: "What was answered through the link, unchanged. Attention signs are shown only to you.",
+    es: "Lo que se respondió por el enlace, sin cambios. Las señales de atención aparecen solo para usted.",
+  },
+  safetyYes: { pt: "Pergunta de segurança com \"Sim\": {q}", en: "Safety question answered \"Yes\": {q}", es: "Pregunta de seguridad con \"Sí\": {q}" },
+  safetyTitle: { pt: "Perguntas de segurança com \"Sim\"", en: "Safety questions answered \"Yes\"", es: "Preguntas de seguridad con \"Sí\"" },
+  orthoHint: {
+    pt: "Recomendado medir PA deitado e em pé (1 e 3 min).",
+    en: "Measuring BP lying down and standing (1 and 3 min) is recommended.",
+    es: "Se recomienda medir la PA acostado y de pie (1 y 3 min).",
+  },
+  goToExam: { pt: "Ir para a avaliação presencial 60+", en: "Go to the 60+ in-person assessment", es: "Ir a la evaluación presencial 60+" },
+  pain: { pt: "Dor {v}/10", en: "Pain {v}/10", es: "Dolor {v}/10" },
+  noPain: { pt: "Sem dor relatada", en: "No pain reported", es: "Sin dolor relatado" },
+  complaint: { pt: "Queixa", en: "Complaint", es: "Queja" },
+  duration: { pt: "Tempo", en: "Duration", es: "Tiempo" },
+  regions: { pt: "Regiões", en: "Regions", es: "Regiones" },
+  health: { pt: "Saúde geral", en: "General health", es: "Salud general" },
+  meds: { pt: "Uso contínuo", en: "Regular medication", es: "Uso continuo" },
+  surgery: { pt: "Cirurgia", en: "Surgery", es: "Cirugía" },
+  questionnaires: { pt: "Questionários", en: "Questionnaires", es: "Cuestionarios" },
+  footer: {
+    pt: "A avaliação presencial e a decisão clínica são suas.",
+    en: "The in-person assessment and the clinical decision are yours.",
+    es: "La evaluación presencial y la decisión clínica son suyas.",
+  },
+  pendingBadge: { pt: "Pré-avaliação 60+ · pendente", en: "60+ pre-assessment · pending", es: "Pre-evaluación 60+ · pendiente" },
+  pendingTitle: {
+    pt: "Pré-avaliação 60+ recebida em {d}, pendente de complementação",
+    en: "60+ pre-assessment received on {d}, pending completion",
+    es: "Pre-evaluación 60+ recibida el {d}, pendiente de complementación",
+  },
+  pendingDesc: {
+    pt: "É só o relato enviado pelo link. Complete em consulta para ela entrar como avaliação.",
+    en: "It is only the report sent through the link. Complete it in person for it to count as an assessment.",
+    es: "Es solo el relato enviado por el enlace. Complétela en consulta para que cuente como evaluación.",
+  },
+  pendingAction: { pt: "Continuar em consulta", en: "Continue in person", es: "Continuar en consulta" },
+  continueSenior: {
+    pt: "{n} respondeu a pré-avaliação 60+ pelo link em {d}{w}. Você pode completar essa mesma avaliação em consulta, com o resumo do relato no topo e os testes de mobilidade, ou abrir uma nova avaliação sem usar o link. Nos dois casos, as respostas do link continuam no histórico.",
+    en: "{n} answered the 60+ pre-assessment via link on {d}{w}. You can complete that same assessment in person, with the summary of the answers on top and the mobility tests, or open a new assessment without using the link. Either way, the link answers stay in the history.",
+    es: "{n} respondió la pre-evaluación 60+ por enlace el {d}{w}. Puede completar esa misma evaluación en consulta, con el resumen del relato arriba y las pruebas de movilidad, o abrir una nueva evaluación sin usar el enlace. En ambos casos, las respuestas del enlace siguen en el historial.",
+  },
+  continueSeniorBy: { pt: " (quem respondeu: {w})", en: " (answered by: {w})", es: " (respondió: {w})" },
+} satisfies Record<string, Tri>;
+
+/** Rótulo curto das 8 perguntas de segurança do link padrão e das 4 do 60+. */
+export const SAFETY_SHORT: Record<string, Tri> = {
+  "redflags.trauma": { pt: "acidente ou impacto forte recente", en: "recent major accident or impact", es: "accidente o impacto fuerte reciente" },
+  "redflags.weight_loss": { pt: "perda de peso sem explicação", en: "unexplained weight loss", es: "pérdida de peso sin explicación" },
+  "redflags.fever": { pt: "febre persistente", en: "persistent fever", es: "fiebre persistente" },
+  "redflags.sphincter": { pt: "perda de controle da bexiga ou do intestino", en: "loss of bladder or bowel control", es: "pérdida de control de vejiga o intestino" },
+  "redflags.night_pain": { pt: "dor intensa à noite sem posição de alívio", en: "severe night pain with no relieving position", es: "dolor intenso nocturno sin posición de alivio" },
+  "redflags.cancer": { pt: "histórico de câncer", en: "history of cancer", es: "antecedente de cáncer" },
+  "redflags.numbness_progressive": { pt: "dormência ou fraqueza progressiva", en: "progressive numbness or weakness", es: "adormecimiento o debilidad progresiva" },
+  "redflags.recent_surgery": { pt: "cirurgia com placa, parafuso ou prótese na região", en: "surgery with plate, screw or prosthesis in the area", es: "cirugía con placa, tornillo o prótesis en la región" },
+  "redflags.senior_head_injury": { pt: "queda com batida na cabeça e confusão, sonolência ou vômito", en: "fall with head hit and confusion, drowsiness or vomiting", es: "caída con golpe en la cabeza y confusión, somnolencia o vómito" },
+  "redflags.senior_cannot_bear_weight": { pt: "não apoia o peso na perna após queda", en: "cannot bear weight on a leg after a fall", es: "no apoya el peso en la pierna tras una caída" },
+  "redflags.senior_stroke_signs": { pt: "fraqueza súbita de um lado, boca torta ou fala enrolada", en: "sudden one-sided weakness, drooping mouth or slurred speech", es: "debilidad súbita de un lado, boca torcida o habla enredada" },
+  "redflags.senior_faint_chest": { pt: "desmaio, dor no peito ou falta de ar", en: "fainting, chest pain or shortness of breath", es: "desmayo, dolor en el pecho o falta de aire" },
+};
+
+export const safetyShort = (key: string, lang: SeniorLang): string =>
+  SAFETY_SHORT[key] ? tri(SAFETY_SHORT[key], lang) : key.split(".").pop()!.replace(/_/g, " ");
+
+const SIGNAL_TEXT: Record<SeniorSignalId, Tri> = {
+  falls: { pt: "Quedas no ano: {v}", en: "Falls in the year: {v}", es: "Caídas en el año: {v}" },
+  fall_injury: { pt: "Queda com machucado ou atendimento", en: "Fall with injury or medical care", es: "Caída con herida o atención" },
+  unsteady: { pt: "Falta de firmeza em pé ou andando", en: "Unsteady when standing or walking", es: "Inestabilidad de pie o al caminar" },
+  fear_of_falling: { pt: "Medo de cair", en: "Afraid of falling", es: "Miedo de caerse" },
+  dizzy_on_standing: { pt: "Tontura ao levantar", en: "Dizziness when getting up", es: "Mareo al levantarse" },
+  steadi_positive: { pt: "Rastreio de quedas (STEADI) positivo: {v}/3", en: "Falls screening (STEADI) positive: {v}/3", es: "Tamizaje de caídas (STEADI) positivo: {v}/3" },
+  sarcf: { pt: "SARC-F {v}/10", en: "SARC-F {v}/10", es: "SARC-F {v}/10" },
+  polypharmacy: { pt: "{v} medicamentos por dia", en: "{v} medicines per day", es: "{v} medicamentos por día" },
+  risk_meds: { pt: "Remédio para dormir, ansiedade, depressão ou dor forte", en: "Medicine for sleep, anxiety, depression or strong pain", es: "Medicamento para dormir, ansiedad, depresión o dolor fuerte" },
+  adl_help: { pt: "Ajuda no dia a dia: {v}", en: "Help in daily life: {v}", es: "Ayuda en el día a día: {v}" },
+  lives_alone: { pt: "Mora sozinho(a)", en: "Lives alone", es: "Vive solo(a)" },
+  vision: { pt: "Dificuldade para enxergar, mesmo com óculos", en: "Trouble seeing, even with glasses", es: "Dificultad para ver, incluso con anteojos" },
+  hearing: { pt: "Dificuldade para ouvir, mesmo com aparelho", en: "Trouble hearing, even with a hearing aid", es: "Dificultad para oír, incluso con audífono" },
+  weight_loss: { pt: "Perda de mais de 3 kg sem querer", en: "Lost more than 3 kg without trying", es: "Pérdida de más de 3 kg sin querer" },
+  appetite: { pt: "Comendo menos por falta de apetite", en: "Eating less because of poor appetite", es: "Comiendo menos por falta de apetito" },
+};
+
+/** Frase de um sinal de atenção do relato, com o valor que o sustenta. */
+export function linkSignalText(id: SeniorSignalId, a: SeniorAnswers, refs: SeniorReference[] | undefined, lang: SeniorLang): string {
+  const s = seniorScores(a, refs);
+  const value =
+    id === "falls" ? opt(FALLS_OPTIONS, a.falls12m, lang).toLowerCase()
+    : id === "steadi_positive" ? String(s.steadi.count)
+    : id === "sarcf" ? String(s.sarcf.total ?? "")
+    : id === "polypharmacy" ? opt(MED_OPTIONS, a.medCount, lang).toLowerCase()
+    : id === "adl_help" ? (a.adlHelp || []).filter((i) => i !== "none").map((i) => opt(ADL_OPTIONS, i, lang).toLowerCase()).join(", ")
+    : "";
+  return tri(SIGNAL_TEXT[id], lang).replace("{v}", value);
+}
+
+// ── Parte B: avaliação presencial ──
+export const EXAM = {
+  title: { pt: "Mobilidade e prevenção de quedas (60+)", en: "Mobility and fall prevention (60+)", es: "Movilidad y prevención de caídas (60+)" },
+  intro: {
+    pt: "Preencha só o que fizer hoje. Nenhum campo é obrigatório e todo teste aceita \"Não realizado\".",
+    en: "Fill in only what you do today. No field is required and every test accepts \"Not done\".",
+    es: "Complete solo lo que haga hoy. Ningún campo es obligatorio y cada prueba acepta \"No realizada\".",
+  },
+  suggested: {
+    pt: "Sugerida para pessoas com 60 anos ou mais. Abra se fizer sentido para este paciente.",
+    en: "Suggested for people aged 60 or over. Open it if it makes sense for this patient.",
+    es: "Sugerida para personas de 60 años o más. Ábrala si tiene sentido para este paciente.",
+  },
+  open: { pt: "Abrir", en: "Open", es: "Abrir" },
+  close: { pt: "Recolher", en: "Collapse", es: "Recoger" },
+  vitals: { pt: "Sinais vitais", en: "Vital signs", es: "Signos vitales" },
+  restBp: { pt: "PA em repouso (mmHg)", en: "Resting BP (mmHg)", es: "PA en reposo (mmHg)" },
+  hr: { pt: "FC (bpm)", en: "HR (bpm)", es: "FC (lpm)" },
+  spo2: { pt: "SpO₂ (%)", en: "SpO₂ (%)", es: "SpO₂ (%)" },
+  systolic: { pt: "sistólica", en: "systolic", es: "sistólica" },
+  diastolic: { pt: "diastólica", en: "diastolic", es: "diastólica" },
+  ortho: { pt: "PA deitado e em pé", en: "BP lying down and standing", es: "PA acostado y de pie" },
+  lyingBp: { pt: "PA deitado (após 5 min)", en: "BP lying down (after 5 min)", es: "PA acostado (tras 5 min)" },
+  standing1Bp: { pt: "PA em pé, 1 min", en: "BP standing, 1 min", es: "PA de pie, 1 min" },
+  standing3Bp: { pt: "PA em pé, 3 min", en: "BP standing, 3 min", es: "PA de pie, 3 min" },
+  orthoSymptoms: { pt: "Teve sintomas ao levantar", en: "Had symptoms on standing", es: "Tuvo síntomas al levantarse" },
+  orthoNegative: { pt: "Sem queda de pressão pelo critério configurado.", en: "No pressure drop by the configured criterion.", es: "Sin caída de presión según el criterio configurado." },
+  battery: { pt: "Bateria rápida", en: "Quick battery", es: "Batería rápida" },
+  tug: { pt: "TUG: levantar, andar 3 m, virar, voltar e sentar", en: "TUG: stand up, walk 3 m, turn, walk back and sit", es: "TUG: levantarse, caminar 3 m, girar, volver y sentarse" },
+  tugAid: { pt: "Dispositivo usado", en: "Device used", es: "Dispositivo usado" },
+  tugNotes: { pt: "Observações", en: "Observations", es: "Observaciones" },
+  sts5: { pt: "Sentar e levantar 5 vezes, braços cruzados no peito", en: "Five times sit to stand, arms crossed on the chest", es: "Sentarse y levantarse 5 veces, brazos cruzados en el pecho" },
+  usedArms: { pt: "Não conseguiu sem usar os braços", en: "Could not do it without using the arms", es: "No pudo sin usar los brazos" },
+  balance: { pt: "Equilíbrio em 4 etapas (até 10 s cada)", en: "4-stage balance (up to 10 s each)", es: "Equilibrio en 4 etapas (hasta 10 s cada una)" },
+  balanceLocked: { pt: "Libera quando a etapa anterior chega a 10 s.", en: "Opens when the previous stage reaches 10 s.", es: "Se libera cuando la etapa anterior llega a 10 s." },
+  seconds: { pt: "segundos", en: "seconds", es: "segundos" },
+  start: { pt: "Iniciar", en: "Start", es: "Iniciar" },
+  stop: { pt: "Parar", en: "Stop", es: "Parar" },
+  notDone: { pt: "Não realizado", en: "Not done", es: "No realizado" },
+  notDoneReason: { pt: "Motivo", en: "Reason", es: "Motivo" },
+  measures: { pt: "Força e medidas (opcional)", en: "Strength and measures (optional)", es: "Fuerza y medidas (opcional)" },
+  gripFromTable: { pt: "Preensão manual pela dinamometria: {v} kgf (melhor lado)", en: "Handgrip from dynamometry: {v} kgf (best side)", es: "Prensión manual por dinamometría: {v} kgf (mejor lado)" },
+  gripMissing: {
+    pt: "Preensão manual: registre na etapa Dinamometria, em uma linha \"Preensão manual\". O valor é lido de lá, sem digitar de novo.",
+    en: "Handgrip: record it in the Dynamometry step, in a \"Handgrip\" row. The value is read from there, with no retyping.",
+    es: "Prensión manual: regístrela en la etapa Dinamometría, en una fila \"Prensión manual\". El valor se lee de allí, sin volver a escribir.",
+  },
+  sexUnknown: { pt: "Sexo não informado no cadastro: a referência por sexo não é aplicada.", en: "Sex not recorded: the sex-specific reference is not applied.", es: "Sexo no informado: no se aplica la referencia por sexo." },
+  calf: { pt: "Circunferência da panturrilha (cm)", en: "Calf circumference (cm)", es: "Circunferencia de la pantorrilla (cm)" },
+  calfSide: { pt: "Perna", en: "Leg", es: "Pierna" },
+  right: { pt: "D", en: "R", es: "D" },
+  left: { pt: "E", en: "L", es: "I" },
+  environment: { pt: "Barreiras em casa (marque as presentes)", en: "Barriers at home (tick those present)", es: "Barreras en casa (marque las presentes)" },
+  environmentHighlight: { pt: "Mora sozinho(a) e o rastreio de quedas foi positivo: vale conferir o ambiente.", en: "Lives alone and the falls screening was positive: the home is worth checking.", es: "Vive solo(a) y el tamizaje de caídas fue positivo: conviene revisar el ambiente." },
+  vulnerabilities: { pt: "Vulnerabilidades do idoso frágil", en: "Vulnerabilities of the frail older adult", es: "Vulnerabilidades del adulto mayor frágil" },
+  vulnerabilityNote: {
+    pt: "Pode merecer avaliação de outro profissional (fonoaudiologia, enfermagem, nutrição ou médico).",
+    en: "May deserve assessment by another professional (speech therapy, nursing, nutrition or physician).",
+    es: "Puede merecer evaluación de otro profesional (fonoaudiología, enfermería, nutrición o médico).",
+  },
+  fromLink: { pt: "relatado no link", en: "reported in the link", es: "relatado en el enlace" },
+  optional: { pt: "Opcionais", en: "Optional", es: "Opcionales" },
+  gds15: { pt: "Escala de Depressão Geriátrica (GDS-15): escore (0–15)", en: "Geriatric Depression Scale (GDS-15): score (0–15)", es: "Escala de Depresión Geriátrica (GDS-15): puntaje (0–15)" },
+  cognitive: { pt: "Rastreio cognitivo", en: "Cognitive screening", es: "Tamizaje cognitivo" },
+  cogInstrument: { pt: "Instrumento", en: "Instrument", es: "Instrumento" },
+  cogScore: { pt: "Escore", en: "Score", es: "Puntaje" },
+  schooling: { pt: "Anos de escolaridade", en: "Years of schooling", es: "Años de escolaridad" },
+  scoreOnly: { pt: "Só o escore é registrado; os itens dos testes não entram no app.", en: "Only the score is recorded; the test items are not in the app.", es: "Solo se registra el puntaje; los ítems de las pruebas no entran en la app." },
+  signals: { pt: "Sinais de atenção da avaliação presencial", en: "Attention signs from the in-person assessment", es: "Señales de atención de la evaluación presencial" },
+  noExamSignals: { pt: "Sem sinais de atenção nas medidas registradas.", en: "No attention signs in the recorded measures.", es: "Sin señales de atención en las medidas registradas." },
+  refsLoadError: {
+    pt: "Não foi possível carregar as referências salvas; os sinais usam os valores padrão.",
+    en: "Could not load the saved reference values; signs use the defaults.",
+    es: "No se pudieron cargar las referencias guardadas; las señales usan los valores estándar.",
+  },
+} satisfies Record<string, Tri>;
+
+export const NOT_DONE_OPTIONS: Record<NotDoneReason, Tri> = {
+  refusal: { pt: "Recusa", en: "Refusal", es: "Rechazo" },
+  pain: { pt: "Dor", en: "Pain", es: "Dolor" },
+  unsafe: { pt: "Risco no momento", en: "Unsafe at the moment", es: "Riesgo en el momento" },
+  no_space: { pt: "Sem espaço/equipamento", en: "No space/equipment", es: "Sin espacio/equipo" },
+  wheelchair: { pt: "Usa cadeira de rodas", en: "Uses a wheelchair", es: "Usa silla de ruedas" },
+  other: { pt: "Outro", en: "Other", es: "Otro" },
+};
+
+export const TUG_NOTE_OPTIONS: Record<TugNote, Tri> = {
+  short_steps: { pt: "Passos curtos", en: "Short steps", es: "Pasos cortos" },
+  loses_balance: { pt: "Perde o equilíbrio", en: "Loses balance", es: "Pierde el equilibrio" },
+  holds_furniture: { pt: "Se apoia em móveis", en: "Holds on to furniture", es: "Se apoya en muebles" },
+  hesitates_turning: { pt: "Hesita ao virar", en: "Hesitates when turning", es: "Duda al girar" },
+};
+
+export const BALANCE_STAGE_OPTIONS: Record<BalanceStage, Tri> = {
+  feetTogether: { pt: "Pés juntos", en: "Feet together", es: "Pies juntos" },
+  semiTandem: { pt: "Um pé um pouco à frente (semi-tandem)", en: "One foot slightly ahead (semi-tandem)", es: "Un pie un poco adelante (semi-tándem)" },
+  tandem: { pt: "Um pé à frente do outro (tandem)", en: "One foot in front of the other (tandem)", es: "Un pie delante del otro (tándem)" },
+  oneLeg: { pt: "Apoiado em uma perna só", en: "Standing on one leg", es: "Apoyado en una sola pierna" },
+};
+const BALANCE_SHORT: Record<BalanceStage, Tri> = {
+  feetTogether: { pt: "pés juntos", en: "feet together", es: "pies juntos" },
+  semiTandem: { pt: "semi-tandem", en: "semi-tandem", es: "semi-tándem" },
+  tandem: { pt: "tandem", en: "tandem", es: "tándem" },
+  oneLeg: { pt: "uma perna só", en: "one leg", es: "una pierna" },
+};
+
+export const ENV_OPTIONS: Record<EnvBarrier, Tri> = {
+  rugs: { pt: "Tapetes soltos", en: "Loose rugs", es: "Alfombras sueltas" },
+  night_light: { pt: "Pouca luz no caminho do banheiro à noite", en: "Poor light on the way to the bathroom at night", es: "Poca luz en el camino al baño de noche" },
+  no_grab_bars: { pt: "Banheiro sem barras de apoio", en: "Bathroom without grab bars", es: "Baño sin barras de apoyo" },
+  no_handrail: { pt: "Escada sem corrimão", en: "Stairs without a handrail", es: "Escalera sin pasamanos" },
+  clutter: { pt: "Fios ou objetos no caminho", en: "Cords or objects in the way", es: "Cables u objetos en el camino" },
+  slippery: { pt: "Piso escorregadio", en: "Slippery floor", es: "Piso resbaladizo" },
+  low_seat: { pt: "Cama ou cadeira muito baixa", en: "Very low bed or chair", es: "Cama o silla muy baja" },
+  pet: { pt: "Animal de estimação que circula no caminho", en: "Pet that moves around the walkway", es: "Mascota que circula por el camino" },
+};
+
+export const VULNERABILITY_OPTIONS: Record<Vulnerability, Tri> = {
+  choking: { pt: "Engasgos ou tosse ao comer ou beber", en: "Choking or coughing when eating or drinking", es: "Atragantamiento o tos al comer o beber" },
+  skin: { pt: "Lesão de pele ou ferida por pressão", en: "Skin lesion or pressure injury", es: "Lesión de piel o herida por presión" },
+  incontinence: { pt: "Incontinência (perda de urina)", en: "Incontinence (urine loss)", es: "Incontinencia (pérdida de orina)" },
+  low_fluids: { pt: "Bebe pouca água no dia", en: "Drinks little water during the day", es: "Bebe poca agua en el día" },
+  weight_loss: { pt: "Perda de peso recente", en: "Recent weight loss", es: "Pérdida de peso reciente" },
+};
+
+export const COGNITIVE_OPTIONS: Record<CognitiveInstrument, Tri> = {
+  meem: { pt: "MEEM", en: "MMSE", es: "MMSE" },
+  moca: { pt: "MoCA", en: "MoCA", es: "MoCA" },
+  other: { pt: "Outro", en: "Other", es: "Otro" },
+};
+
+export const DOMAIN_LABELS: Record<SeniorDomain, Tri> = {
+  falls: { pt: "Quedas e equilíbrio", en: "Falls and balance", es: "Caídas y equilibrio" },
+  muscle: { pt: "Força e função muscular", en: "Muscle strength and function", es: "Fuerza y función muscular" },
+  meds: { pt: "Remédios e pressão", en: "Medicines and blood pressure", es: "Medicamentos y presión" },
+  autonomy: { pt: "Autonomia", en: "Autonomy", es: "Autonomía" },
+  senses: { pt: "Sentidos (visão e audição)", en: "Senses (sight and hearing)", es: "Sentidos (vista y audición)" },
+  nutrition: { pt: "Peso e alimentação", en: "Weight and eating", es: "Peso y alimentación" },
+  environment: { pt: "Ambiente e apoio", en: "Environment and support", es: "Ambiente y apoyo" },
+  frailty: { pt: "Fragilidade", en: "Frailty", es: "Fragilidad" },
+  mood: { pt: "Humor e cognição", en: "Mood and cognition", es: "Ánimo y cognición" },
+};
+
+const EXAM_SIGNAL_TEXT: Record<string, Tri> = {
+  ortho: { pt: "Queda de pressão ao ficar em pé: −{v} mmHg (critério ortostático positivo)", en: "Pressure drop on standing: −{v} mmHg (orthostatic criterion met)", es: "Caída de presión al ponerse de pie: −{v} mmHg (criterio ortostático positivo)" },
+  tug: { pt: "TUG {v} s (referência < {r} s)", en: "TUG {v} s (reference < {r} s)", es: "TUG {v} s (referencia < {r} s)" },
+  sts5: { pt: "Sentar e levantar 5x: {v} s (referência ≤ {r} s)", en: "5x sit to stand: {v} s (reference ≤ {r} s)", es: "Sentarse y levantarse 5x: {v} s (referencia ≤ {r} s)" },
+  sts5_arms: { pt: "Sentar e levantar 5x: não conseguiu sem usar os braços", en: "5x sit to stand: could not do it without the arms", es: "Sentarse y levantarse 5x: no pudo sin usar los brazos" },
+  balance: { pt: "Equilíbrio: {s} {v} s (referência {r} s)", en: "Balance: {s} {v} s (reference {r} s)", es: "Equilibrio: {s} {v} s (referencia {r} s)" },
+  grip: { pt: "Preensão {v} kgf (referência ≥ {r} kgf)", en: "Handgrip {v} kgf (reference ≥ {r} kgf)", es: "Prensión {v} kgf (referencia ≥ {r} kgf)" },
+  grip_sarcf: { pt: "Força reduzida com rastreio SARC-F positivo", en: "Reduced strength with positive SARC-F screening", es: "Fuerza reducida con tamizaje SARC-F positivo" },
+  calf: { pt: "Panturrilha {v} cm (referência configurada ≥ {r} cm)", en: "Calf {v} cm (configured reference ≥ {r} cm)", es: "Pantorrilla {v} cm (referencia configurada ≥ {r} cm)" },
+  environment: { pt: "Ambiente: {v} barreira(s) ({l})", en: "Home: {v} barrier(s) ({l})", es: "Ambiente: {v} barrera(s) ({l})" },
+  gds15: { pt: "GDS-15: {v} (referência < {r})", en: "GDS-15: {v} (reference < {r})", es: "GDS-15: {v} (referencia < {r})" },
+};
+
+const formatNumber = (value: number | undefined, lang: SeniorLang): string =>
+  value == null ? "" : (Math.round(value * 10) / 10).toLocaleString(lang === "en" ? "en-US" : lang === "es" ? "es" : "pt-BR", { maximumFractionDigits: 1 });
+
+/** Frase neutra de um sinal de atenção da Parte B: resultado e referência, sem "risco". */
+export function examSignalText(signal: ExamSignal, lang: SeniorLang, environment: EnvBarrier[] = []): string {
+  if (signal.id.startsWith("vuln_")) {
+    const key = signal.id.replace("vuln_", "") as Vulnerability;
+    return `${tri(VULNERABILITY_OPTIONS[key], lang)}. ${tri(EXAM.vulnerabilityNote, lang)}`;
+  }
+  return tri(EXAM_SIGNAL_TEXT[signal.id], lang)
+    .replace("{v}", formatNumber(signal.value, lang))
+    .replace("{r}", formatNumber(signal.reference, lang))
+    .replace("{s}", signal.stage ? tri(BALANCE_SHORT[signal.stage], lang) : "")
+    .replace("{l}", environment.map((b) => tri(ENV_OPTIONS[b], lang).toLowerCase()).join(", "));
+}

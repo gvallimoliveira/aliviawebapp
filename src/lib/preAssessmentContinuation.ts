@@ -50,12 +50,17 @@ function mergeSpecialty(prev: any[] | undefined, next: any[] | undefined): any[]
 export function mergeAnamnesisOnUpdate(
   previous: any,
   built: any,
-  opts: { continuation: boolean; userId?: string | null; now?: string },
+  opts: { continuation: boolean; userId?: string | null; now?: string; previousRedFlags?: unknown },
 ): any {
   const prev = previous && typeof previous === "object" ? previous : {};
   const merged: any = { ...prev, ...built };
   merged.specialtyResults = mergeSpecialty(prev.specialtyResults, built?.specialtyResults);
   if (merged.specialtyResults === undefined) delete merged.specialtyResults;
+  // A coluna de perguntas de segurança é reescrita pelo formulário manual: os "Sim" do link ficam guardados aqui.
+  const linkYes = opts.previousRedFlags && typeof opts.previousRedFlags === "object" && !Array.isArray(opts.previousRedFlags)
+    ? Object.entries(opts.previousRedFlags as Record<string, unknown>).filter(([k, v]) => v === true && k !== "detected").map(([k]) => k)
+    : [];
+  if (linkYes.length && !Array.isArray(prev.linkRedFlags)) merged.linkRedFlags = linkYes;
   if (opts.continuation) {
     if (!prev.patientSnapshot) {
       const { patientSnapshot: _s, completedInPerson: _c, ...original } = prev;

@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Activity, Calendar, ChevronRight, FileText } from "lucide-react";
+import { isPendingSeniorPreAssessment } from "@/lib/seniorModule";
+import { CARD as SENIOR_CARD, tri as seniorTri } from "@/constants/seniorModuleTexts";
 
 interface Assessment {
   id: string;
@@ -12,6 +14,7 @@ interface Assessment {
   status?: string;
   type?: string;
   archived_at?: string | null;
+  anamnesis_data?: any;
 }
 
 interface Props {
@@ -54,6 +57,9 @@ const AssessmentTimeline = ({ assessments, onSelect, onOpenReport, selectedId }:
       // Mais recente (atual) primeiro, à esquerda
   }, [assessments]);
 
+  // "Atual" é a mais recente que não é pré-avaliação 60+ pendente de complementação.
+  const currentId = (items.find((a) => !isPendingSeniorPreAssessment(a)) || items[0])?.id;
+
   if (items.length < 2) return null;
 
   return (
@@ -75,7 +81,8 @@ const AssessmentTimeline = ({ assessments, onSelect, onOpenReport, selectedId }:
             const regions = (a.pain_regions || []).slice(0, 3);
             const extra = (a.pain_regions || []).length - regions.length;
             const hypothesis = a.diagnosis?.hypothesis;
-            const isLatest = idx === 0;
+            const isPending = isPendingSeniorPreAssessment(a);
+            const isLatest = a.id === currentId && !isPending;
             const isSelected = selectedId ? selectedId === a.id : isLatest;
 
             return (
@@ -90,6 +97,11 @@ const AssessmentTimeline = ({ assessments, onSelect, onOpenReport, selectedId }:
                   isSelected ? "border-primary ring-2 ring-primary/30 bg-primary/5" : "border-border/60"
                 }`}
               >
+                {isPending && (
+                  <Badge variant="outline" className="absolute -top-2 right-2 max-w-[calc(100%-1rem)] truncate text-[9px] px-1.5 bg-background border-primary/40 text-primary">
+                    {seniorTri(SENIOR_CARD.pendingBadge, "pt")}
+                  </Badge>
+                )}
                 {isLatest && (
                   <Badge className="absolute -top-2 right-2 text-[9px] px-1.5 bg-primary text-primary-foreground border-0">
                     Atual
