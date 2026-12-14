@@ -945,7 +945,7 @@ const Dashboard = () => {
         </div>
       </header>
 
-      <main className="container py-8 px-4 space-y-8 max-w-7xl">
+      <main className={`container px-4 max-w-7xl ${activeContext === "professional" || activeContext === "professional_demo" || isClinicMode ? "py-4 space-y-4 md:py-6 md:space-y-6" : "py-8 space-y-8"}`}>
         
         {professional?.subscription_grace_until && new Date(professional.subscription_grace_until) > new Date() && professional?.subscription_status !== "active" && (
           <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/30">
@@ -1038,7 +1038,7 @@ const Dashboard = () => {
         <Suspense fallback={<TabFallback />}>
         {isClinicMode && activeClinic ? (
           /* ── Clinic Mode: 5 tabs matching demo layout ── */
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
             <TabsList
               className="w-full grid"
               style={{ gridTemplateColumns: `repeat(${(canManageClinic ? 5 : 4) + (hasAgentAccess ? 1 : 0)}, 1fr)` }}
@@ -1098,7 +1098,7 @@ const Dashboard = () => {
 
 
             {/* Pacientes */}
-            <TabsContent value="patients" className="space-y-6">
+            <TabsContent value="patients" className="space-y-4 md:space-y-6">
               <ClinicTrialBanner />
               <div className="relative">
                 {isClinicSecretary || canManageClinic ? (
@@ -1323,7 +1323,7 @@ const Dashboard = () => {
             const showInsightsTab = (isProDemo || (hasProAccess && !!professional?.id));
             return (
               <>
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
                 <TabsList
                   className="w-full grid"
                   style={{ gridTemplateColumns: `repeat(${(showInsightsTab ? 4 : 3) + (hasAgentAccess ? 1 : 0)}, 1fr)` }}
@@ -1359,7 +1359,7 @@ const Dashboard = () => {
                     userId={user.id} professionalId={professional.id} clinical canSchedule hasAgent={hasAgentAccess}
                     registrationPending={professional.registration_pending === true} onNavigate={navigateFirstSteps} />
                 )}
-                <TabsContent value="professional" className="space-y-6">
+                <TabsContent value="professional" className="space-y-4 md:space-y-6">
                   {!isProDemo && !hasProAccess && <TryProDemoCard section="Pacientes" />}
                   <ProDashboard
                     professional={proStub}

@@ -1,5 +1,14 @@
 # Roadmap
 
+## Tela de Pacientes reorganizada (14/12/2026, 13h57)
+- [x] Lista no centro; coluna lateral no computador (Para revisar, Ferramentas, Leitura da semana); link de avaliação em uma linha junto ao título; plano e atalhos no selo ao lado do nome; faixa amarela trocada por filtro "Pendentes" e etiqueta "Revisar"; leitura dispensada por artigo; Ferramentas no menu ☰; ajuda pt/en/es e da clínica.
+- [x] "Sim" em pergunta de segurança: sinal de atenção e marcar como revisada só depois de abrir. 7 testes novos.
+- [x] Prévia: PRO (conta gvallimoliveira) em 440, 768, 1280 e 1440 px: 2 pacientes na primeira tela em 440 × 667 e 6 em 1280 × 800; filtro Pendentes, etiqueta Revisar e marcar como revisada (gravação simulada), menu do plano. Clínica (dono, Clínica GV Fisio) nas 4 larguras: menu, link 60+, "sem profissional", dispensar leitura com recarga, prontuário em largura total.
+- [ ] Não exercitado: conta de secretária e fisioterapeuta de equipe; copiar e WhatsApp (criam endereço curto real); item com "Sim" de segurança na fila real (só nos testes); inglês e espanhol na tela; modo escuro.
+- [ ] Clínica (dono/secretaria) no celular não atinge os 2 pacientes na primeira tela na clínica de teste (aviso de teste gratuito e filtro por profissional acima da lista).
+- [ ] Dono/admin e secretaria continuam sem fila "Para revisar" (já não tinham a faixa); avaliações encerradas pelas perguntas de segurança do 60+ não entram na fila (situação diferente de "concluída"). Decisão do Guilherme.
+- [ ] Não publicado.
+
 ## Zero Assunção nas escalas — P2 (14/12/2026, 11h19)
 - [x] Autoavaliação e links: escala de dor abre vazia, botão "Sem dor" (0), por região exige nota de cada queixa; reavaliação que não pergunta a dor grava em branco, não 5.
 - [x] Check-in (acompanhado e pessoal): só a escala arrastada é enviada; as outras ficam em branco ("—"). Dor da região tratada segue obrigatória.

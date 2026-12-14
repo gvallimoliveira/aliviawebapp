@@ -16,6 +16,7 @@ import {
   Smartphone,
   GraduationCap,
   Shield,
+  Ruler,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -27,6 +28,9 @@ import AppVersionBadge from "@/components/AppVersionBadge";
 import InstallAppDialog from "@/components/InstallAppDialog";
 import LanguageSelector from "@/components/LanguageSelector";
 import ClinicContextSelector from "@/components/dashboard/ClinicContextSelector";
+import { useClinic } from "@/contexts/ClinicContext";
+import { canUsePhysioTech } from "@/lib/physiotechAccess";
+import { PRO_HOME, tri as homeTri } from "@/constants/proHomeTexts";
 
 const HIDDEN_PATH_PREFIXES = [
   "/inclinometro",
@@ -132,6 +136,9 @@ const GlobalMobileMenu = () => {
   const [installOpen, setInstallOpen] = useState(false);
   const [otherDialogOpen, setOtherDialogOpen] = useState(false);
 
+  const { activeContext } = useClinic();
+  // Ferramentas clínicas só para quem está num ambiente profissional ou de clínica.
+  const careTools = activeContext === "professional" || activeContext === "clinic";
   const L = LABELS[language as "pt" | "en" | "es"] || LABELS.pt;
 
   useEffect(() => {
@@ -241,11 +248,23 @@ const GlobalMobileMenu = () => {
                 {L.dashboard}
               </button>
             )}
-            {user && <PhysioTechShortcut variant="menu" className={itemCls} onOpened={() => setOpen(false)} />}
             <button onClick={() => go("/")} className={itemCls}>
               <Home className="h-4 w-4" />
               {L.home}
             </button>
+
+            {user && (careTools || canUsePhysioTech(user.email)) && (
+              <>
+                {groupLabel(homeTri(PRO_HOME.toolsTitle, language))}
+                <PhysioTechShortcut variant="menu" className={itemCls} onOpened={() => setOpen(false)} />
+                {careTools && (
+                  <button onClick={() => go("/inclinometro")} className={itemCls}>
+                    <Ruler className="h-4 w-4" />
+                    {homeTri(PRO_HOME.inclinometer, language)}
+                  </button>
+                )}
+              </>
+            )}
 
             {groupLabel(L.groupExplore)}
             <button onClick={() => go("/para-pacientes")} className={itemCls}>

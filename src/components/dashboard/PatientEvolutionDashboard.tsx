@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { demoPatientScope, removeDemoPatient, useDemoPatientRows } from "@/lib/demoPatientRegistration";
 import type { RegistrationSaved } from "@/lib/patientRegistration";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import type { ReactNode } from "react";
 import SessionNotesSection from "./SessionNotesSection";
 import PatientListView from "./patient-evolution/PatientListView";
 import PatientDetailView from "./patient-evolution/PatientDetailView";
@@ -179,6 +180,10 @@ interface PatientEvolutionDashboardProps {
   onSelectionChange?: (selected: string | null) => void;
   /** Fired after assessments are deleted (patient delete or single delete) so parent can refresh local state. */
   onAssessmentsDeleted?: (assessmentIds: string[]) => void;
+  /** Avaliações aguardando revisão: a lista ganha o filtro "Pendentes" e a etiqueta "Revisar" no paciente. */
+  reviewQueue?: { assessments: any[]; onMarkReviewed: (assessmentId: string) => void };
+  /** Conteúdo junto ao título da lista (barra do link de avaliação). Só aparece com a lista, não com o prontuário aberto. */
+  listHeaderSlot?: ReactNode;
 }
 
 interface PatientGroup {
@@ -204,7 +209,7 @@ const SEVERITY_COLORS: Record<string, string> = {
   extreme: "bg-destructive",
 };
 
-const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId, lifetimeTreatment, professionalLogoUrl, clinicLogoUrl, clinicName, clinicId, onDownloadPdf, onShareWhatsApp, isDemo, readOnly, canAddPatient, canArchivePatient, allowManualAssessment, allowAssessmentLink, allowQuickNote, onSelectionChange, onAssessmentsDeleted }: PatientEvolutionDashboardProps) => {
+const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId, lifetimeTreatment, professionalLogoUrl, clinicLogoUrl, clinicName, clinicId, onDownloadPdf, onShareWhatsApp, isDemo, readOnly, canAddPatient, canArchivePatient, allowManualAssessment, allowAssessmentLink, allowQuickNote, onSelectionChange, onAssessmentsDeleted, reviewQueue, listHeaderSlot }: PatientEvolutionDashboardProps) => {
   const { user } = useAuth();
   const demoPatients = useDemoPatientRows(demoPatientScope(user?.id, professionalId, clinicId), !!isDemo);
   // Normalize legacy snake_case anamnesis keys + test_results object→array shape
@@ -277,7 +282,15 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
   }, [patientParam]);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "active" | "inactive">("all");
+  // "Ver na lista" da coluna lateral aplica o filtro de pendentes.
+  useEffect(() => {
+    const apply = (event: Event) => {
+      if ((event as CustomEvent).detail === "pending") setStatusFilter("pending");
+    };
+    window.addEventListener("alivia:patients-filter", apply);
+    return () => window.removeEventListener("alivia:patients-filter", apply);
+  }, []);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [noteIncludeInPdf, setNoteIncludeInPdf] = useState<Record<string, boolean>>({});
   const [noteSaving, setNoteSaving] = useState<Record<string, boolean>>({});
@@ -1383,6 +1396,9 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
         setDeleteConfirmPatient={setDeleteConfirmPatient}
         deletingPatient={deletingPatient}
         handleDeletePatient={handleDeletePatient}
+        reviewQueue={reviewQueue}
+        backTab={backTab}
+        headerSlot={listHeaderSlot}
       />
       </>
     );

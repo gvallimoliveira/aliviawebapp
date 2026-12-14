@@ -5,8 +5,9 @@ import { useClinic } from "@/contexts/ClinicContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Shield, Stethoscope, Crown, RotateCcw, Building2, Star, Briefcase, ClipboardList, UserCog, GraduationCap } from "lucide-react";
+import { Shield, Crown, RotateCcw, Building2, Star, Briefcase, ClipboardList, UserCog } from "lucide-react";
 import AdminSupportInboxButton from "./AdminSupportInboxButton";
+import PlanMenu from "./home/PlanMenu";
 
 
 
@@ -55,6 +56,7 @@ const WelcomeSection = ({
         <div className="flex items-center gap-1.5">
           <Badge className="bg-destructive text-destructive-foreground text-[10px] px-2 py-0.5 gap-1 cursor-pointer hover:bg-destructive/80 transition-colors" onClick={() => navigate("/admin")}><Shield className="h-3 w-3" />Admin</Badge>
           <AdminSupportInboxButton userEmail={userEmail} />
+          <PlanMenu professional={professional} />
         </div>
       );
     }
@@ -87,64 +89,25 @@ const WelcomeSection = ({
           })()
         : null;
 
-    // Academic mode: always show academic badge (overrides PRO branch even when
-    // subscription_status='active' was granted by the admin Academic toggle).
-    const isAcademicMode =
-      professional?.active_profile_mode === "student" ||
-      (professional?.is_student && !professional?.is_partner);
-
-    // Professional/Clinic context: show Pro badge
-    if (activeContext === "professional" || activeContext === "clinic") {
-      if (isAcademicMode) {
-        return (
-          <div className="flex flex-wrap gap-1.5">
-            {clinicRoleBadge}
-            <Badge className="bg-emerald-600 text-white text-[10px] px-2 py-0.5 gap-1">
-              <GraduationCap className="h-3 w-3" />Acadêmico
+    // Contexto profissional ou de clínica: o selo do plano é um menu (situação do
+    // plano, instalar o aplicativo e editar o perfil profissional).
+    if ((activeContext === "professional" && professional) || (activeContext === "clinic" && activeClinic)) {
+      return (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {clinicRoleBadge}
+          <PlanMenu professional={professional} />
+          {activeContext === "professional" && professional?.is_partner && clinicActive && (
+            <Badge className="bg-teal-600 text-white text-[10px] px-2 py-0.5 gap-1">
+              <Building2 className="h-3 w-3" />Clínica
             </Badge>
-          </div>
-        );
-      }
-      if (professional?.is_partner) {
-        return (
-          <div className="flex flex-wrap gap-1.5">
-            {clinicRoleBadge}
-            <Badge className="bg-primary text-primary-foreground text-[10px] px-2 py-0.5 gap-1">
-              <Stethoscope className="h-3 w-3" />PRO
+          )}
+          {professional?.is_partner && professional?.premium_granted && (
+            <Badge className="bg-amber-500 text-white text-[10px] px-2 py-0.5 gap-1">
+              <Star className="h-3 w-3" />Premium
             </Badge>
-            {clinicActive && (
-              <Badge className="bg-teal-600 text-white text-[10px] px-2 py-0.5 gap-1">
-                <Building2 className="h-3 w-3" />Clínica
-              </Badge>
-            )}
-            {professional?.premium_granted && (
-              <Badge className="bg-amber-500 text-white text-[10px] px-2 py-0.5 gap-1">
-                <Star className="h-3 w-3" />Premium
-              </Badge>
-            )}
-          </div>
-        );
-      }
-      if (professional?.subscription_status === "active" && professional?.pro_access_expires_at) {
-        return (
-          <div className="flex flex-wrap gap-1.5">
-            {clinicRoleBadge}
-            <Badge className="bg-primary text-primary-foreground text-[10px] px-2 py-0.5 gap-1"><Crown className="h-3 w-3" />PRO Anual</Badge>
-          </div>
-        );
-      }
-      if (professional?.subscription_status === "active") {
-        return (
-          <div className="flex flex-wrap gap-1.5">
-            {clinicRoleBadge}
-            <Badge className="bg-primary text-primary-foreground text-[10px] px-2 py-0.5 gap-1"><Crown className="h-3 w-3" />PRO Mensal</Badge>
-          </div>
-        );
-      }
-      // No PRO badge but in clinic mode (e.g., secretary without professional profile)
-      if (clinicRoleBadge) {
-        return <div className="flex flex-wrap gap-1.5">{clinicRoleBadge}</div>;
-      }
+          )}
+        </div>
+      );
     }
 
     // Na aba saúde/mensagens, mostrar apenas status B2C (Premium/Básico)
@@ -167,7 +130,10 @@ const WelcomeSection = ({
           </h1>
           {renderBadge()}
         </div>
-        <p className="hidden md:block text-muted-foreground mt-1">{t("dashboard.subtitle")}</p>
+        {/* Painel do profissional e da clínica: sem subtítulo, para a lista subir. */}
+        {activeContext !== "professional" && activeContext !== "professional_demo" && activeContext !== "clinic" && (
+          <p className="hidden md:block text-muted-foreground mt-1">{t("dashboard.subtitle")}</p>
+        )}
       </div>
       {showRestart && (
         <Button variant="ghost" size="sm" onClick={onRestart} className="gap-1.5 text-xs text-muted-foreground">

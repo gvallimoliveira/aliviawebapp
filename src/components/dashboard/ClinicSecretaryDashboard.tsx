@@ -19,10 +19,12 @@ import PatientEvolutionDashboard from "./PatientEvolutionDashboard";
 import { generateAssessmentPdf } from "@/utils/generatePdf";
 import { useToast } from "@/hooks/use-toast";
 import { getPublicOrigin } from "@/lib/getPublicOrigin";
-import { createShortAppLink } from "@/lib/shortLink";
-import AssessmentLinkKindToggle from "@/components/dashboard/AssessmentLinkKindToggle";
-import { withLinkKind } from "@/lib/seniorModule";
-import { PANEL as SENIOR_PANEL, tri as seniorTri } from "@/constants/seniorModuleTexts";
+import PatientsWorkspace from "@/components/dashboard/home/PatientsWorkspace";
+import AssessmentLinkBar from "@/components/dashboard/home/AssessmentLinkBar";
+import WeeklyReadCard from "@/components/dashboard/home/WeeklyReadCard";
+import { AssignCard, ToolsCard } from "@/components/dashboard/home/SideCards";
+import { PRO_HOME, tri as homeTri } from "@/constants/proHomeTexts";
+import { canEditSeniorReferences } from "@/lib/seniorReferenceData";
 import { useAuth } from "@/contexts/AuthContext";
 import { markGettingStartedLinkCopied } from "@/lib/gettingStarted";
 
@@ -49,9 +51,8 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
   const [allAssessments, setAllAssessments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTherapistId, setSelectedTherapistId] = useState<string>("all");
-  const [linkCopied, setLinkCopied] = useState(false);
-  // Tipo do link: só em memória, volta a "Padrão" ao recarregar.
-  const [linkKind, setLinkKind] = useState<"padrao" | "60mais">("padrao");
+  // Prontuário aberto usa a largura toda: a coluna lateral some.
+  const [patientDetailOpen, setPatientDetailOpen] = useState(() => new URLSearchParams(window.location.search).has("patient"));
   // Assignment state
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [assignTarget, setAssignTarget] = useState<string>("");
@@ -92,18 +93,6 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
 
     setAllAssessments(assessData || []);
     setLoading(false);
-  };
-
-  const copyClinicLink = async () => {
-    if (!activeClinic) return;
-    const link = withLinkKind(`${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`, linkKind);
-    const shareLink = await createShortAppLink(link);
-    void navigator.clipboard.writeText(shareLink).then(() => {
-      if (user?.id) markGettingStartedLinkCopied({ userId: user.id, clinicId: activeClinic.clinic_id });
-      setLinkCopied(true);
-      toast({ title: lang === "pt" ? "Link copiado!" : "Link copied!" });
-      setTimeout(() => setLinkCopied(false), 2000);
-    }).catch(() => toast({ title: lang === "pt" ? "Não foi possível copiar o link" : "Could not copy the link", variant: "destructive" }));
   };
 
   const handleAssignProfessional = async (assessmentId: string, professionalId: string) => {
@@ -191,8 +180,17 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
     );
   }
 
+  // Coluna lateral do computador: avaliações sem profissional, ferramentas e leitura.
+  const sidePanel = !patientDetailOpen ? (
+    <>
+      <AssignCard count={unassignedCount} language={lang} onView={() => setSelectedTherapistId("unassigned")} />
+      <ToolsCard language={lang} clinical={!isClinicSecretary} />
+      <WeeklyReadCard variant="side" />
+    </>
+  ) : null;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {restrictedTherapistView && <CrefitoCompletionBanner />}
       {/* Read-only notice — only for secretaries/therapists, not owners */}
       {patientDashReadOnly && (
@@ -211,62 +209,9 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
         </Card>
       )}
 
-      {/* Clinic assessment link */}
-      <Card>
-        <CardContent className="py-4 px-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Link2 className="h-4 w-4 text-primary" />
-            <span className="font-semibold text-sm">
-              {lang === "pt" ? "Link de pré-avaliação da clínica" : "Clinic pre-assessment link"}
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground mb-3">
-            {lang === "pt"
-              ? "Envie este link para pacientes. As avaliações serão integradas ao perfil da clínica."
-              : "Send this link to patients. Assessments will be linked to the clinic profile."}
-          </p>
-          <AssessmentLinkKindToggle value={linkKind} onChange={setLinkKind} className="mb-3" />
-          {linkKind === "60mais" && (
-            <p className="text-xs text-muted-foreground mb-3">{seniorTri(SENIOR_PANEL.seniorHint, lang)}</p>
-          )}
-          <div className="flex gap-2">
-            <code className="flex-1 text-xs bg-muted/60 px-3 py-2.5 rounded-lg text-muted-foreground truncate">
-              {withLinkKind(`${getPublicOrigin()}/assessment/clinic/${activeClinic?.clinic_id}`, linkKind)}
-            </code>
-            <Button onClick={copyClinicLink} variant="outline" size="sm" className="gap-1.5 shrink-0">
-              {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {linkCopied ? (lang === "pt" ? "Copiado" : "Copied") : (lang === "pt" ? "Copiar" : "Copy")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Unassigned assessments alert */}
-      {unassignedCount > 0 && (
-        <Card className="border-amber-500/30 bg-amber-500/5">
-          <CardContent className="py-3 px-5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <UserPlus className="h-5 w-5 text-amber-600 shrink-0" />
-              <p className="text-sm text-muted-foreground">
-                <span className="font-semibold text-amber-700">
-                  {unassignedCount} {lang === "pt" ? "avaliação(ões) sem profissional atribuído" : "unassigned assessment(s)"}
-                </span>
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSelectedTherapistId("unassigned")}
-              className="shrink-0 text-xs"
-            >
-              {lang === "pt" ? "Ver" : "View"}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Filter by therapist */}
-      <div className="flex items-center gap-2 flex-wrap">
+      <PatientsWorkspace side={sidePanel}>
+      {/* Filter by therapist — no celular, uma linha só com rolagem lateral */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 [&>*]:shrink-0 sm:flex-wrap sm:overflow-visible sm:pb-0">
         <Badge
           variant={selectedTherapistId === "all" ? "default" : "outline"}
           className="cursor-pointer px-3 py-1.5 text-xs"
@@ -372,6 +317,17 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
             onDownloadPdf={handleDownloadPdf}
             isDemo={false}
             readOnly={patientDashReadOnly}
+            listHeaderSlot={
+              <AssessmentLinkBar
+        baseLink={`${getPublicOrigin()}/assessment/clinic/${activeClinic?.clinic_id}`}
+        ownerName={activeClinic?.clinic_name || "nossa clínica"}
+        title={homeTri(PRO_HOME.linkTitleClinic, lang)}
+        info={homeTri(PRO_HOME.linkInfoClinic, lang)}
+        refsScope={{ clinicId: activeClinic?.clinic_id }}
+        canEditRefs={canEditSeniorReferences(activeClinic?.role, true)}
+        onCopied={() => { if (user?.id && activeClinic) markGettingStartedLinkCopied({ userId: user.id, clinicId: activeClinic.clinic_id }); }}
+      />
+            }
             canAddPatient
             canArchivePatient
             allowManualAssessment
@@ -381,6 +337,7 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
             clinicLogoUrl={activeClinic?.logo_url || undefined}
             clinicName={activeClinic?.clinic_name || undefined}
             onSelectionChange={(sel) => {
+              setPatientDetailOpen(!!sel);
               if (sel) {
                 const scrollToAnchor = () => {
                   const el = document.getElementById("patient-detail-anchor");
@@ -395,6 +352,9 @@ const ClinicSecretaryDashboard = ({ restrictedTherapistView = false }: ClinicSec
           />
         </DashboardErrorBoundary>
       )}
+      {/* Celular e tablet: a leitura da semana fica ao fim da lista */}
+      {!patientDetailOpen && <div className="lg:hidden"><WeeklyReadCard variant="inline" /></div>}
+      </PatientsWorkspace>
 
       {/* Patient → clinic-staff inbox moved to the "Mensagens" tab */}
     </div>

@@ -1,5 +1,6 @@
 import { isSelfAssessment } from "@/lib/resolveAssessmentBranding";
 import { useEffect, useRef, useState } from "react";
+import { markAssessmentOpened } from "@/lib/reviewQueue";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { mockPatientAssessments } from "@/data/mockPatientData";
 import { useAuth } from "@/contexts/AuthContext";
@@ -109,6 +110,8 @@ function getRegionLabel(id: string, isPt: boolean): string {
 
 const AssessmentView = () => {
   const { id } = useParams<{ id: string }>();
+  // Avaliação com "Sim" em pergunta de segurança só pode ser marcada como revisada depois de aberta.
+  useEffect(() => { markAssessmentOpened(id); }, [id]);
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { t, language, toggleLanguage } = useLanguage();

@@ -1,8 +1,13 @@
 import RegistrationRequiredDialog, { goToRegistration } from "@/components/dashboard/RegistrationRequiredDialog";
 import { careScope } from "@/lib/careScope";
 import { markGettingStartedLinkCopied } from "@/lib/gettingStarted";
-import BlogPillCard from "@/components/dashboard/BlogPillCard";
-import PhysioTechShortcut from "@/components/PhysioTechShortcut";
+import PatientsWorkspace from "@/components/dashboard/home/PatientsWorkspace";
+import AssessmentLinkBar from "@/components/dashboard/home/AssessmentLinkBar";
+import WeeklyReadCard from "@/components/dashboard/home/WeeklyReadCard";
+import { ReviewQueueCard, ToolsCard } from "@/components/dashboard/home/SideCards";
+import { PRO_HOME, tri as homeTri } from "@/constants/proHomeTexts";
+import { publishPlanStatus } from "@/lib/planStatus";
+import { isPendingReview } from "@/lib/reviewQueue";
 import { useState, useEffect, useMemo, useRef } from "react";
 import AddPatientModal from "./AddPatientModal";
 import { supabase } from "@/integrations/supabase/client";
@@ -65,66 +70,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import InstallAppGuide from "@/components/InstallAppGuide";
-
-const PendingReviewAlert = ({ assessments, language, navigate, onMarkReviewed }: { assessments: any[]; language: string; navigate: any; onMarkReviewed: (id: string) => void }) => {
-  const [expanded, setExpanded] = useState(false);
-  const isPt = language === "pt";
-  return (
-    <Card className="border-amber-500/30 bg-amber-500/5 overflow-hidden">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center gap-2 py-2 px-4 hover:bg-amber-500/10 transition-colors"
-      >
-        <FileCheck className="h-4 w-4 text-amber-600 shrink-0" />
-        <p className="text-xs text-muted-foreground flex-1 text-left">
-          <span className="font-semibold text-amber-700">
-            {assessments.length} {isPt ? "nova(s) avaliação(ões)" : "new assessment(s)"}
-          </span>{" "}
-          <span className="text-[11px]">
-            {isPt ? "— pendentes de revisão" : "— pending review"}
-          </span>
-        </p>
-        {expanded ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
-      </button>
-      {expanded && (
-        <div className="border-t border-amber-500/20 divide-y divide-amber-500/10">
-          {assessments.map((a: any) => (
-            <div
-              key={a.id}
-              className="flex items-center gap-3 px-5 py-2.5 hover:bg-amber-500/10 transition-colors"
-            >
-              <button
-                onClick={() => navigate(`/assessment/view/${a.id}?from=professional`)}
-                className="flex-1 min-w-0 text-left"
-              >
-                <p className="text-sm font-medium text-foreground truncate">
-                  {a.patient_name || a.patient_email || (isPt ? "Paciente anônimo" : "Anonymous patient")}
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {format(new Date(a.created_at), "dd/MM/yyyy HH:mm")}
-                </p>
-              </button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-[10px] shrink-0 border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 h-7 px-2 gap-1"
-                onClick={(e) => { e.stopPropagation(); onMarkReviewed(a.id); }}
-              >
-                <CheckCircle className="h-3 w-3" />
-                {isPt ? "Revisada" : "Reviewed"}
-              </Button>
-              <ChevronRight
-                className="h-4 w-4 text-muted-foreground shrink-0 cursor-pointer"
-                onClick={() => navigate(`/assessment/view/${a.id}?from=professional`)}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-    </Card>
-  );
-};
 
 interface ProDashboardProps {
   professional: any;
@@ -151,7 +96,6 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
 
   const [subscription, setSubscription] = useState<{ subscribed: boolean; subscription_end?: string; is_partner?: boolean; is_academic_partner?: boolean; is_student?: boolean; is_vip?: boolean } | null>(null);
   const [subLoading, setSubLoading] = useState(true);
-  const [linkCopied, setLinkCopied] = useState(false);
   const [patientAssessments, setPatientAssessments] = useState<any[]>([]);
   const [referrals, setReferrals] = useState<any[]>([]);
   const [referralProfiles, setReferralProfiles] = useState<Record<string, string>>({});
@@ -162,7 +106,7 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
   const [isSimulatedInternal, setIsSimulatedInternal] = useState(false);
   const isSimulated = isSimulatedProp !== undefined ? isSimulatedProp : isSimulatedInternal;
   const [addPatientOpen, setAddPatientOpen] = useState(false);
-  const [patientDetailOpen, setPatientDetailOpen] = useState(false);
+  const [patientDetailOpen, setPatientDetailOpen] = useState(() => !!searchParams.get("patient"));
   // metricsCollapsed removed: metrics now live in the Insights tab.
   const [clinicTherapists, setClinicTherapists] = useState<any[]>([]);
   const [assignTargetByAssessment, setAssignTargetByAssessment] = useState<Record<string, string>>({});
@@ -172,7 +116,6 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
     else setIsSimulatedInternal(val);
   };
   const [billingAnnual, setBillingAnnual] = useState(true);
-  const [installDialogOpen, setInstallDialogOpen] = useState(false);
 
   // Welcome card for new subscribers
   const [showWelcome, setShowWelcome] = useState(() => {
@@ -431,21 +374,6 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
 
   const registrationPending = (professional as any)?.registration_pending === true && !isClinicMode && !isDemoMode;
   const [registrationGateOpen, setRegistrationGateOpen] = useState(false);
-  // Tipo do link de pré-avaliação: só em memória, para sempre voltar a "Padrão" ao recarregar o painel.
-  const [linkKind, setLinkKind] = useState<"padrao" | "60mais">("padrao");
-  const [seniorRefsOpen, setSeniorRefsOpen] = useState(false);
-  const copyLink = async () => {
-    if (registrationPending) { setRegistrationGateOpen(true); return; }
-    const link = `${getPublicOrigin()}/assessment/professional/${professional.id}`;
-    const shareLink = await createShortAppLink(link);
-    void navigator.clipboard.writeText(shareLink).then(() => {
-      if (user?.id) markGettingStartedLinkCopied({ userId: user.id, professionalId: professional.id });
-      setLinkCopied(true);
-      toast({ title: t("referral.copied") });
-      setTimeout(() => setLinkCopied(false), 2000);
-    }).catch(() => toast({ title: t("first_steps.copy_error"), variant: "destructive" }));
-  };
-
   const handleDownloadPdf = async (assessment: any) => {
     if (isSimulated) {
       toast({ title: "📋 Disponível apenas com dados reais", description: "No modo simulado, a geração de PDF é demonstrativa." });
@@ -605,7 +533,7 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
 
   // Assessments that need review: completed but not yet reviewed
   const pendingReviewAssessments = useMemo(
-    () => patientAssessments.filter((a) => a.status === "completed" && !a.reviewed_at),
+    () => patientAssessments.filter(isPendingReview),
     [patientAssessments]
   );
 
@@ -615,12 +543,33 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
       setPatientAssessments((prev) =>
         prev.map((a) => a.id === assessmentId ? { ...a, reviewed_at: new Date().toISOString() } : a)
       );
-      toast({ title: language === "pt" ? "Avaliação marcada como revisada" : "Assessment marked as reviewed" });
+      toast({ title: homeTri(PRO_HOME.reviewedToast, language) });
     } catch {
       toast({ title: "Erro", variant: "destructive" });
     }
   };
-  const pendingReviewCount = pendingReviewAssessments.length;
+
+  // Situação do plano para o menu do selo ao lado da saudação (o card "Plano
+  // Profissional" saiu do topo da lista).
+  useEffect(() => {
+    if (isDemoMode || subLoading || !professional?.id) return;
+    const clinicCovers = isClinicMode && !!activeClinic
+      && (activeClinic.subscription_status === "active" || activeClinic.subscription_status === "trialing");
+    const partner = professional?.is_partner === true;
+    const academic = (subscription?.is_academic_partner === true
+      || (professional?.is_partner_account === true && professional?.is_student === true && !partner)) && !partner;
+    const active = !!subscription?.subscribed || professional?.subscription_status === "active";
+    publishPlanStatus({
+      scope: isClinicMode && activeClinic ? `clinic:${activeClinic.clinic_id}` : `solo:${professional.id}`,
+      title: clinicCovers ? `Aliv.iA Clinic — ${activeClinic!.clinic_name}` : academic ? "Aliv.iA Acadêmico" : t("pro.plan_title"),
+      status: clinicCovers
+        ? (activeClinic!.subscription_status === "trialing" ? homeTri(PRO_HOME.planTrial, language) : t("dashboard.active"))
+        : academic ? homeTri(PRO_HOME.planAcademicPartner, language)
+        : subscription?.is_partner ? t("pro.badge_partner")
+        : active ? t("dashboard.active") : null,
+      renewsAt: !clinicCovers && !academic && !subscription?.is_partner ? subscription?.subscription_end ?? null : null,
+    });
+  }, [isDemoMode, subLoading, professional?.id, professional?.is_partner, professional?.is_partner_account, professional?.is_student, professional?.subscription_status, isClinicMode, activeClinic?.clinic_id, activeClinic?.clinic_name, activeClinic?.subscription_status, subscription, language]);
 
   // Clinic-only: assessments without an assigned professional (need to be triaged)
   const unassignedClinicAssessments = useMemo(() => {
@@ -761,9 +710,42 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
     localStorage.setItem("pro_onboarding_completed", "true");
   };
 
+  // Barra do link de pré-avaliação: fica junto ao título da lista de pacientes.
+  const linkBar = !isSimulated && !hideForClinicTabs ? (
+    <AssessmentLinkBar
+          baseLink={isClinicMode && activeClinic
+            ? `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`
+            : `${getPublicOrigin()}/assessment/professional/${professional.id}`}
+          ownerName={isClinicMode && activeClinic
+            ? activeClinic.clinic_name || "nossa clínica"
+            : professional?.full_name || "seu fisioterapeuta"}
+          title={isClinicMode ? homeTri(PRO_HOME.linkTitleClinic, language) : t("pro.generate_link_title")}
+          info={isClinicMode ? homeTri(PRO_HOME.linkInfoClinic, language) : t("pro.generate_link_desc")}
+          refsScope={isClinicMode && activeClinic ? { clinicId: activeClinic.clinic_id } : { professionalId: professional?.id }}
+          canEditRefs={canEditSeniorReferences(activeClinic?.role, !!(isClinicMode && activeClinic))}
+          blocked={() => { if (registrationPending) { setRegistrationGateOpen(true); return true; } return false; }}
+          onCopied={() => { if (user?.id) markGettingStartedLinkCopied({ userId: user.id, professionalId: professional.id, clinicId: isClinicMode ? activeClinic?.clinic_id : null }); }}
+        />
+  ) : undefined;
+
+  // Coluna lateral do computador: pendências, ferramentas e leitura. Some com o
+  // prontuário aberto (que usa a largura toda) e nos modos de demonstração.
+  const sidePanel = !showingSimulated && !patientDetailOpen ? (
+    <>
+      <ReviewQueueCard
+        assessments={pendingReviewAssessments}
+        language={language}
+        backTab={isClinicMode ? "patients" : "professional"}
+        onMarkReviewed={handleMarkReviewed}
+      />
+      <ToolsCard language={language} />
+      <WeeklyReadCard variant="side" />
+    </>
+  ) : null;
+
   // Active subscriber dashboard
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <RegistrationRequiredDialog open={registrationGateOpen} onOpenChange={setRegistrationGateOpen} feature="O link de avaliação" />
       {registrationPending && (
         <div className="rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 flex items-center gap-3 flex-wrap">
@@ -889,59 +871,6 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
         </>
       )}
 
-      {!isDemoMode && (
-        <>
-          {/* Experimental blog pill — remove this line + BlogPillCard.tsx to undo */}
-          {!isSimulated && <BlogPillCard />}
-          {/* VIP-only PhysioTech shortcut — remove this line + PhysioTechShortcut.tsx to undo */}
-          {!isSimulated && <PhysioTechShortcut variant="card" />}
-          {/* Status bar */}
-          {/* Status bar — faixa slim de 1 linha: selo do plano + status + renovação + ações */}
-          <Card data-onboarding="pro-welcome" className="border-emerald-200 bg-emerald-500/5">
-            <CardContent className="py-2.5 px-4 flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2 min-w-0">
-                {academicAccess
-                  ? <GraduationCap className="h-4 w-4 text-emerald-600 shrink-0" />
-                  : <Crown className="h-4 w-4 text-emerald-600 shrink-0" />}
-                <p className="text-sm font-semibold text-foreground truncate">
-                  {clinicCoversAccess
-                    ? `Aliv.iA Clinic — ${activeClinic?.clinic_name}`
-                    : academicAccess ? "Aliv.iA Acadêmico" : t("pro.plan_title")}
-                </p>
-                <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-200 text-[10px] shrink-0">
-                  {clinicCoversAccess
-                    ? (activeClinic?.subscription_status === "trialing" ? "Trial" : t("dashboard.active"))
-                    : academicAccess ? "Parceiro acadêmico"
-                    : subscription?.is_partner ? t("pro.badge_partner") : t("dashboard.active")}
-                </Badge>
-                {!clinicCoversAccess && !academicAccess && !subscription?.is_partner && subscription?.subscription_end && (
-                  <span className="hidden md:inline text-[11px] text-muted-foreground whitespace-nowrap">
-                    · {t("pro.renews")} {new Date(subscription.subscription_end).toLocaleDateString("pt-BR")}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setInstallDialogOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg h-7 px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  aria-label="Instalar app"
-                >
-                  <Smartphone className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">App</span>
-                </button>
-                <Button variant="ghost" size="sm" onClick={() => navigate("/professional/register")} className="gap-1.5 rounded-lg h-7 px-2 text-[11px]">
-                  <Settings className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t("pro.edit_profile")}</span>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-        </>
-      )}
-
       {/* Lifetime Treatment Upsell — only for non-lifetime pros, not in clinic mode */}
       {ENABLE_LIFETIME_TREATMENT_PURCHASE && !isDemoMode && !isSimulated && !clinicCoversAccess && !professional.lifetime_treatment && (isWithinFirstMonth ? (
 
@@ -1010,112 +939,7 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
       ))}
 
 
-      {/* Link de pré-avaliação — barra compacta de ação rápida (copiar/WhatsApp sempre visíveis) */}
-      {!isSimulated && !hideForClinicTabs && (
-        <Card data-onboarding="pro-link" className="border-primary/20">
-          <CardContent className="py-3 px-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="flex items-center gap-2 min-w-[10rem] flex-1">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 shrink-0">
-                <Link2 className="h-4 w-4 text-primary" />
-              </div>
-              <p className="text-sm font-semibold text-foreground truncate">
-                {isClinicMode ? "Link de avaliação da clínica" : t("pro.generate_link_title")}
-              </p>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button type="button" aria-label="Sobre o link" className="text-muted-foreground hover:text-foreground transition-colors shrink-0">
-                    <Info className="h-3.5 w-3.5" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent side="bottom" align="start" className="max-w-xs text-xs text-muted-foreground">
-                  {isClinicMode
-                    ? "Compartilhe este link com pacientes da clínica. As avaliações ficarão visíveis para toda a equipe."
-                    : t("pro.generate_link_desc")}
-                </PopoverContent>
-              </Popover>
-            </div>
-            <AssessmentLinkKindToggle value={linkKind} onChange={setLinkKind} className="shrink-0" />
-            <div className="flex gap-2 shrink-0 ml-auto">
-              {linkKind === "60mais" && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setSeniorRefsOpen(true)}
-                  title={seniorTri(SENIOR_PANEL.refsButton, language)}
-                  aria-label={seniorTri(SENIOR_PANEL.refsButton, language)}
-                  className="rounded-xl h-8 w-8 text-muted-foreground hover:text-foreground"
-                >
-                  <SlidersHorizontal className="h-4 w-4" />
-                </Button>
-              )}
-              <Button
-                size="icon"
-                onClick={async () => {
-                  if (registrationPending) { setRegistrationGateOpen(true); return; }
-                  const link = withLinkKind(isClinicMode && activeClinic
-                    ? `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`
-                    : `${getPublicOrigin()}/assessment/professional/${professional.id}`, linkKind);
-                  const shareLink = await createShortAppLink(link);
-                  void navigator.clipboard.writeText(shareLink).then(() => {
-                    if (user?.id) markGettingStartedLinkCopied({ userId: user.id, professionalId: professional.id, clinicId: isClinicMode ? activeClinic?.clinic_id : null });
-                    setLinkCopied(true);
-                    toast({ title: t("referral.copied") });
-                    setTimeout(() => setLinkCopied(false), 2000);
-                  }).catch(() => toast({ title: t("first_steps.copy_error"), variant: "destructive" }));
-                }}
-                variant="outline"
-                title={linkCopied ? t("referral.copied") : t("referral.copy_link")}
-                aria-label={linkCopied ? t("referral.copied") : t("referral.copy_link")}
-                className="rounded-xl h-8 w-8 border-primary/30 text-primary hover:bg-primary/10"
-              >
-                {linkCopied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-              </Button>
-              <Button
-                size="icon"
-                onClick={async () => {
-                  if (registrationPending) { setRegistrationGateOpen(true); return; }
-                  const longLink = withLinkKind(isClinicMode && activeClinic
-                    ? `${getPublicOrigin()}/assessment/clinic/${activeClinic.clinic_id}`
-                    : `${getPublicOrigin()}/assessment/professional/${professional.id}`, linkKind);
-                  const wa = openWhatsAppDeferred();
-                  try {
-                    const link = await createShortAppLink(longLink);
-                    const ownerName = isClinicMode && activeClinic
-                      ? (activeClinic as any).clinics?.name || "nossa clínica"
-                      : professional?.full_name || "seu fisioterapeuta";
-                    const message = linkKind === "60mais"
-                      ? seniorTri(SENIOR_PANEL.whatsapp, language).replace("{link}", link)
-                      : language === "pt"
-                      ? `Olá! 👋\n\nSou ${ownerName} e gostaria de convidar você para realizar sua *pré-avaliação online* pelo Aliv.iA, nosso sistema de raciocínio clínico.\n\nÉ rápido (cerca de 10 minutos), 100% seguro e me ajuda a entender seu quadro *antes* da nossa consulta — assim ganhamos tempo no atendimento e o seu tratamento começa mais direcionado.\n\n👉 Acesse: ${link}\n\nQualquer dúvida, é só me chamar por aqui.`
-                      : language === "es"
-                        ? `¡Hola! 👋\n\nSoy ${ownerName} y me gustaría invitarte a realizar tu *pre-evaluación online* a través de Aliv.iA, nuestro sistema de razonamiento clínico.\n\nEs rápido (unos 10 minutos), 100% seguro y me ayuda a entender tu caso *antes* de nuestra consulta — así ganamos tiempo y tu tratamiento empieza más enfocado.\n\n👉 Accede: ${link}\n\nCualquier duda, escríbeme por aquí.`
-                        : `Hi! 👋\n\nI'm ${ownerName} and I'd like to invite you to complete your *online pre-assessment* on Aliv.iA, our clinical reasoning system.\n\nIt's quick (about 10 minutes), fully secure and helps me understand your case *before* our appointment — saving time and making your treatment more targeted from day one.\n\n👉 Open: ${link}\n\nAny questions, just message me here.`;
-                    wa.send(message);
-                  } catch {
-                    wa.abort();
-                    toast({ title: t("first_steps.copy_error"), variant: "destructive" });
-                  }
-                }}
-                title="WhatsApp"
-                aria-label="WhatsApp"
-                className="rounded-xl h-8 w-8 bg-[#25D366] text-white hover:bg-[#1FB855]"
-              >
-                <MessageCircle className="h-4 w-4" />
-              </Button>
-            </div>
-            {linkKind === "60mais" && (
-              <p className="basis-full text-xs text-muted-foreground">{seniorTri(SENIOR_PANEL.seniorHint, language)}</p>
-            )}
-          </CardContent>
-          <SeniorReferenceDialog
-            open={seniorRefsOpen}
-            onOpenChange={setSeniorRefsOpen}
-            scope={isClinicMode && activeClinic ? { clinicId: activeClinic.clinic_id } : { professionalId: professional?.id }}
-            canEdit={canEditSeniorReferences(activeClinic?.role, !!(isClinicMode && activeClinic))}
-          />
-        </Card>
-      )}
-
+      <PatientsWorkspace side={sidePanel}>
       {/* Schedule Card hidden per request — kept in codebase, not rendered here */}
 
       {/* Clinic-only: unassigned assessments needing triage */}
@@ -1177,16 +1001,6 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
         </Card>
       )}
 
-      {/* Pending review alert - expandable with clickable items */}
-      {!isSimulated && pendingReviewCount > 0 && (
-        <PendingReviewAlert
-          assessments={pendingReviewAssessments}
-          language={language}
-          navigate={navigate}
-          onMarkReviewed={handleMarkReviewed}
-        />
-      )}
-
       {/* Metrics + Analytics were moved to the Insights tab to keep the
           Professional tab focused on day-to-day clinical work.
           See <ProMetricsSection /> rendered at the bottom of Insights. */}
@@ -1240,6 +1054,8 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
             onDownloadPdf={handleDownloadPdf}
             onShareWhatsApp={handleShareWhatsApp}
             isDemo={showingSimulated}
+            listHeaderSlot={linkBar}
+            reviewQueue={showingSimulated ? undefined : { assessments: pendingReviewAssessments, onMarkReviewed: handleMarkReviewed }}
             onSelectionChange={(sel) => {
               setPatientDetailOpen(!!sel);
               if (sel) {
@@ -1260,6 +1076,9 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
           />
         </DashboardErrorBoundary>
       </div>
+      {/* Celular e tablet: a leitura da semana fica ao fim da lista */}
+      {!showingSimulated && !patientDetailOpen && <div className="lg:hidden"><WeeklyReadCard variant="inline" /></div>}
+      </PatientsWorkspace>
 
 
       {/* Add Patient Modal */}
@@ -1271,22 +1090,6 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
         demoMode={showingSimulated}
         onAdded={() => loadPatientAssessments({ keepCurrent: true })}
       />
-
-      {/* Install app instructions dialog */}
-      <Dialog open={installDialogOpen} onOpenChange={setInstallDialogOpen}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {language === "pt"
-                ? "Instalar Aliv.iA no seu dispositivo"
-                : language === "es"
-                  ? "Instalar Aliv.iA en tu dispositivo"
-                  : "Install Aliv.iA on your device"}
-            </DialogTitle>
-          </DialogHeader>
-          <InstallAppGuide />
-        </DialogContent>
-      </Dialog>
 
     </div>
   );
