@@ -401,6 +401,22 @@ export function answersWithExam(a: SeniorAnswers | null | undefined, exam: Senio
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const bpFilled = (bp?: Bp): boolean => num(bp?.sys) != null || num(bp?.dia) != null;
 
+/**
+ * A PA deitado e em pé, no início da avaliação, já vem aberta quando o relato
+ * do link a sugere (tontura ao levantar ou queda) ou quando já há medida;
+ * nos demais casos fica recolhida para não pesar o primeiro contato.
+ */
+export function orthoStartsOpen(answers: SeniorAnswers | null | undefined, exam: SeniorExam | null | undefined): boolean {
+  const e = exam || {};
+  return suggestsOrthostaticBp(answers || {}) || bpFilled(e.lyingBp) || bpFilled(e.standing1Bp) || bpFilled(e.standing3Bp) || !!e.orthoSymptoms;
+}
+
+/** Sinais vitais de repouso já anotados (PA, FC ou SpO2). */
+export function restVitalsFilled(exam: SeniorExam | null | undefined): boolean {
+  const e = exam || {};
+  return bpFilled(e.restBp) || num(e.hr) != null || num(e.spo2) != null;
+}
+
 /** Uma etapa do equilíbrio só abre quando a anterior chegou a 10 s. */
 export function balanceStageUnlocked(balance: SeniorExam["balance"], stage: BalanceStage): boolean {
   const index = BALANCE_STAGES.indexOf(stage);

@@ -531,6 +531,18 @@ export const EXAM = {
   open: { pt: "Abrir", en: "Open", es: "Abrir" },
   close: { pt: "Recolher", en: "Collapse", es: "Recoger" },
   vitals: { pt: "Sinais vitais", en: "Vital signs", es: "Signos vitales" },
+  vitalsStart: { pt: "Sinais vitais em repouso (60+)", en: "Resting vital signs (60+)", es: "Signos vitales en reposo (60+)" },
+  vitalsStartHint: {
+    pt: "Meça antes de movimentar o paciente. Opcional; os testes de mobilidade ficam na etapa Testes funcionais.",
+    en: "Measure before moving the patient. Optional; the mobility tests are in the Functional tests step.",
+    es: "Mida antes de mover al paciente. Opcional; las pruebas de movilidad están en la etapa de pruebas funcionales.",
+  },
+  vitalsMoved: {
+    pt: "Pressão, frequência cardíaca e saturação ficam no início, na etapa Anamnese.",
+    en: "Blood pressure, heart rate and saturation are at the start, in the Anamnesis step.",
+    es: "Presión, frecuencia cardíaca y saturación están al inicio, en la etapa Anamnesis.",
+  },
+  vitalsRecorded: { pt: "Anotado no início: {v}.", en: "Recorded at the start: {v}.", es: "Anotado al inicio: {v}." },
   restBp: { pt: "PA em repouso (mmHg)", en: "Resting BP (mmHg)", es: "PA en reposo (mmHg)" },
   hr: { pt: "FC (bpm)", en: "HR (bpm)", es: "FC (lpm)" },
   spo2: { pt: "SpO₂ (%)", en: "SpO₂ (%)", es: "SpO₂ (%)" },

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   balanceStageUnlocked, cleanExam, currentAssessment, effectiveVulnerabilities, environmentHighlighted, examSignals,
-  gripFromStrengthRows, isPendingSeniorPreAssessment, linkSafetyYes, offersSeniorExam, orthostaticResult,
+  gripFromStrengthRows, isPendingSeniorPreAssessment, linkSafetyYes, offersSeniorExam, orthoStartsOpen, orthostaticResult,
+  restVitalsFilled,
   resolveReferences, seniorCardItems, vulnerabilitiesAutoOpen, type SeniorAnswers,
 } from "@/lib/seniorModule";
 import { findPendingPreAssessment, mergeAnamnesisOnUpdate } from "@/lib/preAssessmentContinuation";
@@ -161,5 +162,19 @@ describe("Parte B — cortes aprovados", () => {
     expect(offersSeniorExam({}, 60)).toBe(true);
     expect(offersSeniorExam({}, 59)).toBe(false);
     expect(offersSeniorExam(null, null)).toBe(false);
+  });
+
+  it("PA deitado e em pé no início: aberta com tontura ou queda no relato, ou com medida; recolhida nos demais", () => {
+    expect(orthoStartsOpen({}, {})).toBe(false);
+    expect(orthoStartsOpen(undefined, undefined)).toBe(false);
+    expect(orthoStartsOpen({ falls12m: "1_3" }, {})).toBe(true);
+    expect(orthoStartsOpen({ falls12m: "none" }, {})).toBe(false);
+    expect(orthoStartsOpen({}, { lyingBp: { sys: 130, dia: null } })).toBe(true);
+    expect(orthoStartsOpen({}, { orthoSymptoms: true })).toBe(true);
+    // A PA de repouso sozinha não abre o bloco ortostático.
+    expect(orthoStartsOpen({}, { restBp: { sys: 130, dia: 80 } })).toBe(false);
+    expect(restVitalsFilled({ restBp: { sys: 130, dia: 80 } })).toBe(true);
+    expect(restVitalsFilled({ spo2: 97 })).toBe(true);
+    expect(restVitalsFilled({ tug: { seconds: 12 } })).toBe(false);
   });
 });

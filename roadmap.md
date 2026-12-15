@@ -1,5 +1,11 @@
 # Roadmap
 
+## 60+: pressão no início da avaliação manual (15/12/2026)
+- [x] Sinais vitais em repouso e PA deitado e em pé na etapa Anamnese; testes de mobilidade seguem na etapa Testes funcionais, com uma linha do que foi anotado no início; ajuda pt/en/es e da clínica.
+- [x] 4 testes novos (regra de abertura e as duas partes na tela); prévia em 1280 e 440 px na Clínica GV Fisio com idade simulada, sem gravações.
+- [ ] Não exercitado: continuação de um link 60+ real com tontura/queda (só teste de tela), conta PRO autônoma, salvamento real, inglês e espanhol.
+- [ ] Não publicar sem o OK do Guilherme.
+
 ## Clareza do link e menu superior (14/12/2026)
 - [x] Pré-avaliação em uma linha com endereço real abreviado; seletor compacto sem mudar destinos; referências 60+ no (i). Remover segundo PRO da saudação; plano, instalação e perfil no menu superior; ajuda pt/en/es.
 - [x] Clínica GV Fisio em 1280, 440 e 390 px: Padrão/60+ em uma linha, endereço visível e sem rolagem horizontal; nenhuma segunda tag na saudação; situação do plano no menu e diálogo de instalação aberto. Copiar e mensagem de WhatsApp conferidos com área de transferência/abertura externa simuladas, sem gravações. 12 testes existentes passaram.

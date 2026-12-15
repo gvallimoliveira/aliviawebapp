@@ -2254,6 +2254,20 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                     </DemoShield>
                   </div>}
                 </div>
+                {seniorOffered && (
+                  <SeniorExamSection
+                    part="vitals"
+                    value={seniorExam}
+                    onChange={setSeniorExam}
+                    answers={seniorRecord?.answers}
+                    refs={seniorRefs}
+                    refsFailed={seniorRefsFailed}
+                    sex={seniorSex}
+                    age={seniorAge}
+                    gripKgf={null}
+                    startOpen
+                  />
+                )}
                 <div className="grid grid-cols-2 gap-3">
                   {!preventive && <div>
                     <Label className="text-xs">{isPt ? "Fatores agravantes" : "Aggravating factors"}</Label>
@@ -3063,6 +3077,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                     startOpen={!!seniorRecord?.answers?.respondent || examHasContent(seniorExam) || seniorTagged}
                     previous={seniorPrevious}
                     patientName={patientName}
+                    part="functional"
                   />
                 )}
                 <div>

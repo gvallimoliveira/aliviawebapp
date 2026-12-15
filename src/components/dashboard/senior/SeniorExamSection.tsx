@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronUp, Info, PersonStanding, Play, Square } from "lucide-react";
+import { ChevronDown, ChevronUp, HeartPulse, Info, PersonStanding, Play, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import {
   BALANCE_HOLD_S, BALANCE_STAGES, ENV_BARRIERS, NOT_DONE_REASONS, TUG_NOTES, VULNERABILITIES,
   balanceStageUnlocked, cleanExam, effectiveVulnerabilities, environmentHighlighted, examSignals, orthostaticResult,
-  suggestsOrthostaticBp, vulnerabilitiesAutoOpen,
+  orthoStartsOpen, restVitalsFilled, suggestsOrthostaticBp, vulnerabilitiesAutoOpen,
   type Bp, type CognitiveInstrument, type Falls, type GaitAid, type NotDoneReason, type SarcfExam, type SarcfLevel, type SeniorAnswers, type SeniorExam, type SeniorReference,
 } from "@/lib/seniorModule";
 import { seniorMeasures, type SeniorMeasureId } from "@/lib/seniorSynthesis";
@@ -36,6 +36,12 @@ interface Props {
   /** Avaliação anterior com medidas do módulo: mostra o valor anterior ao lado de cada teste. */
   previous?: { anamnesis: any; date: string } | null;
   patientName?: string;
+  /**
+   * "vitals": só a pressão e os sinais vitais, no início da avaliação (repouso, antes de movimentar).
+   * "functional": a bateria de mobilidade e o restante, na etapa de testes.
+   * Os dois leem e gravam o mesmo objeto; sem valor, mostra tudo.
+   */
+  part?: "vitals" | "functional";
 }
 
 const GAIT_ORDER: GaitAid[] = ["none", "cane", "walker", "furniture", "wheelchair"];
@@ -137,12 +143,16 @@ const Block = ({ title, children, highlight }: { title: string; children: ReactN
  * vulnerabilidades e opcionais. Nada é obrigatório; os sinais de atenção
  * (ícone neutro) aparecem ao final, só para o profissional.
  */
-export default function SeniorExamSection({ value, onChange, answers = {}, refs, refsFailed, sex, age, gripKgf, startOpen, disabled, previous, patientName = "" }: Props) {
+export default function SeniorExamSection({ value, onChange, answers = {}, refs, refsFailed, sex, age, gripKgf, startOpen, disabled, previous, patientName = "", part }: Props) {
   const { language } = useLanguage();
   const lang = (["pt", "en", "es"].includes(language) ? language : "pt") as SeniorLang;
   const [open, setOpen] = useState(startOpen);
   const [vulnOpen, setVulnOpen] = useState(() => vulnerabilitiesAutoOpen(answers, age) || (value.vulnerabilities || []).length > 0);
   const [optionalOpen, setOptionalOpen] = useState(() => value.gds15 != null || !!value.cognitive);
+  const [orthoOpen, setOrthoOpen] = useState(() => orthoStartsOpen(answers, value));
+  // Rascunho ou relato do link carregados depois da abertura também abrem o bloco; nunca o fecham sozinhos.
+  const orthoWanted = orthoStartsOpen(answers, value);
+  useEffect(() => { if (orthoWanted) setOrthoOpen(true); }, [orthoWanted]);
   const set = (patch: Partial<SeniorExam>) => onChange({ ...value, ...patch });
 
   // O apoio de marcha informado no link entra como dispositivo do TUG, uma vez.
@@ -178,6 +188,63 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
     { key: "strength", q: "sarcfStrength" }, { key: "assist", q: "sarcfAssist" }, { key: "rise", q: "sarcfRise" }, { key: "climb", q: "sarcfClimb" },
   ];
 
+  const vitalsRow = (
+            <div className="flex flex-wrap items-end gap-3">
+              <BpField label={tri(EXAM.restBp, lang)} value={value.restBp} onChange={(restBp) => set({ restBp })} lang={lang} disabled={disabled} />
+              <div className="space-y-1"><Label className="text-xs">{tri(EXAM.hr, lang)}</Label><NumberField label={tri(EXAM.hr, lang)} value={value.hr} onChange={(hr) => set({ hr })} max={250} disabled={disabled} className="w-20" /></div>
+              <div className="space-y-1"><Label className="text-xs">{tri(EXAM.spo2, lang)}</Label><NumberField label={tri(EXAM.spo2, lang)} value={value.spo2} onChange={(spo2) => set({ spo2 })} max={100} disabled={disabled} className="w-20" /></div>
+            </div>
+  );
+  const orthoSignal = signals.find((signal) => signal.id === "ortho");
+  const orthoBody = (
+    <>
+            {orthoSuggested && <p className="text-xs font-medium text-foreground">{tri(CARD.orthoHint, lang)}</p>}
+            <div className="flex flex-wrap items-end gap-3">
+              <BpField label={tri(EXAM.lyingBp, lang)} value={value.lyingBp} onChange={(lyingBp) => set({ lyingBp })} lang={lang} disabled={disabled} />
+              <BpField label={tri(EXAM.standing1Bp, lang)} value={value.standing1Bp} onChange={(standing1Bp) => set({ standing1Bp })} lang={lang} disabled={disabled} />
+              <BpField label={tri(EXAM.standing3Bp, lang)} value={value.standing3Bp} onChange={(standing3Bp) => set({ standing3Bp })} lang={lang} disabled={disabled} />
+            </div>
+            <label className="flex items-center gap-2 text-xs">
+              <Checkbox checked={!!value.orthoSymptoms} disabled={disabled} onCheckedChange={(c) => set({ orthoSymptoms: !!c })} />
+              {tri(EXAM.orthoSymptoms, lang)}
+            </label>
+            {ortho.measured && !ortho.positive && <p className="text-xs text-muted-foreground">{tri(EXAM.orthoNegative, lang)}</p>}
+      {orthoSignal && (
+        <p data-testid="senior-ortho-signal" className="flex items-start gap-1.5 text-xs text-foreground">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <span>{examSignalText(orthoSignal, lang)}</span>
+        </p>
+      )}
+    </>
+  );
+  const bpText = (bp?: Bp) => (bp?.sys != null || bp?.dia != null ? `${bp?.sys ?? "—"}/${bp?.dia ?? "—"}` : "");
+  const vitalsSummary = restVitalsFilled(value)
+    ? [bpText(value.restBp) && `PA ${bpText(value.restBp)}`, value.hr != null && `FC ${value.hr}`, value.spo2 != null && `SpO₂ ${value.spo2}%`].filter(Boolean).join(" · ")
+    : "";
+
+  if (part === "vitals") {
+    return (
+      <div data-testid="senior-vitals" id="senior-vitals" className="space-y-3 rounded-xl border border-primary/30 p-3">
+        <div className="flex items-start gap-2">
+          <HeartPulse className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <div className="min-w-0">
+            <h4 className="text-sm font-semibold text-foreground">{tri(EXAM.vitalsStart, lang)}</h4>
+            <p className="text-[11px] text-muted-foreground">{tri(EXAM.vitalsStartHint, lang)}</p>
+          </div>
+        </div>
+        {vitalsRow}
+        <section className={`rounded-lg border ${orthoSuggested ? "border-primary/50 bg-primary/5" : "border-border/60"}`}>
+          <button type="button" data-testid="senior-ortho-toggle" onClick={() => setOrthoOpen(!orthoOpen)} aria-expanded={orthoOpen}
+            className="flex w-full items-center justify-between gap-2 p-3 text-left text-sm font-semibold text-foreground">
+            {tri(EXAM.ortho, lang)}
+            {orthoOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+          </button>
+          {orthoOpen && <div className="space-y-3 px-3 pb-3">{orthoBody}</div>}
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div data-testid="senior-exam" id="senior-exam" className="rounded-xl border border-primary/30">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
@@ -194,27 +261,16 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
           <p className="text-xs text-muted-foreground">{tri(EXAM.intro, lang)}</p>
           {refsFailed && <p className="text-xs text-muted-foreground">{tri(EXAM.refsLoadError, lang)}</p>}
 
-          <Block title={tri(EXAM.vitals, lang)}>
-            <div className="flex flex-wrap items-end gap-3">
-              <BpField label={tri(EXAM.restBp, lang)} value={value.restBp} onChange={(restBp) => set({ restBp })} lang={lang} disabled={disabled} />
-              <div className="space-y-1"><Label className="text-xs">{tri(EXAM.hr, lang)}</Label><NumberField label={tri(EXAM.hr, lang)} value={value.hr} onChange={(hr) => set({ hr })} max={250} disabled={disabled} className="w-20" /></div>
-              <div className="space-y-1"><Label className="text-xs">{tri(EXAM.spo2, lang)}</Label><NumberField label={tri(EXAM.spo2, lang)} value={value.spo2} onChange={(spo2) => set({ spo2 })} max={100} disabled={disabled} className="w-20" /></div>
-            </div>
-          </Block>
-
-          <Block title={tri(EXAM.ortho, lang)} highlight={orthoSuggested}>
-            {orthoSuggested && <p className="text-xs font-medium text-foreground">{tri(CARD.orthoHint, lang)}</p>}
-            <div className="flex flex-wrap items-end gap-3">
-              <BpField label={tri(EXAM.lyingBp, lang)} value={value.lyingBp} onChange={(lyingBp) => set({ lyingBp })} lang={lang} disabled={disabled} />
-              <BpField label={tri(EXAM.standing1Bp, lang)} value={value.standing1Bp} onChange={(standing1Bp) => set({ standing1Bp })} lang={lang} disabled={disabled} />
-              <BpField label={tri(EXAM.standing3Bp, lang)} value={value.standing3Bp} onChange={(standing3Bp) => set({ standing3Bp })} lang={lang} disabled={disabled} />
-            </div>
-            <label className="flex items-center gap-2 text-xs">
-              <Checkbox checked={!!value.orthoSymptoms} disabled={disabled} onCheckedChange={(c) => set({ orthoSymptoms: !!c })} />
-              {tri(EXAM.orthoSymptoms, lang)}
-            </label>
-            {ortho.measured && !ortho.positive && <p className="text-xs text-muted-foreground">{tri(EXAM.orthoNegative, lang)}</p>}
-          </Block>
+          {part !== "functional" ? (
+            <>
+              <Block title={tri(EXAM.vitals, lang)}>{vitalsRow}</Block>
+              <Block title={tri(EXAM.ortho, lang)} highlight={orthoSuggested}>{orthoBody}</Block>
+            </>
+          ) : (
+            <p data-testid="senior-vitals-moved" className="text-xs text-muted-foreground">
+              {tri(EXAM.vitalsMoved, lang)}{vitalsSummary && ` ${tri(EXAM.vitalsRecorded, lang).replace("{v}", vitalsSummary)}`}
+            </p>
+          )}
 
           <Block title={tri(EXAM.battery, lang)}>
             <div className="space-y-2">
