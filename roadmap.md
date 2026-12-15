@@ -745,3 +745,8 @@
 - [ ] Termos e Privacidade mudaram de texto sem nova versão/data: decidir com o jurídico.
 - [ ] Blog: versão em inglês de um artigo e artigo não publicado de pós-operatório seguem com os termos antigos.
 - [ ] Conferir em conta real: tela de resultado e roteiro do Premium; inglês e espanhol na tela.
+
+## Avaliação sem hipótese (14/12/2026)
+- [x] Finalizar a avaliação manual sem hipótese conclui e classifica como "Avaliação funcional sem hipótese preliminar"; vale para as já salvas; aviso "Incompleta" só sem conteúdo clínico.
+- [ ] Conferir em conta real: finalizar uma avaliação 60+ nova sem hipótese, abrir o laudo em PDF e a tela da avaliação; clínica; inglês e espanhol.
+- [ ] Decidir: avaliação liberada ao paciente mostra a classificação no lugar da hipótese.

@@ -157,7 +157,8 @@ export function hypothesisSimilarity(a?: string | null, b?: string | null): numb
 }
 
 export function getAssessmentHypothesis(a: PainConditionAssessment): string | undefined {
-  const v = (a.final_hypothesis || "").trim() || a.diagnosis?.hypothesis || "";
+  // The functional classification is not a condition: it must never group assessments.
+  const v = (a.final_hypothesis || "").trim() || (a.diagnosis?.functionalOnly ? "" : a.diagnosis?.hypothesis) || "";
   return v ? String(v) : undefined;
 }
 

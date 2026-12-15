@@ -276,7 +276,10 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
 
   // ── Preliminary clinical hypothesis ──
   if (hypothesis) {
-    y = title(y, T("Hipótese clínica preliminar", "Preliminary clinical hypothesis", "Hipótesis clínica preliminar"), 20);
+    // Saved without a hypothesis: the card states the classification, not a hypothesis.
+    y = title(y, !reviewed && diagnosis.functionalOnly === true
+      ? T("Classificação da avaliação", "Assessment classification", "Clasificación de la evaluación")
+      : T("Hipótese clínica preliminar", "Preliminary clinical hypothesis", "Hipótesis clínica preliminar"), 20);
     doc.setFont("Inter", "bold");
     doc.setFontSize(11.5);
     const lines = split(k.sanitizePdfText(hypothesis), CONTENT_WIDTH - 16);

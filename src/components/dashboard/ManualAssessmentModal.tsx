@@ -9,6 +9,7 @@ import PainMap from "@/components/assessment/PainMap";
 import { isPreventiveAssessment, normalizeAssessmentPurpose, manualPurposeSteps, preventiveReasoningContext, type PurposeData } from "@/lib/assessmentPurpose";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { mergeAnamnesisOnUpdate } from "@/lib/preAssessmentContinuation";
+import { functionalOnlyLabel, isFunctionalOnlyDiagnosis } from "@/lib/assessmentCompleteness";
 import LinkSummaryCard from "@/components/dashboard/senior/LinkSummaryCard";
 import SeniorExamSection from "@/components/dashboard/senior/SeniorExamSection";
 import {
@@ -974,7 +975,8 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setSpineBiomechanics(an.spineBiomechanics?.star ? an.spineBiomechanics : emptySpineData());
     setStrengthTable(Array.isArray(an.strengthTable) && an.strengthTable.length > 0 ? an.strengthTable : createInitialStrengthRows(1));
     setSeniorExam(readSeniorExam(an));
-    const dx = a.diagnosis || {};
+    // Saved without hypothesis: the classification is not a hypothesis to edit; the field reopens empty.
+    const dx = isFunctionalOnlyDiagnosis(a.diagnosis) ? { clinicalImpression: a.diagnosis.clinicalImpression } : (a.diagnosis || {});
     setAiDiagnosis(dx && (dx.hypothesis || dx.summary) ? dx : null);
     const ci = dx.clinicalImpression;
     setAiClinicalImpression(ci?.overview ? ci : null);
@@ -1068,7 +1070,8 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setRomTable(Array.isArray(an.romTable) && an.romTable.length > 0 ? an.romTable : createInitialRomRows(2));
     setSpineBiomechanics(an.spineBiomechanics?.star ? an.spineBiomechanics : emptySpineData());
     setStrengthTable(Array.isArray(an.strengthTable) && an.strengthTable.length > 0 ? an.strengthTable : createInitialStrengthRows(1));
-    const dx = a.diagnosis || {};
+    // Saved without hypothesis: the classification is not a hypothesis to edit; the field reopens empty.
+    const dx = isFunctionalOnlyDiagnosis(a.diagnosis) ? { clinicalImpression: a.diagnosis.clinicalImpression } : (a.diagnosis || {});
     setAiDiagnosis(dx && (dx.hypothesis || dx.summary) ? dx : null);
     const ci = dx.clinicalImpression;
     setAiClinicalImpression(ci?.overview ? ci : null);
@@ -1777,9 +1780,10 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
         // Diagnosis: a hipótese da IA vale como padrão, MAS se o profissional
         // editou o texto do diagnóstico depois de gerar, a palavra dele prevalece
         // (prontuário, PDF e WhatsApp) via `hypothesis` + `final_hypothesis`.
-        diagnosis: (aiDiagnosis || diagnosisText || clinicalImpression)
-          ? (() => {
-              const aiHyp = aiDiagnosis?.hypothesis?.toString().trim();
+        // Sem hipótese (nem da IA, nem digitada), a avaliação é concluída do mesmo jeito e
+        // classificada como avaliação funcional: a hipótese é opcional.
+        diagnosis: (() => {
+              const aiHyp = isFunctionalOnlyDiagnosis(aiDiagnosis) ? "" : aiDiagnosis?.hypothesis?.toString().trim();
               const firstLine = diagnosisText.split("\n").map((l) => l.trim()).find(Boolean) || "";
               // Avoid leaking raw JSON braces as hypothesis text.
               const cleanFirst = firstLine.startsWith("{") || firstLine.startsWith("[")
@@ -1790,7 +1794,8 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
               return {
                 manual: true,
                 ...(aiDiagnosis || {}),
-                hypothesis: hypothesis ? hypothesis.slice(0, 280) : null,
+                hypothesis: hypothesis ? hypothesis.slice(0, 280) : functionalOnlyLabel(language),
+                functionalOnly: !hypothesis,
                 ...(professionalEditedDiagnosis ? { professionalEdited: true } : {}),
                 summary: professionalEditedDiagnosis
                   ? (diagnosisText || aiDiagnosis?.summary || clinicalImpression || null)
@@ -1798,8 +1803,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                 text: diagnosisText || null,
                 clinicalImpression: savedClinicalImpression(clinicalImpression, aiClinicalImpression),
               };
-            })()
-          : null,
+            })(),
         // Hipótese final definida pelo profissional (sobrescreve a da IA em todo lugar).
         ...(professionalEditedDiagnosis && editedHypothesis
           ? {
@@ -3284,6 +3288,15 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                   <DemoShield on={demoMode} onAutofill={() => autofill(diagnosisText, MOCK_MANUAL_CASE.diagnosisText, setDiagnosisText, "")}>
                     <Textarea value={diagnosisText} onChange={(e) => setDiagnosisText(e.target.value)} rows={8} className="mt-1 text-sm" />
                   </DemoShield>
+                  {!diagnosisText.trim() && !aiDiagnosis?.hypothesis && (
+                    <p data-testid="functional-only-hint" className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
+                      {language === "en"
+                        ? `The hypothesis is optional. If you finish without one, the assessment is saved as complete and classified as "${functionalOnlyLabel("en")}".`
+                        : language === "es"
+                        ? `La hipótesis es opcional. Si finaliza sin ella, la evaluación queda completa y clasificada como "${functionalOnlyLabel("es")}".`
+                        : `A hipótese é opcional. Se finalizar sem ela, a avaliação fica concluída e classificada como "${functionalOnlyLabel("pt")}".`}
+                    </p>
+                  )}
                 </div>
                 {/* Refinar antes de fechar — diferenciais só com confiança baixa/moderada. */}
                 {!demoMode && !preventive && shouldOfferDifferential({ diagnosis: aiDiagnosis }) && (

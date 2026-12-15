@@ -113,6 +113,12 @@ const categories: ToolCategory[] = [
         desc: "A lista de pacientes ocupa o centro. O link de pré-avaliação da clínica é uma barra em uma linha junto ao título Pacientes, com o endereço parcialmente visível (Padrão ou 60+, copiar e WhatsApp). No computador, a coluna lateral reúne as avaliações sem profissional atribuído, as Ferramentas e a Leitura da semana; no celular, as ferramentas ficam no menu ☰ e a leitura ao fim da lista. Para o fisioterapeuta da equipe, as avaliações a revisar aparecem no filtro Pendentes e na etiqueta Revisar; com Sim em pergunta de segurança, só podem ser marcadas como revisadas depois de abertas. A situação do plano e Instalar o aplicativo ficam no menu superior ☰, sem um segundo selo ao lado do nome.",
       },
       {
+        key: "functional_only_assessment",
+        icon: Layers,
+        title: "Avaliação concluída sem hipótese",
+        desc: "A hipótese é opcional. Ao finalizar a avaliação manual sem gerar nem escrever hipótese, ela fica concluída e classificada como \"Avaliação funcional sem hipótese preliminar\", sem aviso de incompleta, com laudo e prontuário liberados; vale também para as já salvas assim. A hipótese pode ser gerada depois pelo prontuário ou escrita ao editar a avaliação. Só continua incompleta a avaliação sem conteúdo clínico (por exemplo, apenas dinamometria importada).",
+      },
+      {
         key: "patient_files",
         icon: ImageIcon,
         title: "Upload de laudos, exames e fotos",
