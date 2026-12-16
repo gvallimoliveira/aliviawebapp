@@ -171,6 +171,19 @@ export async function resolveResponsibleProfessional(opts: {
 
   if (!resolved) return undefined;
 
+  // An incomplete caller payload is not proof that the issuer has no signature.
+  // An explicit null stays authoritative; only an omitted path is hydrated.
+  if (wantSig && opts.userId && opts.ownProfessional?.full_name && opts.ownProfessional.signature_image_url === undefined) {
+    const { data: issuer, error } = await supabase
+      .from("professionals")
+      .select("signature_image_url")
+      .eq("user_id", opts.userId)
+      .eq("full_name", resolved.name)
+      .maybeSingle();
+    if (error) throw error;
+    resolved.signaturePath = issuer?.signature_image_url ?? null;
+  }
+
   let signatureImageDataUrl: string | undefined;
   if (wantSig && resolved.signaturePath) {
     const dataUrl = await fetchSignatureDataUrl(resolved.signaturePath);

@@ -782,3 +782,7 @@
 - [x] Links do profissional e da clínica: nenhuma pergunta de segurança encerra; câncer e cirurgia mais específicos só nesses links (autoavaliação sem profissional não mudou, por decisão do Guilherme).
 - [ ] Guilherme confirmar os valores recuperados do Carlos e informar as outras posições do equilíbrio, se foram medidas.
 - [ ] Conferir em conta real: editar medidas e impressão no prontuário do Carlos; link padrão e link da clínica com um "Sim"; inglês e espanhol na tela.
+
+## Assinatura no PDF do profissional
+- [x] Download e WhatsApp repassam assinatura e cidade; resolvedor recupera caminho omitido do mesmo emissor, sem ligar aplicação automática.
+- [x] 31 testes aprovados; PDF real da Victoria em 1280 e 440 px com a assinatura, e sem ela quando desativada; última página conferida. Nenhuma avaliação alterada. WhatsApp atualizado, envio externo não exercitado.

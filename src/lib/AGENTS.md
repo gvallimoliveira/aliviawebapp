@@ -54,3 +54,5 @@
 - A clinical impression edited by hand goes through `clinicalImpression.ts` (`editedClinicalImpression`, `savedClinicalImpression`): once the text differs from the generated one, the generated `sections` are dropped, because the professional report prints sections before the overview and would show the old text.
 
 - Report/AI strength facts, medication-list parsing and assessment-day age share _shared/assessmentFacts.ts; no trial count or mean is inferred from a consolidated value. Senior reference definitions and complete SARC-F scoring share _shared/seniorReferences.ts and seniorScores.ts to keep report/prompt criteria equal. Balance comparisons use the same measured position, never a summed duration.
+
+- PDF signature resolution hydrates only an omitted solo issuer signature path, scoped by user ID and issuer name; explicit null and auto-sign off stay authoritative, preventing incomplete caller payloads from dropping signatures or changing the issuer.

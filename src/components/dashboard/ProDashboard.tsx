@@ -395,7 +395,7 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
       const { resolveResponsibleProfessional } = await import("@/lib/getResponsibleProfessional");
       const responsibleProfessional = await resolveResponsibleProfessional({
         userId: professional?.user_id,
-        ownProfessional: professional ? { full_name: professional.full_name, crefito: professional.crefito } : null,
+        ownProfessional: professional ? { full_name: professional.full_name, crefito: professional.crefito, signature_image_url: professional.signature_image_url, city: professional.city } : null,
         clinicId: isClinicMode ? activeClinic?.clinic_id : null,
         clinicOwnerUserId: null,
       });
@@ -446,7 +446,7 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
       const { resolveResponsibleProfessional } = await import("@/lib/getResponsibleProfessional");
       const responsibleProfessional = await resolveResponsibleProfessional({
         userId: professional?.user_id,
-        ownProfessional: professional ? { full_name: professional.full_name, crefito: professional.crefito } : null,
+        ownProfessional: professional ? { full_name: professional.full_name, crefito: professional.crefito, signature_image_url: professional.signature_image_url, city: professional.city } : null,
         clinicId: isClinicMode ? activeClinic?.clinic_id : null,
         clinicOwnerUserId: null,
       });
