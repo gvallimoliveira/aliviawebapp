@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import SeniorExamSection from "@/components/dashboard/senior/SeniorExamSection";
 import { SENIOR_REFERENCE_DEFAULTS, type SeniorAnswers, type SeniorExam } from "@/lib/seniorModule";
 
@@ -40,5 +40,36 @@ describe("avaliação presencial 60+ em dois momentos", () => {
     expect(screen.queryByLabelText("PA em repouso (mmHg), sistólica")).toBeNull();
     expect(screen.queryByLabelText("PA deitado (após 5 min), sistólica")).toBeNull();
     expect(screen.getByTestId("senior-vitals-moved")).toHaveTextContent("PA 130/80 · FC 72");
+  });
+});
+
+describe("medidas salvas não se perdem ao abrir a edição", () => {
+  // A avaliação salva chega ao formulário depois que o bloco já montou com o valor vazio:
+  // a herança automática do apoio de marcha não pode gravar por cima dela.
+  function LateLoad({ saved }: { saved: SeniorExam }) {
+    const [exam, setExam] = useState<SeniorExam>({});
+    useLayoutEffect(() => { setExam(saved); }, [saved]);
+    return (
+      <>
+        <SeniorExamSection part="vitals" value={exam} onChange={setExam} answers={{ gaitAid: "none" }} refs={SENIOR_REFERENCE_DEFAULTS} age={88} gripKgf={null} startOpen />
+        <output data-testid="state">{JSON.stringify(exam)}</output>
+      </>
+    );
+  }
+
+  it("TUG, sentar e levantar e equilíbrio continuam no formulário", () => {
+    const saved: SeniorExam = {
+      restBp: { sys: 117, dia: 82 },
+      tug: { seconds: 19.6, aid: "none", notes: ["short_steps"] },
+      sts5: { seconds: 17.6, usedArms: true },
+      balance: { feetTogether: 10, semiTandem: 10 },
+    };
+    render(<LateLoad saved={saved} />);
+    expect(JSON.parse(screen.getByTestId("state").textContent || "{}")).toEqual(saved);
+  });
+
+  it("sem dispositivo salvo, o apoio do link entra sem apagar as medidas", () => {
+    render(<LateLoad saved={{ tug: { seconds: 12 }, sts5: { seconds: 15 } }} />);
+    expect(JSON.parse(screen.getByTestId("state").textContent || "{}")).toEqual({ tug: { seconds: 12, aid: "none" }, sts5: { seconds: 15 } });
   });
 });

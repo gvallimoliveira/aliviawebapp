@@ -1,89 +1,83 @@
 import { motion } from "framer-motion";
-import { ShieldAlert, ChevronRight, XCircle } from "lucide-react";
+import { ChevronRight, Info, PhoneCall } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { LINK_SAFETY, linkSafetyText } from "@/constants/linkSafetyTexts";
 
 interface Props {
   flaggedItems: Record<string, boolean>;
   professionalName?: string;
   onContinue: () => void;
-  onEnd: () => void;
+  /** Encerrar é sempre escolha de quem responde; o link nunca para sozinho. */
+  onEnd?: () => void;
+  /** Resposta que pode pedir atendimento imediato: mostra a orientação de urgência, sem impedir de continuar. */
+  urgent?: boolean;
+  /** Reescreve o texto da pergunta (nome da pessoa avaliada quando um familiar responde). */
+  formatQuestion?: (text: string) => string;
 }
 
-const RedFlagContinueScreen = ({ flaggedItems, professionalName, onContinue, onEnd }: Props) => {
+/**
+ * "Sim" numa pergunta de segurança no link do profissional ou da clínica:
+ * a resposta fica registrada, a equipe é avisada e o link continua.
+ */
+const RedFlagContinueScreen = ({ flaggedItems, professionalName, onContinue, onEnd, urgent, formatQuestion }: Props) => {
   const { t, language } = useLanguage();
-
-  const positiveFlags = Object.entries(flaggedItems)
-    .filter(([, v]) => v === true)
-    .map(([k]) => k);
-
-  const isPt = language === "pt";
-  const isEs = language === "es";
-
-  const title = isPt
-    ? "Atenção — sinal de alerta detectado"
-    : isEs
-      ? "Atención — señal de alerta detectada"
-      : "Attention — warning sign detected";
-
-  const intro = isPt
-    ? `Identificamos um ou mais sinais que exigem acompanhamento médico. ${professionalName ? `${professionalName} ` : "O profissional responsável "}será avisado e poderá orientá-lo(a) sobre os próximos passos.`
-    : isEs
-      ? `Identificamos una o más señales que requieren seguimiento médico. ${professionalName ? `${professionalName} ` : "El profesional responsable "}será avisado y le orientará sobre los próximos pasos.`
-      : `We identified one or more signs that require medical follow-up. ${professionalName ? `${professionalName} ` : "Your professional "}will be notified and can guide you on next steps.`;
-
-  const continueExplain = isPt
-    ? "Você pode prosseguir com a avaliação para que o profissional tenha um quadro completo. A hipótese fisioterapêutica ficará marcada como “sob ressalva” até liberação médica."
-    : isEs
-      ? "Puede continuar la evaluación para que el profesional tenga un cuadro completo. La hipótesis quedará marcada como “con reserva” hasta liberación médica."
-      : "You can continue the assessment so your professional gets a complete picture. The physiotherapy hypothesis will be marked “pending medical clearance.”";
+  const text = (key: keyof typeof LINK_SAFETY) => linkSafetyText(LINK_SAFETY[key], language);
+  const positive = Object.entries(flaggedItems).filter(([, v]) => v === true).map(([k]) => k);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="flex items-center justify-center min-h-[60vh]"
-    >
-      <Card className="max-w-xl w-full border-amber-300/60 bg-amber-50/40 dark:bg-amber-950/20">
-        <CardContent className="py-8 px-6 sm:px-8 space-y-6">
+    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-center min-h-[60vh]" data-testid="link-safety-continue">
+      <Card className="max-w-xl w-full rounded-xl">
+        <CardContent className="py-8 px-6 sm:px-8 space-y-5">
           <div className="flex items-start gap-3">
-            <div className="shrink-0 h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center">
-              <ShieldAlert className="h-6 w-6 text-amber-600" />
+            <div className="shrink-0 h-11 w-11 rounded-full bg-primary/10 flex items-center justify-center">
+              <Info className="h-5 w-5 text-primary" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-amber-800 dark:text-amber-200">{title}</h2>
-              <p className="text-sm text-amber-900/80 dark:text-amber-100/80 mt-1">{intro}</p>
+              <h2 className="text-xl font-bold text-foreground">{text("title")}</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                {professionalName ? text("introNamed").replace("{name}", professionalName) : text("intro")}
+              </p>
             </div>
           </div>
 
-          {positiveFlags.length > 0 && (
-            <div className="rounded-lg border border-amber-300/60 bg-white/60 dark:bg-background/40 p-4">
-              <p className="text-xs uppercase tracking-wide font-semibold text-amber-700 mb-2">
-                {isPt ? "Sinais marcados" : isEs ? "Señales marcadas" : "Flagged items"}
-              </p>
+          {urgent && (
+            <div role="alert" data-testid="link-safety-urgent" className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4">
+              <PhoneCall className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold text-foreground">{text("urgentTitle")}</p>
+                <p className="text-sm text-foreground">{text("urgentBody")}</p>
+              </div>
+            </div>
+          )}
+
+          {positive.length > 0 && (
+            <div className="rounded-lg border border-border p-4">
+              <p className="text-xs uppercase tracking-wide font-semibold text-muted-foreground mb-2">{text("answered")}</p>
               <ul className="space-y-1.5">
-                {positiveFlags.map((key) => (
+                {positive.map((key) => (
                   <li key={key} className="text-sm flex gap-2">
-                    <span className="text-amber-600">•</span>
-                    <span>{t(key)}</span>
+                    <span className="text-primary">•</span>
+                    <span>{formatQuestion ? formatQuestion(t(key)) : t(key)}</span>
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          <p className="text-sm text-foreground/80">{continueExplain}</p>
+          <p className="text-sm text-foreground">{text("keepGoing")}</p>
 
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <Button onClick={onContinue} size="lg" className="flex-1 gap-2 rounded-xl">
-              {isPt ? "Continuar avaliação" : isEs ? "Continuar evaluación" : "Continue assessment"}
+          <div className="flex flex-col gap-2 pt-1">
+            <Button onClick={onContinue} size="lg" className="h-12 w-full gap-2 rounded-xl text-base">
+              {text("continue")}
               <ChevronRight className="h-4 w-4" />
             </Button>
-            <Button onClick={onEnd} size="lg" variant="outline" className="flex-1 gap-2 rounded-xl">
-              <XCircle className="h-4 w-4" />
-              {isPt ? "Encerrar agora" : isEs ? "Finalizar ahora" : "End now"}
-            </Button>
+            {onEnd && (
+              <Button onClick={onEnd} size="sm" variant="ghost" className="w-full text-muted-foreground">
+                {text("end")}
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

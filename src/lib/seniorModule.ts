@@ -518,6 +518,30 @@ export function cleanExam(exam: SeniorExam | null | undefined): SeniorExam {
 
 export const examHasContent = (exam: SeniorExam | null | undefined): boolean => Object.keys(cleanExam(exam)).length > 0;
 
+/**
+ * Bloco `senior` com a Parte B gravada ao lado das respostas do link, que nunca são reescritas.
+ * `correction`: ajuste feito depois, pelo prontuário; a data da medida, os cortes e o sexo
+ * já guardados naquela consulta ficam como estavam.
+ */
+export function seniorWithExam(
+  previous: any,
+  exam: SeniorExam | null | undefined,
+  opts: { refs?: SeniorReference[] | null; refsFailed?: boolean; sex?: "female" | "male" | null; now?: string; correction?: boolean } = {},
+): Record<string, any> {
+  const prev = previous && typeof previous === "object" ? previous : {};
+  const has = examHasContent(exam);
+  const keep = !!opts.correction;
+  const out: Record<string, any> = {
+    version: SENIOR_MODULE_VERSION, answers: {}, completedAt: null,
+    ...prev,
+    exam: cleanExam(exam),
+    examAt: has ? (keep && prev.examAt ? prev.examAt : opts.now || new Date().toISOString()) : null,
+  };
+  if (has && !opts.refsFailed && opts.refs && !(keep && prev.refOverrides)) out.refOverrides = diffFromDefaults(opts.refs);
+  if (has && opts.sex && !(keep && prev.sex)) out.sex = opts.sex;
+  return out;
+}
+
 export type ExamSignalId =
   | "ortho" | "tug" | "sts5" | "sts5_arms" | "balance" | "grip" | "grip_sarcf" | "sarcf" | "calf" | "environment"
   | "vuln_choking" | "vuln_skin" | "vuln_incontinence" | "vuln_low_fluids" | "vuln_weight_loss" | "gds15";

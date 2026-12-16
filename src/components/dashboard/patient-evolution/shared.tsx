@@ -7,7 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { PRO_TREATMENT_PRICE_FORMATTED } from "@/constants/pricing";
 import { mockClinicalImpressions } from "@/data/mockPatientData";
 import { useEffect, useState } from "react";
-import { Brain, FileCheck, Loader2, Lock, RefreshCw, Sparkles } from "lucide-react";
+import { Brain, FileCheck, Loader2, Lock, Pencil, RefreshCw, Sparkles } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { editedClinicalImpression } from "@/lib/clinicalImpression";
 import { careScope } from "@/lib/careScope";
 import { resolvePatientSex } from "@/lib/patientSex";
 import { evolutionPayload, patientEvolution, readRomRow, readStrengthRow } from "@/lib/measurementEvolution";
@@ -195,12 +197,14 @@ export const TreatmentPaidRetry = ({ assessmentId, onGenerated }: {
   );
 };
 
-export const ClinicalImpressionCard = ({ assessment, existingImpression, allAssessments, isDemo, isHistory }: {
+export const ClinicalImpressionCard = ({ assessment, existingImpression, allAssessments, isDemo, isHistory, readOnly }: {
   assessment: any;
   existingImpression?: { overview: string; therapeuticObjectives: string[] } | null;
   allAssessments?: any[];
   isDemo?: boolean;
   isHistory?: boolean;
+  /** Sem permissão de escrita: o texto não pode ser editado à mão. */
+  readOnly?: boolean;
 }) => {
   const { toast } = useToast();
   const { language } = useLanguage();
@@ -210,6 +214,41 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
   useEffect(() => {
     setImpression(existingImpression?.overview ? existingImpression : null);
   }, [assessment?.id, existingImpression]);
+
+  // Edição à mão: o profissional escreve ou corrige o texto sem nova geração e sem créditos.
+  const [editing, setEditing] = useState(false);
+  const [draftText, setDraftText] = useState("");
+  const [draftGoals, setDraftGoals] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const tr = (pt: string, en: string, es: string) => (language === "pt" ? pt : language === "es" ? es : en);
+  const startEdit = () => {
+    setDraftText(impression?.overview || "");
+    setDraftGoals((impression?.therapeuticObjectives || []).join("\n"));
+    setEditing(true);
+  };
+  const saveEdit = async () => {
+    const ci = editedClinicalImpression(impression, draftText, draftGoals);
+    setSavingEdit(true);
+    try {
+      const updatedDiagnosis: Record<string, any> = { ...(assessment.diagnosis || {}) };
+      if (ci) updatedDiagnosis.clinicalImpression = ci; else delete updatedDiagnosis.clinicalImpression;
+      if (!isDemo) {
+        const { error } = await supabase.from("assessments")
+          .update({ diagnosis: updatedDiagnosis as any, needs_reimpression: false }).eq("id", assessment.id).select("id").single();
+        if (error) throw error;
+      }
+      assessment.diagnosis = updatedDiagnosis;
+      assessment.needs_reimpression = false;
+      setImpression(ci as any);
+      setEditing(false);
+      toast({ title: tr("Impressão clínica salva", "Clinical impression saved", "Impresión clínica guardada") });
+    } catch (err) {
+      console.error("Clinical impression edit error:", err);
+      toast({ title: tr("Não foi possível salvar a impressão clínica.", "The clinical impression could not be saved.", "No fue posible guardar la impresión clínica."), variant: "destructive" });
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const buildTimeline = () => {
     if (!allAssessments || allAssessments.length === 0) return undefined;
@@ -384,8 +423,14 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
             Impressão Clínica
           </CardTitle>
           <div className="flex items-center gap-2">
-            {impression && (
-              <Button variant="ghost" size="sm" onClick={() => generate(true)} disabled={loading} className="h-7 px-2 text-xs gap-1">
+            {impression && !editing && !readOnly && (
+              <Button type="button" variant="ghost" size="sm" data-testid="impression-edit" onClick={startEdit} disabled={loading} className="h-7 px-2 text-xs gap-1">
+                <Pencil className="h-3 w-3" />
+                {tr("Editar", "Edit", "Editar")}
+              </Button>
+            )}
+            {impression && !editing && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => generate(true)} disabled={loading} className="h-7 px-2 text-xs gap-1">
                 <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
                 Regenerar
               </Button>
@@ -401,13 +446,40 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
               : "New assessment data is available. The saved impression is preserved; you can regenerate it if needed."}
           </p>
         )}
-        {!impression && !loading && (
+        {editing && (
+          <div className="space-y-3" data-testid="impression-editor">
+            <div className="space-y-1">
+              <label htmlFor={`ci-text-${assessment?.id}`} className="text-xs font-semibold text-foreground">{tr("Texto da impressão clínica", "Clinical impression text", "Texto de la impresión clínica")}</label>
+              <Textarea id={`ci-text-${assessment?.id}`} value={draftText} onChange={(e) => setDraftText(e.target.value)} rows={10} disabled={savingEdit} className="text-sm" />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor={`ci-goals-${assessment?.id}`} className="text-xs font-semibold text-foreground">{tr("Objetivos terapêuticos (um por linha)", "Therapeutic goals (one per line)", "Objetivos terapéuticos (uno por línea)")}</label>
+              <Textarea id={`ci-goals-${assessment?.id}`} value={draftGoals} onChange={(e) => setDraftGoals(e.target.value)} rows={3} disabled={savingEdit} className="text-sm" />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" disabled={savingEdit} onClick={() => setEditing(false)}>{tr("Cancelar", "Cancel", "Cancelar")}</Button>
+              <Button type="button" size="sm" data-testid="impression-save" disabled={savingEdit} onClick={saveEdit} className="gap-1.5">
+                {savingEdit && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {tr("Salvar", "Save", "Guardar")}
+              </Button>
+            </div>
+          </div>
+        )}
+        {!impression && !loading && !editing && (
           <div className="text-center py-4 space-y-3">
             <p className="text-sm text-muted-foreground">Gere uma visão integrativa do quadro clínico baseada nos dados da avaliação.</p>
-            <Button onClick={() => generate()} size="sm" className="rounded-xl gap-1.5">
-              <Sparkles className="h-3.5 w-3.5" />
-              Gerar Impressão Clínica
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button type="button" onClick={() => generate()} size="sm" className="rounded-xl gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" />
+                Gerar Impressão Clínica
+              </Button>
+              {!readOnly && (
+                <Button type="button" variant="outline" size="sm" data-testid="impression-write" onClick={startEdit} className="rounded-xl gap-1.5">
+                  <Pencil className="h-3.5 w-3.5" />
+                  {tr("Escrever", "Write", "Escribir")}
+                </Button>
+              )}
+            </div>
           </div>
         )}
         {loading && !impression && (
@@ -416,7 +488,7 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
             <span className="text-sm text-muted-foreground">Analisando dados clínicos...</span>
           </div>
         )}
-        {impression && (
+        {impression && !editing && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground italic leading-relaxed whitespace-pre-line">{impression.overview}</p>
             {impression.therapeuticObjectives?.length > 0 && (

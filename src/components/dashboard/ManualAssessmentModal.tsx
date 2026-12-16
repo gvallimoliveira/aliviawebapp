@@ -13,7 +13,7 @@ import { functionalOnlyLabel, isFunctionalOnlyDiagnosis } from "@/lib/assessment
 import LinkSummaryCard from "@/components/dashboard/senior/LinkSummaryCard";
 import SeniorExamSection from "@/components/dashboard/senior/SeniorExamSection";
 import {
-  SENIOR_MODULE_VERSION, ageOnDate, cleanExam, diffFromDefaults, examHasContent, gripFromStrengthRows, offersSeniorExam, readSeniorExam,
+  ageOnDate, examHasContent, seniorWithExam, gripFromStrengthRows, offersSeniorExam, readSeniorExam,
   readSeniorRecord, resolveReferences, type SeniorExam, type SeniorReferenceOverrides,
 } from "@/lib/seniorModule";
 import { loadSeniorOverrides } from "@/lib/seniorReferenceData";
@@ -1339,15 +1339,8 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     // Módulo 60+: a Parte B entra ao lado das respostas do link, que nunca são reescritas.
     ...(examHasContent(seniorExam) || editAssessment?.anamnesis_data?.senior
       ? {
-          senior: {
-            version: SENIOR_MODULE_VERSION, answers: {}, completedAt: null,
-            ...(editAssessment?.anamnesis_data?.senior || {}),
-            exam: cleanExam(seniorExam),
-            examAt: examHasContent(seniorExam) ? new Date().toISOString() : null,
-            // Cortes em vigor nesta consulta: o laudo lê os mesmos. Leitura falha não grava nada.
-            ...(examHasContent(seniorExam) && !seniorRefsFailed ? { refOverrides: diffFromDefaults(seniorRefs) } : {}),
-            ...(examHasContent(seniorExam) && seniorSex ? { sex: seniorSex } : {}),
-          },
+          // Cortes em vigor nesta consulta: o laudo lê os mesmos. Leitura falha não grava nada.
+          senior: seniorWithExam(editAssessment?.anamnesis_data?.senior, seniorExam, { refs: seniorRefs, refsFailed: seniorRefsFailed, sex: seniorSex }),
         }
       : {}),
     patientName,

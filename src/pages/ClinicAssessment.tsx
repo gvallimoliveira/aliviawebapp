@@ -20,7 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import RedFlagScreening from "@/components/assessment/RedFlagScreening";
 import RedFlagAlert from "@/components/assessment/RedFlagAlert";
 import RedFlagContinueScreen from "@/components/assessment/RedFlagContinueScreen";
-import { SeniorAddOn, SeniorRespondentStep, SeniorQuestionsStep, SeniorUrgentNotice, emptySeniorFlow, type SeniorFlowState } from "@/components/assessment/SeniorPreAssessment";
+import { SeniorAddOn, SeniorRespondentStep, SeniorQuestionsStep, emptySeniorFlow, type SeniorFlowState } from "@/components/assessment/SeniorPreAssessment";
 import { offersSeniorAddOn } from "@/lib/seniorSynthesis";
 import { LINK_KIND_PARAM, SENIOR_URGENT_KEYS, ageOnDate, hasSeniorUrgentFlag, isThirdParty, linkKindFromParam, subjectName } from "@/lib/seniorModule";
 import { buildSeniorAnamnesis, withSeniorAddOn, withSeniorAddOnSafety } from "@/lib/seniorAnamnesis";
@@ -69,7 +69,7 @@ import {
 
 
 
-type ClinicStep = "loading_check" | "inactive" | "welcome" | "patient_info" | "redflags" | "redflag_continue" | "redflag_alert" | "anamnesis" | "questionnaire" | "functional_tests" | "psychosocial" | "loading" | "diagnosis_error" | "thank_you" | "resume_summary" | "senior_who" | "senior" | "senior_urgent";
+type ClinicStep = "loading_check" | "inactive" | "welcome" | "patient_info" | "redflags" | "redflag_continue" | "redflag_alert" | "anamnesis" | "questionnaire" | "functional_tests" | "psychosocial" | "loading" | "diagnosis_error" | "thank_you" | "resume_summary" | "senior_who" | "senior";
 
 const ClinicAssessment = () => {
   const { clinicId: rawClinicId } = useParams<{ clinicId: string }>();
@@ -229,7 +229,7 @@ const ClinicAssessment = () => {
   }, [step, assessmentId, patientName, patientEmail, anamnesisData, questionnaireResults, testResults, redFlagData, clinicId, progressScopeKey, canPersistProgress]);
 
   useEffect(() => {
-    if (step === "thank_you" || step === "redflag_alert" || step === "senior_urgent") {
+    if (step === "thank_you" || step === "redflag_alert") {
       clearAssessmentProgress(progressScopeKey);
       void clearAssessmentProgressRemote(progressScopeKey);
     }
@@ -526,12 +526,7 @@ const ClinicAssessment = () => {
         console.warn("Red flag push (clinic) failed:", err);
       }
     }
-    // 60+: pergunta de segurança própria positiva encerra o link com orientação de urgência.
-    if (isSeniorLink && hasSeniorUrgentFlag(flaggedItems)) {
-      if (id) await updateAssessment(id, { status: "red_flagged" });
-      setStep("senior_urgent");
-      return;
-    }
+    // Quem responde já está com um profissional: nenhum "Sim" encerra o link (as do 60+ mostram a orientação de urgência e seguem).
     setStep("redflag_continue");
   };
 
@@ -1099,6 +1094,7 @@ const ClinicAssessment = () => {
             onFlagged={() => setStep("redflag_continue")}
             onFlaggedWithData={handleRedFlagged}
             onBack={() => setStep(isSeniorLink ? "senior_who" : "patient_info")}
+            linkWording
             extraQuestions={isSeniorLink ? SENIOR_URGENT_KEYS : undefined}
             formatQuestion={seniorSubject ? (text) => personalize(text, language, seniorSubject) : undefined}
             introOverride={seniorSubject ? tri(SENIOR_UI.safetyIntroOther, language).replace("{n}", seniorSubject) : undefined}
@@ -1108,6 +1104,8 @@ const ClinicAssessment = () => {
           <RedFlagContinueScreen
             flaggedItems={redFlagData}
             professionalName={clinic?.name}
+            urgent={hasSeniorUrgentFlag(redFlagData)}
+            formatQuestion={seniorSubject ? (text) => personalize(text, language, seniorSubject) : undefined}
             onContinue={() => { if (isSeniorLink) setStep("senior"); else if (isPreventiveAssessment(anamnesisData) && anamnesisData) void handleAnamnesisComplete(anamnesisData, true); else setStep("anamnesis"); }}
             onEnd={handleRedFlagEnd}
           />
@@ -1130,7 +1128,6 @@ const ClinicAssessment = () => {
             onSubmit={handleSeniorSubmit}
           />
         )}
-        {step === "senior_urgent" && <SeniorUrgentNotice professionalName={clinic?.name} />}
         {step === "redflag_alert" && (
           <RedFlagAlert
             mode="professional"

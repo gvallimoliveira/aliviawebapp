@@ -1506,6 +1506,7 @@ export default function PatientDetailView(props: any) {
                 allAssessments={(patient?.assessments || []).filter((a: any) => new Date(a.created_at).getTime() <= new Date(impressionTarget.created_at).getTime())}
                 isDemo={isDemo}
                 isHistory={isViewingHistory}
+                readOnly={readOnly}
               />
             </div>
 
@@ -1606,7 +1607,7 @@ export default function PatientDetailView(props: any) {
 
 
       {/* 60+: Funcionalidade e quedas vem acima dos blocos de dor, sem substituí-los */}
-      <div id="sec-funcionalidade" className="scroll-mt-24 empty:hidden"><SeniorFunctionPanel assessments={patient.assessments} viewed={isViewingHistory ? viewedAssessment : null} patientSex={patient?.patientRecord?.sex ?? null} clinicId={clinicId} professionalId={professionalId} demo={isDemo} /></div>
+      <div id="sec-funcionalidade" className="scroll-mt-24 empty:hidden"><SeniorFunctionPanel assessments={patient.assessments} viewed={isViewingHistory ? viewedAssessment : null} patientSex={patient?.patientRecord?.sex ?? null} clinicId={clinicId} professionalId={professionalId} demo={isDemo} canEdit={!readOnly} /></div>
 
       <div id="sec-evolucao-dor" className="scroll-mt-24">{hiddenCycleCount > 0 && <div className="flex justify-end -mb-2"><Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" onClick={() => setShowAllCycles((v) => !v)}>{showAllCycles ? "Mostrar só este ciclo" : `Incluir outros ciclos (${hiddenCycleCount})`}</Button></div>}<PatientPainEvolution assessments={cycleList} checkins={visibleCheckins} diary={visibleDiary} /></div>
 

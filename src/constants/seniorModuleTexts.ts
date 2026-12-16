@@ -287,17 +287,6 @@ export const UI = {
   },
   noPain: { pt: "Sem dor que incomode", en: "No bothersome pain", es: "Sin dolor que moleste" },
   painIntensity: { pt: "intensidade {v}/10", en: "intensity {v}/10", es: "intensidad {v}/10" },
-  urgentTitle: { pt: "Procure atendimento médico agora", en: "Seek medical care now", es: "Busque atención médica ahora" },
-  urgentBody: {
-    pt: "Pelas respostas, o mais seguro é procurar atendimento médico agora ou ligar 192 (SAMU). Estas perguntas param por aqui.",
-    en: "Based on the answers, the safest step is to seek medical care now or call your local emergency number (192 in Brazil). These questions stop here.",
-    es: "Por las respuestas, lo más seguro es buscar atención médica ahora o llamar al número de emergencias local (192 en Brasil). Estas preguntas terminan aquí.",
-  },
-  urgentNotified: {
-    pt: "{name} foi avisado(a) das suas respostas.",
-    en: "{name} has been told about your answers.",
-    es: "{name} fue avisado(a) de sus respuestas.",
-  },
   saveError: { pt: "Não foi possível enviar. Verifique a conexão e tente de novo.", en: "Could not send. Check the connection and try again.", es: "No se pudo enviar. Revise la conexión e inténtelo de nuevo." },
   infoSteps: {
     pt: "São perguntas sobre equilíbrio, mobilidade e dia a dia. Leva cerca de 3 minutos e pode ser respondido pela própria pessoa ou por um familiar.",
@@ -475,6 +464,8 @@ export const SAFETY_SHORT: Record<string, Tri> = {
   "redflags.cancer": { pt: "histórico de câncer", en: "history of cancer", es: "antecedente de cáncer" },
   "redflags.numbness_progressive": { pt: "dormência ou fraqueza progressiva", en: "progressive numbness or weakness", es: "adormecimiento o debilidad progresiva" },
   "redflags.recent_surgery": { pt: "cirurgia com placa, parafuso ou prótese na região", en: "surgery with plate, screw or prosthesis in the area", es: "cirugía con placa, tornillo o prótesis en la región" },
+  "redflags.cancer_recent": { pt: "câncer em tratamento, nos últimos 5 anos ou sem acompanhamento", en: "cancer under treatment, in the last 5 years or without follow-up", es: "cáncer en tratamiento, en los últimos 5 años o sin seguimiento" },
+  "redflags.surgery_recent": { pt: "cirurgia no último ano ou implante com dor ou complicação recente", en: "surgery in the last year or implant with recent pain or complication", es: "cirugía en el último año o implante con dolor o complicación reciente" },
   "redflags.senior_head_injury": { pt: "queda com batida na cabeça e confusão, sonolência ou vômito", en: "fall with head hit and confusion, drowsiness or vomiting", es: "caída con golpe en la cabeza y confusión, somnolencia o vómito" },
   "redflags.senior_cannot_bear_weight": { pt: "não apoia o peso na perna após queda", en: "cannot bear weight on a leg after a fall", es: "no apoya el peso en la pierna tras una caída" },
   "redflags.senior_stroke_signs": { pt: "fraqueza súbita de um lado, boca torta ou fala enrolada", en: "sudden one-sided weakness, drooping mouth or slurred speech", es: "debilidad súbita de un lado, boca torcida o habla enredada" },
@@ -701,6 +692,24 @@ export function examSignalText(signal: ExamSignal, lang: SeniorLang, environment
 }
 
 // ── Etapa 3: prontuário, laudo, reavaliação e convite no link padrão ──
+export const RECORD_EDIT = {
+  button: { pt: "Editar medidas", en: "Edit measures", es: "Editar medidas" },
+  title: { pt: "Editar medidas 60+", en: "Edit 60+ measures", es: "Editar medidas 60+" },
+  desc: {
+    pt: "Ajuste as medidas da avaliação de {d}. O relato do link e o restante da avaliação não mudam. A preensão manual é lida da dinamometria.",
+    en: "Adjust the measures of the {d} assessment. The link answers and the rest of the assessment do not change. Handgrip is read from the dynamometry table.",
+    es: "Ajuste las medidas de la evaluación del {d}. El relato del enlace y el resto de la evaluación no cambian. La prensión manual se lee de la dinamometría.",
+  },
+  save: { pt: "Salvar medidas", en: "Save measures", es: "Guardar medidas" },
+  cancel: { pt: "Cancelar", en: "Cancel", es: "Cancelar" },
+  saved: { pt: "Medidas atualizadas", en: "Measures updated", es: "Medidas actualizadas" },
+  error: {
+    pt: "Não foi possível salvar as medidas. Nada foi alterado.",
+    en: "The measures could not be saved. Nothing was changed.",
+    es: "No fue posible guardar las medidas. Nada fue modificado.",
+  },
+} satisfies Record<string, Tri>;
+
 export const RECORD = {
   tag: { pt: "60+", en: "60+", es: "60+" },
   tagTitle: {

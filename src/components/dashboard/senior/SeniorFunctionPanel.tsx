@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
-import { Info, PersonStanding } from "lucide-react";
+import { Info, Loader2, Pencil, PersonStanding } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import SeniorExamSection from "@/components/dashboard/senior/SeniorExamSection";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { isPendingSeniorPreAssessment, type SeniorReferenceOverrides } from "@/lib/seniorModule";
+import {
+  ageOnDate, gripFromStrengthRows, isPendingSeniorPreAssessment, readSeniorExam, readSeniorRecord, resolveReferences, seniorWithExam,
+  type SeniorExam, type SeniorReferenceOverrides,
+} from "@/lib/seniorModule";
 import { loadSeniorOverrides } from "@/lib/seniorReferenceData";
 import { recordSex, seniorView } from "@/lib/seniorPresentation";
 import { hasSeniorModule, lastSeniorReport, latestSeniorAssessment, previousSeniorAssessment, recordReferences } from "@/lib/seniorSynthesis";
-import { EXAM, RECORD, tri, type SeniorLang } from "@/constants/seniorModuleTexts";
+import { EXAM, RECORD, RECORD_EDIT, tri, type SeniorLang } from "@/constants/seniorModuleTexts";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -21,6 +27,8 @@ interface Props {
   clinicId?: string | null;
   professionalId?: string | null;
   demo?: boolean;
+  /** Equipe clínica com permissão de escrita: ajusta as medidas direto no prontuário. */
+  canEdit?: boolean;
 }
 
 const fill = (text: string, values: Record<string, string | number>) =>
@@ -31,12 +39,18 @@ const fill = (text: string, values: Record<string, string | number>) =>
  * Altura previsível: 5 medidas e a síntese por domínio; o detalhe abre sob demanda.
  * Só o profissional vê; sinal de atenção com ícone neutro, sem vermelho.
  */
-export default function SeniorFunctionPanel({ assessments, viewed, patientSex, clinicId, professionalId, demo }: Props) {
+export default function SeniorFunctionPanel({ assessments, viewed, patientSex, clinicId, professionalId, demo, canEdit }: Props) {
+  const { toast } = useToast();
   const { language } = useLanguage();
   const lang = (["pt", "en", "es"].includes(language) ? language : "pt") as SeniorLang;
   const [live, setLive] = useState<SeniorReferenceOverrides | null>(null);
   const [refsFailed, setRefsFailed] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [draft, setDraft] = useState<SeniorExam>({});
+  const [saving, setSaving] = useState(false);
+  // A avaliação é atualizada no próprio objeto do prontuário; a versão refaz a leitura do quadro.
+  const [version, setVersion] = useState(0);
 
   const source = useMemo(
     () => (viewed ? (hasSeniorModule(viewed.anamnesis_data) ? viewed : null) : latestSeniorAssessment(assessments)),
@@ -65,13 +79,43 @@ export default function SeniorFunctionPanel({ assessments, viewed, patientSex, c
       priorReport,
       shortDates: true,
     });
-  }, [source, previous, priorReport, live, lang, patientSex]);
+  }, [source, previous, priorReport, live, lang, patientSex, version]);
 
   if (!source || !view) return null;
   const locale = lang === "pt" ? "pt-BR" : lang;
   const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(locale) : "");
   const pending = isPendingSeniorPreAssessment(source);
   const attentionDomains = view.domains.filter((d) => d.hasSignals);
+  const anamnesis = source.anamnesis_data || {};
+  const editable = !!canEdit && !demo && !pending;
+  const editRefs = resolveReferences(live || anamnesis?.senior?.refOverrides || {});
+  const openEdit = () => { setDraft(readSeniorExam(anamnesis)); setEditOpen(true); };
+  const saveEdit = async () => {
+    setSaving(true);
+    try {
+      // Relê a avaliação antes de gravar: outro card pode ter salvo algo nela nesse meio-tempo.
+      const { data: fresh, error: readError } = await supabase.from("assessments").select("anamnesis_data").eq("id", source.id).single();
+      if (readError || !fresh) throw readError || new Error("not found");
+      const current = (fresh.anamnesis_data && typeof fresh.anamnesis_data === "object" ? fresh.anamnesis_data : {}) as Record<string, any>;
+      const next = {
+        ...current,
+        senior: seniorWithExam(current.senior, draft, { refs: editRefs, refsFailed, sex: recordSex(current, patientSex) || null, correction: true }),
+      };
+      const { error } = await supabase.from("assessments")
+        .update({ anamnesis_data: next as any, needs_reimpression: true }).eq("id", source.id).select("id").single();
+      if (error) throw error;
+      source.anamnesis_data = next;
+      source.needs_reimpression = true;
+      setVersion((v) => v + 1);
+      setEditOpen(false);
+      toast({ title: tri(RECORD_EDIT.saved, lang) });
+    } catch (err) {
+      console.error("Senior measures save error:", err);
+      toast({ title: tri(RECORD_EDIT.error, lang), variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <Card data-testid="senior-function-panel">
@@ -83,6 +127,12 @@ export default function SeniorFunctionPanel({ assessments, viewed, patientSex, c
           <span className="text-xs font-normal text-muted-foreground">
             {fill(tri(pending ? RECORD.fromLink : RECORD.fromExam, lang), { d: day(source.created_at) })}
           </span>
+          {editable && (
+            <Button type="button" variant="ghost" size="sm" data-testid="senior-edit-measures" className="ml-auto h-7 gap-1 px-2 text-xs font-normal" onClick={openEdit}>
+              <Pencil className="h-3 w-3" aria-hidden="true" />
+              {tri(RECORD_EDIT.button, lang)}
+            </Button>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -157,6 +207,40 @@ export default function SeniorFunctionPanel({ assessments, viewed, patientSex, c
           </div>
         </DialogContent>
       </Dialog>
+
+      {editable && (
+        <Dialog open={editOpen} onOpenChange={(o) => { if (!saving) setEditOpen(o); }}>
+          <DialogContent data-testid="senior-edit-dialog" className="max-h-[90vh] max-w-2xl overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{tri(RECORD_EDIT.title, lang)}</DialogTitle>
+              <DialogDescription>{fill(tri(RECORD_EDIT.desc, lang), { d: day(source.created_at) })}</DialogDescription>
+            </DialogHeader>
+            {editOpen && (
+              <SeniorExamSection
+                value={draft}
+                onChange={setDraft}
+                answers={(readSeniorRecord(anamnesis.patientSnapshot) || readSeniorRecord(anamnesis))?.answers}
+                refs={editRefs}
+                refsFailed={refsFailed}
+                sex={recordSex(anamnesis, patientSex)}
+                age={ageOnDate(anamnesis.birthDate, new Date(source.created_at || Date.now()))}
+                gripKgf={gripFromStrengthRows(anamnesis.strengthTable)}
+                startOpen
+                disabled={saving}
+                previous={previous ? { anamnesis: previous.anamnesis_data, date: previous.created_at } : null}
+                patientName={source.patient_name || ""}
+              />
+            )}
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" disabled={saving} onClick={() => setEditOpen(false)}>{tri(RECORD_EDIT.cancel, lang)}</Button>
+              <Button type="button" data-testid="senior-edit-save" disabled={saving} onClick={saveEdit} className="gap-1.5">
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                {tri(RECORD_EDIT.save, lang)}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </Card>
   );
 }

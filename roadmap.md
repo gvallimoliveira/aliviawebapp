@@ -756,3 +756,10 @@
 - [x] Finalizar a avaliação manual sem hipótese conclui e classifica como "Avaliação funcional sem hipótese preliminar"; vale para as já salvas; aviso "Incompleta" só sem conteúdo clínico.
 - [ ] Conferir em conta real: finalizar uma avaliação 60+ nova sem hipótese, abrir o laudo em PDF e a tela da avaliação; clínica; inglês e espanhol.
 - [ ] Decidir: avaliação liberada ao paciente mostra a classificação no lugar da hipótese.
+
+## Link sem trava, edição no prontuário e medidas do Carlos (15/12/2026)
+- [x] Medidas do 60+ deixavam de aparecer ao abrir "Editar avaliação" e eram apagadas ao salvar: corrigido; TUG, sentar e levantar e equilíbrio (2 posições) do Carlos recuperados.
+- [x] "Editar medidas" no painel Funcionalidade e quedas e "Editar"/"Escrever" na Impressão Clínica, direto no prontuário.
+- [x] Links do profissional e da clínica: nenhuma pergunta de segurança encerra; câncer e cirurgia mais específicos só nesses links (autoavaliação sem profissional não mudou, por decisão do Guilherme).
+- [ ] Guilherme confirmar os valores recuperados do Carlos e informar as outras posições do equilíbrio, se foram medidas.
+- [ ] Conferir em conta real: editar medidas e impressão no prontuário do Carlos; link padrão e link da clínica com um "Sim"; inglês e espanhol na tela.

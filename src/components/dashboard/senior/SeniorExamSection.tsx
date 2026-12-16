@@ -21,7 +21,8 @@ import {
 
 interface Props {
   value: SeniorExam;
-  onChange: (next: SeniorExam) => void;
+  /** Aceita o valor ou uma função do valor atual: mudanças automáticas nunca gravam por cima de dados carregados depois. */
+  onChange: (next: SeniorExam | ((prev: SeniorExam) => SeniorExam)) => void;
   /** Respostas do link, quando houver: herdam o apoio de marcha e decidem os destaques. */
   answers?: SeniorAnswers;
   refs: SeniorReference[];
@@ -153,14 +154,16 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
   // Rascunho ou relato do link carregados depois da abertura também abrem o bloco; nunca o fecham sozinhos.
   const orthoWanted = orthoStartsOpen(answers, value);
   useEffect(() => { if (orthoWanted) setOrthoOpen(true); }, [orthoWanted]);
-  const set = (patch: Partial<SeniorExam>) => onChange({ ...value, ...patch });
+  const set = (patch: Partial<SeniorExam>) => onChange((prev) => ({ ...(prev || {}), ...patch }));
 
   // O apoio de marcha informado no link entra como dispositivo do TUG, uma vez.
   const inheritedRef = useRef(false);
   useEffect(() => {
     if (inheritedRef.current || !answers.gaitAid || value.tug?.aid) return;
     inheritedRef.current = true;
-    onChange({ ...value, tug: { ...value.tug, aid: answers.gaitAid } });
+    const aid = answers.gaitAid;
+    // Sobre o valor atual: a avaliação salva pode chegar depois desta montagem e não pode ser apagada.
+    onChange((prev) => (prev?.tug?.aid ? prev : { ...(prev || {}), tug: { ...prev?.tug, aid } }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers.gaitAid]);
 

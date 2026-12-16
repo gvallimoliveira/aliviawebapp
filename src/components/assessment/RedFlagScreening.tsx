@@ -4,6 +4,8 @@ import { AlertTriangle, ShieldAlert, ChevronRight, ArrowLeft } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { RED_FLAG_QUESTION_KEYS } from "@/lib/redFlags";
+import { linkSafetyQuestionKeys } from "@/lib/linkSafetyQuestions";
 
 interface RedFlagScreeningProps {
   onPass: (answers?: Record<string, boolean>) => void;
@@ -21,23 +23,18 @@ interface RedFlagScreeningProps {
   extraQuestions?: readonly string[];
   /** Rewrites a question's text (e.g. the assessed person's name when a relative answers). */
   formatQuestion?: (text: string) => string;
+  /** Link do profissional/clínica: câncer e cirurgia perguntados de forma mais específica. */
+  linkWording?: boolean;
 }
 
-const RedFlagScreening = ({ onPass, onFlagged, onFlaggedWithData, onAnswered, onBack, initialAnswers, introOverride, extraQuestions, formatQuestion }: RedFlagScreeningProps) => {
+const RedFlagScreening = ({ onPass, onFlagged, onFlaggedWithData, onAnswered, onBack, initialAnswers, introOverride, extraQuestions, formatQuestion, linkWording }: RedFlagScreeningProps) => {
   const { t, language } = useLanguage();
   const [answers, setAnswers] = useState<Record<string, boolean | null>>(
     () => (initialAnswers ? { ...initialAnswers } : {}),
   );
 
   const questions = [
-    "redflags.trauma",
-    "redflags.weight_loss",
-    "redflags.fever",
-    "redflags.sphincter",
-    "redflags.night_pain",
-    "redflags.cancer",
-    "redflags.numbness_progressive",
-    "redflags.recent_surgery",
+    ...(linkWording ? linkSafetyQuestionKeys() : RED_FLAG_QUESTION_KEYS),
     ...(extraQuestions || []),
   ];
 

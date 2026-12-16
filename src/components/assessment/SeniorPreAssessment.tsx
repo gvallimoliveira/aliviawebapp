@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, ChevronRight, Loader2, PhoneCall, Users } from "lucide-react";
+import { ArrowLeft, ChevronRight, Loader2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/contexts/LanguageContext";
 import PainMap from "./PainMap";
+import RedFlagContinueScreen from "./RedFlagContinueScreen";
 import { getAllRegions } from "./painMapData";
 import {
   ADL_ITEMS, ADL_NONE, SENIOR_SECTIONS, SENIOR_URGENT_KEYS, isThirdParty, respondentComplete, sectionComplete, subjectName, toggleAdl,
@@ -373,24 +374,6 @@ export function SeniorQuestionsStep({ patientName, state, onChange, onBack, onSu
   );
 }
 
-/** Pergunta de segurança própria do 60+ positiva: o link para aqui, com orientação de urgência. */
-export function SeniorUrgentNotice({ professionalName }: { professionalName?: string }) {
-  const { language } = useLanguage();
-  const lang = language as SeniorLang;
-  return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-5 py-6 text-center" role="alert">
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-destructive/10 mx-auto">
-        <PhoneCall className="h-8 w-8 text-destructive" />
-      </div>
-      <h2 className="text-2xl font-bold text-foreground">{tri(UI.urgentTitle, lang)}</h2>
-      <p className="text-base text-foreground max-w-md mx-auto">{tri(UI.urgentBody, lang)}</p>
-      {professionalName && (
-        <p className="text-sm text-muted-foreground max-w-md mx-auto">{fill(tri(UI.urgentNotified, lang), { name: professionalName })}</p>
-      )}
-    </motion.div>
-  );
-}
-
 const ADDON_SECTIONS: SeniorSection[] = SENIOR_SECTIONS.filter((section) => section !== "pain");
 
 /**
@@ -402,7 +385,7 @@ export function SeniorAddOn({ patientName, professionalName, initialSex, initial
   professionalName?: string;
   initialSex?: string;
   initialBirthDate?: string;
-  /** Pergunta de segurança do bloco com "Sim": registra e avisa o profissional. */
+  /** Pergunta de segurança do bloco com "Sim": registra e avisa o profissional; o bloco continua. */
   onUrgent: (yesKeys: string[]) => Promise<void>;
   onSave: (state: SeniorFlowState) => Promise<boolean>;
 }) {
@@ -431,7 +414,20 @@ export function SeniorAddOn({ patientName, professionalName, initialSex, initial
       </Card>
     );
   }
-  if (stage === "urgent") return <SeniorUrgentNotice professionalName={professionalName} />;
+  if (stage === "urgent") {
+    // "Sim" numa pergunta de segurança: fica registrado, o profissional é avisado e o bloco continua.
+    return (
+      <div className="text-left">
+        <RedFlagContinueScreen
+          flaggedItems={safety}
+          professionalName={professionalName}
+          urgent
+          formatQuestion={name ? (text) => personalize(text, lang, name) : undefined}
+          onContinue={() => { setStage("questions"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+        />
+      </div>
+    );
+  }
   if (stage === "done") {
     return (
       <div data-testid="senior-addon-done" role="status" className="space-y-1 rounded-xl border border-border p-4">
