@@ -11,6 +11,8 @@ import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { buildPhysioTechBlock } from "./physiotechContext.ts";
 import { buildMeasurementEvolutionBlock, MEASUREMENT_EVOLUTION_RULE } from "../_shared/measurementEvolution.ts";
 import { WHOLE_DEGREES_RULE, wholeDegrees } from "../_shared/objective-tests.ts";
+import { buildSeniorContext, SENIOR_IMPRESSION_RULE } from "./seniorContext.ts";
+import { strengthFacts } from "../_shared/assessmentFacts.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
 
 const corsHeaders = {
@@ -20,7 +22,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached impressions are regenerated. */
-const PROMPT_VERSION = "ci-v10-certainty-degrees-sex";
+const PROMPT_VERSION = "ci-v11-senior-functional-context";
 
 /** Section titles are fixed here, never written by the model, so reports read the same in every case. */
 const SECTION_TITLES: Record<string, [string, string, string]> = {
@@ -56,9 +58,9 @@ const sideStats = (value: unknown, trials: unknown) => {
   const nums = list.map((t: any) => num(t?.value ?? t)).filter((n): n is number => n != null && n > 0);
   const times = list.map((t: any) => num(t?.timeToPeak)).filter((n): n is number => n != null && n > 0);
   if (nums.length === 0) {
-    const single = num(value);
+    const single = strengthFacts(value, trials).registered;
     return {
-      count: single != null && single > 0 ? 1 : 0,
+      count: null,
       best: single != null && single > 0 ? round1(single) : null,
       mean: single != null && single > 0 ? round1(single) : null,
       cv: null as number | null,
@@ -199,11 +201,12 @@ serve(async (req) => {
     const systemPrompt = `You are a clinical physiotherapy expert. Your task is to produce a DEEP, detailed integrative clinical impression based on assessment data.
 
 Rules:
+${SENIOR_IMPRESSION_RULE}
 ${preventiveReasoningPolicy(anamnesisData)}
 - Write a substantive impression (8-14 lines in total, flowing clinical prose) split into the three parts of the tool: "picture" (chief complaint, onset, pain characteristics and intensity per region, duration, functional questionnaire scores and the preliminary clinical hypothesis), "examination" (the physiotherapist's observations and exam/test findings, interpreted without changing the certainty they wrote) and "measurements" (ROM, dynamometry, dated re-measurements and the trajectory over time, with the actual numbers). Do not repeat the same fact in two parts and do not write the part titles inside the text. A part with no recorded data is an empty string.
 - PATIENT SEX: ${sex === "female" ? "female" : sex === "male" ? "male" : "NOT RECORDED"}. ${sex ? "Use it only for grammatical agreement (e.g. \"Paciente atendida\" / \"Paciente atendido\")." : "Do not state or guess the sex: open with the neutral form (\"Paciente atendido(a)\") once and keep neutral wording afterwards."} Never write alternatives joined by a slash such as "masculino/feminino", "do sexo masculino/feminino" or "male/female".
 - Do not write the acronym D.I.F.I (or DIFI) in the text: describe the finding itself in plain clinical words.${multiAssessment ? "\n- When multiple assessments exist, describe the clinical trajectory over time: whether the patient improved, worsened, or remained stable, referencing specific score changes." : ""}
-- OBJECTIVE TESTS ARE MANDATORY CONTENT when present. If dynamometry (strength) data is provided, you MUST dedicate an explicit part of the overview to it: cite the actual values (mean and best in kgf), the number of trials and reliability (CV% — above 15% means questionable reproducibility), left/right asymmetries and agonist/antagonist ratios within the same side, naming the movements. Interpret asymmetries above 10% as clinically relevant (deficit/inhibition per D.I.F.I) and state which side and which movement is deficient. Never treat these numbers as a footnote and never omit them.
+- OBJECTIVE TESTS ARE MANDATORY CONTENT when present. If dynamometry (strength) data is provided, you MUST dedicate an explicit part of the overview to it: cite the actual values (mean and best in kgf), the number of trials and reliability (CV% — above 15% means questionable reproducibility), left/right asymmetries and agonist/antagonist ratios within the same side, naming the movements. Describe left/right differences numerically; do not diagnose inhibition or clinical relevance from a percentage alone. Never treat these numbers as a footnote and never omit them.
 - If range of motion (ROM) data is provided, likewise discuss it explicitly: which joints/movements are restricted, side comparison, and how the restriction relates to the hypothesis and to the strength findings.
 - Explicitly CORRELATE the objective findings (strength, ROM) with the symptoms, the functional scores and the preliminary clinical hypothesis — do not list data without interpreting it.
 - The physiotherapist's own observations and exam/test findings are PRIMARY expert sources: integrate them explicitly (including negative findings) and let them guide the reasoning. Also integrate complementary questionnaires (e.g. SRS-22r) with their scores. Do not use session evolution notes.
@@ -219,6 +222,8 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}${WHOLE_DEGREES_RULE
 
     // Build user prompt with only populated fields to reduce token spend.
     const lines: string[] = [preventiveReasoningContext(anamnesisData), "Current assessment data:"];
+    const seniorBlock = buildSeniorContext(anamnesisData);
+    if (seniorBlock) lines.push(seniorBlock);
     const push = (label: string, value: unknown) => {
       if (value === null || value === undefined) return;
       if (typeof value === "string" && !value.trim()) return;
@@ -272,7 +277,7 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}${WHOLE_DEGREES_RULE
           `- **RANGE OF MOTION (ROM) — MUST BE DISCUSSED EXPLICITLY:**\n${rom
             .map((r: any) => {
               const asym = asymmetryPct(num(r.leftValue), num(r.rightValue));
-              return `    • ${r.joint || "?"}: L ${wholeDegrees(r.leftValue)} | R ${wholeDegrees(r.rightValue)}${asym != null ? ` | L/R difference ${asym}%${asym > 10 ? " (RELEVANT, >10%)" : ""}` : ""}${r.notes ? ` | notes: ${r.notes}` : ""}`;
+              return `    • ${r.joint || "?"}: L ${wholeDegrees(r.leftValue)} | R ${wholeDegrees(r.rightValue)}${asym != null ? ` | L/R difference ${asym}%` : ""}${r.notes ? ` | notes: ${r.notes}` : ""}`;
             })
             .join("\n")}`,
         );
@@ -289,19 +294,19 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}${WHOLE_DEGREES_RULE
         const fmt = (s: ReturnType<typeof sideStats>) =>
           s.mean == null
             ? "—"
-            : `mean ${s.mean} kgf, best ${s.best} kgf, ${s.count} trial(s)${s.cv != null ? `, CV ${s.cv}%` : ""}${s.meanTimeToPeak != null ? `, mean time to peak ${s.meanTimeToPeak}s` : ""}${s.trials.length ? ` [trials: ${s.trials.join(", ")}]` : ""}`;
-        return `    • ${r.movement || "?"}\n        - Left: ${fmt(L)}\n        - Right: ${fmt(R)}\n        - L/R asymmetry (by mean): ${asym != null ? `${asym}%${asym > 10 ? " → ABOVE 10%, clinically relevant deficit on the weaker side" : " → within 10%, symmetric"}` : "not computable"}`;
+            : `${s.count == null ? `registered value ${s.best} kgf; individual trials and mean not documented` : `mean ${s.mean} kgf, best ${s.best} kgf, ${s.count} trial(s)`}${s.cv != null ? `, CV ${s.cv}%` : ""}${s.meanTimeToPeak != null ? `, mean time to peak ${s.meanTimeToPeak}s` : ""}${s.trials.length ? ` [trials: ${s.trials.join(", ")}]` : ""}`;
+        return `    • ${r.movement || "?"}\n        - Left: ${fmt(L)}\n        - Right: ${fmt(R)}\n        - L/R asymmetry (by mean): ${asym != null ? `${asym}%` : "not computable"}`;
       });
       lines.push(
-        `- **DYNAMOMETRY (objective muscle strength, kgf) — CENTRAL OBJECTIVE DATA, MUST BE DISCUSSED IN DETAIL WITH THE ACTUAL NUMBERS. Threshold: asymmetry ≤10% = acceptable, >10% = relevant deficit/inhibition (D.I.F.I). CV >15% = poor reproducibility of the trials:**\n${rowLines.join("\n")}`,
+        `- **DYNAMOMETRY (objective muscle strength, kgf) — CENTRAL OBJECTIVE DATA, MUST BE DISCUSSED IN DETAIL WITH THE ACTUAL NUMBERS. Asymmetry is descriptive only, not a stand-alone clinical criterion. CV >15% = poor reproducibility of the trials:**\n${rowLines.join("\n")}`,
       );
       const pairs = agonistAntagonist(strength);
       if (pairs.length > 0) {
         lines.push(
-          `- **AGONIST/ANTAGONIST BALANCE within the SAME side (same >10% threshold) — discuss explicitly:**\n${pairs
+          `- **AGONIST/ANTAGONIST BALANCE within the SAME side — describe without an unsupported universal threshold:**\n${pairs
             .map(
               (p) =>
-                `    • ${p.title}: LEFT ${p.aLabel} ${p.left.a ?? "—"} kgf vs ${p.bLabel} ${p.left.b ?? "—"} kgf${p.left.asym != null ? ` → ${p.left.asym}%${p.left.asym > 10 ? " (IMBALANCE)" : ""}` : ""} | RIGHT ${p.aLabel} ${p.right.a ?? "—"} kgf vs ${p.bLabel} ${p.right.b ?? "—"} kgf${p.right.asym != null ? ` → ${p.right.asym}%${p.right.asym > 10 ? " (IMBALANCE)" : ""}` : ""}`,
+                `    • ${p.title}: LEFT ${p.aLabel} ${p.left.a ?? "—"} kgf vs ${p.bLabel} ${p.left.b ?? "—"} kgf${p.left.asym != null ? ` → ${p.left.asym}%` : ""} | RIGHT ${p.aLabel} ${p.right.a ?? "—"} kgf vs ${p.bLabel} ${p.right.b ?? "—"} kgf${p.right.asym != null ? ` → ${p.right.asym}%` : ""}`,
             )
             .join("\n")}`,
         );
@@ -314,7 +319,11 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}${WHOLE_DEGREES_RULE
 
     // Session evolution notes are intentionally excluded from the impression.
     void sessionNotes;
-    lines.push(...buildProfessionalContext(anamnesisData));
+    const professionalData = { ...anamnesisData };
+    if (strength.some(r => /preens|handgrip|prensi[oó]n/i.test(r.movement || ""))) {
+      professionalData.functionalTests = String(professionalData.functionalTests || "").split("\n").filter(line => !/^\s*preens[aã]o.*\d.*\/.*\d/i.test(line)).join("\n");
+    }
+    lines.push(...buildProfessionalContext(professionalData));
     const physiotechBlock = buildPhysioTechBlock(physiotechReports);
     if (physiotechBlock) lines.push(physiotechBlock);
 
@@ -439,6 +448,12 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}${WHOLE_DEGREES_RULE
           therapeuticObjectives: [],
         };
       }
+    }
+
+    if (isPt || isEs) {
+      const comma = (s: string) => s.replace(/(\d)\.(\d)/g, "$1,$2");
+      clinicalImpression.overview = comma(clinicalImpression.overview);
+      if (clinicalImpression.sections) clinicalImpression.sections = clinicalImpression.sections.map(s => ({ ...s, texto: comma(s.texto) }));
     }
 
     if (admin && clinicalImpression.overview && clinicalImpression.therapeuticObjectives.length === 2) {

@@ -1,0 +1,1 @@
+export { factNumber, strengthFacts, gripFacts, bestGrip, balanceReading, medicationList, assessmentAge } from "../../supabase/functions/_shared/assessmentFacts";

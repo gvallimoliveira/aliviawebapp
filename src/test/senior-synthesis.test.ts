@@ -45,7 +45,7 @@ describe("síntese por domínio (60+)", () => {
     expect(rows.senses).toBe("clear");
     expect(rows.nutrition).toBe("clear");
     expect(rows.environment).toBe("attention");
-    expect(rows.frailty).toBe("clear");
+    expect(rows.frailty).toBe("unassessed");
   });
 
   it("domínio sem nenhum dado sai como não avaliado, nunca como sem sinais", () => {
@@ -59,7 +59,7 @@ describe("síntese por domínio (60+)", () => {
   it("só o relato do link (pendente) não marca fragilidade como vista", () => {
     const rows = Object.fromEntries(domainSynthesis(record(link)).map((r) => [r.domain, r.status]));
     expect(rows.frailty).toBe("unassessed");
-    expect(rows.environment).toBe("clear");
+    expect(rows.environment).toBe("unassessed");
   });
 });
 
@@ -69,7 +69,7 @@ describe("medidas e antes e depois (60+)", () => {
     const m = Object.fromEntries(seniorMeasures(an, { sex: "female" }).map((x) => [x.id, x]));
     expect(m.tug).toMatchObject({ value: 14.2, attention: true, reference: 12 });
     expect(m.sts5).toMatchObject({ value: 17.8, attention: true });
-    expect(m.balance).toMatchObject({ value: 24, stage: "tandem", attention: true });
+    expect(m.balance).toMatchObject({ value: 4, stage: "tandem", attention: true });
     expect(m.grip).toMatchObject({ value: 15.5, attention: true, reference: 16 });
     expect(m.sarcf).toMatchObject({ value: 6, attention: true });
   });
@@ -90,7 +90,7 @@ describe("medidas e antes e depois (60+)", () => {
     const rows = Object.fromEntries(seniorComparison(before, after).map((r) => [r.id, r]));
     expect(rows.tug).toMatchObject({ before: 14.2, after: 11.5, delta: -2.7, trend: "better" });
     expect(rows.sts5).toMatchObject({ trend: "worse" });
-    expect(rows.balance).toMatchObject({ before: 24, after: 33, trend: "better" });
+    expect(rows.balance).toMatchObject({ before: 4, after: 10, trend: "better" });
     expect(rows.grip).toMatchObject({ delta: 0, trend: "same" });
     expect(rows.sarcf).toMatchObject({ before: 6, after: 3, trend: "better" });
   });
@@ -241,7 +241,7 @@ describe("reavaliação: último relato do link nos domínios sem dado (60+)", (
     expect(rows.nutrition.status).toBe("reported");
     expect(rows.nutrition.reported).toEqual([]);
     // Fragilidade só existe em consulta: registrada hoje, sem relato a herdar.
-    expect(rows.frailty.status).toBe("clear");
+    expect(rows.frailty.status).toBe("unassessed");
     expect(rows.frailty.reportedAt).toBeUndefined();
   });
   it("teste dentro da referência hoje não apaga a queda relatada no link", () => {

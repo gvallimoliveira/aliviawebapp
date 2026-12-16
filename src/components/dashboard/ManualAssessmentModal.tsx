@@ -91,6 +91,8 @@ import { classifyMechanism, toStoredMechanism, parseStoredMechanism, getSubtypeL
 import { computePainExtent, suggestDistribution } from "@/lib/painExtent";
 import { aggregatePainScore, generalScoreOnLoad, syncSingleRegionScore } from "@/lib/regionPainScores";
 import PainScaleInput from "@/components/dashboard/PainScaleInput";
+import ProfessionalPlanFields from "@/components/dashboard/ProfessionalPlanFields";
+import { readProfessionalPlan, hasProfessionalPlan, type ProfessionalPlan } from "@/lib/professionalPlan";
 import SpineBiomechanicsSection from "@/components/assessment/SpineBiomechanicsSection";
 import { emptySpineData, spinePayload, spineRegionsFrom, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
 import {
@@ -389,6 +391,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   const [strengthTable, setStrengthTable] = useState<StrengthRow[]>(createInitialStrengthRows(1));
   // Módulo 60+: Parte B (avaliação presencial), guardada ao lado das respostas do link.
   const [seniorExam, setSeniorExam] = useState<SeniorExam>({});
+  const [professionalPlan, setProfessionalPlan] = useState<ProfessionalPlan>({ goals: [] });
   const [seniorOverrides, setSeniorOverrides] = useState<SeniorReferenceOverrides>({});
   const [seniorRefsFailed, setSeniorRefsFailed] = useState(false);
   const seniorSource = editAssessment?.anamnesis_data || null;
@@ -764,12 +767,13 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     painScore, painType, painTypes, painRegions, painScoresPerRegion, painTypesPerRegion, painRegionRefinements,
     redFlagsChecked, additionalClinicalNotes, mechanismAnswers, questionnaireResults, deferQuestionnaires,
     functionalTests, romTable, strengthTable, clinicalImpression, diagnosisText, treatmentText,
-    aiClinicalImpression, spineBiomechanics, seniorExam,
+    aiClinicalImpression, spineBiomechanics, seniorExam, professionalPlan,
   };
   // Rascunho só existe quando há conteúdo real digitado/selecionado.
   // Campos no estado inicial (step, dor sem nota, tabelas vazias) NÃO contam —
   // evita o banner "rascunho na nuvem" para avaliações nunca preenchidas.
   const isDraftEmpty = (s: typeof draftState): boolean => {
+    if (hasProfessionalPlan(s.professionalPlan)) return false;
     if (isPreventiveAssessment(s.purpose)) return false;
     const texts = [
       s.chiefComplaint, s.additionalComplaint, s.history, s.duration, s.onset,
@@ -877,6 +881,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setSpineBiomechanics((p as any).spineBiomechanics?.star ? (p as any).spineBiomechanics : emptySpineData());
     setStrengthTable(Array.isArray(p.strengthTable) && p.strengthTable.length > 0 ? p.strengthTable : createInitialStrengthRows(1));
     setSeniorExam((p as any).seniorExam && typeof (p as any).seniorExam === "object" ? (p as any).seniorExam : {});
+    setProfessionalPlan(readProfessionalPlan((p as any).professionalPlan));
     setClinicalImpression(p.clinicalImpression ?? "");
     setDiagnosisText(p.diagnosisText ?? "");
     setTreatmentText(p.treatmentText ?? "");
@@ -975,6 +980,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setSpineBiomechanics(an.spineBiomechanics?.star ? an.spineBiomechanics : emptySpineData());
     setStrengthTable(Array.isArray(an.strengthTable) && an.strengthTable.length > 0 ? an.strengthTable : createInitialStrengthRows(1));
     setSeniorExam(readSeniorExam(an));
+    setProfessionalPlan(readProfessionalPlan(an.professionalPlan));
     // Saved without hypothesis: the classification is not a hypothesis to edit; the field reopens empty.
     const dx = isFunctionalOnlyDiagnosis(a.diagnosis) ? { clinicalImpression: a.diagnosis.clinicalImpression } : (a.diagnosis || {});
     setAiDiagnosis(dx && (dx.hypothesis || dx.summary) ? dx : null);
@@ -1060,6 +1066,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setRedFlagsChecked(Array.isArray(a.red_flags?.detected) ? a.red_flags.detected : []);
     setAdditionalClinicalNotes(an.additionalClinicalNotes || "");
     // Passo D2 — triagem de mecanismo pré-preenchida pela leitura do arquivo externo.
+    setProfessionalPlan(readProfessionalPlan(an.professionalPlan));
     setMechanismAnswers(
       (an as any).mechanismAnswers
         ? sanitizeMechanismAnswers((an as any).mechanismAnswers)
@@ -1336,6 +1343,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     romTable: sanitizeRomRows(romTable), // Joint mobility / ROM table
     spineBiomechanics: spinePayload(spineBiomechanics), // Maigne + Fryette (optional)
     strengthTable: sanitizeStrengthRows(strengthTable), // Dynamometry / muscle strength
+    professionalPlan: hasProfessionalPlan(professionalPlan) ? readProfessionalPlan(professionalPlan) : null,
     // Módulo 60+: a Parte B entra ao lado das respostas do link, que nunca são reescritas.
     ...(examHasContent(seniorExam) || editAssessment?.anamnesis_data?.senior
       ? {
@@ -1970,6 +1978,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setPainRegions([]); setPainScoresPerRegion({}); setPainTypesPerRegion({});
     setRedFlagsChecked([]); setAdditionalClinicalNotes("");
     setSeniorExam({});
+    setProfessionalPlan({ goals: [] });
     setMechanismAnswers(createEmptyMechanismAnswers());
     setQuestionnaireResults([]); setDeferQuestionnaires(false);
     setPendingShareUrl(null); setPendingShareOpen(false); setPendingCount(null);
@@ -3260,6 +3269,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
             {/* STEP 9: DIAGNÓSTICO */}
             {step === 9 && (
               <div className="space-y-3">
+                <ProfessionalPlanFields value={professionalPlan} onChange={setProfessionalPlan} language={language} />
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <Label className="text-xs">{isPt ? "Impressão clínica" : "Clinical impression"}</Label>

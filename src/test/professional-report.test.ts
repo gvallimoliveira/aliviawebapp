@@ -106,10 +106,10 @@ describe("laudo profissional: emissor, rodapé e termo", () => {
     expect(reportFooterLabel({ clinicName: "Clínica X", responsibleProfessional: paula }, "pt")).toBe("Clínica X · Paula Mendes (CREFITO 00000-F) · Aliv.iA");
   });
 
-  it("o termo só afirma revisão quando o profissional definiu a hipótese", () => {
-    expect(professionalReportTerm(true, "pt")).toContain("revisadas pelo fisioterapeuta responsável");
-    expect(professionalReportTerm(false, "pt")).toContain("a serem validadas");
-    expect(professionalReportTerm(false, "pt")).not.toContain("revisadas");
+  it("o termo atribui a revisão e a decisão ao fisioterapeuta, sem alegar hipótese da IA", () => {
+    expect(professionalReportTerm(true, "pt")).toContain("revisado pelo fisioterapeuta responsável");
+    expect(professionalReportTerm(false, "pt")).toContain("Texto organizado com apoio da Aliv.iA");
+    expect(professionalReportTerm(false, "pt")).not.toContain("Hipóteses clínicas e sugestões");
   });
 
   it("autoavaliação pura mantém o modelo próprio", () => {

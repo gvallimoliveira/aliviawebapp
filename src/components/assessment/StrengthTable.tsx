@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { anchorScroll } from "@/hooks/useScrollAnchor";
+import { strengthFacts } from "@/lib/assessmentFacts";
 
 
 /** One individual measurement (trial) of a movement on one side. */
@@ -90,8 +91,9 @@ export const computeSideStats = (
       meanTimeToPeak: null,
     };
   }
+  const facts = strengthFacts(value, trials);
   const mean = nums.reduce((a, b) => a + b, 0) / nums.length;
-  const best = Math.max(...nums);
+  const best = facts.best!;
   let cv: number | null = null;
   if (nums.length > 1 && mean > 0) {
     const variance = nums.reduce((a, b) => a + (b - mean) ** 2, 0) / (nums.length - 1);

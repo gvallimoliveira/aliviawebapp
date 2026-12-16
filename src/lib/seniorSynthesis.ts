@@ -9,6 +9,7 @@ import {
   type BalanceStage, type ExamSignal, type NotDoneReason, type SeniorAnswers, type SeniorDomain, type SeniorExam,
   type SeniorReference, type SeniorReferenceOverrides, type SeniorSignal,
 } from "@/lib/seniorModule";
+import { balanceReading } from "@/lib/assessmentFacts";
 
 export const SENIOR_DOMAINS: SeniorDomain[] = [
   "falls", "muscle", "meds", "autonomy", "senses", "nutrition", "environment", "frailty", "mood",
@@ -84,12 +85,15 @@ export function seniorMeasures(anamnesis: any, ctx: SeniorContext = {}): SeniorM
   const { answers, exam, grip, signals, refs } = sourceOf(anamnesis, ctx);
   const has = (id: ExamSignal["id"]) => signals.some((s) => s.id === id);
   const sarcf = seniorScores(answers, refs).sarcf;
-  const balance = balanceTotal(exam.balance);
+  const balanceState = balanceReading(exam.balance, referenceValue(refs, "tandem_s"));
+  const failingStage = BALANCE_STAGES.slice(0, 3).find(s => typeof exam.balance?.[s] === "number" && exam.balance[s]! < referenceValue(refs, "tandem_s"));
+  const balanceStage = failingStage || (typeof exam.balance?.tandem === "number" ? "tandem" : undefined);
+  const balanceValue = balanceStage ? exam.balance?.[balanceStage] ?? null : null;
   const gripRef = ctx.sex ? referenceValue(refs, ctx.sex === "male" ? "grip_male_kgf" : "grip_female_kgf") : null;
   return [
     { id: "tug", value: exam.tug?.seconds ?? null, notDone: exam.tug?.notDone, attention: has("tug"), reference: referenceValue(refs, "tug_s") },
     { id: "sts5", value: exam.sts5?.seconds ?? null, notDone: exam.sts5?.notDone, attention: has("sts5") || has("sts5_arms"), reference: referenceValue(refs, "sts5_s") },
-    { id: "balance", value: balance.total, stage: balance.stage, notDone: exam.balance?.notDone, attention: has("balance"), reference: referenceValue(refs, "tandem_s") },
+    { id: "balance", value: balanceValue, stage: balanceStage, notDone: exam.balance?.notDone, attention: balanceState === "attention", reference: balanceValue != null ? referenceValue(refs, "tandem_s") : null },
     { id: "grip", value: grip, attention: has("grip"), reference: gripRef },
     { id: "sarcf", value: sarcf.total, attention: sarcf.attention, reference: referenceValue(refs, "sarcf_min") },
   ];
@@ -135,7 +139,6 @@ const reportAnswered = (a: SeniorAnswers): Partial<Record<SeniorDomain, boolean>
 export function domainSynthesis(anamnesis: any, ctx: SeniorContext = {}): DomainRow[] {
   const { answers: a, exam: e, grip, signals, refs } = sourceOf(anamnesis, ctx);
   const link = linkSignals(a, refs).filter((s) => !(s.id === "sarcf" && signals.some((x) => x.id === "sarcf")));
-  const examDone = examHasContent(e);
   const assessed: Record<SeniorDomain, boolean> = {
     falls: answered(a.falls12m, a.unsteady, a.fearOfFalling, a.dizzyOnStanding, e.tug?.seconds, balanceTotal(e.balance).total),
     muscle: answered(a.sarcfStrength, a.sarcfAssist, a.sarcfRise, a.sarcfClimb, e.sts5?.seconds, grip, e.calf?.cm) || !!e.sts5?.usedArms,
@@ -144,8 +147,8 @@ export function domainSynthesis(anamnesis: any, ctx: SeniorContext = {}): Domain
     senses: answered(a.vision, a.hearing),
     nutrition: answered(a.weightLoss, a.appetite),
     // Listas de marcar (barreiras, vulnerabilidades) só contam como vistas quando a consulta foi registrada.
-    environment: answered(a.livesAlone) || examDone,
-    frailty: examDone || a.weightLoss === "yes",
+    environment: answered(e.environment) || a.livesAlone === "yes",
+    frailty: answered(e.vulnerabilities) || a.weightLoss === "yes",
     mood: answered(e.gds15, e.cognitive?.score),
   };
   const prior = ctx.priorReport;
@@ -180,7 +183,7 @@ export function seniorComparison(before: any, after: any, ctx: SeniorContext = {
   return SENIOR_MEASURES.map((id, i) => {
     const prev = b[i].value;
     const curr = a[i].value;
-    if (prev == null || curr == null) return { id, before: prev, after: curr, delta: null, trend: null };
+    if (prev == null || curr == null || id === "balance" && b[i].stage !== a[i].stage) return { id, before: prev, after: curr, delta: null, trend: null };
     const delta = Math.round((curr - prev) * 10) / 10;
     const trend: Trend = delta === 0 ? "same" : (delta < 0) === LOWER_IS_BETTER[id] ? "better" : "worse";
     return { id, before: prev, after: curr, delta, trend };

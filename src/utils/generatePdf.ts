@@ -1,3 +1,4 @@
+import { strengthFacts } from "@/lib/assessmentFacts";
 import { hasSeniorModule, type SeniorReport } from "@/lib/seniorSynthesis";
 import { seniorReportSection, type SeniorEvolutionSection } from "@/lib/seniorPresentation";
 import { getAllRegions } from "@/components/assessment/painMapData";
@@ -1423,7 +1424,7 @@ export function renderSpineBiomechanicsSection(doc: jsPDF, y: number, data: Spin
  */
 /** Tabela simples de 4 colunas dentro da largura útil, com cabeçalho repetido na quebra de página. */
 function renderFourColumnTable(doc: jsPDF, y: number, columns: string[], rows: string[][], widths: number[], boldRow?: (index: number) => boolean): number {
-  const rowH = 6.2;
+  const minRowH = 6.2;
   const headerH = 7;
   const xs = widths.reduce<number[]>((acc, w, i) => [...acc, i === 0 ? SECTION_X : acc[i - 1] + widths[i - 1]], []);
   const drawHeader = (yy: number) => {
@@ -1434,14 +1435,20 @@ function renderFourColumnTable(doc: jsPDF, y: number, columns: string[], rows: s
     columns.forEach((c, i) => doc.text(truncateToWidth(doc, c, widths[i] - 2), xs[i], yy + 4.7));
     return yy + headerH;
   };
-  y = drawHeader(checkPage(doc, y, headerH + rowH * 2));
+  y = drawHeader(checkPage(doc, y, headerH + minRowH * 2));
   rows.forEach((row, index) => {
+    doc.setFontSize(8.5);
+    const cells = row.map((cell, i) => {
+      doc.setFont("Inter", i === 0 || (i === 1 && boldRow?.(index)) ? "bold" : "normal");
+      return doc.splitTextToSize(cell, widths[i] - 3) as string[];
+    });
+    const rowH = Math.max(minRowH, Math.max(...cells.map(c => c.length)) * 3.5 + 2.5);
     if (y + rowH > PAGE_BOTTOM) { doc.addPage(); y = drawHeader(MARGIN); }
     doc.setFontSize(8.5);
     doc.setTextColor(...COLORS.foreground);
-    row.forEach((cell, i) => {
+    cells.forEach((cell, i) => {
       doc.setFont("Inter", i === 0 || (i === 1 && boldRow?.(index)) ? "bold" : "normal");
-      doc.text(truncateToWidth(doc, cell, widths[i] - 2), xs[i], y + 4.3);
+      doc.text(cell, xs[i], y + 4.3);
     });
     doc.setDrawColor(...COLORS.border);
     doc.setLineWidth(0.2);
@@ -1452,22 +1459,23 @@ function renderFourColumnTable(doc: jsPDF, y: number, columns: string[], rows: s
 }
 
 /** Módulo 60+: medidas da consulta e síntese por domínio, as mesmas do painel do prontuário. */
-function renderSeniorSection(doc: jsPDF, y: number, anamnesis: unknown, language: string, patientSex?: unknown, priorReport?: SeniorReport | null): number {
+function renderSeniorSection(doc: jsPDF, y: number, anamnesis: unknown, language: string, patientSex?: unknown, priorReport?: SeniorReport | null, part?: "measures" | "domains"): number {
   if (!hasSeniorModule(anamnesis)) return y;
   const lang = language === "pt" ? "pt" : language === "es" ? "es" : "en";
   const section = seniorReportSection(anamnesis, lang, patientSex, priorReport);
-  y = renderSectionTitle(doc, y, section.title, COLORS.primary);
-  if (section.linkLine) {
+  if (part !== "domains") y = renderSectionTitle(doc, y, section.title, COLORS.primary);
+  if (part !== "domains" && section.linkLine) {
     doc.setFont("Inter", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(...COLORS.muted);
     doc.text(truncateToWidth(doc, section.linkLine, SECTION_TEXT_W), SECTION_X, y + 1);
     y += 5;
   }
-  if (section.rows.length) {
+  if (part !== "domains" && section.rows.length) {
     const w = [SECTION_TEXT_W * 0.32, SECTION_TEXT_W * 0.24, SECTION_TEXT_W * 0.2, SECTION_TEXT_W * 0.24];
     y = renderFourColumnTable(doc, y, section.columns, section.rows.map((r) => [r.label, r.value, r.reference, r.reading]), w, (i) => section.rows[i].attention);
   }
+  if (part === "measures") return y;
   y = checkPage(doc, y, 12);
   doc.setFont("Inter", "bold");
   doc.setFontSize(9.5);
@@ -1880,10 +1888,11 @@ function renderStrengthTableSection(
         mean: isFinite(single) && single > 0 ? single : null,
       };
     }
-    const mean = Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) / 10;
-    const best = Math.round(Math.max(...nums) * 10) / 10;
+    const facts = strengthFacts(value, trials);
+    const mean = facts.mean!;
+    const best = facts.best!;
     const bestLbl = language === "es" ? "mejor" : isPt ? "melhor" : "best";
-    return { display: String(mean), detail: `${bestLbl} ${best} · n=${nums.length}${peakTxt}`, mean };
+    return { display: String(mean), detail: `${bestLbl} ${best} · n=${nums.length} · ${nums.join(" / ")}${peakTxt}`, mean };
   };
 
   const cleaned = rows
@@ -1946,10 +1955,10 @@ function renderStrengthTableSection(
     doc.setTextColor(...COLORS.muted);
     doc.text(
       language === "es"
-        ? "Valor mostrado = media de las medidas del lado."
+        ? "Con medidas registradas: media, mejor valor y n. Sin medidas individuales: valor registrado."
         : isPt
-          ? "Valor exibido = média das medidas do lado."
-          : "Displayed value = mean of the side's trials.",
+          ? "Com tentativas registradas: média, melhor valor e n. Sem tentativas individuais: valor registrado."
+          : "Recorded trials: mean, best and n. Without individual trials: registered value.",
       SECTION_X,
       y + 3.2,
     );

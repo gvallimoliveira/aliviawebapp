@@ -42,3 +42,5 @@
 - Agent HEP training environment (home | gym | hybrid, default decided) lives only in `agent-generate-hep/environment.ts`: the professional's choice wins, then the model's reading of the conversation, then the assessment's `hasGymAccess`, then home; home/hybrid drop gym-only catalog rows (name-based, the library has no equipment column) before the prompt and again after the answer, and the request value is part of the cache key, so a program is never unexecutable where the patient trains.
 
 - `form-template-insights` answers before any model call unless the caller's own row has `ai_enabled` true; it reads under the caller's RLS, drops sections flagged `aiExclude` and the patient's name, uses a zero-retention endpoint with no cache, logs token counts only and writes only `ai_suggestions`, so a private form's content is never reused for another user.
+
+- Clinical impression receives bounded 60+ facts through generate-clinical-impression/seniorContext.ts, using shared references, SARC-F and dynamometry facts; missing tests remain unknown, and no functional screen diagnoses sarcopenia, chooses STEPS or edits a saved impression automatically.

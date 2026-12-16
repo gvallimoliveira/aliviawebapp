@@ -1,5 +1,14 @@
 # Roadmap
 
+## Revisão do laudo 60+ (16/12/2026)
+- [x] Equilíbrio por posição, preensão por mão e tentativas, domínios vazios ocultos, PA ortostática, lista de medicamentos e idade.
+- [x] Página 1 com síntese funcional e indicadores 60+; plano opcional do profissional; termo e fechamento compacto. Amostra fictícia em 3 páginas.
+- [x] Impressão: bloco 60+ compartilhando referências, SARC-F e preensão; sem inferir tentativas, diagnóstico de sarcopenia ou gravidade de testes sem protocolo. Verificado por testes do contexto, sem nova chamada de IA nem regravação do Carlos.
+- [x] 127 testes relacionados passaram; laudos fictícios pt/en/es gerados no navegador, conteúdo e páginas conferidos; plano em 1280 e 440 px; ajuda atualizada.
+- [x] Conferência de origem com Guilherme: esquerda 17,0 kgf; direita 16,6 e 19,4 kgf (média 18,0, melhor 19,4); flexibilidade por ângulo poplíteo. Confirmações usadas na análise, sem regravar automaticamente o Carlos.
+- [x] Suíte completa: 2086 testes passaram; 2 falhas antigas do Studio (texto avaliação/autoavaliação), sem relação com o laudo; 12 testes de integração pulados.
+- [ ] Aguardar OK para publicação e implantação da função de impressão (uma instância atende o site publicado; não implantar antes). Geração real de IA e salvamento real do plano ainda não exercitados; textos antigos precisam edição ou geração explícita, nunca automática.
+
 ## 60+: pressão no início da avaliação manual (15/12/2026)
 - [x] Sinais vitais em repouso e PA deitado e em pé na etapa Anamnese; testes de mobilidade seguem na etapa Testes funcionais, com uma linha do que foi anotado no início; ajuda pt/en/es e da clínica.
 - [x] 4 testes novos (regra de abertura e as duas partes na tela); prévia em 1280 e 440 px na Clínica GV Fisio com idade simulada, sem gravações.

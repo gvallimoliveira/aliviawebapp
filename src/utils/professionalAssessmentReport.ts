@@ -8,6 +8,10 @@ import type jsPDF from "jspdf";
 import { applyPdfBranding, applyPdfInk } from "@/lib/pdfBranding";
 import { isPreventiveAssessment } from "@/lib/assessmentPurpose";
 import { hasSeniorModule } from "@/lib/seniorSynthesis";
+import { seniorFrontPage } from "@/lib/seniorPresentation";
+import { assessmentAge, gripFacts } from "@/lib/assessmentFacts";
+import { hasProfessionalPlan, readProfessionalPlan } from "@/lib/professionalPlan";
+import { stepsStepDef } from "@/lib/stepsPhase";
 import { preventionGoalLabels } from "@/components/assessment/AssessmentPurposeFields";
 import { assessmentFollowUp, readStrengthRow } from "@/lib/measurementEvolution";
 import { STRENGTH_KIND } from "@/components/dashboard/patient-evolution/measurementKinds";
@@ -47,15 +51,9 @@ export function reportFooterLabel(o: Pick<PdfOptions, "clinicName" | "responsibl
 
 /** Closing term of the supervised report; "reviewed" is stated only when the professional set the hypothesis. */
 export function professionalReportTerm(reviewed: boolean, lang: string): string {
-  if (lang === "pt") return reviewed
-    ? "Hipóteses clínicas e sugestões elaboradas com apoio de inteligência artificial e revisadas pelo fisioterapeuta responsável. A decisão clínica é do profissional."
-    : "Hipóteses clínicas e sugestões elaboradas com apoio de inteligência artificial, a serem validadas pelo fisioterapeuta responsável. A decisão clínica é do profissional.";
-  if (lang === "es") return reviewed
-    ? "Hipótesis clínicas y sugerencias elaboradas con apoyo de inteligencia artificial y revisadas por el fisioterapeuta responsable. La decisión clínica es del profesional."
-    : "Hipótesis clínicas y sugerencias elaboradas con apoyo de inteligencia artificial, a validar por el fisioterapeuta responsable. La decisión clínica es del profesional.";
-  return reviewed
-    ? "Clinical hypotheses and suggestions prepared with the support of artificial intelligence and reviewed by the responsible physiotherapist. The clinical decision is the professional's."
-    : "Clinical hypotheses and suggestions prepared with the support of artificial intelligence, to be validated by the responsible physiotherapist. The clinical decision is the professional's.";
+  if (lang === "pt") return "Texto organizado com apoio da Aliv.iA e revisado pelo fisioterapeuta responsável. A decisão clínica é do profissional.";
+  if (lang === "es") return "Texto organizado con apoyo de Aliv.iA y revisado por el fisioterapeuta responsable. La decisión clínica es del profesional.";
+  return "Text organized with support from Aliv.iA and reviewed by the responsible physiotherapist. The clinical decision is the professional's.";
 }
 
 /** "Queixa Principal" → "Queixa principal"; acronyms such as EVA keep their capitals. */
@@ -118,11 +116,16 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   const clinic = !!(o.clinicName || o.clinicLogoUrl);
   const anamnesis = (o.anamnesisData || {}) as Record<string, any>;
   const preventive = isPreventiveAssessment(anamnesis);
+  const senior = hasSeniorModule(anamnesis);
+  const seniorFront = senior ? seniorFrontPage(anamnesis, lang, o.patientSex) : null;
   const diagnosis = (o.diagnosis || {}) as Record<string, any>;
   const regions: string[] = o.painRegions || anamnesis.painRegions || [];
   const reviewed = !!o.finalHypothesis?.trim();
   const hypothesis = o.finalHypothesis?.trim() || String(diagnosis.hypothesis || "").trim();
-  const clean = (t: unknown) => k.sanitizePdfText(withoutMethodAcronym(String(t || ""))) as string;
+  const clean = (t: unknown) => {
+    const text = withoutMethodAcronym(String(t || ""));
+    return k.sanitizePdfText(lang === "en" ? text : text.replace(/(\d)\.(\d)/g, "$1,$2")) as string;
+  };
 
   const BODY = 9.5;
   const LH = 4.4;
@@ -275,20 +278,21 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   }
 
   // ── Preliminary clinical hypothesis ──
-  if (hypothesis) {
+  const topText = senior ? seniorFront?.summary || T("Síntese dos dados funcionais registrados nesta avaliação.", "Summary of functional data recorded in this assessment.", "Síntesis de datos funcionales registrados en esta evaluación.") : hypothesis;
+  if (topText) {
     // Saved without a hypothesis: the card states the classification, not a hypothesis.
-    y = title(y, !reviewed && diagnosis.functionalOnly === true
+    y = title(y, senior ? T("Síntese funcional", "Functional synthesis", "Síntesis funcional") : !reviewed && diagnosis.functionalOnly === true
       ? T("Classificação da avaliação", "Assessment classification", "Clasificación de la evaluación")
       : T("Hipótese clínica preliminar", "Preliminary clinical hypothesis", "Hipótesis clínica preliminar"), 20);
     doc.setFont("Inter", "bold");
     doc.setFontSize(11.5);
-    const lines = split(k.sanitizePdfText(hypothesis), CONTENT_WIDTH - 16);
-    const cardH = 6.5 + lines.length * 5.2 + (reviewed ? 9.5 : 0) + 4;
+    const lines = split(k.sanitizePdfText(topText), CONTENT_WIDTH - 16);
+    const cardH = 6.5 + lines.length * 5.2 + (reviewed && !senior ? 9.5 : 0) + 4;
     y = k.checkPage(doc, y, cardH);
     k.drawRoundedRect(doc, MARGIN, y, CONTENT_WIDTH, cardH, 4, COLORS.primaryLight, COLORS.primary);
     font("bold", 11.5, COLORS.primary);
     lines.forEach((line, i) => doc.text(line, MARGIN + 8, y + 6.5 + 3.6 + i * 5.2));
-    if (reviewed) {
+    if (reviewed && !senior) {
       const label = T("Revisada pelo fisioterapeuta", "Reviewed by the physiotherapist", "Revisada por el fisioterapeuta");
       doc.setFont("Inter", "bold");
       doc.setFontSize(8);
@@ -309,7 +313,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   // ── Indicators: only what was measured ──
   const adm = buildAdmReport(anamnesis, lang);
   const painNote = anamnesis.painPattern ? k.translate?.(anamnesis.painPattern, isPt) : undefined;
-  const indicators = reportIndicators({ anamnesis, painScore: anamnesis.painScore, testResults: o.testResults, adm, lang, preventive, painNote: painNote && painNote !== anamnesis.painPattern ? painNote : undefined });
+  const indicators = seniorFront?.indicators || reportIndicators({ anamnesis, painScore: anamnesis.painScore, testResults: o.testResults, adm, lang, preventive, painNote: painNote && painNote !== anamnesis.painPattern ? painNote : undefined });
   if (indicators.length > 0) {
     y = title(y + 1, T("Indicadores da avaliação", "Assessment indicators", "Indicadores de la evaluación"), 28);
     const colsN = Math.max(3, indicators.length);
@@ -324,7 +328,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
       const labelLines = split(ind.label.toUpperCase(), cardW - 8).slice(0, 2);
       labelLines.forEach((line, j) => doc.text(line, x + 4, y + 5.2 + j * 3));
       const vy = y + 5.2 + labelLines.length * 3 + 6.2;
-      font("bold", 17, COLORS.foreground);
+      font("bold", senior ? 13 : 17, COLORS.foreground);
       doc.text(ind.value, x + 4, vy);
       const vw = doc.getTextWidth(ind.value);
       if (ind.suffix) { font("bold", 9, COLORS.muted); doc.text(ind.suffix, x + 4 + vw + 0.6, vy); }
@@ -337,16 +341,19 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
     y += cardH + 4;
   }
 
+  // 60+ is the primary clinical reading, before the general history and strength asymmetries.
+  if (senior) y = k.renderSeniorSection(doc, mark(y), anamnesis, lang, o.patientSex, o.seniorPriorReport, "measures");
+
   // ── Summary (without restating the hypothesis) ──
   // Also against the stored hypothesis: a manual assessment keeps it as the first line of this text.
   const summary = dedupeSummary(dedupeSummary(clean(diagnosis.summary), String(diagnosis.hypothesis || "")), hypothesis);
-  if (summary) {
+  if (summary && !senior) {
     y = title(y + 1, T("Resumo", "Summary", "Resumen"), 14);
     y = flowText(y, summary) + 3;
   }
 
   // ── Pain map + VAS in full width, or preventive goals ──
-  const objectives: string[] = Array.isArray(diagnosis.clinicalImpression?.therapeuticObjectives) ? diagnosis.clinicalImpression.therapeuticObjectives.filter(Boolean) : [];
+  const objectives: string[] = Array.isArray(diagnosis.clinicalImpression?.therapeuticObjectives) ? diagnosis.clinicalImpression.therapeuticObjectives.filter(Boolean).map((s: string) => s.charAt(0).toUpperCase() + s.slice(1)) : [];
   const objectivesH = objectives.length > 0 ? 15 : 0;
   const score: number | null = typeof anamnesis.painScore === "number" ? anamnesis.painScore : null;
   const perRegion: Array<[string, number]> = anamnesis.painScoreMode === "per_region" && anamnesis.painScoresPerRegion
@@ -436,6 +443,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   // ── The anamnesis opens page 2 (or follows on when page 1 already overflowed) ──
   if (doc.getNumberOfPages() === 1) { doc.addPage(); y = MARGIN; } else { y += 4; }
 
+  const age = assessmentAge(anamnesis.birthDate || anamnesis.patientSnapshot?.birthDate, assessmentDay.toISOString());
   const fields: Array<{ label: string; value: string; key?: string }> = k.buildAnamnesisFields(anamnesis, isPt, lang)
     .filter((f: { key?: string }) => f.key !== "customComplaint")
     .map((f: { label: string; value: string; key?: string }) => ({
@@ -445,6 +453,11 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
         ? `${f.value}${T(", na data da avaliação", ", on the assessment date", ", en la fecha de evaluación")}`
         : tidyTypedText(f.value.split(", ").map((v) => sentenceCase(reportOptionLabel(v))).join(", ")),
     }));
+  if (age != null) {
+    const i = fields.findIndex(f => /faixa etária|age range|rango de edad/i.test(f.label));
+    const ageField = { label: T("Idade na avaliação", "Age at assessment", "Edad en la evaluación"), value: `${age} ${T("anos", "years", "años")}` };
+    if (i >= 0) fields.splice(i, 1, ageField); else fields.push(ageField);
+  }
   const patientAccount = [anamnesis.customComplaint !== anamnesis.chiefComplaint ? anamnesis.customComplaint : "", anamnesis.source === "manual" ? "" : anamnesis.history]
     .map((t) => String(t || "").trim()).filter(Boolean).join("\n\n");
   const clinicalHistory = anamnesis.source === "manual" ? String(anamnesis.history || "").trim() : "";
@@ -492,7 +505,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   // ── Physical exam findings ──
   // Tests and exam text come first and need no subtitle: the section title already names them.
   const findings: Array<[string, string]> = ([
-    ["", anamnesis.functionalTests],
+    ["", gripFacts(anamnesis.strengthTable).length ? String(anamnesis.functionalTests || "").split("\n").filter(line => !/^\s*preens[aã]o.*\d.*\/.*\d/i.test(line)).join("\n") : anamnesis.functionalTests],
     [T("Observações do fisioterapeuta", "Physiotherapist's observations", "Observaciones del fisioterapeuta"), anamnesis.additionalClinicalNotes],
     [T("Conteúdo da avaliação externa", "External assessment content", "Contenido de la evaluación externa"), anamnesis.additionalExternalInfo],
   ] as Array<[string, unknown]>).map(([l, v]) => [l, typeof v === "string" ? v.trim() : ""] as [string, string]).filter(([, v]) => v);
@@ -613,7 +626,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
         if (row.single) value(`${base?.singleText || "—"} · ${single}`, xL + sideW, y + 5.2, true);
         else { value(base?.leftText || "", xL + sideW / 2, y + 5.2); value(base?.rightText || "", xR + sideW / 2, y + 5.2); }
         const diff = !row.single && row.difference != null
-          ? `${reportMeasure(row.difference, row.unit, lang)}${row.asymmetry != null ? ` (${row.asymmetry}%)` : ""}`
+          ? `${reportMeasure(row.difference, row.unit, lang)}${!senior && row.asymmetry != null ? ` (${row.asymmetry}%)` : ""}`
           : "—";
         font("normal", BODY, COLORS.foreground);
         doc.text(diff, xD + diffW - 4, y + 5.2, { align: "right" });
@@ -622,7 +635,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
       }
       y += 3;
       font("normal", 7.5, COLORS.muted);
-      doc.text(T("Diferença entre os lados; percentual em relação ao lado de maior valor.", "Difference between sides; percentage relative to the side with the larger value.", "Diferencia entre lados; porcentaje respecto al lado de mayor valor."), SECTION_X, y + 1.5);
+      doc.text(senior ? T("Diferença entre os lados em graus; sem classificação pelo percentual.", "Side difference in degrees; no classification by percentage.", "Diferencia entre lados en grados; sin clasificación por porcentaje.") : T("Diferença entre os lados; percentual em relação ao lado de maior valor.", "Difference between sides; percentage relative to the side with the larger value.", "Diferencia entre lados; porcentaje respecto al lado de mayor valor."), SECTION_X, y + 1.5);
       y += 5;
     } else {
       const moveW = 44, bW = 19, lLW = 21, lRW = 29, aW = W - moveW - bW * 2 - lLW - lRW;
@@ -680,8 +693,8 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
             if (row.affected === "right") withGain(row.last.rightText, gain, xLR + lRW / 2, ty); else value(row.last.rightText, xLR + lRW / 2, ty);
           }
         }
-        const now = row.asymmetry != null ? `${row.asymmetry}%` : "—";
-        const was = row.last && row.previousAsymmetry != null ? ` (${T("era", "was", "era")} ${row.previousAsymmetry}%)` : "";
+        const now = senior ? reportMeasure(row.difference, row.unit, lang) || "—" : row.asymmetry != null ? `${row.asymmetry}%` : "—";
+        const was = !senior && row.last && row.previousAsymmetry != null ? ` (${T("era", "was", "era")} ${row.previousAsymmetry}%)` : "";
         doc.setFont("Inter", "normal"); doc.setFontSize(8.5);
         const ww = was ? doc.getTextWidth(was) : 0;
         if (was) { font("normal", 8.5, COLORS.muted); doc.text(was, X + W - 4, ty, { align: "right" }); }
@@ -716,9 +729,14 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   const strengthRows: any[] = Array.isArray(anamnesis.strengthTable) ? anamnesis.strengthTable : [];
   if (strengthRows.some((r) => String(r?.movement || "").trim() || r?.leftValue || r?.rightValue)) y = withDecimalComma(() => k.renderStrengthTableSection(doc, mark(y), strengthRows, isPt, lang));
   y = k.renderMeasurementFollowUpSection(doc, y, assessmentFollowUp(anamnesis, STRENGTH_KIND, readStrengthRow), "strength", lang);
-  y = k.renderSeniorSection(doc, hasSeniorModule(anamnesis) ? mark(y) : y, anamnesis, lang, o.patientSex, o.seniorPriorReport);
 
   // ── Clinical impression: plain text that breaks between paragraphs, optional short subtitles ──
+  if (senior) y = k.renderSeniorSection(doc, mark(y), anamnesis, lang, o.patientSex, o.seniorPriorReport, "domains");
+  // Preserve the clinician's hypothesis; the functional page-one summary never replaces this saved text.
+  if (senior && hypothesis && !diagnosis.functionalOnly) {
+    y = title(y, T("Hipótese registrada pelo fisioterapeuta", "Hypothesis recorded by the physiotherapist", "Hipótesis registrada por el fisioterapeuta"), 12);
+    y = flowText(y, hypothesis) + 2;
+  }
   const impression = diagnosis.clinicalImpression;
   const sections: Array<{ titulo: string; texto: string }> = Array.isArray(impression?.sections)
     ? impression.sections.filter((s: { titulo?: string; texto?: string }) => s && typeof s.texto === "string" && s.texto.trim()).map((s: { titulo?: string; texto: string }) => ({ titulo: String(s.titulo || "").trim(), texto: s.texto }))
@@ -748,6 +766,15 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   y = k.renderDifferentialBlock(doc, hasDifferential ? mark(y) : y, differential, isPt);
 
   // ── Plan, notes and addenda ──
+  if (hasProfessionalPlan(anamnesis.professionalPlan)) {
+    const p = readProfessionalPlan(anamnesis.professionalPlan);
+    y = title(y, T("Plano", "Plan", "Plan"), 15);
+    const phase = stepsStepDef(p.phase)?.technical[lang];
+    if (phase) y = flowText(y, `${T("Fase", "Phase", "Fase")}: ${phase}`) + 1;
+    p.goals.forEach((g, i) => { y = flowText(y, `${i + 1}. ${g.goal}${g.test ? ` · ${T("Teste", "Test", "Prueba")}: ${g.test}` : ""}`) + 1; });
+    if (p.referrals) y = flowText(y, `${T("Encaminhamentos", "Referrals", "Derivaciones")}: ${p.referrals}`) + 1;
+    if (p.reassessDate) y = flowText(y, `${T("Reavaliação", "Reassessment", "Reevaluación")}: ${shortDate(new Date(`${p.reassessDate}T12:00:00`))}`) + 2;
+  }
   if (o.treatmentPlan) y = await k.renderTreatmentPlanSection(doc, mark(y), o.treatmentPlan, lang, prof, mark);
   y = k.renderNotesAndAddenda(doc, o.professionalNotes ? mark(y) : y, o.professionalNotes, o.addenda, lang, mark);
 
