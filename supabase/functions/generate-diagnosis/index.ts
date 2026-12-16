@@ -11,6 +11,7 @@ import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_
 import { formatHealthHistoryForPrompt } from "../_shared/health-history.ts";
 import { buildProfessionalContext } from "../_shared/professional-context.ts";
 import { buildRlcaReference, RLCA_REFERENCE_VERSION } from "../_shared/rlca-reference.ts";
+import { describeRom, describeStrength, ROM_DEGREES_RULE } from "../_shared/objective-tests.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -85,7 +86,7 @@ serve(async (req) => {
       }
     };
 
-    const cachePayload = { v: "dx-purpose-v2", reference: RLCA_REFERENCE_VERSION, anamnesisData, testResults, questionnaireResults, mode, language, additionalInfo, redFlags: bodyRedFlags, redFlagsDismissed, previousBasicDiagnosis: previousBasicDiagnosis?.hypothesis || null, painMechanism: bodyPainMechanism ?? null, painExtent: bodyPainExtent ?? null };
+    const cachePayload = { v: "dx-purpose-v3-objective-blocks", reference: RLCA_REFERENCE_VERSION, anamnesisData, testResults, questionnaireResults, mode, language, additionalInfo, redFlags: bodyRedFlags, redFlagsDismissed, previousBasicDiagnosis: previousBasicDiagnosis?.hypothesis || null, painMechanism: bodyPainMechanism ?? null, painExtent: bodyPainExtent ?? null };
     if (admin && !forceRefresh) {
       const cached = await getCachedAiResponse<{ diagnosis: unknown }>(admin, "generate-diagnosis", cachePayload);
       if (cached) {
@@ -688,18 +689,13 @@ ${Array.isArray(questionnaireResults) && questionnaireResults.some((q: any) => q
 ${questionnaireResults.filter((q: any) => q && (q.questionnaireId || q.questionnaireName)).map((q: any) => `- ${q.questionnaireName || "Questionnaire"} (${String(q.questionnaireId || "unknown").toUpperCase()}): Total score ${q.percentageScore ?? "N/A"}% | Interpretation: ${q.interpretation_pt || q.interpretation_en || "N/A"} | Severity: ${q.severity || "N/A"}
   Subscale scores: ${Object.entries(q.subscaleScores || {}).map(([k, v]) => `${k}: ${v}%`).join(", ")}`).join("\n")}` : "No validated questionnaires applied."}
 
-${Array.isArray(anamnesisData?.romTable) && anamnesisData.romTable.length > 0 ? `Joint mobility / ROM (range of motion):
-${anamnesisData.romTable.filter((r: any) => r?.joint || r?.leftValue || r?.rightValue).map((r: any) => `- ${r.joint || "?"}: L ${r.leftValue || "—"} | R ${r.rightValue || "—"}`).join("\n")}` : ""}
+${describeRom(anamnesisData?.romTable) ? `${describeRom(anamnesisData?.romTable)}\n${ROM_DEGREES_RULE}` : ""}
 
 ${Array.isArray(anamnesisData?.strengthTable) && anamnesisData.strengthTable.filter((r: any) => r?.movement || r?.leftValue || r?.rightValue).length > 0 ? `Dynamometry (muscle strength, kgf):
-${anamnesisData.strengthTable.filter((r: any) => r?.movement || r?.leftValue || r?.rightValue).map((r: any) => {
-  const L = parseFloat(String(r.leftValue || "").replace(",", "."));
-  const R = parseFloat(String(r.rightValue || "").replace(",", "."));
-  const asym = (isFinite(L) && isFinite(R) && L > 0 && R > 0) ? `${Math.round((Math.abs(L - R) / Math.max(L, R)) * 100)}%` : "n/a";
-  return `- ${r.movement || "?"}: L ${r.leftValue || "—"} kgf | R ${r.rightValue || "—"} kgf | Asymmetry ${asym}`;
-}).join("\n")}
+${describeStrength(anamnesisData.strengthTable) || ""}
 
 INTERPRETATION RULES for dynamometry:
+- Read each side from the block above (mean of the recorded trials, or the registered value when trials are not documented; never state a number of trials that is not documented).
 - Treat asymmetries > 20% as a strong sign of muscle INHIBITION/WEAKNESS in the D.I.F.I framework. Reflect this in the hypothesis reasoning and in the prioritized objectives.
 - Compare strength values with the painful regions reported above. Weakness on the symptomatic side, with concordant pain, supports a primary contractile (tendon/muscle) generator.
 - Bilateral low values (both sides clearly below reference for sex/age) suggest deconditioning rather than focal pathology.` : `Dynamometry: NOT RECORDED for this patient.

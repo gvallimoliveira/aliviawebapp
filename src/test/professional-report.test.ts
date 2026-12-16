@@ -69,7 +69,8 @@ describe("laudo profissional: indicadores e textos", () => {
     const anamnesis = { romTable: wrist, painScore: 5 };
     const list = reportIndicators({ anamnesis, painScore: 5, testResults: [{ questionnaireId: "quickdash", questionnaireName: "QuickDASH", percentageScore: 59, interpretation_pt: "Incapacidade moderada" }], adm: buildAdmReport(anamnesis, "pt"), lang: "pt", preventive: false });
     expect(list.map((i) => i.key)).toEqual(["pain", "questionnaire", "rom"]);
-    expect(list[2].value).toBe("39");
+    expect(list[2].value).toBe("45");
+    expect(list[2].suffix).toBe("°");
   });
 
   it("avaliação preventiva não mostra dor; força entra quando medida", () => {

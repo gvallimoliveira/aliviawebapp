@@ -38,7 +38,8 @@ export const sideStats = (value: unknown, trials: unknown) => {
     const single = num(value);
     const ok = single != null && single > 0;
     return {
-      count: ok ? 1 : 0,
+      // A consolidated value does not say how many trials produced it: the count stays unknown.
+      count: null as number | null,
       best: ok ? round1(single!) : null,
       mean: ok ? round1(single!) : null,
       cv: null as number | null,
@@ -124,11 +125,13 @@ export const describeStrength = (rows: unknown): string | null => {
     const fmt = (s: ReturnType<typeof sideStats>) =>
       s.mean == null
         ? "—"
+        : s.count == null
+        ? `registered value ${s.best} kgf; individual trials and mean not documented`
         : `mean ${s.mean} kgf, best ${s.best} kgf, ${s.count} trial(s)${s.cv != null ? `, CV ${s.cv}%` : ""}${s.meanTimeToPeak != null ? `, mean time to peak ${s.meanTimeToPeak}s` : ""}${s.trials.length ? ` [trials: ${s.trials.join(", ")}]` : ""}`;
-    return `    • ${r.movement || "?"}\n        - Left: ${fmt(L)}\n        - Right: ${fmt(R)}\n        - L/R asymmetry (by mean): ${asym != null ? `${asym}%${asym > 10 ? " → ABOVE 10%, clinically relevant deficit on the weaker side" : " → within 10%, symmetric"}` : "not computable"}`;
+    return `    • ${r.movement || "?"}\n        - Left: ${fmt(L)}\n        - Right: ${fmt(R)}\n        - L/R asymmetry (by mean): ${asym != null ? `${asym}%${asym > 10 ? " → above 10% (limb symmetry below 90%)" : " → within 10%"}` : "not computable"}`;
   });
   const parts = [
-    `DYNAMOMETRY (kgf) — asymmetry ≤10% acceptable, >10% relevant deficit/inhibition (D.I.F.I); CV >15% = poor reproducibility:\n${rowLines.join("\n")}`,
+    `DYNAMOMETRY (kgf) — single source for strength; ignore strength numbers repeated in free text. Side difference above 10% is the usual limb-symmetry reference for strength: describe it with the numbers and read it with dominance, task and trial quality, never as a stand-alone criterion. Never state a number of trials that is not documented. CV >15% = poor reproducibility:\n${rowLines.join("\n")}`,
   ];
   const pairs = agonistAntagonist(strength);
   if (pairs.length > 0) {
@@ -144,14 +147,29 @@ export const describeStrength = (rows: unknown): string | null => {
   return parts.join("\n");
 };
 
+/** Side difference of two lone angles in the whole degrees printed; mobility carries no percentage. */
+export const romDifference = (left: unknown, right: unknown): string => {
+  const lone = (raw: unknown) => {
+    const typed = String(raw ?? "").trim();
+    if (!/^-?\d+(?:[.,]\d+)?\s*°?$/.test(typed)) return null;
+    const n = num(typed.replace("°", ""));
+    return n == null ? null : Math.round(n);
+  };
+  const l = lone(left), r = lone(right);
+  return l == null || r == null ? "" : ` | L/R difference ${Math.abs(l - r)}°`;
+};
+
+/** Fixed rule: mobility is read in degrees; a percentage difference is a strength/hop metric only. */
+export const ROM_DEGREES_RULE =
+  "- MOBILITY: describe side differences of range of motion and flexibility in degrees, as supplied. Never convert them into a percentage, never call a mobility difference relevant because of a percentage, and never grade a flexibility test whose protocol and reference are not documented.";
+
 /** Text block describing ROM rows (or null when nothing usable). */
 export const describeRom = (rows: unknown): string | null => {
   const rom = Array.isArray(rows) ? rows.filter((r: any) => r?.joint || r?.leftValue || r?.rightValue) : [];
   if (rom.length === 0) return null;
-  return `RANGE OF MOTION (ROM) AND MUSCLE FLEXIBILITY (angles in whole degrees; other values as written):\n${rom
+  return `RANGE OF MOTION (ROM) AND MUSCLE FLEXIBILITY (angles in whole degrees; side difference in degrees, no percentage; other values as written):\n${rom
     .map((r: any) => {
-      const asym = asymmetryPct(num(r.leftValue), num(r.rightValue));
-      return `    • ${r.joint || "?"}: L ${wholeDegrees(r.leftValue)} | R ${wholeDegrees(r.rightValue)}${asym != null ? ` | L/R difference ${asym}%${asym > 10 ? " (RELEVANT, >10%)" : ""}` : ""}${r.notes ? ` | notes: ${r.notes}` : ""}`;
+      return `    • ${r.joint || "?"}: L ${wholeDegrees(r.leftValue)} | R ${wholeDegrees(r.rightValue)}${romDifference(r.leftValue, r.rightValue)}${r.notes ? ` | notes: ${r.notes}` : ""}`;
     })
     .join("\n")}`;
 };

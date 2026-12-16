@@ -92,7 +92,7 @@ import { computePainExtent, suggestDistribution } from "@/lib/painExtent";
 import { aggregatePainScore, generalScoreOnLoad, syncSingleRegionScore } from "@/lib/regionPainScores";
 import PainScaleInput from "@/components/dashboard/PainScaleInput";
 import ProfessionalPlanFields from "@/components/dashboard/ProfessionalPlanFields";
-import { readProfessionalPlan, hasProfessionalPlan, type ProfessionalPlan } from "@/lib/professionalPlan";
+import { readProfessionalPlan, hasProfessionalPlan, measuredTestNames, type ProfessionalPlan } from "@/lib/professionalPlan";
 import SpineBiomechanicsSection from "@/components/assessment/SpineBiomechanicsSection";
 import { emptySpineData, spinePayload, spineRegionsFrom, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
 import {
@@ -399,6 +399,11 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   const seniorAge = ageOnDate(seniorSource?.birthDate || patientBirthDate);
   const seniorSex = knownSex(seniorSource?.sex) || knownSex(patientSex);
   const seniorTagged = useMemo(() => isSeniorTagged(seniorHistory), [seniorHistory]);
+  // Goal/test suggestions come only from what this assessment recorded (questionnaires, mobility, strength, 60+ timed tests).
+  const planTestOptions = useMemo(() => measuredTestNames({
+    questionnaires: questionnaireResults, rom: romTable, strength: strengthTable,
+    extra: [seniorExam?.tug?.seconds != null ? "TUG" : "", seniorExam?.sts5?.seconds != null ? (isPt ? "Sentar e levantar 5x" : language === "es" ? "Sentarse y levantarse 5x" : "5x sit-to-stand") : ""],
+  }), [questionnaireResults, romTable, strengthTable, seniorExam, isPt, language]);
   const seniorOffered = !demoMode && (offersSeniorExam(seniorSource, seniorAge) || seniorTagged);
   const seniorOpenedAt = useMemo(() => new Date().toISOString(), []);
   const seniorPrevious = useMemo(() => {
@@ -3269,7 +3274,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
             {/* STEP 9: DIAGNÓSTICO */}
             {step === 9 && (
               <div className="space-y-3">
-                <ProfessionalPlanFields value={professionalPlan} onChange={setProfessionalPlan} language={language} />
+                <ProfessionalPlanFields value={professionalPlan} onChange={setProfessionalPlan} language={language} testOptions={planTestOptions} />
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <Label className="text-xs">{isPt ? "Impressão clínica" : "Clinical impression"}</Label>

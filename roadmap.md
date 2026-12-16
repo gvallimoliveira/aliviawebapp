@@ -1,5 +1,15 @@
 # Roadmap
 
+## Padrões do laudo para o sistema todo (16/12/2026)
+- [x] Mobilidade em graus (sem percentual) no laudo, no relatório de evolução e nos textos de IA; percentual mantido na força; telas e inclinômetro inalterados (resposta do Guilherme: "Laudo e IA").
+- [x] Termo e rodapé aprovados no relatório de evolução emitido por profissional; sem emissor, aviso de IA mantido (agora também em espanhol).
+- [x] Força lida do mesmo jeito em hipótese, diferenciais, plano de tratamento, evolução e impressão; valor único nunca vira número de tentativas.
+- [x] Plano opcional sugere os testes medidos na avaliação; ajuda pt/en/es e da clínica.
+- [x] Testes das regras; laudos fictícios comuns (3 cenários) e relatório de evolução fictício conferidos.
+- [ ] Funções de IA alteradas não implantadas (a mesma instância atende o site publicado): aguardam OK de publicação. Nenhuma geração real de IA exercitada.
+- [ ] Não exercitado: campo de plano na avaliação manual real (só teste de tela), salvamento real, inglês/espanhol na tela.
+- [ ] "Resumo Narrativo (IA)" continua como título no relatório de evolução: decisão do Guilherme se o rótulo sai quando há emissor.
+
 ## Revisão do laudo 60+ (16/12/2026)
 - [x] Equilíbrio por posição, preensão por mão e tentativas, domínios vazios ocultos, PA ortostática, lista de medicamentos e idade.
 - [x] Página 1 com síntese funcional e indicadores 60+; plano opcional do profissional; termo e fechamento compacto. Amostra fictícia em 3 páginas.

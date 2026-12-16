@@ -5,6 +5,7 @@ import { callAiWithFallback } from "../_shared/ai-fallback.ts";
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_7D } from "../_shared/ai-cache.ts";
 import { promptList } from "../_shared/prompt-data.ts";
+import { describeRom, describeStrength, ROM_DEGREES_RULE } from "../_shared/objective-tests.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,18 +14,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt changes so cached differentials are regenerated. */
-const PROMPT_VERSION = "dd-v1";
-
-const num = (v: unknown): number | null => {
-  if (v == null) return null;
-  const n = typeof v === "number" ? v : parseFloat(String(v).replace(",", "."));
-  return isFinite(n) ? n : null;
-};
-
-const asymmetryPct = (a: number | null, b: number | null): number | null => {
-  if (a == null || b == null || a <= 0 || b <= 0) return null;
-  return Math.round((Math.abs(a - b) / Math.max(a, b)) * 100);
-};
+const PROMPT_VERSION = "dd-v2-shared-objective-blocks";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -192,25 +182,11 @@ Write all text in ${langLabel}, in clinical prose, direct and practical (no bull
       lines.push(`- General health screening (comorbidities, control status, continuous medication): ${JSON.stringify(healthHistory)}`);
     }
 
-    const rom = Array.isArray(anamnesisData?.romTable)
-      ? anamnesisData.romTable.filter((r: any) => r?.joint || r?.leftValue || r?.rightValue)
-      : [];
-    if (rom.length > 0) {
-      lines.push(`- Range of motion:\n${rom.map((r: any) => {
-        const asym = asymmetryPct(num(r.leftValue), num(r.rightValue));
-        return `    • ${r.joint || "?"}: L ${r.leftValue || "—"} | R ${r.rightValue || "—"}${asym != null ? ` | diff ${asym}%${asym > 10 ? " (RELEVANT)" : ""}` : ""}${r.notes ? ` | ${r.notes}` : ""}`;
-      }).join("\n")}`);
-    }
-
-    const strength = Array.isArray(anamnesisData?.strengthTable)
-      ? anamnesisData.strengthTable.filter((r: any) => r?.movement || r?.leftValue || r?.rightValue)
-      : [];
-    if (strength.length > 0) {
-      lines.push(`- Dynamometry (kgf):\n${strength.map((r: any) => {
-        const asym = asymmetryPct(num(r.leftValue), num(r.rightValue));
-        return `    • ${r.movement || "?"}: L ${r.leftValue || "—"} | R ${r.rightValue || "—"}${asym != null ? ` | asymmetry ${asym}%${asym > 10 ? " (RELEVANT DEFICIT)" : ""}` : ""}`;
-      }).join("\n")}`);
-    }
+    // Same blocks as the other clinical prompts: trials are read where documented and mobility stays in degrees.
+    const romBlock = describeRom(anamnesisData?.romTable);
+    if (romBlock) lines.push(`- ${romBlock}`, ROM_DEGREES_RULE);
+    const strengthBlock = describeStrength(anamnesisData?.strengthTable);
+    if (strengthBlock) lines.push(`- ${strengthBlock}`);
 
     if (Array.isArray(questionnaireResults) && questionnaireResults.length > 0) {
       lines.push(`- Validated questionnaire results: ${JSON.stringify(questionnaireResults).slice(0, 4000)}`);

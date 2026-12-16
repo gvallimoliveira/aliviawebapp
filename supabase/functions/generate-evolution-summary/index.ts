@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { buildMeasurementEvolutionBlock, MEASUREMENT_EVOLUTION_RULE } from "../_shared/measurementEvolution.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
-import { describeStrength, describeRom, WHOLE_DEGREES_RULE } from "../_shared/objective-tests.ts";
+import { describeStrength, describeRom, WHOLE_DEGREES_RULE, ROM_DEGREES_RULE } from "../_shared/objective-tests.ts";
 import { CERTAINTY_PRESERVATION_RULE } from "../_shared/clinical-hypothesis-policy.ts";
 import { buildRlcaReference, RLCA_REFERENCE_VERSION } from "../_shared/rlca-reference.ts";
 
@@ -16,7 +16,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached summaries are regenerated. */
-const PROMPT_VERSION = "evo-v4-certainty-degrees";
+const PROMPT_VERSION = "evo-v5-shared-facts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -71,11 +71,12 @@ Mandatory rules:
 - "narrative": 12-20 lines. Cover the FULL timeline (all assessments provided, oldest → newest): initial clinical picture, what changed at each relevant moment, pain intensity trajectory (per region when available), evolution of the preliminary clinical hypothesis, and current status.
 - "anamnesisSynthesis": synthesise the key anamnesis findings across assessments — chief complaint, onset, pain behaviour/pattern, aggravating and relieving factors, activity level, previous treatments, intercurrences — and how they changed over the period.
 - "questionnaireAnalysis": interpret the functional questionnaires longitudinally: name each scale, cite first and last score with the direction of change, state whether the change is clinically meaningful, and highlight the worst-performing subscales when provided. Never omit a scale that was applied twice.
-- "objectiveFindings": interpret dynamometry and ROM data when provided, citing the ACTUAL numbers (mean/best kgf, number of trials, CV%, L/R asymmetry, agonist/antagonist balance) and comparing timepoints when data exists at more than one. Asymmetry >10% is a clinically relevant deficit (D.I.F.I); CV >15% means questionable reproducibility. If no objective test data was provided, return an empty string — never invent values.
+- "objectiveFindings": interpret dynamometry and ROM data when provided, citing the ACTUAL numbers (mean/best kgf, the number of trials only when documented, CV%, L/R strength asymmetry, agonist/antagonist balance) and comparing timepoints when data exists at more than one. A strength side difference above 10% is the usual limb-symmetry reference: describe it with the numbers, dominance and task, not as a stand-alone verdict; CV >15% means questionable reproducibility. If no objective test data was provided, return an empty string — never invent values.
 - "sessionNotesSynthesis": when therapist session/evolution notes are provided, extract the clinically useful signal (response to load, pain behaviour between sessions, adherence, intercurrences) and summarise the treatment course. If none provided, return an empty string.
 - "conclusion": 4-8 lines correlating everything — symptoms, function, objective tests and clinical course — and justifying the recommendation. Point out remaining deficits and next clinical steps.
 - Only comment on data actually provided. Never invent scores, values, dates or interventions.
 ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE} Write this in "objectiveFindings".\n` : ""}${WHOLE_DEGREES_RULE}
+${ROM_DEGREES_RULE}
 ${CERTAINTY_PRESERVATION_RULE}
 - TERMINOLOGY: never write "diagnosis", "diagnostic hypothesis", "hipótese diagnóstica", "diagnóstico" or "hipótesis diagnóstica". Always use "preliminary clinical hypothesis" / "hipótese clínica preliminar" / "hipótesis clínica preliminar" (or "hipótese fisioterapêutica" in Portuguese).`;
 

@@ -18,6 +18,7 @@ import { STRENGTH_KIND } from "@/components/dashboard/patient-evolution/measurem
 import {
   buildAdmReport, dedupeSummary, reportIndicators, reportMeasure, reportOptionLabel, reportSigned, stripColumnWidths, tidyTypedText, withoutMethodAcronym,
   type AdmReportRow,
+  currentDifference,
 } from "@/lib/assessmentReportData";
 import { questionnaires } from "@/data/questionnaireData";
 import type { PdfOptions, ResponsibleProfessional } from "./generatePdf";
@@ -626,7 +627,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
         if (row.single) value(`${base?.singleText || "—"} · ${single}`, xL + sideW, y + 5.2, true);
         else { value(base?.leftText || "", xL + sideW / 2, y + 5.2); value(base?.rightText || "", xR + sideW / 2, y + 5.2); }
         const diff = !row.single && row.difference != null
-          ? `${reportMeasure(row.difference, row.unit, lang)}${!senior && row.asymmetry != null ? ` (${row.asymmetry}%)` : ""}`
+          ? reportMeasure(row.difference, row.unit, lang) || "—"
           : "—";
         font("normal", BODY, COLORS.foreground);
         doc.text(diff, xD + diffW - 4, y + 5.2, { align: "right" });
@@ -635,7 +636,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
       }
       y += 3;
       font("normal", 7.5, COLORS.muted);
-      doc.text(senior ? T("Diferença entre os lados em graus; sem classificação pelo percentual.", "Side difference in degrees; no classification by percentage.", "Diferencia entre lados en grados; sin clasificación por porcentaje.") : T("Diferença entre os lados; percentual em relação ao lado de maior valor.", "Difference between sides; percentage relative to the side with the larger value.", "Diferencia entre lados; porcentaje respecto al lado de mayor valor."), SECTION_X, y + 1.5);
+      doc.text(T("Diferença entre os lados na unidade da medida.", "Difference between sides in the unit of the measure.", "Diferencia entre lados en la unidad de la medida."), SECTION_X, y + 1.5);
       y += 5;
     } else {
       const moveW = 44, bW = 19, lLW = 21, lRW = 29, aW = W - moveW - bW * 2 - lLW - lRW;
@@ -654,7 +655,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
         headText(sideR, xBR + bW / 2, yy + 11);
         headText(sideL, xLL + lLW / 2, yy + 11);
         headText(sideR, xLR + lRW / 2, yy + 11);
-        headText(T("ASSIMETRIA ATUAL", "CURRENT DIFFERENCE", "ASIMETRÍA ACTUAL"), X + W - 4, yy + 11, "right");
+        headText(T("DIFERENÇA ATUAL", "CURRENT DIFFERENCE", "DIFERENCIA ACTUAL"), X + W - 4, yy + 11, "right");
         return yy + 14;
       };
       /** Value with the gain of the affected side beside it, centred in its cell. */
@@ -693,8 +694,9 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
             if (row.affected === "right") withGain(row.last.rightText, gain, xLR + lRW / 2, ty); else value(row.last.rightText, xLR + lRW / 2, ty);
           }
         }
-        const now = senior ? reportMeasure(row.difference, row.unit, lang) || "—" : row.asymmetry != null ? `${row.asymmetry}%` : "—";
-        const was = !senior && row.last && row.previousAsymmetry != null ? ` (${T("era", "was", "era")} ${row.previousAsymmetry}%)` : "";
+        const diffNow = currentDifference(row);
+        const now = diffNow != null ? reportMeasure(diffNow, row.unit, lang) || "—" : "—";
+        const was = row.last && row.difference != null && diffNow != null ? ` (${T("era", "was", "era")} ${reportMeasure(row.difference, row.unit, lang)})` : "";
         doc.setFont("Inter", "normal"); doc.setFontSize(8.5);
         const ww = was ? doc.getTextWidth(was) : 0;
         if (was) { font("normal", 8.5, COLORS.muted); doc.text(was, X + W - 4, ty, { align: "right" }); }
@@ -707,8 +709,8 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
       adm.rows.forEach(drawRow);
       y += 3;
       const notes = [
-        T("Assimetria = diferença entre os lados, em relação ao de maior valor. Ganho calculado sobre a medida da avaliação.", "Difference = gap between sides, relative to the larger one. Gain computed over the assessment-day reading.", "Asimetría = diferencia entre lados, respecto al de mayor valor. Ganancia calculada sobre la medida de la evaluación."),
-        adm.carried ? T("Lado não reaferido: a assimetria atual usa a medida da avaliação desse lado.", "Side not measured again: the current difference uses its assessment-day reading.", "Lado no medido de nuevo: la asimetría actual usa la medida de la evaluación de ese lado.") : "",
+        T("Diferença entre os lados na unidade da medida. Ganho calculado sobre a medida da avaliação.", "Difference between sides in the unit of the measure. Gain computed over the assessment-day reading.", "Diferencia entre lados en la unidad de la medida. Ganancia calculada sobre la medida de la evaluación."),
+        adm.carried ? T("Lado não reaferido: a diferença atual usa a medida da avaliação desse lado.", "Side not measured again: the current difference uses its assessment-day reading.", "Lado no medido de nuevo: la diferencia actual usa la medida de la evaluación de ese lado.") : "",
         adm.followUpCount > 1 ? T(`${adm.followUpCount} reaferições registradas no prontuário.`, `${adm.followUpCount} re-measurements on record.`, `${adm.followUpCount} nuevas mediciones registradas en la historia clínica.`) : "",
       ].filter(Boolean);
       for (const note of notes) {

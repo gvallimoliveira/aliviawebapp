@@ -19,3 +19,15 @@ export const hasProfessionalPlan = (raw: unknown): boolean => {
   const p = readProfessionalPlan(raw);
   return !!(p.phase || p.goals.length || p.referrals || p.reassessDate);
 };
+/** Names of what this assessment actually measured (questionnaires, mobility, strength), for goal/test suggestions; never invents a test. */
+export function measuredTestNames(input: { questionnaires?: unknown; rom?: unknown; strength?: unknown; extra?: unknown[] }): string[] {
+  const list = (v: unknown) => (Array.isArray(v) ? v : []);
+  const filled = (r: any) => [r?.leftValue, r?.rightValue, r?.singleValue].some(v => String(v ?? "").trim()) || list(r?.leftTrials).length > 0 || list(r?.rightTrials).length > 0;
+  const names = [
+    ...list(input.questionnaires).map((q: any) => q?.percentageScore != null || q?.totalScore != null ? q?.questionnaireName || q?.questionnaireId : ""),
+    ...list(input.rom).filter(filled).map((r: any) => r?.joint),
+    ...list(input.strength).filter(filled).map((r: any) => r?.movement),
+    ...list(input.extra),
+  ].map(n => (typeof n === "string" ? n.trim().slice(0, 200) : "")).filter(Boolean);
+  return Array.from(new Set(names)).slice(0, 40);
+}

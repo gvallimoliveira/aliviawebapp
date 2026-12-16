@@ -14,3 +14,4 @@
 - Record-level corrections write one field of the assessment, never the whole row: `SeniorFunctionPanel` ("Edit measures", hidden for pending link answers, read-only roles and demo) re-reads `anamnesis_data` and replaces only `senior.exam`, setting `needs_reimpression`; `ClinicalImpressionCard` ("Edit"/"Write") replaces only `diagnosis.clinicalImpression` and makes no AI call. Handgrip stays in the dynamometry table.
 
 - ProfessionalPlanFields writes only the manual assessment’s professionalPlan JSON: explicit phase, up to three goal/test pairs, referrals and reassessment date. It never updates periodization_plans or creates a patient-wide clinical phase.
+- ProfessionalPlanFields test suggestions come from `measuredTestNames` (only items with a recorded value in the open assessment); the field stays free text and nothing is pre-filled.

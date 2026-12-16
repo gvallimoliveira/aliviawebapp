@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { STEPS_STEPS, STEPS_MAINTENANCE } from "@/lib/stepsPhase";
 import type { ProfessionalPlan } from "@/lib/professionalPlan";
 
-export default function ProfessionalPlanFields({ value, onChange, language }: { value: ProfessionalPlan; onChange: (p: ProfessionalPlan) => void; language: string }) {
+export default function ProfessionalPlanFields({ value, onChange, language, testOptions = [] }: { value: ProfessionalPlan; onChange: (p: ProfessionalPlan) => void; language: string; /** Tests actually recorded in this assessment, offered as suggestions; free text stays allowed. */ testOptions?: string[] }) {
   const lang = language === "en" ? "en" : language === "es" ? "es" : "pt";
   const T = (pt: string, en: string, es: string) => lang === "pt" ? pt : lang === "es" ? es : en;
   const field = (key: keyof ProfessionalPlan, v: unknown) => onChange({ ...value, [key]: v });
@@ -20,8 +20,9 @@ export default function ProfessionalPlanFields({ value, onChange, language }: { 
       </label>
       {value.goals.map((g, i) => <div key={i} className="grid gap-2 sm:grid-cols-2">
         <Input aria-label={`${T("Meta funcional", "Functional goal", "Meta funcional")} ${i + 1}`} placeholder={T("Meta funcional", "Functional goal", "Meta funcional")} value={g.goal} onChange={e => field("goals", value.goals.map((v, j) => j === i ? { ...v, goal: e.target.value } : v))} />
-        <div className="flex gap-1"><Input aria-label={`${T("Teste de acompanhamento", "Monitoring test", "Prueba de seguimiento")} ${i + 1}`} placeholder={T("Teste que mede a meta", "Test measuring the goal", "Prueba que mide la meta")} value={g.test} onChange={e => field("goals", value.goals.map((v, j) => j === i ? { ...v, test: e.target.value } : v))} /><Button type="button" variant="ghost" aria-label={`${T("Remover meta", "Remove goal", "Eliminar meta")} ${i + 1}`} onClick={() => field("goals", value.goals.filter((_, j) => j !== i))}>×</Button></div>
+        <div className="flex gap-1"><Input aria-label={`${T("Teste de acompanhamento", "Monitoring test", "Prueba de seguimiento")} ${i + 1}`} list="professional-plan-tests" placeholder={T("Teste que mede a meta", "Test measuring the goal", "Prueba que mide la meta")} value={g.test} onChange={e => field("goals", value.goals.map((v, j) => j === i ? { ...v, test: e.target.value } : v))} /><Button type="button" variant="ghost" aria-label={`${T("Remover meta", "Remove goal", "Eliminar meta")} ${i + 1}`} onClick={() => field("goals", value.goals.filter((_, j) => j !== i))}>×</Button></div>
       </div>)}
+      <datalist id="professional-plan-tests">{testOptions.map(t => <option key={t} value={t} />)}</datalist>
       {value.goals.length < 3 && <Button type="button" size="sm" variant="outline" onClick={() => field("goals", [...value.goals, { goal: "", test: "" }])}>{T("Adicionar meta", "Add goal", "Añadir meta")}</Button>}
       <label className="block text-xs">{T("Encaminhamentos", "Referrals", "Derivaciones")}<Textarea className="mt-1" value={value.referrals || ""} onChange={e => field("referrals", e.target.value)} rows={2} /></label>
       <label className="block text-xs">{T("Data de reavaliação", "Reassessment date", "Fecha de reevaluación")}<Input className="mt-1" type="date" value={value.reassessDate || ""} onChange={e => field("reassessDate", e.target.value)} /></label>

@@ -12,6 +12,7 @@ import { logAiTokenUsage } from "../_shared/ai-fallback.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
 import { formatHealthHistoryForPrompt } from "../_shared/health-history.ts";
 import { buildRlcaReference, RLCA_REFERENCE_VERSION } from "../_shared/rlca-reference.ts";
+import { describeStrength } from "../_shared/objective-tests.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -73,7 +74,7 @@ serve(async (req) => {
     // pouca atividade provoca), resposta ausente, EVA ausente ou >= 6.
     const irritability = irritabilitySignals(anamnesisData);
     const cautiousDose = patientSafety && isCautiousDose(anamnesisData);
-    const cachePayload = { v: EXERCISE_PRESCRIPTION_VERSION, patientVersion: PATIENT_PRESCRIPTION_VERSION, premiumSelfAssessment, patientSafety, cautiousDose, reference: RLCA_REFERENCE_VERSION, anamnesisData, testResults, questionnaireResults, diagnosis, mode, language, painMechanism: resolvedMechanism, painExtent: resolvedExtent };
+    const cachePayload = { v: EXERCISE_PRESCRIPTION_VERSION, objective: "shared-blocks-v1", patientVersion: PATIENT_PRESCRIPTION_VERSION, premiumSelfAssessment, patientSafety, cautiousDose, reference: RLCA_REFERENCE_VERSION, anamnesisData, testResults, questionnaireResults, diagnosis, mode, language, painMechanism: resolvedMechanism, painExtent: resolvedExtent };
     if (admin && !forceRefresh) {
       const cached = await getCachedAiResponse<{ treatmentPlan: unknown }>(admin, "generate-treatment", cachePayload);
       if (cached) {
@@ -452,12 +453,7 @@ ${testResults && testResults.length > 0 ? `Functional test results:
 - Normal tests: ${normalTests.join(", ") || "None"}` : "No functional tests performed."}
 
 ${Array.isArray(anamnesisData?.strengthTable) && anamnesisData.strengthTable.filter((r: any) => r?.movement || r?.leftValue || r?.rightValue).length > 0 ? `Dynamometry (muscle strength, kgf):
-${anamnesisData.strengthTable.filter((r: any) => r?.movement || r?.leftValue || r?.rightValue).map((r: any) => {
-  const L = parseFloat(String(r.leftValue || "").replace(",", "."));
-  const R = parseFloat(String(r.rightValue || "").replace(",", "."));
-  const asym = (isFinite(L) && isFinite(R) && L > 0 && R > 0) ? `${Math.round((Math.abs(L - R) / Math.max(L, R)) * 100)}%` : "n/a";
-  return `- ${r.movement || "?"}: L ${r.leftValue || "—"} kgf | R ${r.rightValue || "—"} kgf | Asymmetry ${asym}`;
-}).join("\n")}
+${describeStrength(anamnesisData.strengthTable) || ""}
 
 USE these strength values to CALIBRATE the initial load of STEPS phases 3–6: use these as measured functional findings, NOT as exercise loads or 1RM. Account for test position, reliability and task; prescribe training effort using tolerance and RPE/RIR, and unilateral work only when indicated.` : `Dynamometry: NOT RECORDED — calibrate initial loads conservatively from clinical reasoning (pain score, functional tests, ROM). Do NOT invent strength numbers; progress loads based on tolerance and RPE.`}
 

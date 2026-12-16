@@ -10,7 +10,7 @@ import { buildRlcaReference, RLCA_REFERENCE_VERSION } from "../_shared/rlca-refe
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { buildPhysioTechBlock } from "./physiotechContext.ts";
 import { buildMeasurementEvolutionBlock, MEASUREMENT_EVOLUTION_RULE } from "../_shared/measurementEvolution.ts";
-import { WHOLE_DEGREES_RULE, wholeDegrees } from "../_shared/objective-tests.ts";
+import { WHOLE_DEGREES_RULE, ROM_DEGREES_RULE, romDifference, wholeDegrees } from "../_shared/objective-tests.ts";
 import { buildSeniorContext, SENIOR_IMPRESSION_RULE } from "./seniorContext.ts";
 import { strengthFacts } from "../_shared/assessmentFacts.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
@@ -22,7 +22,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached impressions are regenerated. */
-const PROMPT_VERSION = "ci-v11-senior-functional-context";
+const PROMPT_VERSION = "ci-v12-mobility-in-degrees";
 
 /** Section titles are fixed here, never written by the model, so reports read the same in every case. */
 const SECTION_TITLES: Record<string, [string, string, string]> = {
@@ -216,6 +216,7 @@ ${preventiveReasoningPolicy(anamnesisData)}
 - Select exactly 2 main therapeutic objectives from this list ONLY: ${preventive ? "exposição gradativa à carga, mobilidade, controle motor, fortalecimento, estabilização segmentar" : "controle do quadro álgico, reequilibrar tensões miofasciais, exposição gradativa à carga, mobilidade, controle motor, fortalecimento, estabilização segmentar, modulação da dor"}.
 - TERMINOLOGY: name AI interpretations "preliminary clinical hypothesis" / "hipótese clínica preliminar" / "hipótesis clínica preliminar", never "diagnosis" or "hipótese diagnóstica" as an AI conclusion. Attribute any existing diagnosis explicitly to the clinician/report that documented it; do not overwrite it or claim to confirm it.
 ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}${WHOLE_DEGREES_RULE}
+${ROM_DEGREES_RULE}
 - Respond in ${langLabel}.
 - Use the tool provided to return the structured output.${timelineInstruction}`;
 
@@ -276,8 +277,7 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}${WHOLE_DEGREES_RULE
         lines.push(
           `- **RANGE OF MOTION (ROM) — MUST BE DISCUSSED EXPLICITLY:**\n${rom
             .map((r: any) => {
-              const asym = asymmetryPct(num(r.leftValue), num(r.rightValue));
-              return `    • ${r.joint || "?"}: L ${wholeDegrees(r.leftValue)} | R ${wholeDegrees(r.rightValue)}${asym != null ? ` | L/R difference ${asym}%` : ""}${r.notes ? ` | notes: ${r.notes}` : ""}`;
+              return `    • ${r.joint || "?"}: L ${wholeDegrees(r.leftValue)} | R ${wholeDegrees(r.rightValue)}${romDifference(r.leftValue, r.rightValue)}${r.notes ? ` | notes: ${r.notes}` : ""}`;
             })
             .join("\n")}`,
         );
@@ -320,7 +320,7 @@ ${measurementBlock ? `${MEASUREMENT_EVOLUTION_RULE}\n` : ""}${WHOLE_DEGREES_RULE
     // Session evolution notes are intentionally excluded from the impression.
     void sessionNotes;
     const professionalData = { ...anamnesisData };
-    if (strength.some(r => /preens|handgrip|prensi[oó]n/i.test(r.movement || ""))) {
+    if (strength.some((r: any) => /preens|handgrip|prensi[oó]n/i.test(r.movement || ""))) {
       professionalData.functionalTests = String(professionalData.functionalTests || "").split("\n").filter(line => !/^\s*preens[aã]o.*\d.*\/.*\d/i.test(line)).join("\n");
     }
     lines.push(...buildProfessionalContext(professionalData));

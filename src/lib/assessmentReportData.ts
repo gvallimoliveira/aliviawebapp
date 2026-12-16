@@ -175,6 +175,17 @@ export function buildAdmReport(anamnesis: Record<string, unknown> | null | undef
   };
 }
 
+/** Side difference today in the row's unit: latest value known for each side, whole degrees as printed. */
+export function currentDifference(row: AdmReportRow): number | null {
+  if (row.single) return null;
+  if (!row.last) return row.difference;
+  const left = row.last.left ?? row.base?.left ?? null;
+  const right = row.last.right ?? row.base?.right ?? null;
+  if (left == null || right == null) return null;
+  const shown = (n: number) => (row.unit === "°" ? Math.round(n) : n);
+  return Math.round(Math.abs(shown(left) - shown(right)) * 10) / 10;
+}
+
 export interface ReportIndicator {
   key: "pain" | "questionnaire" | "rom" | "strength";
   label: string;
@@ -232,17 +243,18 @@ export function reportIndicators(input: {
     });
   }
 
-  const romTop = adm.rows.filter((r) => r.asymmetry != null).sort((a, b) => b.asymmetry! - a.asymmetry!)[0];
-  if (romTop && romTop.asymmetry! > 0) {
-    const was = romTop.last && romTop.previousAsymmetry != null && romTop.previousAsymmetry !== romTop.asymmetry
-      ? ` · ${T("era", "was", "era")} ${romTop.previousAsymmetry}%`
-      : "";
+  // Mobility is read in its own unit (degrees), today's difference; the percentage belongs to strength only.
+  const romTop = adm.rows.map((r) => ({ r, now: currentDifference(r) })).filter((x) => x.now != null && x.now > 0)
+    .sort((a, b) => b.now! - a.now!)[0];
+  if (romTop) {
+    const { r, now } = romTop;
+    const was = r.last && r.difference != null && r.difference !== now ? ` · ${T("era", "was", "era")} ${reportMeasure(r.difference, r.unit, lang)}` : "";
     out.push({
       key: "rom",
-      label: T("Maior assimetria · ADM", "Largest side difference · ROM", "Mayor asimetría · ADM"),
-      value: String(romTop.asymmetry),
-      suffix: "%",
-      note: `${romTop.label}${was}`,
+      label: T("Maior diferença · ADM", "Largest side difference · ROM", "Mayor diferencia · ADM"),
+      value: reportNumber(now!, lang),
+      suffix: r.unit === "°" ? "°" : r.unit ? ` ${r.unit}` : undefined,
+      note: `${r.label}${was}`,
     });
   }
 
