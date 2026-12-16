@@ -4269,7 +4269,11 @@ export async function generateEvolutionPdfBlob(options: EvolutionPdfOptions): Pr
   }
 
   // ── AI Narrative Summary ──
-  y = renderSectionTitle(doc, y, isPt ? "Resumo Narrativo (IA)" : "AI Narrative Summary", COLORS.primary);
+  // Issued by a professional, the text is reviewed by them: no AI label on the heading.
+  const supervised = !!options.responsibleProfessional?.name && !options.responsibleProfessional?.isStudent;
+  y = renderSectionTitle(doc, y, supervised
+    ? (isPt ? "Resumo narrativo" : isEs ? "Resumen narrativo" : "Narrative summary")
+    : (isPt ? "Resumo Narrativo (IA)" : isEs ? "Resumen Narrativo (IA)" : "AI Narrative Summary"), COLORS.primary);
   y = drawTextCard(doc, y, options.summary.narrative, {
 
     fill: COLORS.primaryLight,
@@ -4350,7 +4354,6 @@ export async function generateEvolutionPdfBlob(options: EvolutionPdfOptions): Pr
   doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
   y += 6;
   // Issued by a professional: the approved supervised-report term. Without an issuer the AI notice stays.
-  const supervised = !!options.responsibleProfessional?.name && !options.responsibleProfessional?.isStudent;
   const disclaimerText = supervised
     ? professionalReportTerm(true, isPt ? "pt" : isEs ? "es" : "en")
     : isPt

@@ -8,7 +8,7 @@
 - [x] Testes das regras; laudos fictícios comuns (3 cenários) e relatório de evolução fictício conferidos.
 - [ ] Funções de IA alteradas não implantadas (a mesma instância atende o site publicado): aguardam OK de publicação. Nenhuma geração real de IA exercitada.
 - [ ] Não exercitado: campo de plano na avaliação manual real (só teste de tela), salvamento real, inglês/espanhol na tela.
-- [ ] "Resumo Narrativo (IA)" continua como título no relatório de evolução: decisão do Guilherme se o rótulo sai quando há emissor.
+- [x] Relatório de evolução com emissor: título "Resumo narrativo", sem "(IA)" (pedido do Guilherme); sem emissor o rótulo continua.
 
 ## Revisão do laudo 60+ (16/12/2026)
 - [x] Equilíbrio por posição, preensão por mão e tentativas, domínios vazios ocultos, PA ortostática, lista de medicamentos e idade.
