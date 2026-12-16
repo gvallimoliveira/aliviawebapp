@@ -217,6 +217,7 @@ const AssessmentView = () => {
         clinicId: (assessment as any).clinic_id || null,
         professionalId: (assessment as any).professional_id || null,
         userId: user?.id || null,
+        assessmentId: assessment.id,
         selfAssessment: !(assessment as any).clinic_id && !(assessment as any).professional_id,
       });
       if (assessment.type === "basic") {
@@ -290,6 +291,7 @@ const AssessmentView = () => {
         clinicId: (assessment as any).clinic_id || null,
         professionalId: (assessment as any).professional_id || null,
         userId: user?.id || null,
+        assessmentId: assessment.id,
         selfAssessment: !(assessment as any).clinic_id && !(assessment as any).professional_id,
       });
       let pdfBlob: Blob;

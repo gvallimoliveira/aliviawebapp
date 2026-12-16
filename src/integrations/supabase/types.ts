@@ -7027,6 +7027,19 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_assessment_report_issuer: {
+        Args: { _assessment_id: string }
+        Returns: {
+          active_profile_mode: string
+          city: string
+          crefito: string
+          full_name: string
+          is_student: boolean
+          logo_url: string
+          student_institution: string
+          student_period: string
+        }[]
+      }
       get_assessment_unscheduled_list: {
         Args: { _clinic_id?: string; _professional_id?: string }
         Returns: {

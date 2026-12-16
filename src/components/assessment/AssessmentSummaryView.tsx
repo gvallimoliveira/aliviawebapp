@@ -17,6 +17,10 @@ import { getSeverityColor } from "./QuestionnaireResultCard";
 import DismissRedFlagDialog from "./DismissRedFlagDialog";
 import PatientReleaseControl from "./PatientReleaseControl";
 import RomTable, { sanitizeRomRows } from "./RomTable";
+import StrengthTable, { sanitizeStrengthRows } from "./StrengthTable";
+import SeniorSummarySection from "./SeniorSummarySection";
+import { hasProfessionalPlan, readProfessionalPlan } from "@/lib/professionalPlan";
+import { stepsStepDef } from "@/lib/stepsPhase";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -192,6 +196,16 @@ const AssessmentSummaryView = ({
   if (anamnesis.activityLevel) anamnesisLines.push([isPt ? "Nível de atividade" : "Activity level", tryT(anamnesis.activityLevel, ["anamnesis.activity"])]);
 
   const treatmentPhases: any[] = assessment.treatment_plan?.phases || [];
+  const lang3 = isPt ? "pt" : language === "es" ? "es" : "en";
+  const T3 = (pt: string, en: string, es: string) => (lang3 === "pt" ? pt : lang3 === "es" ? es : en);
+  const hasKeyMetrics = (!isPreventiveAssessment(anamnesis) && assessment.pain_score != null) || qResults.length > 0;
+  // Same content the issued report prints: the professional's own text, shown to the patient as written.
+  const impression = diagnosis.clinicalImpression;
+  const impressionParts: Array<{ title: string; text: string }> = Array.isArray(impression?.sections) && impression.sections.some((s: any) => typeof s?.texto === "string" && s.texto.trim())
+    ? impression.sections.filter((s: any) => typeof s?.texto === "string" && s.texto.trim()).map((s: any) => ({ title: String(s.titulo || "").trim(), text: s.texto.trim() }))
+    : typeof impression?.overview === "string" && impression.overview.trim() ? [{ title: "", text: impression.overview.trim() }] : [];
+  const objectives: string[] = Array.isArray(impression?.therapeuticObjectives) ? impression.therapeuticObjectives.filter((o: any) => typeof o === "string" && o.trim()).map((o: string) => o.trim().charAt(0).toUpperCase() + o.trim().slice(1)) : [];
+  const plan = hasProfessionalPlan(anamnesis.professionalPlan) ? readProfessionalPlan(anamnesis.professionalPlan) : null;
 
   return (
     <div className="space-y-5">
@@ -400,7 +414,7 @@ const AssessmentSummaryView = ({
       )}
 
       {/* Metrics */}
-      <section className="space-y-2">
+      {hasKeyMetrics && <section className="space-y-2">
         <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
           <Activity className="h-4 w-4 text-muted-foreground" />
           {isPt ? "Métricas principais" : "Key metrics"}
@@ -423,9 +437,11 @@ const AssessmentSummaryView = ({
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
       <PreventiveAssessmentSummary data={anamnesis} />
+
+      <SeniorSummarySection anamnesis={anamnesis} language={language} priorReport={assessment.seniorPriorReport} />
 
       {/* Pain regions */}
       {painRegions.length > 0 && (
@@ -509,6 +525,55 @@ const AssessmentSummaryView = ({
             {isPt ? "Mobilidade articular (ADM)" : language === "es" ? "Movilidad articular (ADM)" : "Joint mobility (ROM)"}
           </h4>
           <RomTable value={anamnesis.romTable} readOnly bare lang={language} />
+        </section>
+      )}
+
+      {/* Dynamometry: same table the record and the report use */}
+      {sanitizeStrengthRows(anamnesis?.strengthTable).length > 0 && (
+        <section data-testid="summary-strength">
+          {/* The table carries its own title. */}
+          <StrengthTable value={anamnesis.strengthTable} readOnly bare lang={lang3} />
+        </section>
+      )}
+
+      {/* Clinical impression and plan, for the patient reading a released assessment */}
+      {patientOfCareTeam && (impressionParts.length > 0 || objectives.length > 0) && (
+        <details className="rounded-xl border px-3 py-2 group" data-testid="patient-clinical-impression">
+          <summary className="cursor-pointer list-none flex items-center gap-2 text-sm font-semibold text-foreground">
+            <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
+            {T3("Avaliação clínica do seu fisioterapeuta", "Your physiotherapist's clinical assessment", "Evaluación clínica de su fisioterapeuta")}
+            <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="pt-2 space-y-2">
+            {objectives.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {objectives.map((o) => <span key={o} className="text-xs px-2.5 py-1 rounded-full border bg-muted/40 text-foreground">{o}</span>)}
+              </div>
+            )}
+            {impressionParts.map((part, i) => (
+              <div key={i} className="space-y-1">
+                {part.title && <p className="text-xs font-semibold text-foreground">{part.title}</p>}
+                {part.text.split(/\n{2,}/).map((para, j) => <p key={j} className="text-xs text-foreground leading-relaxed whitespace-pre-line">{para}</p>)}
+              </div>
+            ))}
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              {T3("Texto técnico escrito para o acompanhamento. Tire as dúvidas com o seu fisioterapeuta.", "Technical text written for your follow-up. Ask your physiotherapist about any doubt.", "Texto técnico escrito para el seguimiento. Consulte sus dudas con su fisioterapeuta.")}
+            </p>
+          </div>
+        </details>
+      )}
+      {patientOfCareTeam && plan && (
+        <section className="space-y-2" data-testid="patient-plan">
+          <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Target className="h-4 w-4 text-muted-foreground" />
+            {T3("Plano", "Plan", "Plan")}
+          </h4>
+          <div className="rounded-xl border divide-y text-xs overflow-hidden">
+            {stepsStepDef(plan.phase) && <p className="px-3 py-2"><span className="text-muted-foreground">{T3("Fase", "Phase", "Fase")}: </span>{stepsStepDef(plan.phase)!.technical[lang3]}</p>}
+            {plan.goals.map((g, i) => <p key={i} className="px-3 py-2">{i + 1}. {g.goal}{g.test ? ` · ${T3("Teste", "Test", "Prueba")}: ${g.test}` : ""}</p>)}
+            {plan.referrals && <p className="px-3 py-2"><span className="text-muted-foreground">{T3("Encaminhamentos", "Referrals", "Derivaciones")}: </span>{plan.referrals}</p>}
+            {plan.reassessDate && <p className="px-3 py-2"><span className="text-muted-foreground">{T3("Reavaliação", "Reassessment", "Reevaluación")}: </span>{new Date(`${plan.reassessDate}T12:00:00`).toLocaleDateString(isPt ? "pt-BR" : lang3 === "es" ? "es-ES" : "en-US")}</p>}
+          </div>
         </section>
       )}
 

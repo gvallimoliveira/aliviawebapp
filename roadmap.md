@@ -1,5 +1,14 @@
 # Roadmap
 
+## Painel do paciente 60+ igual ao prontuário e ao PDF (16/12/2026)
+- [x] Resumo da avaliação (paciente, família e aba Resumo do profissional) com o bloco 60+ lido das mesmas funções do laudo: indicadores, medidas da consulta, síntese por domínio sem domínios vazios; dinamometria; avaliação clínica e plano para o paciente.
+- [x] PDF baixado pelo paciente em avaliação liberada de profissional autônomo usa o emissor (nome e conselho) e o formato profissional; sem assinatura digital (decisão provisória, a confirmar com o Guilherme).
+- [x] Testes: 2 de acesso ao emissor (banco de teste), 5 de tela/emissor. Navegador como profissional (conta gvallimoliveira), avaliação real do Carlos em 1280 e 440 px, somente leitura; PDF baixado e números comparados com a tela.
+- [ ] Carlos ainda não tem conta: a avaliação está liberada e a liberação do cadastro vale até 22/12/2026; a tela e o PDF como paciente não foram exercitados com uma conta de paciente real.
+- [ ] Avaliações de clínica: o PDF baixado pelo paciente continua no formato anterior (sem emissor). Decisão do Guilherme.
+- [ ] Decisão do Guilherme: manter ou trocar "Rastreio de quedas positivo" na tela do paciente (hoje igual ao PDF); cadastro do Carlos com nascimento 04/03/1938 e avaliação com 03/03/1938.
+- [ ] Não publicar sem o OK do Guilherme (a leitura nova do banco já está ativa, pois uma instância atende prévia e site publicado; ela só responde a quem já pode abrir a avaliação).
+
 ## Padrões do laudo para o sistema todo (16/12/2026)
 - [x] Mobilidade em graus (sem percentual) no laudo, no relatório de evolução e nos textos de IA; percentual mantido na força; telas e inclinômetro inalterados (resposta do Guilherme: "Laudo e IA").
 - [x] Termo e rodapé aprovados no relatório de evolução emitido por profissional; sem emissor, aviso de IA mantido (agora também em espanhol).
