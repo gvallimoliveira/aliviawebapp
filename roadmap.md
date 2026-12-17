@@ -1,5 +1,14 @@
 # Roadmap
 
+## Aba Hoje do paciente perto do PDF e dor por região no laudo (17/12/2026)
+- [x] Hoje: fase do tratamento + resumo da última avaliação liberada (60+ e demais), atalho para avaliação/relatório, aviso quando não há exercícios; ajuda pt/en/es e clínica.
+- [x] Laudo: notas de dor por região da avaliação manual ao lado da escala, na página do mapa; nota geral em branco usa a maior regional; avaliação manual passa a gravar essa nota geral.
+- [x] 7 testes novos; laudo da Mary regerado com os dados reais (somente leitura); aba Hoje em 440 e 1280 px com respostas simuladas na conta pessoal do Guilherme.
+- [ ] Conta real de paciente (Mary/Carlos não têm conta) e clínica não exercitadas; inglês/espanhol na tela não conferidos.
+- [ ] Decisão do Guilherme: frase de síntese ("Rastreio de quedas positivo") na aba Hoje (em uso: igual ao laudo).
+- [ ] Fora desta entrega: próximo agendamento na aba Hoje; laudo da Mary segue com 4 páginas (plano e assinatura na última).
+- [ ] Não publicado (a função da impressão clínica foi implantada: passa a ler as notas por região da avaliação manual em novas gerações).
+
 ## Link pessoal dentro do prontuário (17/12/2026)
 - [x] Atalho no menu Outras ações, Padrão e 60+, com as mesmas permissões da lista; ajuda pt/en/es e clínica.
 - [x] 23 testes passaram (7 novos); clínica no navegador em 1280 e 440 px, Padrão/60+ com cópia e gravação de token simuladas, sem alterações em cadastros reais. Compilação OK.

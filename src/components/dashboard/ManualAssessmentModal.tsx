@@ -1305,7 +1305,8 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   // (AssessmentView, generatePdf, generate-clinical-impression, ResumeSummary, etc.)
   const buildAnamnesisData = () => normalizeAssessmentPurpose({
     ...purpose,
-    painRegions, painScore,
+    // Só as notas por região preenchidas: a intensidade geral gravada é a maior delas (a mesma da linha da avaliação).
+    painRegions, painScore: painScore ?? aggregatePainScore(painRegions, painScore, painScoresPerRegion),
     manualEntry: true,
     // Chief complaint — store both the array form (used by AssessmentView/Resume/Pro dashboards)
     // and the legacy single string for backward compatibility.

@@ -197,6 +197,38 @@ export interface ReportIndicator {
 
 type Words = (pt: string, en: string, es?: string) => string;
 
+export interface ReportPain {
+  /** Intensity printed on the scale: the general score, else the highest regional one. */
+  score: number | null;
+  /** Regional scores to list beside the scale; empty when there is nothing to tell apart. */
+  perRegion: Array<[string, number]>;
+  /** True when no general score was recorded and `score` came from the regions. */
+  derived: boolean;
+}
+
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/**
+ * Pain intensity for reports. The patient form marks regional scores with
+ * `painScoreMode: "per_region"`; the manual assessment records them without a mode,
+ * so they also count whenever two or more regions were rated in person. A form left
+ * in "general" mode keeps ignoring leftovers of a previous regional attempt.
+ */
+export function reportPain(anamnesis: Record<string, any> | null | undefined, rowScore?: unknown): ReportPain {
+  const raw = anamnesis?.painScoresPerRegion ?? anamnesis?.pain_scores_per_region;
+  let entries = raw && typeof raw === "object" ? (Object.entries(raw).filter(([, v]) => finite(v)) as Array<[string, number]>) : [];
+  const marked: string[] = Array.isArray(anamnesis?.painRegions) ? anamnesis.painRegions : [];
+  const stillMarked = entries.filter(([id]) => marked.includes(id));
+  // Same order the regions were marked in, so the list reads like the anamnesis.
+  if (stillMarked.length > 0) entries = stillMarked.sort((a, b) => marked.indexOf(a[0]) - marked.indexOf(b[0]));
+  const mode = anamnesis?.painScoreMode;
+  const regional = mode === "per_region" ? entries.length > 0 : (mode !== "general" || anamnesis?.manualEntry === true) && entries.length > 1;
+  const perRegion = regional ? entries : [];
+  const general = finite(anamnesis?.painScore) ? anamnesis.painScore : finite(rowScore) ? rowScore : null;
+  const score = general ?? (perRegion.length > 0 ? Math.max(...perRegion.map(([, v]) => v)) : null);
+  return { score, perRegion, derived: general == null && score != null };
+}
+
 /**
  * Page-1 indicators: only what was measured (pain, main questionnaire, largest mobility side
  * difference, largest strength side difference). Never a card saying something was not measured.
@@ -214,15 +246,18 @@ export function reportIndicators(input: {
   const T: Words = (pt, en, es) => (lang === "pt" ? pt : lang === "es" ? es ?? en : en);
   const out: ReportIndicator[] = [];
 
-  const score = input.painScore ?? anamnesis?.painScore;
+  const pain = reportPain(anamnesis, input.painScore);
+  const score = input.painScore ?? pain.score;
   if (!input.preventive && typeof score === "number" && Number.isFinite(score)) {
-    const regions = anamnesis?.painScoreMode === "per_region" && anamnesis?.painScoresPerRegion ? Object.keys(anamnesis.painScoresPerRegion).length : 0;
+    const regions = anamnesis?.painScoreMode === "per_region" ? pain.perRegion.length : 0;
+    const highest = pain.derived && input.painScore == null ? pain.perRegion.length : 0;
     out.push({
       key: "pain",
       label: T("Dor (EVA)", "Pain (VAS)", "Dolor (EVA)"),
       value: reportNumber(score, lang),
       suffix: "/10",
-      note: regions > 1 ? T(`Média de ${regions} regiões`, `Average of ${regions} regions`, `Promedio de ${regions} regiones`) : input.painNote,
+      note: regions > 1 ? T(`Média de ${regions} regiões`, `Average of ${regions} regions`, `Promedio de ${regions} regiones`)
+        : highest > 1 ? T(`Maior nota entre ${highest} regiões`, `Highest of ${highest} regions`, `Mayor nota entre ${highest} regiones`) : input.painNote,
     });
   }
 

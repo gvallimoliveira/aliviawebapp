@@ -22,7 +22,7 @@ import { normalizeMovementKey, pickMovementLabel, parseMeasurementValue } from "
 import { assessmentFollowUp, deltaFromFirst, readRomRow, readStrengthRow, type MovementEvolution } from "@/lib/measurementEvolution";
 import { ROM_KIND, STRENGTH_KIND } from "@/components/dashboard/patient-evolution/measurementKinds";
 import { registerInterFonts } from "./fonts/registerInterFonts";
-import { tidyTypedText } from "@/lib/assessmentReportData";
+import { reportPain, tidyTypedText } from "@/lib/assessmentReportData";
 import { buildProfessionalAssessmentDoc, isProfessionalAssessmentReport, professionalReportTerm, reportFooterLabel, type ProfessionalReportKit } from "./professionalAssessmentReport";
 import { buildFormTemplateDoc, type FormTemplatePdfInput } from "./formTemplateReport";
 import { emptyStar, evaluateSpine, hasSpineContent, type MaigneAxis, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
@@ -1114,8 +1114,9 @@ function buildAnamnesisFields(anamnesis: AnamnesisData, isPt: boolean, language 
     });
     fields.push({ label: isPt ? "Regiões de Dor" : "Pain Regions", value: regionLabels.join(", ") });
   }
-  if (!isPreventiveAssessment(anamnesis) && anamnesis.painScoreMode === "per_region" && anamnesis.painScoresPerRegion && Object.keys(anamnesis.painScoresPerRegion).length > 0) {
-    const regionScores = Object.entries(anamnesis.painScoresPerRegion)
+  const regionalPain = isPreventiveAssessment(anamnesis) ? [] : reportPain(anamnesis as any).perRegion;
+  if (regionalPain.length > 0) {
+    const regionScores = regionalPain
       .map(([key, score]) => `${painRegionLabel(key, isPt)}: ${score}/10`)
       .join(", ");
     fields.push({ label: isPt ? "Dor por Região" : "Pain by Region", value: regionScores });
@@ -2533,8 +2534,9 @@ function painRegionLabel(id: string, isPt: boolean): string {
 
 function renderVasSection(doc: jsPDF, y: number, isPt: boolean, painScore: number | undefined, anamnesisData?: AnamnesisData | any): number {
   if (isPreventiveAssessment(anamnesisData)) return y;
-  const hasPerRegion = anamnesisData?.painScoreMode === "per_region" && anamnesisData?.painScoresPerRegion && Object.keys(anamnesisData.painScoresPerRegion).length > 0;
-  const score = painScore ?? anamnesisData?.painScore;
+  const regionalPain = reportPain(anamnesisData, painScore);
+  const hasPerRegion = regionalPain.perRegion.length > 0;
+  const score = painScore ?? regionalPain.score;
   if (score == null && !hasPerRegion) return y;
 
   const barX = MARGIN + 2;
@@ -2542,7 +2544,7 @@ function renderVasSection(doc: jsPDF, y: number, isPt: boolean, painScore: numbe
   const barH = 8;
 
   if (hasPerRegion) {
-    const entries = Object.entries(anamnesisData!.painScoresPerRegion!) as [string, number][];
+    const entries = regionalPain.perRegion;
     const neededHeight = 20 + entries.length * 28;
     y = checkPage(doc, y, neededHeight);
     y = renderSectionTitle(doc, y, isPt ? "Escala Visual de Dor (EVA)" : "Visual Analog Scale (VAS)", COLORS.primary, 25);
@@ -2560,7 +2562,8 @@ function renderVasSection(doc: jsPDF, y: number, isPt: boolean, painScore: numbe
       doc.setFontSize(8);
       const avgColor: [number, number, number] = score <= 3 ? COLORS.green : score <= 6 ? COLORS.yellow : COLORS.red;
       doc.setTextColor(...avgColor);
-      const avgText = isPt ? `Média geral: ${score}/10` : `Overall average: ${score}/10`;
+      const averaged = anamnesisData?.painScoreMode === "per_region";
+      const avgText = isPt ? `${averaged ? "Média geral" : "Intensidade geral"}: ${score}/10` : `${averaged ? "Overall average" : "Overall intensity"}: ${score}/10`;
       doc.text(avgText, barX + barW / 2 - doc.getTextWidth(avgText) / 2, y);
       y += 8;
     }

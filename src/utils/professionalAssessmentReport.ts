@@ -18,8 +18,7 @@ import { STRENGTH_KIND } from "@/components/dashboard/patient-evolution/measurem
 import {
   buildAdmReport, dedupeSummary, reportIndicators, reportMeasure, reportOptionLabel, reportSigned, stripColumnWidths, tidyTypedText, withoutMethodAcronym,
   type AdmReportRow,
-  currentDifference,
-} from "@/lib/assessmentReportData";
+  currentDifference, reportNumber, reportPain } from "@/lib/assessmentReportData";
 import { questionnaires } from "@/data/questionnaireData";
 import type { PdfOptions, ResponsibleProfessional } from "./generatePdf";
 
@@ -356,9 +355,10 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   // ── Pain map + VAS in full width, or preventive goals ──
   const objectives: string[] = Array.isArray(diagnosis.clinicalImpression?.therapeuticObjectives) ? diagnosis.clinicalImpression.therapeuticObjectives.filter(Boolean).map((s: string) => s.charAt(0).toUpperCase() + s.slice(1)) : [];
   const objectivesH = objectives.length > 0 ? 15 : 0;
-  const score: number | null = typeof anamnesis.painScore === "number" ? anamnesis.painScore : null;
-  const perRegion: Array<[string, number]> = anamnesis.painScoreMode === "per_region" && anamnesis.painScoresPerRegion
-    ? (Object.entries(anamnesis.painScoresPerRegion) as Array<[string, number]>) : [];
+  // Manual assessments record regional scores without a mode: `reportPain` reads both origins.
+  const pain = reportPain(anamnesis);
+  const score: number | null = pain.score;
+  const perRegion = pain.perRegion;
   if (preventive) {
     const goals = anamnesis.preventionGoals?.length ? preventionGoalLabels(anamnesis.preventionGoals, lang) : "";
     const details = String(anamnesis.preventionGoalDetails || "").trim();
@@ -371,14 +371,21 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   } else if (assets.painMap.length > 0 || score != null) {
     const views = assets.painMap;
     const viewLabel = (v: string) => isPt ? v : ({ Frontal: T("", "Front", "Frontal"), Posterior: T("", "Back", "Posterior"), "Lat. Esq.": T("", "Left side", "Lat. izq."), "Lat. Dir.": T("", "Right side", "Lat. der.") } as Record<string, string>)[v] || v;
-    const below = views.length !== 1 && score != null ? 21 + (perRegion.length > 0 ? 4 : 0) : 0;
+    const regionLines = perRegion.slice(0, 6).map(([id, v]) => `${sentenceCase(k.painRegionLabel(id, isPt))}: ${reportNumber(v, lang)}/10`);
+    const stacked = views.length !== 1 && score != null ? 21 + (perRegion.length > 0 ? 4 : 0) : 0;
+    const room = PAGE_BOTTOM + 3 - (y + 11) - objectivesH;
+    // Two views with little room left (a 60+ first page): the scale goes beside the views, as with one view,
+    // so the map and its intensity stay together instead of the scale falling off the page.
+    const sideH = 25 + regionLines.length * 4 + 6;
+    const beside = views.length === 2 && score != null && room - 7 - stacked < 34 && room - 11 >= Math.max(34, sideH - 11);
+    const below = beside ? 0 : stacked;
     // Title (11) + view label and gap + bar below + objectives must end on this page.
-    const single1 = views.length === 1;
-    const avail = PAGE_BOTTOM + 3 - (y + 11) - (single1 ? 11 : 7) - below - objectivesH;
-    const wanted = views.length > 0 ? (single1 ? 64 : 56) : 22;
+    const single1 = views.length === 1 || beside;
+    const avail = room - (single1 ? 11 : 7) - below;
+    const wanted = views.length > 0 ? (beside ? 48 : single1 ? 64 : 56) : 22;
     let mapH = Math.min(wanted, avail);
     if (views.length > 0 && mapH < 34) mapH = wanted; // not enough room left: the block moves to the next page
-    y = title(y + 1, T("Mapa de dor e intensidade", "Pain map and intensity", "Mapa de dolor e intensidad"), (views.length > 0 ? mapH + 6 : 22) + below);
+    y = title(y + 1, T("Mapa de dor e intensidade", "Pain map and intensity", "Mapa de dolor e intensidad"), (views.length > 0 ? (beside ? Math.max(mapH + 11, sideH) : mapH + 6) : 22) + below);
     const top = y;
     const mapW = mapH * (200 / 440);
     const drawView = (img: { view: string; dataUrl: string }, x: number) => {
@@ -386,11 +393,12 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
       font("normal", 7, COLORS.muted);
       doc.text(viewLabel(img.view), x + mapW / 2, top + mapH + 3.6, { align: "center" });
     };
-    const regionLines = perRegion.slice(0, 4).map(([id, v]) => `${sentenceCase(k.painRegionLabel(id, isPt))}: ${v}/10`);
-    if (views.length === 1) {
+    if (single1) {
       const boxW = 62;
       k.drawRoundedRect(doc, MARGIN, top - 2, boxW, mapH + 9, 3, COLORS.white, COLORS.border);
-      drawView(views[0], MARGIN + (boxW - mapW) / 2);
+      const gap = 6;
+      let vx = MARGIN + (boxW - (views.length * mapW + (views.length - 1) * gap)) / 2;
+      for (const img of views) { drawView(img, vx); vx += mapW + gap; }
       if (score != null) {
         const bx = MARGIN + boxW + 10;
         const bw = CONTENT_WIDTH - boxW - 12;
@@ -400,7 +408,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
         font("normal", 8, COLORS.foreground);
         regionLines.forEach((line, i) => doc.text(line, bx, by + i * 4));
       }
-      y = top + mapH + 11;
+      y = top + Math.max(mapH + 11, score != null ? 25 + regionLines.length * 4 + 4 : 0);
     } else {
       if (views.length > 1) {
         const gap = views.length > 2 ? 10 : 18;

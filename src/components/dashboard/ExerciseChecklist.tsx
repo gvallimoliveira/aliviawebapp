@@ -49,6 +49,8 @@ interface Props {
   /** Care provider chosen by the patient ("kind:id"); empty = every provider. */
   providerKey?: string | null;
   providerName?: string;
+  /** Aba Hoje: sem programa ativo, diz isso em uma linha em vez de sumir. */
+  showEmptyNote?: boolean;
 }
 
 const ExerciseChecklist = ({
@@ -57,6 +59,7 @@ const ExerciseChecklist = ({
   filterByCondition = false,
   providerKey = null,
   providerName,
+  showEmptyNote = false,
 }: Props) => {
   const { user } = useAuth();
   const { t, language } = useLanguage();
@@ -242,7 +245,13 @@ const ExerciseChecklist = ({
 
   if (loading) return null;
   if (visiblePrograms.length === 0) {
-    if (!providerKey || conditionPrograms.length === 0) return null;
+    if (!providerKey || conditionPrograms.length === 0) {
+      return showEmptyNote ? (
+        <p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground" data-testid="no-exercises-today">
+          {t("exercise_checklist.none_active")}
+        </p>
+      ) : null;
+    }
     return (
       <p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground" data-testid="no-exercises-for-provider">
         {(t("exercise_checklist.none_for_provider") || "Nenhum exercício ativo de {name} no momento.").replace("{name}", providerName || "—")}

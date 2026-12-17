@@ -22,7 +22,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached impressions are regenerated. */
-const PROMPT_VERSION = "ci-v13-balance-positions-consult-report";
+const PROMPT_VERSION = "ci-v14-manual-regional-pain";
 
 /** Section titles are fixed here, never written by the model, so reports read the same in every case. */
 const SECTION_TITLES: Record<string, [string, string, string]> = {
@@ -245,9 +245,14 @@ ${ROM_DEGREES_RULE}
     push("Pain types", anamnesisData?.painTypes);
     if (!preventive && painScore !== null && painScore !== undefined) push("Pain score (VAS, overall/average)", `${painScore}/10`);
     if (anamnesisData?.painScoreMode && anamnesisData.painScoreMode !== "general") push("Pain score mode", anamnesisData.painScoreMode);
-    if (anamnesisData?.painScoreMode === "per_region" && anamnesisData?.painScoresPerRegion && Object.keys(anamnesisData.painScoresPerRegion).length > 0) {
+    // The patient form marks regional scores with a mode; the manual assessment records them without one.
+    const regionalScores = Object.entries(anamnesisData?.painScoresPerRegion || {}).filter(([, v]) => typeof v === "number");
+    const averaged = anamnesisData?.painScoreMode === "per_region";
+    const regionalPain = averaged ? regionalScores.length > 0
+      : (anamnesisData?.painScoreMode !== "general" || anamnesisData?.manualEntry === true) && regionalScores.length > 1;
+    if (!preventive && regionalPain) {
       lines.push(
-        `- **PAIN INTENSITY PER REGION (use as primary pain input; overall score is just an average):**\n${Object.entries(anamnesisData.painScoresPerRegion).map(([k, v]) => `    • ${k}: ${v}/10`).join("\n")}\n- When summarizing, explicitly mention which body region(s) carry the highest pain scores and let that asymmetry guide the clinical picture — do not collapse everything into the overall average.`
+        `- **PAIN INTENSITY PER REGION (use as primary pain input; overall score is ${averaged ? "just an average" : "the general or highest regional score"}):**\n${regionalScores.map(([k, v]) => `    • ${k}: ${v}/10`).join("\n")}\n- When summarizing, explicitly mention which body region(s) carry the highest pain scores and let that asymmetry guide the clinical picture — do not collapse everything into the overall score.`
       );
     }
     push("Evolution", anamnesisData?.evolution);
