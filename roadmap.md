@@ -800,5 +800,9 @@
 - [x] Programa de exercícios e notas de voz ligados por cadastro → avaliação (`patientIdentity.ts`); nome só para registros antigos sem vínculo.
 - [x] Prontuário mostra o nome do cadastro; Agente grava o cadastro e a versão inicial do programa; programas do Carlos e do Romulo ligados.
 - [x] Seção de programas de exercícios visível mesmo sem programa, com botão de criar.
-- [ ] Avaliação sem e-mail e com nome diferente do cadastro ainda fica separada: exigiria gravar o cadastro na avaliação (decisão do Guilherme).
-- [ ] Avaliação manual aberta pelo prontuário ainda não repassa o cadastro (trocar agora soltaria rascunhos em andamento).
+- [x] Avaliação guarda o cadastro (17/12): base liga, valida o escopo e cria o cadastro ao concluir; 122 avaliações antigas ligadas, lista idêntica à anterior (192 cartões, 17 escopos).
+- [x] Link pessoal e avaliação manual do prontuário gravam o cadastro; rascunho passa a ser guardado pelo cadastro sem soltar o que estava em andamento.
+- [ ] Por decisão do Guilherme, 14 pacientes com avaliação concluída e sem cadastro ficam como estão (o cadastro nasce quando a avaliação for salva de novo).
+- [ ] Limite: resposta pelo link geral com e-mail e nome diferentes dos do cadastro ainda vira outro paciente; solução seria uma ação "Unir cadastros" (não construída).
+- [ ] Cadastros duplicados de mesmo nome sem e-mail (11 grupos) seguem reunidos em um cartão; avaliações deles ficam sem cadastro gravado por serem ambíguas.
+- [ ] Conferir em conta real: responder um link pessoal e um link da clínica de ponta a ponta; inglês e espanhol na tela.

@@ -367,7 +367,7 @@ export default function PatientDetailView(props: any) {
   const [cycleCheckins, setCycleCheckins] = React.useState<{ date: string; pain: number }[]>([]);
   const checkinPatientId = patient?.patientRecord?.id || null;
   // Vínculo pela cadeia cadastro → avaliações (patientIdentity.ts); o nome vale apenas para registros antigos sem vínculo.
-  const identityKey = `${checkinPatientId ?? ""}|${patient?.name ?? ""}|${patient?.patientRecord?.full_name ?? ""}|${(patient?.assessments || []).map((a: any) => `${a.id}:${a.patient_name ?? ""}`).join(",")}`;
+  const identityKey = `${checkinPatientId ?? ""}|${(patient?.registrationIds || []).join(",")}|${patient?.name ?? ""}|${patient?.patientRecord?.full_name ?? ""}|${(patient?.assessments || []).map((a: any) => `${a.id}:${a.patient_name ?? ""}`).join(",")}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const patientIdentity = React.useMemo(() => buildPatientIdentity(patient), [identityKey]);
   const ownsHep = (h: any) => belongsToPatient(h, patientIdentity);
@@ -1311,7 +1311,7 @@ export default function PatientDetailView(props: any) {
           clinicId={clinicId}
           patientName={patient.name}
           patientEmail={patient.email}
-          patientId={patient.id}
+          patientId={patient?.patientRecord?.id}
           editAssessment={resumeAssessment}
           continuationOfLink={continuingLink}
           patientBirthDate={patient?.patientRecord?.birth_date ?? null}
@@ -1332,7 +1332,7 @@ export default function PatientDetailView(props: any) {
           clinicId={clinicId}
           patientName={patient.name}
           patientEmail={patient.email}
-          patientId={patient.id}
+          patientId={patient?.patientRecord?.id}
           patientBirthDate={patient?.patientRecord?.birth_date ?? null}
           patientSex={patient?.patientRecord?.sex ?? null}
           seniorHistory={patient.assessments}

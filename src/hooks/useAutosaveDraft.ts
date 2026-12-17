@@ -38,6 +38,12 @@ interface UseAutosaveDraftOptions<T> {
    * criados só por abrir e fechar um modal.
    */
   isEmpty?: (state: T) => boolean;
+  /**
+   * Chaves que o mesmo formulário usava antes para este mesmo registro. Sem rascunho na chave
+   * atual, o rascunho mais recente de uma delas é trazido para a chave atual e a antiga é apagada,
+   * para que mudar a chave nunca solte um preenchimento em andamento.
+   */
+  legacyScopeKeys?: string[];
 }
 
 
@@ -103,6 +109,7 @@ export function useAutosaveDraft<T>({
   debounceMs = 800,
   maxPayloadBytes = 200 * 1024,
   isEmpty,
+  legacyScopeKeys,
 }: UseAutosaveDraftOptions<T>): UseAutosaveDraftResult<T> {
   const [draftPayload, setDraftPayload] = useState<T | null>(null);
   const [draftMeta, setDraftMeta] = useState<DraftMeta | null>(null);
@@ -188,6 +195,61 @@ export function useAutosaveDraft<T>({
         /* sem rede ou não autenticado — usa apenas local */
       }
 
+      // Chave anterior do mesmo registro: traz o rascunho para a chave atual e apaga a antiga.
+      if ((!best || isBlank(best.payload)) && legacyScopeKeys?.length) {
+        const uid = userIdRef.current;
+        for (const legacyKey of legacyScopeKeys) {
+          if (!legacyKey || legacyKey === scopeKey) continue;
+          const legacyLocal = readLocal<T>(formKey, legacyKey);
+          let legacy: { payload: T; updatedAt: Date; source: "local" | "cloud" } | null = legacyLocal
+            ? { ...legacyLocal, source: "local" }
+            : null;
+          let legacyInCloud = false;
+          if (uid) {
+            try {
+              const { data } = await (supabase as any)
+                .from("form_drafts")
+                .select("payload, updated_at")
+                .eq("user_id", uid)
+                .eq("form_key", formKey)
+                .eq("scope_key", legacyKey)
+                .maybeSingle();
+              if (data) {
+                legacyInCloud = true;
+                const cloudUpdated = new Date(data.updated_at);
+                if (!legacy || cloudUpdated > legacy.updatedAt) {
+                  legacy = { payload: data.payload as T, updatedAt: cloudUpdated, source: "cloud" };
+                }
+              }
+            } catch {
+              /* sem rede — usa apenas o local */
+            }
+          }
+          if (!legacy || isBlank(legacy.payload)) continue;
+          if (cancelled) return;
+          writeLocal(formKey, scopeKey, legacy.payload);
+          let movedToCloud = !uid;
+          if (uid) {
+            try {
+              const { error } = await (supabase as any).from("form_drafts").upsert(
+                { user_id: uid, form_key: formKey, scope_key: scopeKey, payload: legacy.payload, updated_at: legacy.updatedAt.toISOString() },
+                { onConflict: "user_id,form_key,scope_key" },
+              );
+              movedToCloud = !error;
+              if (movedToCloud && legacyInCloud) {
+                await (supabase as any).from("form_drafts").delete().eq("user_id", uid).eq("form_key", formKey).eq("scope_key", legacyKey);
+              }
+            } catch {
+              movedToCloud = false;
+            }
+          }
+          // A cópia antiga só sai depois que a nova está guardada onde a antiga estava.
+          if (movedToCloud || !legacyInCloud) removeLocal(formKey, legacyKey);
+          best = legacy;
+          break;
+        }
+      }
+
       if (cancelled) return;
       // Ignora rascunhos sem conteúdo real (estado inicial gravado por versões
       // antigas do app) — não faz sentido oferecer "restaurar" para eles.
@@ -205,7 +267,7 @@ export function useAutosaveDraft<T>({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, formKey, scopeKey]);
+  }, [enabled, formKey, scopeKey, (legacyScopeKeys || []).join("|")]);
 
   // Salvar (debounced) quando state muda
   useEffect(() => {

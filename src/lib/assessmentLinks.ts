@@ -66,3 +66,22 @@ export const ensurePatientAssessmentToken = async (patientRec: {
   patientRec.assessment_token = token;
   return token;
 };
+
+/**
+ * A avaliação respondida pelo link já está ligada a um cadastro? A base liga (ou cria o cadastro)
+ * ao concluir; a página só cria o cadastro por conta própria quando isso não aconteceu, para não
+ * duplicar cadastros. Falha de leitura conta como "não ligada" e mantém o comportamento anterior.
+ */
+export const assessmentHasRegistration = async (assessmentId?: string | null): Promise<boolean> => {
+  if (!assessmentId) return false;
+  try {
+    const { data } = await (supabase.from("assessments") as any)
+      .select("patient_id")
+      .eq("id", assessmentId)
+      .setHeader("x-assessment-id", assessmentId)
+      .maybeSingle();
+    return !!data?.patient_id;
+  } catch {
+    return false;
+  }
+};

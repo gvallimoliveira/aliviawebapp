@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { rememberPatientLinkProof } from "@/lib/patientLinkProof";
+import { assessmentHasRegistration } from "@/lib/assessmentLinks";
 import PatientAccountInvite from "@/components/assessment/PatientAccountInvite";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -447,6 +448,8 @@ const ClinicAssessment = () => {
           payment_status: "covered",
           patient_name: patientName || null,
           patient_email: patientEmail || null,
+          // Link pessoal: a resposta já nasce ligada ao cadastro, seja qual for o nome digitado.
+          patient_id: linkedPatient?.id || null,
           original_assessment_id: reassessmentId || null,
         } as any)
         .select("id")
@@ -561,7 +564,7 @@ const ClinicAssessment = () => {
         if (patientEmail && !linkedPatient.email) updates.email = patientEmail;
         if (data.birthDate) updates.birth_date = data.birthDate;
         if (Object.keys(updates).length > 0) await (supabase.from("patients" as any) as any).update(updates).eq("id", linkedPatient.id);
-      } else {
+      } else if (!(await assessmentHasRegistration(id))) {
         await (supabase.from("patients" as any) as any).insert({
           full_name: patientName || "Paciente",
           email: patientEmail || null,
@@ -778,7 +781,7 @@ const ClinicAssessment = () => {
               .update(updates)
               .eq("id", linkedPatient.id);
           }
-        } else {
+        } else if (!(await assessmentHasRegistration(id))) {
           await (supabase.from("patients" as any) as any).insert({
             full_name: patientName || "Paciente",
             email: patientEmail || null,
@@ -811,7 +814,7 @@ const ClinicAssessment = () => {
           if (Object.keys(updates).length > 0) {
             await (supabase.from("patients" as any) as any).update(updates).eq("id", linkedPatient.id);
           }
-        } else {
+        } else if (!(await assessmentHasRegistration(id))) {
           await (supabase.from("patients" as any) as any).insert({
             full_name: patientName || "Paciente",
             email: patientEmail || null,

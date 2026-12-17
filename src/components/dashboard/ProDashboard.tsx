@@ -197,7 +197,7 @@ const ProDashboard = ({ professional, hideForClinicTabs = false, isSimulated: is
   // Hard limit of 500 newest rows per query keeps payload bounded for clinics
   // with thousands of historical assessments — pagination is a safer next step.
   const ASSESSMENT_COLUMNS =
-    "id, user_id, professional_id, clinic_id, type, status, payment_status, " +
+    "id, user_id, professional_id, clinic_id, patient_id, type, status, payment_status, " +
     "patient_name, patient_email, pain_score, pain_regions, anamnesis_data, " +
     "test_results, diagnosis, treatment_plan, red_flags, final_hypothesis, " +
     "final_hypothesis_by, final_hypothesis_at, original_assessment_id, redo_used, " +

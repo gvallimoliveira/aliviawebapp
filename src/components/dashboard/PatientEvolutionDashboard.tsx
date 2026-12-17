@@ -77,7 +77,7 @@ import ManualAssessmentModal from "./ManualAssessmentModal";
 import FinalHypothesisEditor from "./FinalHypothesisEditor";
 import { getDisplayHypothesis, useCanEditFinalHypothesis, hasFinalOverride } from "@/lib/finalHypothesis";
 import { normalizeAssessment } from "@/lib/anamnesisCompat";
-import { officialPatientName } from "@/lib/patientIdentity";
+import { groupPatients } from "@/lib/patientGrouping";
 
 /** Validade renovada ao estender um programa de exercícios. */
 const HEP_EXTENSION_DAYS = 90;
@@ -1044,78 +1044,12 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
     }
   }, [notes, downloadPdf, assessments, t, toast]);
 
-  // Group assessments by patient_email (fallback to patient_name, then id)
-  // Also merge patients from the dedicated patients table
-  const patients = useMemo(() => {
-    const map = new Map<string, PatientGroup & { groupKey: string; patientRecord?: any }>();
-    assessments.forEach((a) => {
-      const email = (a as any).patient_email;
-      const name = (a as any).patient_name;
-      const key = email || name || a.id; // unique grouping key
-      if (!map.has(key)) {
-        map.set(key, {
-          email: email || "",
-          name: name || email || "Sem nome",
-          assessments: [],
-          lastDate: a.created_at,
-          groupKey: key, // stable unique identifier
-        });
-      }
-      const group = map.get(key)!;
-      group.assessments.push(a);
-      if (a.created_at > group.lastDate) {
-        group.lastDate = a.created_at;
-        group.name = name || group.name;
-      }
-    });
-
-    // Merge patients from patients table (those without assessments will appear as new entries)
-    const registrationRows = isDemo ? demoPatients : patientsTableData;
-    registrationRows.forEach((pt: any) => {
-      if (isDemo) {
-        const sourceKey = pt.sourceKey || `demo:${pt.id}`;
-        const existing = map.get(sourceKey);
-        if (existing) {
-          existing.name = pt.full_name;
-          existing.email = pt.email || "";
-          existing.patientRecord = pt;
-        } else {
-          map.set(sourceKey, { email: pt.email || "", name: pt.full_name, assessments: [], lastDate: pt.created_at, groupKey: sourceKey, patientRecord: pt });
-        }
-        return;
-      }
-      const key = pt.email || pt.full_name || pt.id;
-      if (map.has(key)) {
-        // Attach patient record data to existing group; o nome do cadastro é o oficial do prontuário
-        // (a avaliação pode ter sido respondida com apelido ou só o primeiro nome).
-        const linked = map.get(key)!;
-        linked.patientRecord = pt;
-        linked.name = officialPatientName(pt.full_name, linked.name);
-      } else {
-        // Patient exists only in patients table (e.g. imported via AI), create entry with empty assessments
-        map.set(key, {
-          email: pt.email || "",
-          name: pt.full_name || "Sem nome",
-          assessments: [],
-          lastDate: pt.created_at,
-          groupKey: key,
-          patientRecord: pt,
-        });
-      }
-    });
-
-    // Also try to match by name for patients without email
-    registrationRows.forEach((pt: any) => {
-      if (pt.email) return; // already matched by email key
-      const nameKey = pt.full_name;
-      if (nameKey && map.has(nameKey) && !map.get(nameKey)!.patientRecord) {
-        map.get(nameKey)!.patientRecord = pt;
-      }
-    });
-
-    map.forEach((g) => g.assessments.sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
-    return Array.from(map.values()).sort((a, b) => (a.name || "").localeCompare(b.name || "", "pt", { sensitivity: "base" }));
-  }, [assessments, patientsTableData, demoPatients, isDemo]);
+  // Um cartão por paciente: a avaliação segue o cadastro que ela guarda; sem cadastro gravado,
+  // vale a regra antiga de e-mail e nome (patientGrouping.ts).
+  const patients = useMemo(
+    () => groupPatients(assessments as any[], isDemo ? demoPatients : patientsTableData, isDemo),
+    [assessments, patientsTableData, demoPatients, isDemo],
+  );
 
   // Find selected patient (may be null)
   const patient = selectedEmail ? patients.find((p) => p.email === selectedEmail || (p as any).groupKey === selectedEmail) || null : null;

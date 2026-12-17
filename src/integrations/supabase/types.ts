@@ -1232,6 +1232,7 @@ export type Database = {
           pain_regions: string[] | null
           pain_score: number | null
           patient_email: string | null
+          patient_id: string | null
           patient_name: string | null
           patient_released: boolean
           patient_released_at: string | null
@@ -1274,6 +1275,7 @@ export type Database = {
           pain_regions?: string[] | null
           pain_score?: number | null
           patient_email?: string | null
+          patient_id?: string | null
           patient_name?: string | null
           patient_released?: boolean
           patient_released_at?: string | null
@@ -1315,6 +1317,7 @@ export type Database = {
           pain_regions?: string[] | null
           pain_score?: number | null
           patient_email?: string | null
+          patient_id?: string | null
           patient_name?: string | null
           patient_released?: boolean
           patient_released_at?: string | null
@@ -6744,6 +6747,10 @@ export type Database = {
         }
         Returns: string
       }
+      assessment_patient_in_scope: {
+        Args: { _clinic: string; _patient: string; _professional: string }
+        Returns: boolean
+      }
       authorize_patient_account: {
         Args: { _clinic_id: string; _email: string; _professional_id: string }
         Returns: string
@@ -7281,6 +7288,7 @@ export type Database = {
           pain_regions: string[] | null
           pain_score: number | null
           patient_email: string | null
+          patient_id: string | null
           patient_name: string | null
           patient_released: boolean
           patient_released_at: string | null
@@ -7331,6 +7339,7 @@ export type Database = {
           pain_regions: string[] | null
           pain_score: number | null
           patient_email: string | null
+          patient_id: string | null
           patient_name: string | null
           patient_released: boolean
           patient_released_at: string | null
@@ -7724,6 +7733,7 @@ export type Database = {
         Args: { _clinic_id: string; _professional_id: string }
         Returns: boolean
       }
+      patient_name_key: { Args: { _name: string }; Returns: string }
       purge_expired_clinic_trial: {
         Args: { _clinic_id: string }
         Returns: boolean
@@ -7765,6 +7775,15 @@ export type Database = {
       reset_chat_addon_period_if_needed: {
         Args: { _user_id: string }
         Returns: undefined
+      }
+      resolve_assessment_patient: {
+        Args: {
+          _clinic: string
+          _email: string
+          _name: string
+          _professional: string
+        }
+        Returns: string
       }
       resolve_video_link: {
         Args: { _slug: string }

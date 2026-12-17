@@ -50,6 +50,7 @@ import QuestionnaireStep from "@/components/assessment/QuestionnaireStep";
 import QuestionnaireAnswersView from "@/components/assessment/QuestionnaireAnswersView";
 import { useVoiceRecorderSession } from "@/contexts/VoiceRecorderContext";
 import { useAutosaveDraft } from "@/hooks/useAutosaveDraft";
+import { manualDraftScope, registrationIdOrNull } from "@/lib/manualDraftScope";
 import DraftResumeBanner from "@/components/common/DraftResumeBanner";
 import DifferentialDiagnosisPanel from "./patient-evolution/DifferentialDiagnosisPanel";
 import { shouldOfferDifferential } from "@/lib/differentialDiagnosis";
@@ -760,9 +761,10 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
 
   // ── Autosave (local + nuvem) ───────────────────────────────────────────────
   const isEditing = !!editAssessment?.id;
-  const draftScopeKey = open && !isEditing
-    ? `${professionalId}:${(patientId || patientEmail || patientName || "").toLowerCase().trim()}`
-    : null;
+  // Com cadastro, o rascunho é guardado pelo cadastro; a chave antiga (e-mail ou nome) é lida uma
+  // vez para não soltar um rascunho em andamento (manualDraftScope.ts).
+  const draftScope = manualDraftScope(professionalId, { patientId, patientEmail, patientName });
+  const draftScopeKey = open && !isEditing ? draftScope.primary : null;
 
   const draftState = {
     purpose, step, chiefComplaint, additionalComplaint, history, duration, onset, aggravating, relieving,
@@ -827,6 +829,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   const draft = useAutosaveDraft<typeof draftState>({
     formKey: "manual_assessment",
     scopeKey: draftScopeKey,
+    legacyScopeKeys: draftScope.legacy,
     state: draftState,
     enabled: open && !isEditing && !demoMode,
     isEmpty: isDraftEmpty,
@@ -1832,6 +1835,10 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
       };
       if (clinicId) row.clinic_id = clinicId;
       else row.professional_id = professionalId;
+      // A avaliação guarda o cadastro do prontuário em que foi aberta; um vínculo já gravado nunca
+      // é trocado por uma edição. Sem cadastro informado, a base procura ou cria o cadastro.
+      const registrationId = registrationIdOrNull(patientId);
+      if (registrationId && !(isEditing && editAssessment?.patient_id)) row.patient_id = registrationId;
 
       let savedId: string | undefined;
       if (isEditing && editAssessment?.id) {

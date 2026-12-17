@@ -9,6 +9,8 @@
 export interface PatientIdentity {
   /** ID do cadastro (patients.id), quando existe. */
   patientId: string | null;
+  /** Todos os cadastros reunidos neste prontuário (duplicados antigos do mesmo paciente). */
+  patientIds?: ReadonlySet<string>;
   /** IDs das avaliações agrupadas neste prontuário. */
   assessmentIds: ReadonlySet<string>;
   /** Nomes normalizados usados pelo cadastro e pelas avaliações ligadas. */
@@ -41,6 +43,7 @@ export function officialPatientName(registrationName: string | null | undefined,
 export function buildPatientIdentity(group: {
   name?: string | null;
   patientRecord?: { id?: string | null; full_name?: string | null } | null;
+  registrationIds?: string[] | null;
   assessments?: Array<{ id?: string | null; patient_name?: string | null }> | null;
 } | null | undefined): PatientIdentity {
   const names = new Set<string>();
@@ -52,7 +55,9 @@ export function buildPatientIdentity(group: {
     if (a?.id) assessmentIds.add(a.id);
     add(a?.patient_name);
   }
-  return { patientId: group?.patientRecord?.id || null, assessmentIds, names };
+  const patientIds = new Set<string>(group?.registrationIds || []);
+  if (group?.patientRecord?.id) patientIds.add(group.patientRecord.id);
+  return { patientId: group?.patientRecord?.id || null, patientIds, assessmentIds, names };
 }
 
 /**
@@ -63,7 +68,7 @@ export function buildPatientIdentity(group: {
  */
 export function belongsToPatient(row: LinkedRow | null | undefined, identity: PatientIdentity): boolean {
   if (!row) return false;
-  if (row.patient_id) return row.patient_id === identity.patientId;
+  if (row.patient_id) return row.patient_id === identity.patientId || !!identity.patientIds?.has(row.patient_id);
   if (row.assessment_id) return identity.assessmentIds.has(row.assessment_id);
   const name = normalizePersonName(row.patient_name);
   return !!name && identity.names.has(name);

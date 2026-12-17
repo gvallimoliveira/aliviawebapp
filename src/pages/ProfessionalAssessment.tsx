@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { rememberPatientLinkProof } from "@/lib/patientLinkProof";
+import { assessmentHasRegistration } from "@/lib/assessmentLinks";
 import PatientAccountInvite from "@/components/assessment/PatientAccountInvite";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -445,6 +446,8 @@ const ProfessionalAssessment = () => {
           payment_status: "covered",
           patient_name: patientName || null,
           patient_email: patientEmail || null,
+          // Link pessoal: a resposta já nasce ligada ao cadastro, seja qual for o nome digitado.
+          patient_id: linkedPatient?.id || null,
           original_assessment_id: reassessmentId || null,
         } as any)
         .select("id")
@@ -544,7 +547,7 @@ const ProfessionalAssessment = () => {
         scopeRef: `professional:${professionalId}:assessment:${id}:${seniorFlow.answers.relation || seniorFlow.answers.respondent}`,
       });
     }
-    await persistPatientRecord(data);
+    await persistPatientRecord(data, id);
     setStep("thank_you");
     return true;
   };
@@ -721,7 +724,7 @@ const ProfessionalAssessment = () => {
     throw lastErr;
   };
 
-  const persistPatientRecord = async (data: AnamnesisData) => {
+  const persistPatientRecord = async (data: AnamnesisData, savedId?: string | null) => {
     try {
       const cpfClean = data.cpf?.replace(/\D/g, "") || null;
       if (linkedPatient?.id) {
@@ -732,7 +735,7 @@ const ProfessionalAssessment = () => {
         if (Object.keys(updates).length > 0) {
           await (supabase.from("patients" as any) as any).update(updates).eq("id", linkedPatient.id);
         }
-      } else {
+      } else if (!(await assessmentHasRegistration(savedId || assessmentId))) {
         await (supabase.from("patients" as any) as any).insert({
           full_name: patientName || "Paciente",
           email: patientEmail || null,
@@ -766,7 +769,7 @@ const ProfessionalAssessment = () => {
         await updateAssessment(id, { diagnosis: result.diagnosis as any, status: "completed" });
       }
 
-      await persistPatientRecord(data);
+      await persistPatientRecord(data, id);
 
       // Push notification is sent server-side by the assessments trigger.
 
@@ -777,7 +780,7 @@ const ProfessionalAssessment = () => {
       if (id) {
         await updateAssessment(id, { status: "completed" });
       }
-      await persistPatientRecord(data);
+      await persistPatientRecord(data, id);
       setStep("diagnosis_error");
     }
   };
