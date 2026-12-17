@@ -1,3 +1,4 @@
+import { belongsToPatient, normalizePersonName } from "@/lib/patientIdentity";
 import { useEffect, useState } from "react";
 import { Mic, Loader2, Copy, ChevronDown, ChevronUp, AlertCircle, Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,9 +28,11 @@ interface Props {
   /** Quando informados, também traz gravações ainda NÃO vinculadas a nenhuma avaliação. */
   professionalId?: string | null;
   patientName?: string | null;
+  /** Nomes que o cadastro e as avaliações ligadas já usaram (patientIdentity.ts). */
+  patientNames?: string[];
 }
 
-export default function VoiceNoteCard({ assessmentId, assessmentIds, patientId, professionalId, patientName }: Props) {
+export default function VoiceNoteCard({ assessmentId, assessmentIds, patientId, professionalId, patientName, patientNames }: Props) {
   const { language } = useLanguage();
   const { toast } = useToast();
   const isPt = language === "pt";
@@ -38,6 +41,7 @@ export default function VoiceNoteCard({ assessmentId, assessmentIds, patientId, 
 
   const idsKey = (assessmentIds || []).join(",");
   const trimmedName = (patientName || "").trim();
+  const namesKey = (patientNames || []).join("|");
 
   useEffect(() => {
     const ids = assessmentIds && assessmentIds.length > 0
@@ -66,11 +70,13 @@ export default function VoiceNoteCard({ assessmentId, assessmentIds, patientId, 
           .select("*")
           .eq("professional_id", professionalId!)
           .is("assessment_id", null)
-          .ilike("patient_name", trimmedName)
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .limit(300);
         if (orphans) {
+          // Cadastro gravado decide; sem ele, qualquer nome que a cadeia do paciente já usou.
+          const identity = { patientId: patientId || null, assessmentIds: new Set<string>(), names: new Set([trimmedName, ...(patientNames || [])].map(normalizePersonName).filter(Boolean)) };
           const seen = new Set(collected.map((n) => n.id));
-          collected.push(...(orphans as VoiceNote[]).filter((n) => !seen.has(n.id)));
+          collected.push(...(orphans as VoiceNote[]).filter((n) => !seen.has(n.id) && belongsToPatient(n as any, identity)));
         }
       }
 
@@ -128,7 +134,7 @@ export default function VoiceNoteCard({ assessmentId, assessmentIds, patientId, 
       cancelled = true;
       supabase.removeChannel(channel);
     };
-  }, [assessmentId, idsKey, patientId, professionalId, trimmedName]);
+  }, [assessmentId, idsKey, patientId, professionalId, trimmedName, namesKey]);
 
 
 

@@ -90,6 +90,7 @@ import AssessmentAddendaCard from "./AssessmentAddendaCard";
 
 import { getHealthRiskAssessment, isHealthHistoryEmpty, normalizeHealthHistory, type HealthRiskAssessment } from "@/lib/healthHistory";
 import { mechanismTrajectoryLines, buildMechanismTimeline } from "@/lib/painMechanismEvolution";
+import { belongsToPatient, buildPatientIdentity } from "@/lib/patientIdentity";
 
 
 const SUBSCALE_COLORS = [
@@ -306,6 +307,7 @@ export default function PatientDetailView(props: any) {
     hepModalOpen,
     editingHepId,
     hepHistory,
+    hepHistoryLoading,
     handleEditHep,
     handleSendHepViaChat,
     deletingHepId,
@@ -364,10 +366,11 @@ export default function PatientDetailView(props: any) {
   const hiddenCycleCount = allAssessments.length - cycleAssessments(allAssessments, drawerAssessment).length;
   const [cycleCheckins, setCycleCheckins] = React.useState<{ date: string; pain: number }[]>([]);
   const checkinPatientId = patient?.patientRecord?.id || null;
-  // Programa vinculado a um cadastro pertence só a esse cadastro; o nome vale apenas para programas antigos sem vínculo.
-  const ownsHep = (h: any) => h.patient_id
-    ? h.patient_id === checkinPatientId
-    : (h.patient_name || "").toLowerCase().trim() === (patient?.name || "").toLowerCase().trim();
+  // Vínculo pela cadeia cadastro → avaliações (patientIdentity.ts); o nome vale apenas para registros antigos sem vínculo.
+  const identityKey = `${checkinPatientId ?? ""}|${patient?.name ?? ""}|${patient?.patientRecord?.full_name ?? ""}|${(patient?.assessments || []).map((a: any) => `${a.id}:${a.patient_name ?? ""}`).join(",")}`;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const patientIdentity = React.useMemo(() => buildPatientIdentity(patient), [identityKey]);
+  const ownsHep = (h: any) => belongsToPatient(h, patientIdentity);
   React.useEffect(() => {
     let cancelled = false;
     if (!checkinPatientId || isDemo) { setCycleCheckins([]); return; }
@@ -1709,6 +1712,8 @@ export default function PatientDetailView(props: any) {
           assessmentIds={(patient?.assessments || []).map((a: any) => a.id)}
           professionalId={professionalId}
           patientName={patient?.name}
+          patientId={checkinPatientId}
+          patientNames={Array.from(patientIdentity.names)}
         />
       )}
 
@@ -1767,7 +1772,11 @@ export default function PatientDetailView(props: any) {
       <div id="sec-hep" className="scroll-mt-24">
       {(() => {
         const patientHeps = hepHistory.filter(ownsHep);
-        if (patientHeps.length === 0) return null;
+        if (patientHeps.length === 0) {
+          // Sem programa a seção continua no prontuário: sumir fazia parecer que o paciente não tinha esse recurso.
+          if (readOnly || hepHistoryLoading) return null;
+          return <Card data-testid="hep-empty-card"><CardContent className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1 basis-56"><p className="flex items-center gap-2 text-sm font-semibold text-foreground"><Dumbbell className="h-4 w-4 text-primary" />{language === "pt" ? "Programas de exercícios" : language === "es" ? "Programas de ejercicios" : "Exercise programs"}</p><p className="text-xs text-muted-foreground">{language === "pt" ? "Nenhum programa enviado a este paciente ainda." : language === "es" ? "Aún no hay programas enviados a este paciente." : "No program sent to this patient yet."}</p></div><Button type="button" size="sm" variant="outline" className="shrink-0 gap-1.5" onClick={() => { setEditingHepId(null); setHepModalOpen(true); }}><Dumbbell className="h-3.5 w-3.5" />{language === "pt" ? "Criar programa de exercícios" : language === "es" ? "Crear programa de ejercicios" : "Create exercise program"}</Button></CardContent></Card>;
+        }
         const origin = getPublicOrigin();
         return <Card><CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Dumbbell className="h-4 w-4 text-primary" /> Programas de Exercícios Enviados</CardTitle><CardDescription className="text-xs">{patientHeps.length} programa(s) criado(s)</CardDescription></CardHeader><CardContent className="space-y-2">{patientHeps.map((hep: any) => { const link = `${origin}/hep/${hep.token}`; const isExpired = new Date(hep.expires_at) < new Date(); return <div key={hep.id} className="flex items-center justify-between gap-3 p-2.5 rounded-lg border bg-muted/30"><div className="min-w-0 flex-1"><p className="text-xs font-medium text-foreground truncate">{new Date(hep.created_at).toLocaleDateString("pt-BR")}{hep.notes && <span className="text-muted-foreground ml-2">— {hep.notes}</span>}</p><p className="text-[10px] text-muted-foreground truncate">{isExpired ? "Expirou em" : "Válido até"} {new Date(hep.expires_at).toLocaleDateString("pt-BR")} · {link}</p></div><div className="flex items-center gap-1 shrink-0">{isExpired && <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30">Expirado</Badge>}{!readOnly && handleExtendHep && <Button type="button" variant={isExpired ? "outline" : "ghost"} size={isExpired ? "sm" : "icon"} className={isExpired ? "h-7 gap-1 px-2 text-[11px]" : "h-7 w-7"} title="Estender prazo por 90 dias a partir de hoje" aria-label="Estender prazo por 90 dias" disabled={extendingHepId === hep.id} onClick={() => { if (isExpired || confirm("Estender o prazo deste programa para 90 dias a partir de hoje?")) handleExtendHep(hep.id); }}>{extendingHepId === hep.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarPlus className="h-3.5 w-3.5" />}{isExpired && "Estender"}</Button>}<Button variant="ghost" size="icon" className="h-7 w-7" title="Editar programa" onClick={() => handleEditHep(hep.id)}><Pencil className="h-3.5 w-3.5" /></Button><Button variant="ghost" size="icon" className="h-7 w-7" title="Copiar link" onClick={async () => { const shareLink = await createShortAppLink(link, { ttlSeconds: 60 * 60 * 24 * 90 }); await navigator.clipboard.writeText(shareLink); toast({ title: "Link copiado!" }); }}><Copy className="h-3.5 w-3.5" /></Button><Button variant="ghost" size="icon" className="h-7 w-7" title="Abrir link" onClick={() => window.open(link, "_blank")}><ExternalLink className="h-3.5 w-3.5" /></Button><Button variant="ghost" size="icon" className="h-7 w-7" title="Enviar via WhatsApp" onClick={() => { const wa = openWhatsAppDeferred(); void createShortAppLink(link, { ttlSeconds: 60 * 60 * 24 * 90 }).then((shareLink) => wa.send(`Seu programa de exercícios: ${shareLink}`)).catch(() => { wa.abort(); toast({ title: "Não foi possível preparar o link", variant: "destructive" }); }); }}><Share2 className="h-3.5 w-3.5" /></Button>{!readOnly && patient.email && <Button variant="ghost" size="icon" className="h-7 w-7" title={language === "pt" ? "Enviar via chat interno" : "Send via internal chat"} onClick={() => handleSendHepViaChat(link, patient.email)}><MessageCircle className="h-3.5 w-3.5" /></Button>}<Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" title="Excluir programa" disabled={deletingHepId === hep.id} onClick={() => { if (confirm("Tem certeza que deseja excluir este programa de exercícios?")) handleDeleteHep(hep.id); }}>{deletingHepId === hep.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}</Button></div></div>; })}</CardContent></Card>;
       })()}

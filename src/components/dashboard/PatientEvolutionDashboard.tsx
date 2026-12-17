@@ -77,6 +77,7 @@ import ManualAssessmentModal from "./ManualAssessmentModal";
 import FinalHypothesisEditor from "./FinalHypothesisEditor";
 import { getDisplayHypothesis, useCanEditFinalHypothesis, hasFinalOverride } from "@/lib/finalHypothesis";
 import { normalizeAssessment } from "@/lib/anamnesisCompat";
+import { officialPatientName } from "@/lib/patientIdentity";
 
 /** Validade renovada ao estender um programa de exercícios. */
 const HEP_EXTENSION_DAYS = 90;
@@ -1085,8 +1086,11 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
       }
       const key = pt.email || pt.full_name || pt.id;
       if (map.has(key)) {
-        // Attach patient record data to existing group
-        map.get(key)!.patientRecord = pt;
+        // Attach patient record data to existing group; o nome do cadastro é o oficial do prontuário
+        // (a avaliação pode ter sido respondida com apelido ou só o primeiro nome).
+        const linked = map.get(key)!;
+        linked.patientRecord = pt;
+        linked.name = officialPatientName(pt.full_name, linked.name);
       } else {
         // Patient exists only in patients table (e.g. imported via AI), create entry with empty assessments
         map.set(key, {
@@ -1438,6 +1442,7 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
       hepModalOpen={hepModalOpen}
       editingHepId={editingHepId}
       hepHistory={hepHistory}
+      hepHistoryLoading={hepHistoryLoading}
       handleEditHep={handleEditHep}
       handleSendHepViaChat={handleSendHepViaChat}
       deletingHepId={deletingHepId}

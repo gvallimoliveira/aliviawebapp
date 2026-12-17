@@ -795,3 +795,10 @@
 ## Assinatura no PDF do profissional
 - [x] Download e WhatsApp repassam assinatura e cidade; resolvedor recupera caminho omitido do mesmo emissor, sem ligar aplicação automática.
 - [x] 31 testes aprovados; PDF real da Victoria em 1280 e 440 px com a assinatura, e sem ela quando desativada; última página conferida. Nenhuma avaliação alterada. WhatsApp atualizado, envio externo não exercitado.
+
+## Vínculo do paciente pela cadeia (16/12/2026)
+- [x] Programa de exercícios e notas de voz ligados por cadastro → avaliação (`patientIdentity.ts`); nome só para registros antigos sem vínculo.
+- [x] Prontuário mostra o nome do cadastro; Agente grava o cadastro e a versão inicial do programa; programas do Carlos e do Romulo ligados.
+- [x] Seção de programas de exercícios visível mesmo sem programa, com botão de criar.
+- [ ] Avaliação sem e-mail e com nome diferente do cadastro ainda fica separada: exigiria gravar o cadastro na avaliação (decisão do Guilherme).
+- [ ] Avaliação manual aberta pelo prontuário ainda não repassa o cadastro (trocar agora soltaria rascunhos em andamento).

@@ -359,6 +359,8 @@ Responda APENAS em JSON válido no formato:
         professional_id: pro.id,
         clinic_id: patient.clinic_id || null,
         assessment_id: assessment.id,
+        // O cadastro é o vínculo: sem ele o prontuário e a comparação de carga dependeriam do nome.
+        patient_id: patient.id,
         patient_name: patient.full_name,
         notes: [
           `Nível de desafio: ${LEVEL_PT[effectiveLevel]}${parsed.level_rationale ? ` — ${parsed.level_rationale}` : ""}`,
@@ -389,6 +391,11 @@ Responda APENAS em JSON válido no formato:
       load_type: "bodyweight",
     }));
     await adminClient.from("exercise_program_items").insert(itemsToInsert);
+
+    // Versão de partida, na sessão do profissional (a função confere a autoridade sobre o programa):
+    // as marcações do checklist são carimbadas com a versão mais recente.
+    const { error: versionErr } = await userClient.rpc("snapshot_hep_version", { _program_id: program.id });
+    if (versionErr) console.error("[agent-hep] baseline version", versionErr);
 
     // Dose planejada automática no microciclo (mesma regra determinística do modal manual)
     try {
