@@ -86,6 +86,7 @@ import HealthGeneralCard from "./HealthGeneralCard";
 import DifferentialDiagnosisPanel from "./DifferentialDiagnosisPanel";
 import { shouldOfferDifferential } from "@/lib/differentialDiagnosis";
 import PatientSectionRail from "./PatientSectionRail";
+import PatientPreAssessmentLinkMenu from "./PatientPreAssessmentLinkMenu";
 import AssessmentAddendaCard from "./AssessmentAddendaCard";
 
 import { getHealthRiskAssessment, isHealthHistoryEmpty, normalizeHealthHistory, type HealthRiskAssessment } from "@/lib/healthHistory";
@@ -298,6 +299,7 @@ export default function PatientDetailView(props: any) {
     clinicTherapists,
     readOnly,
     allowManualAssessment,
+    allowAssessmentLink,
     reassignOpen,
     setReassignOpen,
     reassignTargetId,
@@ -435,6 +437,7 @@ export default function PatientDetailView(props: any) {
   // Seleção do escopo do Relatório de Evolução (quais avaliações entram no comparativo)
   const [evolutionPickerOpen, setEvolutionPickerOpen] = React.useState(false);
   const [freeReportOpen, setFreeReportOpen] = React.useState(false);
+  const [preAssessmentLinkOpen, setPreAssessmentLinkOpen] = React.useState(false);
   const { user: physioTechUser } = usePhysioTechAuth();
   const physioTechVip = canUsePhysioTech(physioTechUser?.email);
   // Sempre resolve o ID do paciente (inclusive pacientes antigos/vindos de link),
@@ -974,6 +977,12 @@ export default function PatientDetailView(props: any) {
                     <RotateCcw className="h-4 w-4 mr-2" /> Reavaliação
                   </DropdownMenuItem>
                 )}
+                {!isDemo && (!readOnly || allowAssessmentLink) && patient.patientRecord?.id && (
+                  <DropdownMenuItem onSelect={() => setPreAssessmentLinkOpen(true)}>
+                    <Share2 className="h-4 w-4 mr-2" />
+                    {seniorTri({ pt: "Link de pré-avaliação", en: "Pre-assessment link", es: "Enlace de preevaluación" }, language as any)}
+                  </DropdownMenuItem>
+                )}
                 {patient.assessments.filter((a: any) => a.diagnosis).length >= 2 && (
                   <DropdownMenuItem disabled={evolutionLoading} onSelect={(e) => { e.preventDefault(); openEvolutionPicker(); }}>
                     {evolutionLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <TrendingUp className="h-4 w-4 mr-2" />}
@@ -988,6 +997,11 @@ export default function PatientDetailView(props: any) {
 
       {/* Seletor de escopo do Relatório de Evolução: período rápido ou avaliações específicas.
           Evita misturar quadros clínicos antigos com o quadro atual no comparativo. */}
+      <PatientPreAssessmentLinkMenu
+        open={preAssessmentLinkOpen} onOpenChange={setPreAssessmentLinkOpen}
+        patientRecord={patient.patientRecord} professionalId={professionalId} clinicId={clinicId}
+        language={language} canShare={!readOnly || !!allowAssessmentLink} isDemo={isDemo} toast={toast}
+      />
       <FreeReportDialog open={freeReportOpen} onOpenChange={setFreeReportOpen} patientName={patient.name} patientBirthDate={patient?.patientRecord?.birth_date ?? null} latestHypothesis={latestWithDiagnosis?.final_hypothesis || latestWithDiagnosis?.diagnosis?.hypothesis || null} assessmentCount={patient.assessments?.length || 0} patientId={patient?.patientRecord?.id ?? null} assessments={patient.assessments || []} clinicId={clinicId} professionalId={professionalId} language={language} />
       <Dialog open={evolutionPickerOpen} onOpenChange={(o) => { if (!evolutionLoading) setEvolutionPickerOpen(o); }}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">

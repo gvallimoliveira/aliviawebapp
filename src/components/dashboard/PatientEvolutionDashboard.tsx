@@ -1367,6 +1367,7 @@ const PatientEvolutionDashboard = ({ assessments: rawAssessments, professionalId
       clinicTherapists={clinicTherapists}
       readOnly={readOnly}
       allowManualAssessment={allowManualAssessment}
+      allowAssessmentLink={allowAssessmentLink}
       reassignOpen={reassignOpen}
       setReassignOpen={setReassignOpen}
       reassignTargetId={reassignTargetId}

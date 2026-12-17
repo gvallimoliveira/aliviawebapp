@@ -1,5 +1,11 @@
 # Roadmap
 
+## Link pessoal dentro do prontuário (17/12/2026)
+- [x] Atalho no menu Outras ações, Padrão e 60+, com as mesmas permissões da lista; ajuda pt/en/es e clínica.
+- [x] 23 testes passaram (7 novos); clínica no navegador em 1280 e 440 px, Padrão/60+ com cópia e gravação de token simuladas, sem alterações em cadastros reais. Compilação OK.
+- [ ] Conta PRO real e secretaria não exercitadas no navegador (sessão disponível sem PRO ativo); regras do atalho testadas.
+- [ ] Publicação e envio no WhatsApp/iPhone físico não exercitados.
+
 ## Painel do paciente 60+ igual ao prontuário e ao PDF (16/12/2026)
 - [x] Resumo da avaliação (paciente, família e aba Resumo do profissional) com o bloco 60+ lido das mesmas funções do laudo: indicadores, medidas da consulta, síntese por domínio sem domínios vazios; dinamometria; avaliação clínica e plano para o paciente.
 - [x] PDF baixado pelo paciente em avaliação liberada de profissional autônomo usa o emissor (nome e conselho) e o formato profissional; sem assinatura digital (decisão provisória, a confirmar com o Guilherme).

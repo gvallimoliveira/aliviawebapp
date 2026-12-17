@@ -68,7 +68,7 @@ const categories: ToolCategory[] = [
         key: "pre_assessment",
         icon: Link2,
         title: "Link de pré-avaliação personalizado",
-        desc: "Cada paciente recebe um link único da clínica. Ele preenche anamnese, mapa de dor e questionários antes da consulta. Você abre o prontuário com tudo pronto e ganha tempo clínico real.",
+        desc: "No prontuário, abra ⋮ (Outras ações) → Link de pré-avaliação → Copiar link padrão ou Copiar link 60+ Mobilidade. O mesmo link está no ícone de corrente da lista de pacientes. Ele já traz nome e e-mail do cadastro e vincula a resposta ao prontuário, mesmo com nome abreviado ou outro e-mail. CPF e data de nascimento não são pré-preenchidos por esse link. Envie somente ao paciente ou à pessoa autorizada a responder por ele.",
       },
       {
         key: "manual_assessment",
