@@ -552,7 +552,18 @@ export const EXAM = {
   sts5: { pt: "Sentar e levantar 5 vezes, braços cruzados no peito", en: "Five times sit to stand, arms crossed on the chest", es: "Sentarse y levantarse 5 veces, brazos cruzados en el pecho" },
   usedArms: { pt: "Não conseguiu sem usar os braços", en: "Could not do it without using the arms", es: "No pudo sin usar los brazos" },
   balance: { pt: "Equilíbrio em 4 etapas (até 10 s cada)", en: "4-stage balance (up to 10 s each)", es: "Equilibrio en 4 etapas (hasta 10 s cada una)" },
-  balanceLocked: { pt: "Libera quando a etapa anterior chega a 10 s.", en: "Opens when the previous stage reaches 10 s.", es: "Se libera cuando la etapa anterior llega a 10 s." },
+  balanceHint: {
+    pt: "Registre cada posição que testar, em qualquer ordem. Não conseguiu manter: anote 0 s. Posição não testada: deixe em branco.",
+    en: "Record each position you test, in any order. Could not hold it: enter 0 s. Position not tested: leave it blank.",
+    es: "Registre cada posición que pruebe, en cualquier orden. No logró mantenerla: anote 0 s. Posición no probada: déjela en blanco.",
+  },
+  consult: { pt: "Autonomia, sentidos e alimentação", en: "Autonomy, senses and eating", es: "Autonomía, sentidos y alimentación" },
+  consultHint: {
+    pt: "Perguntas do link 60+ que este paciente não respondeu. Pergunte em consulta; sem resposta, o campo fica em branco e o domínio não entra no relatório.",
+    en: "60+ link questions this patient did not answer. Ask them in person; unanswered fields stay blank and the domain is left out of the report.",
+    es: "Preguntas del enlace 60+ que este paciente no respondió. Pregunte en consulta; sin respuesta, el campo queda en blanco y el dominio no entra en el informe.",
+  },
+  fromConsult: { pt: "relato em consulta", en: "reported in person", es: "relato en consulta" },
   seconds: { pt: "segundos", en: "seconds", es: "segundos" },
   start: { pt: "Iniciar", en: "Start", es: "Iniciar" },
   stop: { pt: "Parar", en: "Stop", es: "Parar" },
@@ -616,6 +627,11 @@ export const BALANCE_STAGE_OPTIONS: Record<BalanceStage, Tri> = {
   semiTandem: { pt: "Um pé um pouco à frente (semi-tandem)", en: "One foot slightly ahead (semi-tandem)", es: "Un pie un poco adelante (semi-tándem)" },
   tandem: { pt: "Um pé à frente do outro (tandem)", en: "One foot in front of the other (tandem)", es: "Un pie delante del otro (tándem)" },
   oneLeg: { pt: "Apoiado em uma perna só", en: "Standing on one leg", es: "Apoyado en una sola pierna" },
+};
+/** Nome curto da posição, com inicial maiúscula, para rótulos de tela e do laudo. */
+export const balanceStageLabel = (stage: BalanceStage, lang: SeniorLang): string => {
+  const text = tri(BALANCE_SHORT[stage], lang);
+  return text.charAt(0).toUpperCase() + text.slice(1);
 };
 const BALANCE_SHORT: Record<BalanceStage, Tri> = {
   feetTogether: { pt: "pés juntos", en: "feet together", es: "pies juntos" },
@@ -745,6 +761,8 @@ export const RECORD = {
     es: "Pruebas de movilidad aún no registradas.",
   },
   notMeasured: { pt: "não medido", en: "not measured", es: "no medido" },
+  notTested: { pt: "Não testado", en: "Not tested", es: "No probado" },
+  tandemNotTested: { pt: "Tandem não testado", en: "Tandem not tested", es: "Tándem no probado" },
   notDone: { pt: "não realizado ({m})", en: "not done ({m})", es: "no realizado ({m})" },
   previous: { pt: "anterior: {v} ({d})", en: "previous: {v} ({d})", es: "anterior: {v} ({d})" },
   previousShort: { pt: "Anterior ({d}): {v}", en: "Previous ({d}): {v}", es: "Anterior ({d}): {v}" },

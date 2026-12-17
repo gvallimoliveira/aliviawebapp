@@ -22,7 +22,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached impressions are regenerated. */
-const PROMPT_VERSION = "ci-v12-mobility-in-degrees";
+const PROMPT_VERSION = "ci-v13-balance-positions-consult-report";
 
 /** Section titles are fixed here, never written by the model, so reports read the same in every case. */
 const SECTION_TITLES: Record<string, [string, string, string]> = {

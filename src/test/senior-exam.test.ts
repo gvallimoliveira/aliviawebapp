@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  balanceStageUnlocked, cleanExam, currentAssessment, effectiveVulnerabilities, environmentHighlighted, examSignals,
+  answersWithExam, cleanExam, currentAssessment, effectiveVulnerabilities, environmentHighlighted, examSignals,
   gripFromStrengthRows, isPendingSeniorPreAssessment, linkSafetyYes, offersSeniorExam, orthoStartsOpen, orthostaticResult,
   restVitalsFilled,
   resolveReferences, seniorCardItems, vulnerabilitiesAutoOpen, type SeniorAnswers,
@@ -89,13 +89,22 @@ describe("Parte B — cortes aprovados", () => {
     expect(ids(examSignals({ sts5: { usedArms: true } }))).toEqual(["sts5_arms"]);
   });
 
-  it("equilíbrio: tandem abaixo de 10 s; a etapa seguinte só abre com 10 s na anterior", () => {
+  it("equilíbrio: tandem abaixo de 10 s; cada posição é registrada por si, sem depender da anterior", () => {
     expect(ids(examSignals({ balance: { feetTogether: 10, semiTandem: 10, tandem: 6 } }))).toEqual(["balance"]);
     expect(ids(examSignals({ balance: { feetTogether: 10, semiTandem: 10, tandem: 10, oneLeg: 3 } }))).toEqual([]);
-    expect(balanceStageUnlocked({ feetTogether: 10, semiTandem: 7 }, "tandem")).toBe(false);
-    expect(balanceStageUnlocked({ feetTogether: 10, semiTandem: 10 }, "tandem")).toBe(true);
-    // Tandem digitado sem a etapa anterior completa não fica gravado.
-    expect(cleanExam({ balance: { feetTogether: 10, semiTandem: 7, tandem: 9 } }).balance).toEqual({ feetTogether: 10, semiTandem: 7 });
+    // Não sustentou os pés juntos e sustentou o semi-tandem: as duas medidas ficam gravadas.
+    expect(cleanExam({ balance: { feetTogether: 0, semiTandem: 10 } }).balance).toEqual({ feetTogether: 0, semiTandem: 10 });
+    expect(cleanExam({ balance: { semiTandem: 10 } }).balance).toEqual({ semiTandem: 10 });
+    expect(cleanExam({ balance: { feetTogether: 10, semiTandem: 7, tandem: 9 } }).balance).toEqual({ feetTogether: 10, semiTandem: 7, tandem: 9 });
+  });
+  it("autonomia, sentidos e alimentação perguntados em consulta somam ao relato sem reescrever o link", () => {
+    const link = { vision: "no" as const };
+    const merged = answersWithExam(link, { consult: { adlHelp: ["bath"], hearing: "yes", appetite: "no" } });
+    expect(merged).toMatchObject({ vision: "no", adlHelp: ["bath"], hearing: "yes", appetite: "no" });
+    expect(merged.weightLoss).toBeUndefined();
+    expect(link).toEqual({ vision: "no" });
+    expect(cleanExam({ consult: { adlHelp: [] } }).consult).toBeUndefined();
+    expect(cleanExam({ consult: { weightLoss: "yes" } }).consult).toEqual({ weightLoss: "yes" });
   });
 
   it("PA ortostática: queda sistólica de 20 ou diastólica de 10, em 1 ou 3 min", () => {

@@ -812,3 +812,12 @@
 - [ ] Limite: resposta pelo link geral com e-mail e nome diferentes dos do cadastro ainda vira outro paciente; solução seria uma ação "Unir cadastros" (não construída).
 - [ ] Cadastros duplicados de mesmo nome sem e-mail (11 grupos) seguem reunidos em um cartão; avaliações deles ficam sem cadastro gravado por serem ambíguas.
 - [ ] Conferir em conta real: responder um link pessoal e um link da clínica de ponta a ponta; inglês e espanhol na tela.
+
+## Módulo 60+: equilíbrio sem trava e relato em consulta (17/12/2026)
+- [x] Posições do equilíbrio independentes (qualquer ordem, 0 s = não conseguiu, em branco = não testou); nada é apagado ao salvar.
+- [x] Medida parcial descrita no prontuário (posição que decide, demais posições, "Tandem não testado") e no laudo (só posições testadas + linha do tandem não testado).
+- [x] Autonomia, sentidos e alimentação perguntados em consulta quando o link 60+ não foi respondido (primeira etapa da avaliação manual e "Editar medidas"); entram na síntese, no laudo e na impressão clínica.
+- [x] Ajuda atualizada em pt/en/es (PRO e clínica); testes das regras.
+- [ ] Guilherme: corrigir no prontuário da Mary Motta o valor dos pés juntos (está 10 s, digitado só para liberar o semi-tandem) em "Editar medidas".
+- [ ] Conferir em uso real: avaliação manual nova de paciente 60+ sem link, do início ao laudo; clínica; inglês e espanhol.
+

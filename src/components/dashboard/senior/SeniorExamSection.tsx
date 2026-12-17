@@ -7,15 +7,15 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
-  BALANCE_HOLD_S, BALANCE_STAGES, ENV_BARRIERS, NOT_DONE_REASONS, TUG_NOTES, VULNERABILITIES,
-  balanceStageUnlocked, cleanExam, effectiveVulnerabilities, environmentHighlighted, examSignals, orthostaticResult,
+  ADL_ITEMS, ADL_NONE, BALANCE_HOLD_S, BALANCE_STAGES, ENV_BARRIERS, NOT_DONE_REASONS, TUG_NOTES, VULNERABILITIES,
+  answersWithExam, cleanExam, toggleAdl, type ConsultReport, effectiveVulnerabilities, environmentHighlighted, examSignals, orthostaticResult,
   orthoStartsOpen, restVitalsFilled, suggestsOrthostaticBp, vulnerabilitiesAutoOpen,
   type Bp, type CognitiveInstrument, type Falls, type GaitAid, type NotDoneReason, type SarcfExam, type SarcfLevel, type SeniorAnswers, type SeniorExam, type SeniorReference,
 } from "@/lib/seniorModule";
 import { seniorMeasures, type SeniorMeasureId } from "@/lib/seniorSynthesis";
 import { measureValueText } from "@/lib/seniorPresentation";
 import {
-  BALANCE_STAGE_OPTIONS, CARD, COGNITIVE_OPTIONS, ENV_OPTIONS, EXAM, FALLS_OPTIONS, GAIT_OPTIONS, NOT_DONE_OPTIONS, QUESTIONS, RECORD,
+  ADL_OPTIONS, BALANCE_STAGE_OPTIONS, CARD, COGNITIVE_OPTIONS, OPTIONS, ENV_OPTIONS, EXAM, FALLS_OPTIONS, GAIT_OPTIONS, NOT_DONE_OPTIONS, QUESTIONS, RECORD,
   SARCF_OPTIONS, TUG_NOTE_OPTIONS, VULNERABILITY_OPTIONS, ask, examSignalText, tri, type SeniorLang,
 } from "@/constants/seniorModuleTexts";
 
@@ -170,7 +170,9 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
   const ortho = orthostaticResult(value, refs);
   const orthoSuggested = suggestsOrthostaticBp(answers);
   const signals = examSignals(value, { answers, refs, sex, gripKgf });
-  const vulnerabilities = effectiveVulnerabilities(value, answers);
+  // Relato somado: o que foi perguntado em consulta entra junto do que veio do link.
+  const merged = answersWithExam(answers, value);
+  const vulnerabilities = effectiveVulnerabilities(value, merged);
   const hasMeasures = Object.keys(cleanExam(value)).length > 0 || gripKgf != null;
   const toggle = <T extends string>(list: T[] | undefined, item: T): T[] =>
     (list || []).includes(item) ? (list || []).filter((i) => i !== item) : [...(list || []), item];
@@ -190,6 +192,53 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
   const sarcfRows: Array<{ key: "strength" | "assist" | "rise" | "climb"; q: "sarcfStrength" | "sarcfAssist" | "sarcfRise" | "sarcfClimb" }> = [
     { key: "strength", q: "sarcfStrength" }, { key: "assist", q: "sarcfAssist" }, { key: "rise", q: "sarcfRise" }, { key: "climb", q: "sarcfClimb" },
   ];
+
+  // Autonomia, sentidos e alimentação: só as perguntas que o link não trouxe, para nunca perguntar duas vezes.
+  const consultChoices = ([
+    { key: "vision", order: ["yes", "no"] },
+    { key: "hearing", order: ["yes", "no"] },
+    { key: "weightLoss", order: ["yes", "no", "unknown"] },
+    { key: "appetite", order: ["yes", "no"] },
+  ] as Array<{ key: "vision" | "hearing" | "weightLoss" | "appetite"; order: Array<"yes" | "no" | "unknown"> }>).filter(({ key }) => !answers[key]);
+  const askAdl = !(answers.adlHelp || []).length;
+  const consultShown = askAdl || consultChoices.length > 0;
+  const setConsult = (patch: Partial<ConsultReport>) => set({ consult: { ...value.consult, ...patch } });
+  const consultBlock = consultShown && (
+    <section data-testid="senior-consult" className="space-y-3 rounded-lg border border-border/60 p-3">
+      <div>
+        <h4 className="text-sm font-semibold text-foreground">{tri(EXAM.consult, lang)}</h4>
+        <p className="text-[11px] text-muted-foreground">{tri(EXAM.consultHint, lang)}</p>
+      </div>
+      {askAdl && (
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs leading-snug text-foreground">{ask(QUESTIONS.adlHelp, lang, firstName)}</legend>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {[...ADL_ITEMS, ADL_NONE].map((item) => (
+              <label key={item} className="flex items-start gap-2 text-xs">
+                <Checkbox className="mt-0.5" checked={(value.consult?.adlHelp || []).includes(item)} disabled={disabled} onCheckedChange={() => setConsult({ adlHelp: toggleAdl(value.consult?.adlHelp, item) })} />
+                {tri(ADL_OPTIONS[item as keyof typeof ADL_OPTIONS], lang)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {consultChoices.length > 0 && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {consultChoices.map(({ key, order }) => (
+            <div key={key} className="space-y-1">
+              <Label className="text-xs leading-snug">{ask(QUESTIONS[key], lang, firstName)}</Label>
+              <Select value={value.consult?.[key] || ""} onValueChange={(v) => setConsult({ [key]: v } as Partial<ConsultReport>)} disabled={disabled}>
+                <SelectTrigger className="h-9 text-xs" aria-label={ask(QUESTIONS[key], lang, firstName)}><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>
+                  {order.map((o) => <SelectItem key={o} value={o}>{tri(OPTIONS[o], lang)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
 
   const vitalsRow = (
             <div className="flex flex-wrap items-end gap-3">
@@ -244,6 +293,7 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
           </button>
           {orthoOpen && <div className="space-y-3 px-3 pb-3">{orthoBody}</div>}
         </section>
+        {consultBlock}
       </div>
     );
   }
@@ -330,20 +380,19 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
               {!value.balance?.notDone && (
                 <ol className="space-y-2">
                   {BALANCE_STAGES.map((stage, index) => {
-                    const unlocked = balanceStageUnlocked(value.balance, stage);
                     const label = tri(BALANCE_STAGE_OPTIONS[stage], lang);
                     return (
                       <li key={stage} className="flex flex-wrap items-center gap-2">
-                        <span className={`min-w-0 flex-1 basis-40 text-xs ${unlocked ? "text-foreground" : "text-muted-foreground"}`}>{index + 1}. {label}</span>
-                        <Stopwatch label={label} lang={lang} cap={BALANCE_HOLD_S} disabled={disabled || !unlocked} onStop={(seconds) => set({ balance: { ...value.balance, [stage]: seconds } })} />
-                        <NumberField label={`${label}, ${tri(EXAM.seconds, lang)}`} value={unlocked ? value.balance?.[stage] : null} max={BALANCE_HOLD_S} step={0.5} disabled={disabled || !unlocked} className="w-20"
+                        <span className="min-w-0 flex-1 basis-40 text-xs text-foreground">{index + 1}. {label}</span>
+                        <Stopwatch label={label} lang={lang} cap={BALANCE_HOLD_S} disabled={disabled} onStop={(seconds) => set({ balance: { ...value.balance, [stage]: seconds } })} />
+                        <NumberField label={`${label}, ${tri(EXAM.seconds, lang)}`} value={value.balance?.[stage]} max={BALANCE_HOLD_S} step={0.5} disabled={disabled} className="w-20"
                           onChange={(seconds) => set({ balance: { ...value.balance, [stage]: seconds == null ? null : Math.min(BALANCE_HOLD_S, seconds) } })} />
                       </li>
                     );
                   })}
                 </ol>
               )}
-              {!value.balance?.notDone && <p className="text-[11px] text-muted-foreground">{tri(EXAM.balanceLocked, lang)}</p>}
+              {!value.balance?.notDone && <p className="text-[11px] text-muted-foreground">{tri(EXAM.balanceHint, lang)}</p>}
               <Before id="balance" />
               <NotDone label={tri(EXAM.balance, lang)} lang={lang} disabled={disabled} value={value.balance?.notDone} onChange={(notDone) => set({ balance: { ...value.balance, notDone } })} />
             </div>
@@ -401,6 +450,8 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
             </Block>
           )}
 
+          {part !== "functional" && consultBlock}
+
           <Block title={tri(EXAM.environment, lang)} highlight={environmentHighlighted(answers, refs)}>
             {environmentHighlighted(answers, refs) && <p className="text-xs font-medium text-foreground">{tri(EXAM.environmentHighlight, lang)}</p>}
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -421,11 +472,11 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
             {vulnOpen && (
               <div className="space-y-1.5 px-3 pb-3">
                 {VULNERABILITIES.map((item) => {
-                  const inherited = item === "weight_loss" && answers.weightLoss === "yes";
+                  const inherited = item === "weight_loss" && merged.weightLoss === "yes";
                   return (
                     <label key={item} className="flex items-start gap-2 text-xs">
                       <Checkbox className="mt-0.5" checked={vulnerabilities.includes(item)} disabled={disabled || inherited} onCheckedChange={() => set({ vulnerabilities: toggle(value.vulnerabilities, item) })} />
-                      <span>{tri(VULNERABILITY_OPTIONS[item], lang)}{inherited && <span className="text-muted-foreground"> ({tri(EXAM.fromLink, lang)})</span>}</span>
+                      <span>{tri(VULNERABILITY_OPTIONS[item], lang)}{inherited && <span className="text-muted-foreground"> ({tri(answers.weightLoss === "yes" ? EXAM.fromLink : EXAM.fromConsult, lang)})</span>}</span>
                     </label>
                   );
                 })}

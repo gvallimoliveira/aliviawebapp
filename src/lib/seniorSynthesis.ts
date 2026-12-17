@@ -45,8 +45,12 @@ export interface SeniorMeasure {
   notDone?: NotDoneReason;
   attention: boolean;
   reference: number | null;
-  /** Equilíbrio: última posição registrada. */
+  /** Equilíbrio: posição que decide a leitura (a que não chegou à referência, o tandem ou a mais avançada registrada). */
   stage?: BalanceStage;
+  /** Equilíbrio: todas as posições registradas, na ordem do teste. */
+  positions?: Array<{ stage: BalanceStage; seconds: number }>;
+  /** Equilíbrio: há posições registradas, nenhuma abaixo da referência e o tandem não foi testado. */
+  partial?: boolean;
 }
 
 /** Último relato do link anterior à avaliação em leitura, com a data em que foi respondido. */
@@ -85,15 +89,19 @@ export function seniorMeasures(anamnesis: any, ctx: SeniorContext = {}): SeniorM
   const { answers, exam, grip, signals, refs } = sourceOf(anamnesis, ctx);
   const has = (id: ExamSignal["id"]) => signals.some((s) => s.id === id);
   const sarcf = seniorScores(answers, refs).sarcf;
-  const balanceState = balanceReading(exam.balance, referenceValue(refs, "tandem_s"));
-  const failingStage = BALANCE_STAGES.slice(0, 3).find(s => typeof exam.balance?.[s] === "number" && exam.balance[s]! < referenceValue(refs, "tandem_s"));
-  const balanceStage = failingStage || (typeof exam.balance?.tandem === "number" ? "tandem" : undefined);
-  const balanceValue = balanceStage ? exam.balance?.[balanceStage] ?? null : null;
+  const threshold = referenceValue(refs, "tandem_s");
+  const balanceState = balanceReading(exam.balance, threshold);
+  const positions = BALANCE_STAGES.filter((s) => typeof exam.balance?.[s] === "number").map((s) => ({ stage: s, seconds: exam.balance![s] as number }));
+  const failing = positions.find((p) => p.stage !== "oneLeg" && p.seconds < threshold);
+  const tandem = positions.find((p) => p.stage === "tandem");
+  // Sem tandem e sem posição abaixo da referência, vale a posição mais avançada registrada: medida parcial, nunca "não medido".
+  const key = failing || tandem || [...positions].reverse().find((p) => p.stage !== "oneLeg") || positions[0];
+  const partial = !!key && !failing && !tandem;
   const gripRef = ctx.sex ? referenceValue(refs, ctx.sex === "male" ? "grip_male_kgf" : "grip_female_kgf") : null;
   return [
     { id: "tug", value: exam.tug?.seconds ?? null, notDone: exam.tug?.notDone, attention: has("tug"), reference: referenceValue(refs, "tug_s") },
     { id: "sts5", value: exam.sts5?.seconds ?? null, notDone: exam.sts5?.notDone, attention: has("sts5") || has("sts5_arms"), reference: referenceValue(refs, "sts5_s") },
-    { id: "balance", value: balanceValue, stage: balanceStage, notDone: exam.balance?.notDone, attention: balanceState === "attention", reference: balanceValue != null ? referenceValue(refs, "tandem_s") : null },
+    { id: "balance", value: key ? key.seconds : null, stage: key?.stage, positions, partial, notDone: exam.balance?.notDone, attention: balanceState === "attention", reference: key && key.stage !== "oneLeg" ? threshold : null },
     { id: "grip", value: grip, attention: has("grip"), reference: gripRef },
     { id: "sarcf", value: sarcf.total, attention: sarcf.attention, reference: referenceValue(refs, "sarcf_min") },
   ];

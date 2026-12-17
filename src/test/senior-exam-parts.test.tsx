@@ -43,6 +43,40 @@ describe("avaliação presencial 60+ em dois momentos", () => {
   });
 });
 
+describe("equilíbrio sem trava e relato em consulta", () => {
+  const semiTandem = "Um pé um pouco à frente (semi-tandem), segundos";
+  it("semi-tandem aceita medida sem os pés juntos preenchidos; 0 s nos pés juntos fica gravado", () => {
+    render(<Host part="functional" />);
+    const field = screen.getByLabelText(semiTandem) as HTMLInputElement;
+    expect(field.disabled).toBe(false);
+    expect((screen.getByLabelText("Um pé à frente do outro (tandem), segundos") as HTMLInputElement).disabled).toBe(false);
+    fireEvent.change(field, { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Pés juntos, segundos"), { target: { value: "0" } });
+    expect(JSON.parse(screen.getByTestId("state").textContent || "{}").balance).toEqual({ semiTandem: 10, feetTogether: 0 });
+  });
+  it("sem o link 60+, o início da avaliação pergunta autonomia, sentidos e alimentação, sem resposta pré-marcada", () => {
+    render(<Host part="vitals" />);
+    const block = screen.getByTestId("senior-consult");
+    expect(block.querySelectorAll('[role="checkbox"][aria-checked="true"]')).toHaveLength(0);
+    expect(block.querySelectorAll('[role="combobox"]')).toHaveLength(4);
+    fireEvent.click(screen.getByLabelText("Tomar banho"));
+    expect(JSON.parse(screen.getByTestId("state").textContent || "{}").consult).toEqual({ adlHelp: ["bath"] });
+  });
+  it("com o link respondido, o bloco não aparece; resposta parcial do link deixa só o que faltou", () => {
+    const full: SeniorAnswers = { adlHelp: ["none"], vision: "no", hearing: "no", weightLoss: "no", appetite: "no" };
+    const { unmount } = render(<Host part="vitals" answers={full} />);
+    expect(screen.queryByTestId("senior-consult")).toBeNull();
+    unmount();
+    render(<Host part="vitals" answers={{ ...full, appetite: undefined }} />);
+    expect(screen.getByTestId("senior-consult").querySelectorAll('[role="combobox"]')).toHaveLength(1);
+    expect(screen.queryByLabelText("Tomar banho")).toBeNull();
+  });
+  it("na etapa de testes o bloco de perguntas não se repete", () => {
+    render(<Host part="functional" />);
+    expect(screen.queryByTestId("senior-consult")).toBeNull();
+  });
+});
+
 describe("medidas salvas não se perdem ao abrir a edição", () => {
   // A avaliação salva chega ao formulário depois que o bloco já montou com o valor vazio:
   // a herança automática do apoio de marcha não pode gravar por cima dela.

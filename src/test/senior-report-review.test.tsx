@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { assessmentAge, balanceReading, gripFacts, medicationList } from "@/lib/assessmentFacts";
-import { seniorReportSection, seniorFrontPage } from "@/lib/seniorPresentation";
+import { seniorReportSection, seniorFrontPage, seniorView } from "@/lib/seniorPresentation";
+import { domainSynthesis, recordReferences, seniorMeasures } from "@/lib/seniorSynthesis";
 import { readProfessionalPlan } from "@/lib/professionalPlan";
 import { buildSeniorContext } from "../../supabase/functions/generate-clinical-impression/seniorContext";
 import ProfessionalPlanFields from "@/components/dashboard/ProfessionalPlanFields";
@@ -15,12 +16,39 @@ describe("revisão do laudo 60+", () => {
     expect(balanceReading({ feetTogether: 10, semiTandem: 10, tandem: 10, oneLeg: 1 })).toBe("clear");
     expect(balanceReading({ feetTogether: 4 })).toBe("attention");
   });
-  it("imprime quatro posições e não declara normalidade se falta tandem", () => {
+  it("imprime só as posições testadas e não declara normalidade se falta tandem", () => {
     const rows = seniorReportSection(record({ balance: { feetTogether: 10, semiTandem: 10 } }), "pt").rows;
     const balance = rows.filter(r => r.label.includes("Equilíbrio"));
-    expect(balance).toHaveLength(4);
-    expect(balance.find(r => r.label.endsWith("Tandem"))?.reading).toBe("Conclusão pendente");
-    expect(balance.some(r => r.value.includes("40"))).toBe(false);
+    expect(balance.map(r => [r.label, r.value])).toEqual([
+      ["Equilíbrio · Pés juntos", "10 s"], ["Equilíbrio · Semi-tandem", "10 s"], ["Equilíbrio · Tandem", "Não testado"],
+    ]);
+    expect(balance[2].reading).toBe("");
+    expect(balance.some(r => /sem registro|pendente/i.test(r.value + r.reading))).toBe(false);
+    expect(balance.some(r => r.value.includes("20"))).toBe(false);
+  });
+  it("não sustentou os pés juntos e sustentou o semi-tandem: laudo e prontuário descrevem as duas posições", () => {
+    const anamnesis = record({ balance: { feetTogether: 0, semiTandem: 10 } });
+    const balance = seniorReportSection(anamnesis, "pt").rows.filter(r => r.label.includes("Equilíbrio"));
+    expect(balance).toHaveLength(2);
+    expect(balance[0]).toMatchObject({ label: "Equilíbrio · Pés juntos", value: "0 s", attention: true, reading: "sinal de atenção" });
+    expect(balance[1]).toMatchObject({ label: "Equilíbrio · Semi-tandem", value: "10 s", attention: false, reading: "dentro da referência" });
+    const card = seniorView(anamnesis, { lang: "pt", refs: recordReferences(anamnesis) }).measures.find(m => m.id === "balance")!;
+    expect(card).toMatchObject({ measured: true, value: "0 s", attention: true, detail: "Semi-tandem 10 s", note: "Tandem não testado" });
+  });
+  it("duas posições sustentadas sem tandem: prontuário mostra a medida parcial, nunca não medido", () => {
+    const anamnesis = record({ balance: { feetTogether: 10, semiTandem: 10 } });
+    expect(seniorMeasures(anamnesis).find(m => m.id === "balance")).toMatchObject({ value: 10, stage: "semiTandem", partial: true, attention: false });
+    const card = seniorView(anamnesis, { lang: "pt", refs: recordReferences(anamnesis) }).measures.find(m => m.id === "balance")!;
+    expect(card).toMatchObject({ measured: true, label: "Equilíbrio em 4 posições · Semi-tandem", value: "10 s", detail: "Pés juntos 10 s", note: "Tandem não testado", attention: false });
+  });
+  it("relato em consulta entra na síntese e no laudo; o que ficou em branco continua oculto", () => {
+    const anamnesis = record({ consult: { adlHelp: ["bath", "dress"], vision: "no", hearing: "yes" } });
+    const status = Object.fromEntries(domainSynthesis(anamnesis).map(d => [d.domain, d.status]));
+    expect(status).toMatchObject({ autonomy: "attention", senses: "attention", nutrition: "unassessed" });
+    const labels = seniorReportSection(anamnesis, "pt").domains.map(d => d.label).join(" | ");
+    expect(labels).toMatch(/Autonomia/);
+    expect(labels).toMatch(/Sentidos/);
+    expect(labels).not.toMatch(/Nutri|Aliment/);
   });
   it("preensão usa tentativas de cada mão, com média e melhor, sem inventar n de valor consolidado", () => {
     const r = gripFacts([{ movement: "Preensão manual", leftValue: "17", rightValue: "19.4", rightTrials: [{ value: "16.6" }, { value: "19.4" }] }])[0];

@@ -44,7 +44,7 @@ describe("resumo da avaliação 60+ no painel do paciente", () => {
     const text = screen.getByTestId("senior-summary-section").textContent || "";
     expect(screen.getByTestId("senior-summary-indicator-falls").textContent).toContain("4+");
     expect(text).toContain("19,6");
-    expect(text).toContain("Conclusão pendente");
+    expect(text).toContain("Não testado");
     expect(text).toContain("126/94 mmHg");
     expect(text).toContain("Polifarmácia (6 medicamentos listados)");
     expect(text).not.toMatch(/não avaliado/i);

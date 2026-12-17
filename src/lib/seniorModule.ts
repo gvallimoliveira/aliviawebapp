@@ -321,7 +321,12 @@ export interface SeniorExam {
   cognitive?: { instrument?: CognitiveInstrument; score?: number | null; schoolingYears?: number | null };
   /** SARC-F perguntado em consulta (reavaliação ou paciente sem link 60+); quedas perguntadas uma vez também aqui. */
   sarcf?: SarcfExam;
+  /** Autonomia, sentidos e alimentação perguntados em consulta, quando o link 60+ não foi respondido. */
+  consult?: ConsultReport;
 }
+
+export type ConsultReport = Pick<SeniorAnswers, "adlHelp" | "vision" | "hearing" | "weightLoss" | "appetite">;
+export const CONSULT_KEYS = ["adlHelp", "vision", "hearing", "weightLoss", "appetite"] as const;
 
 export interface SarcfExam { strength?: SarcfLevel; assist?: SarcfLevel; rise?: SarcfLevel; climb?: SarcfLevel; falls?: Falls }
 
@@ -329,12 +334,17 @@ export interface SarcfExam { strength?: SarcfLevel; assist?: SarcfLevel; rise?: 
 export function answersWithExam(a: SeniorAnswers | null | undefined, exam: SeniorExam | null | undefined): SeniorAnswers {
   const out: SeniorAnswers = { ...(a || {}) };
   const s = exam?.sarcf;
-  if (!s) return out;
-  if (s.strength) out.sarcfStrength = s.strength;
-  if (s.assist) out.sarcfAssist = s.assist;
-  if (s.rise) out.sarcfRise = s.rise;
-  if (s.climb) out.sarcfClimb = s.climb;
-  if (s.falls) out.falls12m = s.falls;
+  if (s?.strength) out.sarcfStrength = s.strength;
+  if (s?.assist) out.sarcfAssist = s.assist;
+  if (s?.rise) out.sarcfRise = s.rise;
+  if (s?.climb) out.sarcfClimb = s.climb;
+  if (s?.falls) out.falls12m = s.falls;
+  const c = exam?.consult;
+  if (c?.adlHelp?.length) out.adlHelp = c.adlHelp;
+  if (c?.vision) out.vision = c.vision;
+  if (c?.hearing) out.hearing = c.hearing;
+  if (c?.weightLoss) out.weightLoss = c.weightLoss;
+  if (c?.appetite) out.appetite = c.appetite;
   return out;
 }
 
@@ -355,16 +365,6 @@ export function orthoStartsOpen(answers: SeniorAnswers | null | undefined, exam:
 export function restVitalsFilled(exam: SeniorExam | null | undefined): boolean {
   const e = exam || {};
   return bpFilled(e.restBp) || num(e.hr) != null || num(e.spo2) != null;
-}
-
-/** Uma etapa do equilíbrio só abre quando a anterior chegou a 10 s. */
-export function balanceStageUnlocked(balance: SeniorExam["balance"], stage: BalanceStage): boolean {
-  const index = BALANCE_STAGES.indexOf(stage);
-  for (let i = 0; i < index; i += 1) {
-    const held = num(balance?.[BALANCE_STAGES[i]]);
-    if (held == null || held < BALANCE_HOLD_S) return false;
-  }
-  return true;
 }
 
 export interface OrthostaticResult {
@@ -432,8 +432,8 @@ export function cleanExam(exam: SeniorExam | null | undefined): SeniorExam {
     const stages: Partial<Record<BalanceStage, number>> = {};
     for (const stage of BALANCE_STAGES) {
       const held = num(e.balance?.[stage]);
-      // Etapa que deixou de estar liberada não fica gravada.
-      if (held != null && balanceStageUnlocked(e.balance, stage)) stages[stage] = Math.min(BALANCE_HOLD_S, Math.max(0, held));
+      // Cada posição vale por si: quem não sustenta os pés juntos pode sustentar o semi-tandem.
+      if (held != null) stages[stage] = Math.min(BALANCE_HOLD_S, Math.max(0, held));
     }
     if (Object.keys(stages).length) out.balance = stages;
   }
@@ -452,6 +452,12 @@ export function cleanExam(exam: SeniorExam | null | undefined): SeniorExam {
     const sarcf: SarcfExam = {};
     for (const key of ["strength", "assist", "rise", "climb", "falls"] as const) if (e.sarcf[key]) (sarcf as any)[key] = e.sarcf[key];
     if (Object.keys(sarcf).length) out.sarcf = sarcf;
+  }
+  if (e.consult) {
+    const consult: ConsultReport = {};
+    if ((e.consult.adlHelp || []).length) consult.adlHelp = e.consult.adlHelp;
+    for (const key of ["vision", "hearing", "weightLoss", "appetite"] as const) if (e.consult[key]) (consult as any)[key] = e.consult[key];
+    if (Object.keys(consult).length) out.consult = consult;
   }
   return out;
 }

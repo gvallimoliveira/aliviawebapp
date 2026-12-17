@@ -142,10 +142,12 @@ export default function SeniorFunctionPanel({ assessments, viewed, patientSex, c
               <div key={m.id} data-testid={`senior-measure-${m.id}`} className={cn("min-w-0 rounded-xl border p-2.5", m.attention ? "border-primary/40 bg-primary/5" : "border-border")}>
                 <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
                   {m.attention && <Info className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />}
-                  <span className="truncate">{m.label}</span>
+                  <span className={m.id === "balance" ? "min-w-0 break-words" : "truncate"}>{m.label}</span>
                 </p>
                 <p className={cn("text-sm font-semibold leading-tight", m.measured ? "text-foreground" : "text-muted-foreground font-normal")}>{m.value}</p>
+                {m.detail && <p className="text-[11px] text-foreground">{m.detail}</p>}
                 {m.reference && m.measured && <p className="text-[11px] text-muted-foreground">{fill(tri(RECORD.reference, lang), { r: m.reference })}</p>}
+                {m.note && <p className="text-[11px] text-muted-foreground">{m.note}</p>}
                 {m.before && (
                   <p className="text-[11px] text-muted-foreground">
                     {fill(tri(RECORD.previous, lang), { v: m.before, d: day(previous?.created_at) })}

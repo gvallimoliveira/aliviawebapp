@@ -2,7 +2,7 @@
  * Módulo 60+ — o que a tela do prontuário e os PDFs mostram. Uma só montagem
  * (medidas, antes e depois, síntese por domínio) para os dois nunca divergirem.
  */
-import { answersWithExam, cleanExam, readSeniorExam, referenceValue, seniorScores, orthostaticResult, suggestsOrthostaticBp, type SeniorReference } from "@/lib/seniorModule";
+import { BALANCE_STAGES, answersWithExam, cleanExam, readSeniorExam, referenceValue, seniorScores, orthostaticResult, suggestsOrthostaticBp, type SeniorReference } from "@/lib/seniorModule";
 import { balanceReading, gripFacts, medicationList } from "@/lib/assessmentFacts";
 import {
   domainSynthesis, seniorAnswersOf, seniorComparison, seniorMeasures,
@@ -13,7 +13,7 @@ import { hasSeniorMeasure, recordReferences } from "@/lib/seniorSynthesis";
 import { knownSex, type KnownSex } from "@/lib/patientSex";
 import { respondentLabel } from "@/constants/seniorModuleTexts";
 import {
-  DOMAIN_LABELS, MEASURE_LABELS, NOT_DONE_OPTIONS, RECORD, examSignalText, formatNumber, linkSignalText, tri,
+  DOMAIN_LABELS, MEASURE_LABELS, NOT_DONE_OPTIONS, RECORD, balanceStageLabel, examSignalText, formatNumber, linkSignalText, tri,
   type SeniorLang,
 } from "@/constants/seniorModuleTexts";
 
@@ -25,6 +25,10 @@ export interface SeniorViewMeasure {
   measured: boolean;
   attention: boolean;
   reference: string;
+  /** Equilíbrio: as outras posições registradas, por extenso. */
+  detail?: string;
+  /** Equilíbrio: o que ficou sem testar e limita a leitura. */
+  note?: string;
   before?: string;
   change?: string;
   trend?: Trend | null;
@@ -102,13 +106,17 @@ export function seniorView(anamnesis: any, opts: {
     const row = comparison?.[i];
     return {
       id: m.id,
-      label: m.id === "balance" && m.stage ? `${tri(MEASURE_LABELS[m.id], lang)} · ${m.stage === "tandem" ? "Tandem" : m.stage === "feetTogether" ? ({ pt: "Pés juntos", en: "Feet together", es: "Pies juntos" })[lang] : "Semi-tandem"}` : tri(MEASURE_LABELS[m.id], lang),
+      label: m.id === "balance" && m.stage ? `${tri(MEASURE_LABELS[m.id], lang)} · ${balanceStageLabel(m.stage, lang)}` : tri(MEASURE_LABELS[m.id], lang),
       measured: m.value != null,
       value: m.value != null
         ? measureValueText(m.id, m.value, lang)
         : m.notDone ? fill(tri(RECORD.notDone, lang), { m: tri(NOT_DONE_OPTIONS[m.notDone], lang).toLowerCase() }) : tri(RECORD.notMeasured, lang),
       attention: m.attention,
       reference: referenceText(m, lang),
+      ...(m.id === "balance" && (m.positions || []).length > 1
+        ? { detail: m.positions!.filter((p) => p.stage !== m.stage).map((p) => `${balanceStageLabel(p.stage, lang)} ${formatNumber(p.seconds, lang)} s`).join(" · ") }
+        : {}),
+      ...(m.id === "balance" && m.value != null && !(m.positions || []).some((p) => p.stage === "tandem") ? { note: tri(RECORD.tandemNotTested, lang) } : {}),
       ...(row && row.before != null ? { before: measureValueText(m.id, row.before, lang) } : {}),
       ...(row && row.trend ? { change: changeText(m.id, row.delta, row.trend, lang), trend: row.trend } : {}),
     };
@@ -192,16 +200,24 @@ export function seniorReportSection(anamnesis: any, lang: SeniorLang, patientSex
     label: m.label, value: pdfSafe(m.value, lang), reference: m.measured ? pdfSafe(m.reference, lang) : "",
     reading: !m.measured || !m.reference ? "" : tri(m.attention ? RECORD.attentionShort : RECORD.withinRef, lang), attention: m.attention,
   }));
-  if (exam.balance && Object.keys(exam.balance).length) {
-    const labels = [T("Pés juntos", "Feet together", "Pies juntos"), T("Semi-tandem", "Semi-tandem", "Semitándem"), "Tandem", T("Uma perna", "One leg", "Una pierna")];
-    ["feetTogether", "semiTandem", "tandem", "oneLeg"].forEach((key, i) => {
-      const n = exam.balance?.[key as keyof typeof exam.balance];
-      rows.push({ label: `${T("Equilíbrio", "Balance", "Equilibrio")} · ${labels[i]}`, value: typeof n === "number" ? `${formatNumber(n, lang)} s` : T("Sem registro", "Not recorded", "Sin registro"), reference: i === 2 ? `${threshold} s` : "", reading: i === 2 ? balanceState === "incomplete" ? T("Conclusão pendente", "Conclusion pending", "Conclusión pendiente") : tri(balanceState === "attention" ? RECORD.attentionShort : RECORD.withinRef, lang) : "", attention: i === 2 && balanceState === "attention" });
-    });
+  const balance = cleanExam(exam).balance;
+  const balanceTitle = T("Equilíbrio", "Balance", "Equilibrio");
+  if (balance?.notDone) {
+    rows.push({ label: tri(MEASURE_LABELS.balance, lang), value: fill(tri(RECORD.notDone, lang), { m: tri(NOT_DONE_OPTIONS[balance.notDone], lang).toLowerCase() }), reference: "", reading: "", attention: false });
+  } else if (balance) {
+    // Só as posições testadas; cada uma lida por si. Sem tandem, uma linha diz que ele não foi testado, sem concluir nada.
+    for (const stage of BALANCE_STAGES) {
+      const n = balance[stage];
+      if (typeof n !== "number") continue;
+      const steadi = stage !== "oneLeg";
+      const below = steadi && n < threshold;
+      rows.push({ label: `${balanceTitle} · ${balanceStageLabel(stage, lang)}`, value: `${formatNumber(n, lang)} s`, reference: steadi ? `${threshold} s` : "", reading: steadi ? tri(below ? RECORD.attentionShort : RECORD.withinRef, lang) : "", attention: below });
+    }
+    if (balanceState === "incomplete") rows.push({ label: `${balanceTitle} · ${balanceStageLabel("tandem", lang)}`, value: tri(RECORD.notTested, lang), reference: "", reading: "", attention: false });
   }
   const bp = (v: { sys?: number | null; dia?: number | null } | undefined) => v?.sys != null && v.dia != null ? `${v.sys}/${v.dia} mmHg` : T("Sem registro", "Not recorded", "Sin registro");
   const ortho = orthostaticResult(exam, refs);
-  if (ortho.measured || exam.lyingBp || exam.standing1Bp || exam.standing3Bp || suggestsOrthostaticBp(answers || {})) {
+  if (ortho.measured || exam.lyingBp || exam.standing1Bp || exam.standing3Bp || suggestsOrthostaticBp(answersWithExam(answers, exam))) {
     rows.push({ label: T("PA deitado e em pé", "Lying / standing BP", "PA acostado y de pie"), value: [exam.lyingBp || exam.standing1Bp || exam.standing3Bp ? `${T("Deitado", "Lying", "Acostado")}: ${bp(exam.lyingBp)}; 1 min: ${bp(exam.standing1Bp)}${exam.standing3Bp ? `; 3 min: ${bp(exam.standing3Bp)}` : ""}` : T("Não realizada", "Not performed", "No realizada"), exam.orthoSymptoms ? T("Com sintomas", "With symptoms", "Con síntomas") : ""].filter(Boolean).join("; "), reference: `${T("Queda", "Drop", "Descenso")} ${referenceValue(refs, "ortho_systolic_drop")}/${referenceValue(refs, "ortho_diastolic_drop")} mmHg`, reading: ortho.positive || exam.orthoSymptoms ? tri(RECORD.attentionShort, lang) : ortho.measured ? T("Sem queda pressórica pelo critério", "No BP drop meeting criterion", "Sin descenso según criterio") : "", attention: ortho.positive || !!exam.orthoSymptoms });
   }
   const meds = medicationList(anamnesis.medications || anamnesis.continuousMedications);
@@ -213,7 +229,7 @@ export function seniorReportSection(anamnesis: any, lang: SeniorLang, patientSex
     else domains.push({ label: tri(DOMAIN_LABELS.meds, lang), text, attention: true });
   }
   const history = String(anamnesis.history || "");
-  if (answers?.hearing === "no" && /zumbido|t[ií]mpan|tinnitus/i.test(history)) {
+  if (answers?.hearing === "no" && !exam.consult?.hearing && /zumbido|t[ií]mpan|tinnitus/i.test(history)) {
     const d = domains.find(d => d.label === tri(DOMAIN_LABELS.senses, lang));
     if (d) d.text = T("Sem dificuldade auditiva relatada no link; a anamnese registra queixa auditiva. Conciliar em consulta.", "No hearing difficulty reported in the link; hearing concerns appear in the history. Reconcile at consultation.", "Sin dificultad auditiva referida en el enlace; la anamnesis registra una queja auditiva. Conciliar en consulta.");
   }
