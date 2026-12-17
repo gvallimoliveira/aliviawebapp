@@ -31,7 +31,7 @@ describe("revisão do laudo 60+", () => {
     const balance = seniorReportSection(anamnesis, "pt").rows.filter(r => r.label.includes("Equilíbrio"));
     expect(balance).toHaveLength(2);
     expect(balance[0]).toMatchObject({ label: "Equilíbrio · Pés juntos", value: "0 s", attention: true, reading: "sinal de atenção" });
-    expect(balance[1]).toMatchObject({ label: "Equilíbrio · Semi-tandem", value: "10 s", attention: false, reading: "dentro da referência" });
+    expect(balance[1]).toMatchObject({ label: "Equilíbrio · Semi-tandem", value: "10 s", attention: false, reading: "Manteve 10 s" });
     const card = seniorView(anamnesis, { lang: "pt", refs: recordReferences(anamnesis) }).measures.find(m => m.id === "balance")!;
     expect(card).toMatchObject({ measured: true, value: "0 s", attention: true, detail: "Semi-tandem 10 s", note: "Tandem não testado" });
   });

@@ -211,7 +211,7 @@ export function seniorReportSection(anamnesis: any, lang: SeniorLang, patientSex
       if (typeof n !== "number") continue;
       const steadi = stage !== "oneLeg";
       const below = steadi && n < threshold;
-      rows.push({ label: `${balanceTitle} · ${balanceStageLabel(stage, lang)}`, value: `${formatNumber(n, lang)} s`, reference: steadi ? `${threshold} s` : "", reading: steadi ? tri(below ? RECORD.attentionShort : RECORD.withinRef, lang) : "", attention: below });
+      rows.push({ label: `${balanceTitle} · ${balanceStageLabel(stage, lang)}`, value: `${formatNumber(n, lang)} s`, reference: steadi ? `${threshold} s` : "", reading: steadi ? below ? tri(RECORD.attentionShort, lang) : fill(tri(RECORD.balanceHeld, lang), { v: formatNumber(n, lang) }) : "", attention: below });
     }
     if (balanceState === "incomplete") rows.push({ label: `${balanceTitle} · ${balanceStageLabel("tandem", lang)}`, value: tri(RECORD.notTested, lang), reference: "", reading: "", attention: false });
   }

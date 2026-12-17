@@ -790,6 +790,7 @@ export const RECORD = {
     es: "Las señales de atención son resultados fuera de la referencia adoptada por el servicio. No son diagnóstico.",
   },
   withinRef: { pt: "dentro da referência", en: "within reference", es: "dentro de la referencia" },
+  balanceHeld: { pt: "Manteve {v} s", en: "Held for {v} s", es: "Mantuvo {v} s" },
   attentionShort: { pt: "sinal de atenção", en: "attention sign", es: "señal de atención" },
   colReading: { pt: "Leitura", en: "Reading", es: "Lectura" },
   evolutionTitle: {
