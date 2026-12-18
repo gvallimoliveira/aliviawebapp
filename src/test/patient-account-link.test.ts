@@ -303,3 +303,37 @@ describe("chave do administrador", () => {
     expect(Number(await scalar(`SELECT public.admin_patient_link_overview() ->> 'waiting'`))).toBeGreaterThan(0);
   });
 });
+
+describe("solicitação de agendamento", () => {
+  const UNPROVEN = "00000000-0000-0000-0000-000000000088"; // account created with a registered patient's e-mail
+  const request = (pro: string) =>
+    db.query(`SELECT public.create_appointment_request('professional', '${pro}', (now() + interval '3 days')::date, '10:00', NULL, NULL, NULL)`);
+
+  it("só o e-mail igual ao do cadastro não permite pedir horário, mesmo com a chave desligada", async () => {
+    await db.exec(`
+      CREATE TABLE public.profiles(user_id uuid, full_name text);
+      CREATE TABLE public.appointment_requests(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), patient_user_id uuid, patient_name text,
+        patient_email text, patient_phone text, clinic_id uuid, professional_id uuid, requested_date date, requested_time text,
+        requested_period text, notes text, status text DEFAULT 'pending');
+      INSERT INTO public.patients(email, full_name, professional_id) VALUES ('alvo@x.com','Alvo','${PRO}');
+      INSERT INTO auth.users(id, email, created_at) VALUES ('${UNPROVEN}','alvo@x.com', now() + interval '5 minutes');
+    `);
+    await db.exec(readFileSync("drizzle/migrations/0133_appointment_request_requires_proven_link.sql", "utf8"));
+    await as(PRO_USER);
+    await db.query(`SELECT public.admin_set_patient_link_enforced(false)`);
+    await as(UNPROVEN);
+    expect(await count("get_my_care_providers()")).toBe(1);
+    await expect(request(PRO)).rejects.toThrow(/provider not linked/);
+    expect(await scalar<number>(`SELECT count(*)::int FROM public.appointment_requests`)).toBe(0);
+  });
+
+  it("vínculo comprovado ou avaliação respondida pela própria conta permitem o pedido, só para aquele profissional", async () => {
+    await as(GOOGLE);
+    await request(PRO);
+    await db.exec(`INSERT INTO public.assessments(user_id, professional_id) VALUES ('${UNPROVEN}','${PRO}')`);
+    await as(UNPROVEN);
+    await request(PRO);
+    await expect(request(OTHER_PRO)).rejects.toThrow(/provider not linked/);
+    expect(await scalar<number>(`SELECT count(*)::int FROM public.appointment_requests`)).toBe(2);
+  });
+});
