@@ -74,7 +74,8 @@ const Account = () => {
   const [testingPush, setTestingPush] = useState(false);
   const [installOpen, setInstallOpen] = useState(false);
   const push = usePushNotifications();
-  const isProfessional = useIsProfessionalAccount();
+  const isProfessional = useIsProfessionalAccount({ includeStudents: true });
+  const showCareProfile = isProfessional === true;
   const personalOnly = isProfessional === false;
 
   // Perfil profissional (id da tabela professionals) para backup/exportação de dados.
@@ -430,6 +431,7 @@ const Account = () => {
           </CardContent>
         </Card>
 
+        {showCareProfile && <>
         <SectionTitle icon={Stethoscope}>{t.sec_professional}</SectionTitle>
         <ClinicReportIdentity />
         <SignatureManager />
@@ -441,6 +443,7 @@ const Account = () => {
         <div className="mt-6">
           <AcademicPerformanceCard />
         </div>
+        </>}
 
         <SectionTitle icon={Shield}>{t.sec_privacy}</SectionTitle>
         <PrivacyRightsCard />

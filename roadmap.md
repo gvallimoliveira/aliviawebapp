@@ -1,5 +1,11 @@
 # Roadmap
 
+## Minha Conta por perfil (21/12/2026)
+- [x] Paciente não recebe assinatura digital, identificação de emissor nem módulos acadêmicos; conta, segurança, notificações, assinatura/plano e privacidade preservados.
+- [x] Acadêmicos sem CREFITO e equipe de clínica sem PRO pessoal continuam reconhecidos; identificação ainda desconhecida não exibe ferramentas profissionais.
+- [x] 9 testes passaram; página real com respostas simuladas em 440/1280 px para paciente, PRO, acadêmico e equipe, incluindo recarga e ausência de rolagem horizontal; build OK. Outros usos dos módulos conferidos por leitura.
+- [ ] Conta real do Carlos e iPhone físico não exercitados; não publicado.
+
 ## Painel: prevenção sem transformar área de atenção em queixa (21/12/2026)
 - [x] Títulos preventivos destacam acompanhamento funcional; síntese 60+ compartilhada com o laudo e área de atenção secundária. Chaves e histórico preservados; casos com dor inalterados.
 - [x] Ajuda do paciente e clínica em pt/en/es.

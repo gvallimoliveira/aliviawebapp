@@ -8,7 +8,7 @@ import { hasRealCrefito } from "@/lib/crefito";
  * Mirrors the rule the dashboard uses to unlock professional mode, so the
  * notification settings and the personal dashboard never disagree.
  */
-export function useIsProfessionalAccount() {
+export function useIsProfessionalAccount({ includeStudents = false }: { includeStudents?: boolean } = {}) {
   const { user } = useAuth();
   const [isProfessional, setIsProfessional] = useState<boolean | null>(null);
 
@@ -17,12 +17,13 @@ export function useIsProfessionalAccount() {
       setIsProfessional(null);
       return;
     }
+    setIsProfessional(null);
     let active = true;
     (async () => {
       const [{ data: pro }, { data: member }] = await Promise.all([
         supabase
           .from("professionals")
-          .select("active, crefito, subscription_stripe_id, is_partner, is_partner_account")
+          .select("active, crefito, subscription_stripe_id, is_partner, is_partner_account, is_student")
           .eq("user_id", user.id)
           .maybeSingle(),
         (supabase.from("clinic_members" as any) as any)
@@ -41,13 +42,13 @@ export function useIsProfessionalAccount() {
           !!p.subscription_stripe_id ||
           !!p.is_partner ||
           !!p.is_partner_account);
-      setIsProfessional(realPro || !!member);
+      setIsProfessional(realPro || !!member || (includeStudents && p?.is_student === true));
     })();
     return () => {
       active = false;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [user?.id, includeStudents]);
 
   return isProfessional;
 }
