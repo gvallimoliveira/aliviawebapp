@@ -554,7 +554,7 @@ const AppointmentEditorDialog = ({
               )}
               <fieldset disabled={readOnly} className="contents">
               <section className="space-y-3">
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5 [&>div]:min-w-0">
                   <div>
                     <label className="text-xs font-medium text-muted-foreground">{t("schedule.date")}</label>
                     <Popover>
@@ -571,7 +571,7 @@ const AppointmentEditorDialog = ({
                   </div>
                   <div>
                     <label className="text-xs font-medium text-muted-foreground">{t("schedule.time")}</label>
-                    <Input type="time" value={formTime} onChange={(e) => setFormTime(e.target.value)} className="mt-1 text-xs h-9" />
+                    <Input type="time" value={formTime} onChange={(e) => setFormTime(e.target.value)} className="mt-1 text-xs h-9 min-w-0 max-w-full appearance-none" />
                     <label className="text-xs font-medium text-muted-foreground mt-2 block">{isPt ? "Fim" : "End"}</label>
                     <Input
                       type="time"
@@ -580,7 +580,7 @@ const AppointmentEditorDialog = ({
                         const d = durationBetween(formTime, e.target.value);
                         setFormDuration(d ? String(d) : "0");
                       }}
-                      className="mt-1 text-xs h-9"
+                      className="mt-1 text-xs h-9 min-w-0 max-w-full appearance-none"
                     />
                   </div>
                 </div>
@@ -747,7 +747,7 @@ const AppointmentEditorDialog = ({
                       </div>
                       <div>
                         <label className="text-xs font-medium text-muted-foreground">{isPt ? "Nascimento" : "Birth"}</label>
-                        <Input type="date" value={formBirthDate} onChange={(e) => setFormBirthDate(e.target.value)} className="mt-1 text-xs h-9" />
+                        <Input type="date" value={formBirthDate} onChange={(e) => setFormBirthDate(e.target.value)} className="mt-1 text-xs h-9 min-w-0 max-w-full appearance-none" />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2.5">

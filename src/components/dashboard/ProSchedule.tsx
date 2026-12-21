@@ -1461,7 +1461,7 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
             open={filterSheetOpen} onOpenChange={setFilterSheetOpen}
             title={L("Filtrar por serviço", "Filter by service", "Filtrar por servicio")}
             description={L("Só muda o que aparece na tela; nenhum atendimento é alterado.", "Only changes what is shown; no appointment is modified.", "Solo cambia lo que se muestra; ninguna cita se modifica.")}
-            clearLabel={L("Limpar", "Clear", "Limpiar")} applyLabel={L("Ver agenda", "Show schedule", "Ver agenda")}
+            clearLabel={L("Limpar", "Clear", "Limpiar")} applyLabel={L("Ver agenda", "Show schedule", "Ver agenda")} closeLabel={L("Fechar", "Close", "Cerrar")}
             onClear={() => setServiceFilters([])} canClear={serviceFilters.length > 0}
           >
             {serviceChips(true)}

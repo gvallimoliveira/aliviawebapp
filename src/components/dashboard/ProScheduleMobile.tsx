@@ -2,9 +2,10 @@
 // every action is handed back to ProSchedule, which owns data, permissions and the editor.
 import type { ReactNode } from "react";
 import { format, isSameDay, type Locale } from "date-fns";
-import { ChevronLeft, ChevronRight, Pencil, Plus, Repeat } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Repeat, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import * as SheetPrimitive from "@radix-ui/react-dialog";
+import { Sheet, SheetDescription, SheetHeader, SheetOverlay, SheetPortal, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { dayKey, type DayMarker } from "@/lib/agendaMobile";
 
@@ -132,19 +133,28 @@ export const AgendaDayList = ({ items, onOpen, onNew, labels }: {
   );
 };
 
-export const AgendaFilterSheet = ({ open, onOpenChange, title, description, clearLabel, applyLabel, onClear, canClear, children }: {
+export const AgendaFilterSheet = ({ open, onOpenChange, title, description, clearLabel, applyLabel, closeLabel, onClear, canClear, children }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
   clearLabel: string;
   applyLabel: string;
+  closeLabel: string;
   onClear: () => void;
   canClear: boolean;
   children: ReactNode;
 }) => (
   <Sheet open={open} onOpenChange={onOpenChange}>
-    <SheetContent side="bottom" className="rounded-t-2xl max-h-[80dvh] overflow-y-auto p-4 pb-6" data-testid="agenda-filter-sheet">
+    <SheetPortal>
+      {/* Explicit tap handler: on the iPhone a tap on a plain backdrop does not always reach the outside-tap detection. */}
+      <SheetOverlay className="cursor-pointer" data-testid="agenda-filter-backdrop" onClick={() => onOpenChange(false)} />
+      {/* Floating card above the tab bar, so the buttons never sit under the bottom edge of the screen. */}
+      <SheetPrimitive.Content
+        data-testid="agenda-filter-sheet"
+        className="fixed inset-x-2 z-50 rounded-2xl border bg-background p-4 shadow-lg overflow-y-auto max-h-[70dvh] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
+        style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
+      >
       <SheetHeader className="text-left">
         <SheetTitle className="text-base">{title}</SheetTitle>
         <SheetDescription className="text-xs">{description}</SheetDescription>
@@ -154,6 +164,11 @@ export const AgendaFilterSheet = ({ open, onOpenChange, title, description, clea
         <Button variant="outline" className="flex-1" disabled={!canClear} onClick={onClear}>{clearLabel}</Button>
         <Button className="flex-1" onClick={() => onOpenChange(false)}>{applyLabel}</Button>
       </div>
-    </SheetContent>
+      <SheetPrimitive.Close className="absolute right-3 top-3 rounded-sm p-1 opacity-70 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring">
+        <X className="h-4 w-4" />
+        <span className="sr-only">{closeLabel}</span>
+      </SheetPrimitive.Close>
+      </SheetPrimitive.Content>
+    </SheetPortal>
   </Sheet>
 );

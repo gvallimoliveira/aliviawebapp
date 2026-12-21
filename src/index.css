@@ -11,10 +11,14 @@
     display: none;
   }
 
-  /* Prevent iOS auto-zoom on input focus (requires font-size >= 16px) */
+  /* Prevent iOS auto-zoom on input focus (requires font-size >= 16px).
+     !important because size utilities on the field (text-xs, text-sm) would win otherwise;
+     fields that ask for a larger size keep it. */
   @supports (-webkit-touch-callout: none) {
-    input, textarea, select {
-      font-size: 16px;
+    input:not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl),
+    textarea:not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl),
+    select:not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl) {
+      font-size: 16px !important;
     }
   }
 
