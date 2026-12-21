@@ -79,7 +79,8 @@ describe("painConditions", () => {
       anamnesis_data: { assessmentPurpose: "prevention", historyRegions: ["cervical"] },
     }]);
     expect(c.clusterId).toBe("cervical");
-    expect(c.label.startsWith("Cervical")).toBe(true);
+    expect(c.label).toBe("Acompanhamento e prevenção");
+    expect(c.attentionAreas).toBe("Cervical");
     expect(c.preventive).toBe(true);
     expect(c.latestPainScore).toBeNull();
   });

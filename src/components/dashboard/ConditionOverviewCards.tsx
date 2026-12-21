@@ -88,6 +88,8 @@ const ConditionOverviewCards = ({ conditions, activeKey, onSelect, onOpenAssessm
                       </Badge>
                     )}
                   </div>
+                  {c.functionalSummary && <p className="text-xs leading-relaxed text-foreground" data-testid="condition-functional-summary">{c.functionalSummary}</p>}
+                  {c.attentionAreas && <p className="text-xs text-muted-foreground" data-testid="condition-attention-areas">{t("conditions.attention_areas")}: {c.attentionAreas}</p>}
                   {last != null ? (
                     <div className="flex items-center gap-2">
                       <span className={cn("text-2xl font-bold", painColor(last))}>{`${last}/10`}</span>

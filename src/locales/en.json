@@ -1,4 +1,7 @@
 {
+  "conditions.attention_areas": "Attention areas (not pain complaints)",
+  "support.patient.faq.care_focus.q": "Why is a marked area not shown as the main complaint?",
+  "support.patient.faq.care_focus.a": "In a pain-free follow-up and prevention assessment, a marked area is an attention area, not a pain complaint. The title highlights follow-up and, for 60+, function and fall prevention, with the same summary as the report. Assessments with pain still show areas and their scores. The purpose was recorded by your physiotherapist; a blank pain score is not interpreted as no pain.",
   "hep.share_preparing": "Preparing link with image…",
   "hep.share_copy": "Copy link",
   "exercise_checklist.open_program": "Open full program",
@@ -1942,8 +1945,8 @@
   "diagnosis.download_report": "Download PDF report",
   "diagnosis.report_hint_full": "You can already download or send the report with the summary. If you generate the care guide, a new complete report (with exercises and phases) will be available on the next screen.",
   "diagnosis.report_hint": "Download or send the report with the summary.",
-  "conditions.title": "My conditions",
-  "conditions.subtitle": "Each region/complaint has its own pain tracking, history and exercises.",
+  "conditions.title": "My follow-ups",
+  "conditions.subtitle": "Follow your assessments, functional capacity and, when there is pain, the areas being cared for.",
   "conditions.assessments_short": "assess.",
   "conditions.status_active": "Active",
   "conditions.status_inactive": "Inactive",

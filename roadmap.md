@@ -1,5 +1,11 @@
 # Roadmap
 
+## Painel: prevenção sem transformar área de atenção em queixa (21/12/2026)
+- [x] Títulos preventivos destacam acompanhamento funcional; síntese 60+ compartilhada com o laudo e área de atenção secundária. Chaves e histórico preservados; casos com dor inalterados.
+- [x] Ajuda do paciente e clínica em pt/en/es.
+- [x] 22 testes passaram; cartões e seletor reais no navegador em 440 e 1280 px com cenários simulados de Carlos sem dor e Mary com dor; abertura e ausência de rolagem horizontal conferidas.
+- [ ] Conta real do paciente e iPhone físico não exercitados; não publicado.
+
 ## Aba Hoje do paciente perto do PDF e dor por região no laudo (17/12/2026)
 - [x] Hoje: fase do tratamento + resumo da última avaliação liberada (60+ e demais), atalho para avaliação/relatório, aviso quando não há exercícios; ajuda pt/en/es e clínica.
 - [x] Laudo: notas de dor por região da avaliação manual ao lado da escala, na página do mapa; nota geral em branco usa a maior regional; avaliação manual passa a gravar essa nota geral.

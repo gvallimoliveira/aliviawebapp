@@ -1,4 +1,7 @@
 {
+  "conditions.attention_areas": "Áreas de atenção (não são queixas de dor)",
+  "support.patient.faq.care_focus.q": "Por que uma região marcada não aparece como a queixa principal?",
+  "support.patient.faq.care_focus.a": "Em uma avaliação de acompanhamento e prevenção sem dor, a região marcada é uma área de atenção, não uma queixa dolorosa. O título destaca o acompanhamento e, no 60+, funcionalidade e prevenção de quedas, com a mesma síntese do laudo. Em avaliações com dor, as regiões e suas intensidades continuam aparecendo. A finalidade foi registrada pelo seu fisioterapeuta; uma nota de dor em branco não é interpretada como ausência de dor.",
   "hep.share_preparing": "Preparando link com imagem…",
   "hep.share_copy": "Copiar link",
   "exercise_checklist.open_program": "Abrir programa completo",
@@ -1942,8 +1945,8 @@
   "diagnosis.download_report": "Baixar laudo em PDF",
   "diagnosis.report_hint_full": "Você já pode baixar ou enviar o relatório com o resumo. Se gerar o roteiro de cuidados, um novo relatório completo (com exercícios e fases) ficará disponível na tela seguinte.",
   "diagnosis.report_hint": "Baixe ou envie o relatório com o resumo.",
-  "conditions.title": "Minhas condições",
-  "conditions.subtitle": "Cada região/queixa tem seu próprio acompanhamento de dor, histórico e exercícios.",
+  "conditions.title": "Meus acompanhamentos",
+  "conditions.subtitle": "Acompanhe suas avaliações, capacidade funcional e, quando houver dor, as regiões em cuidado.",
   "conditions.assessments_short": "aval.",
   "conditions.status_active": "Ativa",
   "conditions.status_inactive": "Inativa",

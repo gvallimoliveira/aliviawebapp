@@ -1,3 +1,7 @@
+import { isPreventiveAssessment } from "@/lib/assessmentPurpose";
+import { hasSeniorModule } from "@/lib/seniorSynthesis";
+import { seniorFrontPage } from "@/lib/seniorPresentation";
+
 /**
  * Agrupamento automático de avaliações em "condições" (casos clínicos).
  *
@@ -128,6 +132,9 @@ export interface PainCondition {
   isActive: boolean;
   /** A avaliação mais recente é de prevenção/acompanhamento sem dor: não há nota de dor a exibir. */
   preventive: boolean;
+  /** Presentation only: never changes the saved episode key or assessment membership. */
+  functionalSummary?: string;
+  attentionAreas?: string;
 }
 
 const normalize = (s: string) =>
@@ -184,7 +191,7 @@ const ROM_KEYWORDS: Array<[RegExp, string]> = [
   [/tornozelo|ankle|tobillo|dorsiflex/, "ankle"],
 ];
 
-const isPreventive = (a: PainConditionAssessment) => a?.anamnesis_data?.assessmentPurpose === "prevention";
+const isPreventive = (a: PainConditionAssessment) => isPreventiveAssessment(a?.anamnesis_data);
 
 /**
  * Região de acompanhamento da avaliação: dor informada primeiro; sem ela, as
@@ -313,6 +320,20 @@ function buildCondition(
     if (showEpisode) label += ` (${episodeWord[lang]} ${episode})`;
   }
 
+  const preventive = isPreventive(latest);
+  const anamnesis = latest.anamnesis_data || {};
+  const senior = preventive && hasSeniorModule(anamnesis);
+  // An attention site is not the reason for preventive follow-up. Keep the
+  // episode identity intact, but name the care context rather than the joint.
+  if (preventive) label = senior
+    ? L("Acompanhamento funcional e prevenção de quedas", "Functional follow-up and fall prevention", "Seguimiento funcional y prevención de caídas")[lang]
+    : L("Acompanhamento e prevenção", "Follow-up and prevention", "Seguimiento y prevención")[lang];
+  const attentionRegions = Array.isArray(anamnesis.historyRegions) ? anamnesis.historyRegions : [];
+  const attentionAreas = [...new Set(attentionRegions.map((region: string) => {
+    const c = resolveCluster([region]);
+    return c ? clusterLabel(c.clusterId, c.side, lang) : null;
+  }).filter(Boolean))].join(" · ");
+
   const scored = desc.filter((a) => a.pain_score != null);
   const scoredAsc = itemsAsc.filter((a) => a.pain_score != null);
 
@@ -326,9 +347,11 @@ function buildCondition(
     assessments: desc,
     firstDate: first.created_at,
     lastDate: latest.created_at,
-    latestPainScore: scored.length ? (scored[0].pain_score as number) : null,
-    firstPainScore: scoredAsc.length ? (scoredAsc[0].pain_score as number) : null,
+    latestPainScore: !preventive && scored.length ? (scored[0].pain_score as number) : null,
+    firstPainScore: !preventive && scoredAsc.length ? (scoredAsc[0].pain_score as number) : null,
     isActive: (now - new Date(latest.created_at).getTime()) / 86400000 <= INACTIVE_AFTER_DAYS,
-    preventive: isPreventive(latest),
+    preventive,
+    functionalSummary: senior ? seniorFrontPage(anamnesis, lang).summary : undefined,
+    attentionAreas: preventive ? attentionAreas || undefined : undefined,
   };
 }

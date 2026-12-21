@@ -1,4 +1,7 @@
 {
+  "conditions.attention_areas": "Áreas de atención (no son quejas de dolor)",
+  "support.patient.faq.care_focus.q": "¿Por qué una región marcada no aparece como la queja principal?",
+  "support.patient.faq.care_focus.a": "En una evaluación de seguimiento y prevención sin dolor, la región marcada es un área de atención, no una queja de dolor. El título destaca seguimiento y, en 60+, funcionalidad y prevención de caídas, con la misma síntesis del informe. Las evaluaciones con dolor mantienen las regiones y sus intensidades. La finalidad fue registrada por su fisioterapeuta; una intensidad en blanco no se interpreta como ausencia de dolor.",
   "hep.share_preparing": "Preparando enlace con imagen…",
   "hep.share_copy": "Copiar enlace",
   "exercise_checklist.open_program": "Abrir programa completo",
@@ -1942,8 +1945,8 @@
   "diagnosis.download_report": "Descargar informe en PDF",
   "diagnosis.report_hint_full": "Ya puedes descargar o enviar el informe con el resumen. Si generas la guía de cuidados, un nuevo informe completo (con ejercicios y fases) estará disponible en la pantalla siguiente.",
   "diagnosis.report_hint": "Descarga o envía el informe con el resumen.",
-  "conditions.title": "Mis condiciones",
-  "conditions.subtitle": "Cada región/molestia tiene su propio seguimiento de dolor, historial y ejercicios.",
+  "conditions.title": "Mis seguimientos",
+  "conditions.subtitle": "Consulte sus evaluaciones, capacidad funcional y, cuando haya dolor, las regiones en cuidado.",
   "conditions.assessments_short": "eval.",
   "conditions.status_active": "Activa",
   "conditions.status_inactive": "Inactiva",
