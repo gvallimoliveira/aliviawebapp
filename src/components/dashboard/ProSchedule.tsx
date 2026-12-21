@@ -28,7 +28,11 @@ import { cn } from "@/lib/utils";
 import {
   ChevronLeft, ChevronRight, Plus, CalendarIcon, Clock, Video, MapPin, ExternalLink,
   Loader2, Trash2, GripVertical, Upload, Check, Pencil,
+  MoreVertical, SlidersHorizontal, List, LayoutGrid, Repeat,
 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AgendaWeekStrip, AgendaDayList, AgendaFilterSheet, type AgendaListItem } from "./ProScheduleMobile";
+import { weekOf, dayMarkers, swipeDayStep, nowLineTop, initialScrollSlot } from "@/lib/agendaMobile";
 import AgendaImportModal from "./AgendaImportModal";
 import ServiceSpreadDialog, { type ServiceSpreadRequest } from "./ServiceSpreadDialog";
 import { spreadCandidates, sameService, type SpreadRow } from "@/lib/appointmentServiceSpread";
@@ -219,6 +223,10 @@ interface KnownPatient {
 // Default time range 07:00-20:00, expanded if appointments exist outside
 const DEFAULT_START_HOUR = 7;
 const HOUR_PX = 48;
+/** Phones show one day, so an hour gets more height and the card can carry the full name. */
+const MOBILE_HOUR_PX = 64;
+const MOBILE_VIEW_KEY = "alivia:agenda:mobileView";
+const COMMITMENT_HATCH = "repeating-linear-gradient(135deg, hsl(var(--muted-foreground) / 0.14) 0 6px, transparent 6px 12px)";
 const DEFAULT_END_HOUR = 20;
 
 function getTimeRange(apts: Appointment[]): string[] {
@@ -284,12 +292,31 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
   const locale = language === "en" ? enUS : language === "es" ? es : ptBR;
   const isPt = language === "pt";
 
-  const daysToShow = isSimulated ? (isMobile ? 3 : 5) : (isMobile ? 3 : 7);
-  const [viewDate, setViewDate] = useState(() => new Date());
-  // In simulated/demo mode, always anchor to Monday so weekends are excluded
-  const startDate = isSimulated
-    ? startOfWeek(viewDate, { weekStartsOn: 1 })
-    : (isMobile ? viewDate : startOfWeek(viewDate, { weekStartsOn: 1 }));
+  const L = (pt: string, en: string, esText: string) => (language === "pt" ? pt : language === "es" ? esText : en);
+  // Phones show one day at a time (the selected viewDate); tablet and desktop keep the week.
+  const daysToShow = isMobile ? 1 : (isSimulated ? 5 : 7);
+  const hourPx = isMobile ? MOBILE_HOUR_PX : HOUR_PX;
+  const [viewDate, setViewDate] = useState(() => {
+    const d = new Date();
+    // Demo data sits on weekdays (see mockClinicData): on a weekend open on the next Monday.
+    if (isSimulated && (d.getDay() === 0 || d.getDay() === 6)) return addDays(d, d.getDay() === 6 ? 2 : 1);
+    return d;
+  });
+  const startDate = isMobile ? viewDate : startOfWeek(viewDate, { weekStartsOn: 1 });
+  const [mobileView, setMobileView] = useState<"grid" | "list">(() => {
+    try { return localStorage.getItem(MOBILE_VIEW_KEY) === "list" ? "list" : "grid"; } catch { return "grid"; }
+  });
+  const chooseMobileView = (v: "grid" | "list") => {
+    setMobileView(v);
+    try { localStorage.setItem(MOBILE_VIEW_KEY, v); } catch { /* private mode */ }
+  };
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [nowTick, setNowTick] = useState(() => new Date());
+  useEffect(() => {
+    if (!isMobile) return;
+    const id = setInterval(() => setNowTick(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, [isMobile]);
 
   const [appointments, setAppointments] = useState<Appointment[]>(isSimulated ? (DEMO_APPOINTMENTS as Appointment[]) : []);
   const [loading, setLoading] = useState(true);
@@ -413,8 +440,11 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
   const [dropTarget, setDropTarget] = useState<{ date: string; hour?: string } | null>(null);
 
   const days = Array.from({ length: daysToShow }, (_, i) => addDays(startDate, i));
-  const rangeStart = format(days[0], "yyyy-MM-dd");
-  const rangeEnd = format(days[days.length - 1], "yyyy-MM-dd");
+  // On phones the whole week is loaded, so the week strip can mark days and switching day needs no reload.
+  const stripDays = weekOf(viewDate);
+  const loadedDays = isMobile ? stripDays : days;
+  const rangeStart = format(loadedDays[0], "yyyy-MM-dd");
+  const rangeEnd = format(loadedDays[loadedDays.length - 1], "yyyy-MM-dd");
 
   const timeSlots = getTimeRange(appointments);
   appointmentsRef.current = appointments;
@@ -646,7 +676,7 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
     fetchPatients();
   }, [professionalId, clinicId]);
 
-  const navigateWeek = (dir: number) => setViewDate((prev) => addDays(prev, dir * daysToShow));
+  const navigateWeek = (dir: number) => setViewDate((prev) => addDays(prev, dir * (isMobile ? 7 : daysToShow)));
 
   // ---- Modal lifecycle ----
   const closeAppointmentModal = useCallback(() => {
@@ -998,6 +1028,111 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
   const todayStr = format(new Date(), "yyyy-MM-dd");
   const todayScheduledCount = appointments.filter(a => a.appointment_date === todayStr && a.status === "scheduled").length;
 
+  // ---- Phone day view (presentation only) ----
+  const selectedStr = format(viewDate, "yyyy-MM-dd");
+  const serviceLabelOf = (apt: Appointment) => {
+    if (apt.service_type === CUSTOM_SERVICE_TYPE && apt.service_id) {
+      const custom = customServices.find((cs) => cs.id === apt.service_id);
+      if (custom) return custom.name;
+    }
+    const labels = SERVICE_TYPE_LABELS[apt.service_type || "fisioterapia"];
+    return labels ? (labels[language] || labels.en) : "";
+  };
+  const statusLabelOf = (apt: Appointment) =>
+    apt.status === "cancelled" ? L("Cancelado", "Cancelled", "Cancelado")
+      : apt.status !== "scheduled" && STATUS_LABELS[apt.status] ? (STATUS_LABELS[apt.status][language] || STATUS_LABELS[apt.status].en) : undefined;
+  const evolutionOf = (apt: Appointment) => sessionNoteMap.get(apt.id) || (apt.patient_email ? (evolutionMap.get(buildEvolutionKey(apt.patient_email, apt.appointment_date, apt.appointment_time)) || evolutionMap.get(buildEvolutionDayKey(apt.patient_email, apt.appointment_date))) : undefined);
+  const selectedDayApts = appointments
+    .filter((a) => a.appointment_date === selectedStr && isServiceVisible(a))
+    .sort((a, b) => (toMinutes(a.appointment_time) ?? 0) - (toMinutes(b.appointment_time) ?? 0));
+  const listItems: AgendaListItem[] = !isMobile ? [] : selectedDayApts.map((apt) => ({
+    id: apt.id,
+    time: apt.appointment_time?.slice(0, 5) || "",
+    end: endTimeFrom(apt.appointment_time, apt.duration_minutes || 50),
+    name: apt.patient_name,
+    serviceLabel: serviceLabelOf(apt),
+    dotClass: SERVICE_TYPE_DOT[apt.service_type || "fisioterapia"] || "bg-muted-foreground",
+    statusLabel: statusLabelOf(apt),
+    cardClass: cn(STATUS_COLORS[apt.status] || STATUS_COLORS.scheduled, SERVICE_TYPE_COLORS[apt.service_type || "fisioterapia"] || ""),
+    series: !!(apt as any).series_id,
+    hasEvolution: !!evolutionOf(apt),
+    cancelled: apt.status === "cancelled",
+  }));
+  const stripMarkers = isMobile ? dayMarkers(appointments, isServiceVisible) : new Map();
+
+  // Open the day on the current hour (today) or on its first appointment, once per selected day.
+  const scrolledDayRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isMobile || loading || mobileView !== "grid") return;
+    if (scrolledDayRef.current === selectedStr) return;
+    const container = gridScrollRef.current;
+    if (!container) return;
+    scrolledDayRef.current = selectedStr;
+    const slot = initialScrollSlot(timeSlots, selectedDayApts.map((a) => a.appointment_time), selectedStr === todayStr, new Date());
+    const cell = slot ? container.querySelector(`[data-cell-hour="${slot}"]`) as HTMLElement | null : null;
+    if (!cell) { container.scrollTop = 0; return; }
+    container.scrollTop += cell.getBoundingClientRect().top - container.getBoundingClientRect().top - 8;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMobile, loading, mobileView, selectedStr]);
+
+  // The list always opens at its top; going back to the grid re-centres it on the hour.
+  useEffect(() => {
+    if (!isMobile || mobileView !== "list") return;
+    scrolledDayRef.current = null;
+    if (gridScrollRef.current) gridScrollRef.current.scrollTop = 0;
+  }, [isMobile, mobileView, selectedStr]);
+
+  // Horizontal swipe over free grid area changes the day; cards keep tap and long-press for themselves.
+  const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
+  const onGridTouchStart = (e: React.TouchEvent) => {
+    swipeStart.current = null;
+    if (!isMobile || e.touches.length !== 1) return;
+    if ((e.target as HTMLElement).closest("[data-apt-card]")) return;
+    swipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now() };
+  };
+  const onGridTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || !e.changedTouches.length) return;
+    const step = swipeDayStep(e.changedTouches[0].clientX - start.x, e.changedTouches[0].clientY - start.y, Date.now() - start.at);
+    if (step !== 0) setViewDate((prev) => addDays(prev, step));
+  };
+  const canImport = canEditGrid && !isSimulated && (!!professionalId || isClinicOnlyMode);
+  const serviceChips = (large: boolean) => (
+    <>
+      <button
+        type="button"
+        onClick={() => setServiceFilters([])}
+        className={cn("rounded-full font-medium border transition-colors", large ? "px-3.5 py-2 text-xs" : "px-2.5 py-1 text-[10px]",
+          serviceFilters.length === 0 ? "bg-foreground text-background border-foreground" : "border-border text-muted-foreground hover:bg-muted"
+        )}
+      >
+        {L("Todos", "All", "Todos")}
+      </button>
+      {[
+        ...Object.entries(SERVICE_TYPE_LABELS).filter(([key]) => key !== CUSTOM_SERVICE_TYPE),
+        ...customServices.map((cs) => [`svc:${cs.id}`, { pt: cs.name, en: cs.name, es: cs.name }] as [string, Record<string, string>]),
+      ].map(([key, labels]) => {
+        const active = serviceFilters.includes(key);
+        return (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={active}
+            onClick={() => toggleServiceFilter(key)}
+            className={cn("rounded-full font-medium border transition-colors flex items-center gap-1.5", large ? "px-3.5 py-2 text-xs" : "px-2.5 py-1 text-[10px]",
+              active ? "bg-foreground text-background border-foreground" : "border-border text-muted-foreground hover:bg-muted"
+            )}
+          >
+            <span className={cn("w-2 h-2 rounded-full", SERVICE_TYPE_DOT[key.startsWith("svc:") ? CUSTOM_SERVICE_TYPE : key])} />
+            {labels[language] || labels.en}
+            {active && <Check className="h-3 w-3" />}
+          </button>
+        );
+      })}
+    </>
+  );
+
   const handleBatchConfirm = async () => {
     const todayScheduled = appointments.filter(a => a.appointment_date === todayStr && a.status === "scheduled");
     if (todayScheduled.length === 0) return;
@@ -1098,7 +1233,12 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
       if (ghost && prevDisplay !== undefined) ghost.style.display = prevDisplay;
       if (!el) return null;
       const cell = el.closest("[data-cell-date][data-cell-hour]") as HTMLElement | null;
-      if (!cell) return null;
+      if (!cell) {
+        // Phone day view: dropping on a day of the week strip moves the card to that day, same time.
+        const dayEl = el.closest("[data-drop-day]") as HTMLElement | null;
+        if (dayEl?.dataset.dropDay) return { date: dayEl.dataset.dropDay, hour: `${(apt.appointment_time || "09").slice(0, 2)}:00` };
+        return null;
+      }
       return { date: cell.dataset.cellDate!, hour: cell.dataset.cellHour! };
     };
 
@@ -1229,7 +1369,106 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
   return (
     <div className="space-y-3 max-w-full min-w-0 overflow-x-hidden" style={{ touchAction: "pan-x pan-y" }}>
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      {isMobile && (
+        <div className="space-y-2" data-testid="agenda-mobile-header">
+          <div className="flex items-center justify-between gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="min-w-0 truncate text-base font-semibold text-foreground capitalize px-1 py-0.5 rounded-md hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring"
+                  aria-label={L("Selecionar data", "Pick date", "Elegir fecha")}
+                >
+                  {format(viewDate, "MMMM yyyy", { locale })}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={viewDate} onSelect={(d) => d && setViewDate(d)} initialFocus locale={locale} className={cn("p-3 pointer-events-auto")} />
+              </PopoverContent>
+            </Popover>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button variant="outline" size="sm" className="text-xs h-8" onClick={() => setViewDate(new Date())}>
+                {t("schedule.today")}
+              </Button>
+              {(todayScheduledCount > 0 || canImport) && (
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" className="h-8 w-8 relative" aria-label={L("Mais ações da agenda", "More schedule actions", "Más acciones de la agenda")}>
+                      <MoreVertical className="h-4 w-4" />
+                      {todayScheduledCount > 0 && <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-emerald-500 border border-background" />}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {todayScheduledCount > 0 && (
+                      <DropdownMenuItem disabled={batchConfirming} onSelect={() => void handleBatchConfirm()} className="gap-2">
+                        <Check className="h-4 w-4 text-emerald-600" />
+                        {L(`Confirmar ${todayScheduledCount} de hoje`, `Confirm today's ${todayScheduledCount}`, `Confirmar ${todayScheduledCount} de hoy`)}
+                      </DropdownMenuItem>
+                    )}
+                    {canImport && (
+                      <DropdownMenuItem onSelect={() => setImportModalOpen(true)} className="gap-2">
+                        <Upload className="h-4 w-4" />
+                        {L("Importar agenda", "Import schedule", "Importar agenda")}
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              {canEditGrid && (
+                <Button size="sm" className="gap-1.5 rounded-xl text-xs h-8" onClick={() => openNew(viewDate)} aria-label={t("schedule.new") as string}>
+                  <Plus className="h-3.5 w-3.5" />{L("Novo", "New", "Nuevo")}
+                </Button>
+              )}
+            </div>
+          </div>
+          <AgendaWeekStrip
+            days={stripDays} selected={viewDate} markers={stripMarkers} locale={locale}
+            onSelect={setViewDate} onShift={navigateWeek} dropDate={dropTarget?.date ?? null}
+            labels={{
+              prev: L("Semana anterior", "Previous week", "Semana anterior"),
+              next: L("Próxima semana", "Next week", "Semana siguiente"),
+              hasCare: L("com atendimentos", "has appointments", "con citas"),
+            }}
+          />
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs shrink-0" onClick={() => setFilterSheetOpen(true)} data-testid="agenda-filter-button">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              {L("Filtrar", "Filter", "Filtrar")}{serviceFilters.length > 0 ? ` · ${serviceFilters.length}` : ""}
+            </Button>
+            <div className="flex rounded-md border border-border overflow-hidden shrink-0" role="group" aria-label={L("Modo de exibição", "View mode", "Modo de vista")}>
+              {(["grid", "list"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={mobileView === v}
+                  onClick={() => chooseMobileView(v)}
+                  className={cn("h-8 px-2.5 flex items-center gap-1 text-xs", mobileView === v ? "bg-primary/15 text-primary font-semibold" : "text-muted-foreground")}
+                >
+                  {v === "grid" ? <LayoutGrid className="h-3.5 w-3.5" /> : <List className="h-3.5 w-3.5" />}
+                  {v === "grid" ? L("Grade", "Grid", "Horario") : L("Lista", "List", "Lista")}
+                </button>
+              ))}
+            </div>
+            <p className="min-w-0 flex-1 text-right text-[10px] leading-tight text-muted-foreground/70">
+              {!canEditGrid
+                ? L("Toque no atendimento para registrar presença", "Tap an appointment to record attendance", "Toque la cita para registrar asistencia")
+                : mobileView === "list"
+                ? L("Toque para abrir", "Tap to open", "Toque para abrir")
+                : L("Segure o card e arraste para outro horário ou dia", "Hold a card and drag to another time or day", "Mantenga la tarjeta y arrastre a otra hora o día")}
+            </p>
+          </div>
+          <AgendaFilterSheet
+            open={filterSheetOpen} onOpenChange={setFilterSheetOpen}
+            title={L("Filtrar por serviço", "Filter by service", "Filtrar por servicio")}
+            description={L("Só muda o que aparece na tela; nenhum atendimento é alterado.", "Only changes what is shown; no appointment is modified.", "Solo cambia lo que se muestra; ninguna cita se modifica.")}
+            clearLabel={L("Limpar", "Clear", "Limpiar")} applyLabel={L("Ver agenda", "Show schedule", "Ver agenda")}
+            onClear={() => setServiceFilters([])} canClear={serviceFilters.length > 0}
+          >
+            {serviceChips(true)}
+          </AgendaFilterSheet>
+        </div>
+      )}
+      {!isMobile && <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1 min-w-0">
           <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => navigateWeek(-1)}>
             <ChevronLeft className="h-4 w-4" />
@@ -1283,10 +1522,10 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
           )}
           {canEditGrid && <Button size="sm" className="gap-1.5 rounded-xl text-xs shrink-0" onClick={() => openNew()} aria-label={t("schedule.new") as string}>
             <Plus className="h-3.5 w-3.5" />
-            {isMobile ? (isPt ? "Novo" : "New") : t("schedule.new")}
+            {t("schedule.new")}
           </Button>}
         </div>
-      </div>
+      </div>}
 
       {agendaAccess && agendaAccess.scope !== "clinic" && (
         <p className="text-[11px] text-muted-foreground rounded-md border border-border/60 bg-muted/30 px-2.5 py-1.5" data-testid="agenda-access-notice">
@@ -1296,35 +1535,8 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
         </p>
       )}
       {/* Service filter (multi-select) */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <button
-          onClick={() => setServiceFilters([])}
-          className={cn("px-2.5 py-1 rounded-full text-[10px] font-medium border transition-colors",
-            serviceFilters.length === 0 ? "bg-foreground text-background border-foreground" : "border-border text-muted-foreground hover:bg-muted"
-          )}
-        >
-          {isPt ? "Todos" : "All"}
-        </button>
-        {[
-          ...Object.entries(SERVICE_TYPE_LABELS).filter(([key]) => key !== CUSTOM_SERVICE_TYPE),
-          ...customServices.map((cs) => [`svc:${cs.id}`, { pt: cs.name, en: cs.name, es: cs.name }] as [string, Record<string, string>]),
-        ].map(([key, labels]) => {
-          const active = serviceFilters.includes(key);
-          return (
-            <button
-              key={key}
-              aria-pressed={active}
-              onClick={() => toggleServiceFilter(key)}
-              className={cn("px-2.5 py-1 rounded-full text-[10px] font-medium border transition-colors flex items-center gap-1.5",
-                active ? "bg-foreground text-background border-foreground" : "border-border text-muted-foreground hover:bg-muted"
-              )}
-            >
-              <span className={cn("w-2 h-2 rounded-full", SERVICE_TYPE_DOT[key.startsWith("svc:") ? CUSTOM_SERVICE_TYPE : key])} />
-              {labels[language] || labels.en}
-              {active && <Check className="h-3 w-3" />}
-            </button>
-          );
-        })}
+      {!isMobile && <div className="flex items-center gap-2 flex-wrap">
+        {serviceChips(false)}
         {serviceFilters.length > 1 && (
           <span className="text-[10px] text-muted-foreground">
             {isPt ? `${serviceFilters.length} serviços exibidos` : `${serviceFilters.length} services shown`}
@@ -1335,11 +1547,9 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
           <GripVertical className="h-3 w-3" />
           {!canEditGrid
             ? (isPt ? "Agenda gerida pela recepção — toque no atendimento para registrar presença" : language === "es" ? "Agenda gestionada por recepción — toque la cita para registrar asistencia" : "Schedule managed by front desk — tap an appointment to record attendance")
-            : isMobile
-            ? (isPt ? "Toque e segure um card para reagendar" : "Touch and hold a card to reschedule")
             : (isPt ? "Arraste os cards para reagendar" : "Drag cards to reschedule")}
         </p>
-      </div>
+      </div>}
 
       {user && <AgendaStartHelp
         key={`${user.id}:${clinicId ?? professionalId}`}
@@ -1358,10 +1568,34 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
           </Button>
         </div>
       )}
-      <div ref={gridScrollRef} style={{ touchAction: "pan-x pan-y" }} className="h-[420px] max-w-full rounded-lg border border-border/40 overflow-auto overscroll-contain">
-        <div className={cn("min-w-0", isMobile && "min-w-[500px]")}>
-          {/* Day headers — sticky */}
-          <div className={cn("grid sticky top-0 z-20 bg-background border-b border-border/40", isMobile ? "grid-cols-[40px_repeat(3,1fr)]" : "grid-cols-[48px_repeat(7,1fr)]")}>
+      <div
+        ref={gridScrollRef}
+        data-testid="agenda-grid"
+        onTouchStart={onGridTouchStart}
+        onTouchEnd={onGridTouchEnd}
+        style={{ touchAction: "pan-x pan-y", ...(isMobile ? { height: "max(420px, calc(100dvh - 300px))" } : {}) }}
+        className={cn("max-w-full rounded-lg border border-border/40 overflow-auto overscroll-contain", !isMobile && "h-[420px]")}
+      >
+        {isMobile && mobileView === "list" ? (
+          loading ? (
+            <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
+          ) : (
+            <AgendaDayList
+              items={listItems}
+              onOpen={(id) => { const apt = appointments.find((a) => a.id === id); if (apt) openEdit(apt); }}
+              onNew={canEditGrid ? () => openNew(viewDate) : undefined}
+              labels={{
+                empty: L("Nenhum atendimento neste dia.", "No appointments on this day.", "Ninguna cita este día."),
+                create: L("Novo agendamento", "New appointment", "Nueva cita"),
+                series: L("Faz parte de uma série", "Part of a series", "Forma parte de una serie"),
+                evolution: L("Evolução registrada", "Evolution recorded", "Evolución registrada"),
+              }}
+            />
+          )
+        ) : (
+        <div className="min-w-0">
+          {/* Day headers — sticky (phones use the week strip above) */}
+          {!isMobile && <div className="grid sticky top-0 z-20 bg-background border-b border-border/40 grid-cols-[48px_repeat(7,1fr)]">
             <div className="py-2 px-1 sticky left-0 z-10 bg-background" /> {/* time gutter */}
             {days.map((day) => {
               const isToday = isSameDay(day, new Date());
@@ -1382,7 +1616,7 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
                 </div>
               );
             })}
-          </div>
+          </div>}
 
           {/* Time rows */}
           {loading ? (
@@ -1395,14 +1629,14 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
                 const ds = format(d, "yyyy-MM-dd");
                 return getAptsForSlot(appointments.filter((a) => a.appointment_date === ds && isServiceVisible(a)), slot).length;
               }));
-              const rowPx = slotRowHeight(rowMax, HOUR_PX);
+              const rowPx = slotRowHeight(rowMax, hourPx);
               return (
               <div
                 key={slot}
-                className={cn("grid border-b border-border/20", isMobile ? "grid-cols-[40px_repeat(3,1fr)]" : "grid-cols-[48px_repeat(7,1fr)]")}
+                className={cn("grid border-b border-border/20", isMobile ? "grid-cols-[44px_minmax(0,1fr)]" : "grid-cols-[48px_repeat(7,1fr)]")}
               >
                 {/* Time label */}
-                <div className="py-2 px-1 text-[10px] text-muted-foreground font-medium text-right pr-2 tabular-nums border-r border-border/30 sticky left-0 z-10 bg-background">
+                <div className={cn("py-2 px-1 text-muted-foreground font-medium text-right pr-2 tabular-nums border-r border-border/30 sticky left-0 z-10 bg-background", isMobile ? "text-[11px]" : "text-[10px]")}>
                   {slot}
                 </div>
 
@@ -1418,6 +1652,7 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
                     return { id: a.id, start: st, end: st + Math.max(15, a.duration_minutes || 50) };
                   }));
                   const isOver = dropTarget?.date === dateStr && dropTarget?.hour === slot;
+                  const nowTop = isMobile && dateStr === todayStr ? nowLineTop(nowTick, slot, rowPx) : null;
 
                   return (
                     <div
@@ -1435,14 +1670,19 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
                         if (canEditGrid && e.target === e.currentTarget) openNew(day, slot);
                       }}
                     >
+                      {nowTop != null && (
+                        <div data-testid="agenda-now-line" aria-hidden className="absolute left-0 right-0 z-[7] pointer-events-none border-t-2 border-destructive/70" style={{ top: nowTop }}>
+                          <span className="absolute -left-1 -top-[5px] h-2 w-2 rounded-full bg-destructive" />
+                        </div>
+                      )}
                       {[...cellApts].sort((a, b) => (toMinutes(a.appointment_time) ?? 0) - (toMinutes(b.appointment_time) ?? 0)).map((apt, idx, arr) => {
                         const st = toMinutes(apt.appointment_time) ?? 0;
                         const crowd = crowdedSlotPosition(idx, arr.length);
                         const dur = Math.max(15, apt.duration_minutes || 50);
                         const ln = lanes.get(apt.id) ?? { lane: 0, lanes: 1 };
                         const concurrent = ln.lanes > 1;
-                        const h = cardPixelHeight(dur, HOUR_PX, concurrent);
-                        const forcedMin = h > (dur / 60) * HOUR_PX - 2;
+                        const h = cardPixelHeight(dur, hourPx, concurrent);
+                        const forcedMin = h > (dur / 60) * hourPx - 2;
                         return (
                           <div
                             key={apt.id}
@@ -1453,7 +1693,7 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
                               left: `calc(${crowd.col * 50}% + 2px)`,
                               width: "calc(50% - 4px)",
                             } : {
-                              top: ((st % 60) / 60) * HOUR_PX + 1,
+                              top: ((st % 60) / 60) * hourPx + 1,
                               height: h,
                               left: `calc(${(ln.lane / ln.lanes) * 100}% + 2px)`,
                               width: `calc(${100 / ln.lanes}% - 4px)`,
@@ -1466,7 +1706,10 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
                               onPointerDownCard={handleCardPointerDown}
                               isMobile={isMobile}
                               isPt={isPt}
-                              evolution={sessionNoteMap.get(apt.id) || (apt.patient_email ? (evolutionMap.get(buildEvolutionKey(apt.patient_email, apt.appointment_date, apt.appointment_time)) || evolutionMap.get(buildEvolutionDayKey(apt.patient_email, apt.appointment_date))) : undefined)}
+                              evolution={evolutionOf(apt)}
+                              serviceLabel={serviceLabelOf(apt)}
+                              statusLabel={statusLabelOf(apt)}
+                              seriesLabel={L("Faz parte de uma série", "Part of a series", "Forma parte de una serie")}
                             />
                           </div>
                         );
@@ -1479,6 +1722,7 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
             })
           )}
         </div>
+        )}
       </div>
 
       {/* Appointment Editor — fully isolated, fresh per open */}
@@ -1561,7 +1805,7 @@ const ProSchedule = ({ professionalId, clinicId, patientEmails, onViewPatient, i
 
 /** Appointment card with pointer-based drag (mouse + touch) */
 const AppointmentCard = ({
-  apt, isConcurrent, onPointerDownCard, isMobile, isPt, evolution,
+  apt, isConcurrent, onPointerDownCard, isMobile, isPt, evolution, serviceLabel, statusLabel, seriesLabel,
 }: {
   apt: Appointment;
   isConcurrent: boolean;
@@ -1569,7 +1813,14 @@ const AppointmentCard = ({
   isMobile: boolean;
   isPt: boolean;
   evolution?: { at: string; content: string; kind: "assessment" | "note" };
+  serviceLabel?: string;
+  statusLabel?: string;
+  seriesLabel?: string;
 }) => {
+  // Phones show one day per screen, so the card has room for the full time range and name.
+  const roomy = isMobile;
+  const isCommitment = apt.service_type === "compromisso";
+  const inSeries = !!(apt as any).series_id;
   const Icon = TYPE_ICONS[apt.type] || MapPin;
   const statusColor = STATUS_COLORS[apt.status] || STATUS_COLORS.scheduled;
   const serviceColor = SERVICE_TYPE_COLORS[apt.service_type || "fisioterapia"] || "";
@@ -1583,9 +1834,10 @@ const AppointmentCard = ({
         statusColor,
         serviceColor,
         apt.status === "cancelled" && "opacity-50",
-        "h-full w-full min-w-0 overflow-hidden", isConcurrent ? "p-0.5" : "p-1"
+        "h-full w-full min-w-0 overflow-hidden", roomy ? "px-2 py-1" : isConcurrent ? "p-0.5" : "p-1"
       )}
-        style={{ touchAction: "pan-x pan-y", WebkitTouchCallout: "none", WebkitUserSelect: "none" } as React.CSSProperties}
+        data-apt-card={apt.id}
+        style={{ touchAction: "pan-x pan-y", WebkitTouchCallout: "none", WebkitUserSelect: "none", ...(roomy && isCommitment ? { backgroundImage: COMMITMENT_HATCH } : {}) } as React.CSSProperties}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => onPointerDownCard(e, apt)}
     >
@@ -1596,10 +1848,10 @@ const AppointmentCard = ({
               type="button"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              className="absolute top-0.5 right-0.5 p-0.5 rounded hover:bg-emerald-200/60"
+              className={cn("absolute top-0.5 right-0.5 rounded hover:bg-emerald-200/60", roomy ? "p-1" : "p-0.5")}
               aria-label={isPt ? "Ver última evolução" : "View last evolution"}
             >
-              <Pencil className="h-2.5 w-2.5 text-emerald-600" />
+              <Pencil className={cn("text-emerald-600", roomy ? "h-3.5 w-3.5" : "h-2.5 w-2.5")} />
             </button>
           </PopoverTrigger>
           <PopoverContent
@@ -1626,6 +1878,19 @@ const AppointmentCard = ({
           </PopoverContent>
         </Popover>
       )}
+      {roomy ? (
+        <>
+          <div className={cn("flex items-center gap-1 min-w-0", hasEvolution && "pr-6")}>
+            <span className="text-[11px] font-bold tabular-nums shrink-0">
+              {apt.appointment_time?.slice(0, 5)}–{endTimeFrom(apt.appointment_time, apt.duration_minutes || 50)}
+            </span>
+            {serviceLabel && !isConcurrent && <span className="text-[10px] text-muted-foreground truncate">· {serviceLabel}</span>}
+            {inSeries && <Repeat className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={seriesLabel} />}
+            {statusLabel && <span className="ml-auto shrink-0 text-[9px] font-semibold uppercase tracking-wide">{statusLabel}</span>}
+          </div>
+          <p className={cn("text-[13px] font-semibold leading-tight mt-0.5", isConcurrent ? "truncate" : "break-words")}>{apt.patient_name}</p>
+        </>
+      ) : (<>
       <div className="flex items-center gap-0.5">
         <span className="text-[9px] font-bold tabular-nums">{apt.appointment_time?.slice(0, 5)}{apt.duration_minutes > 60 && !isConcurrent ? `–${endTimeFrom(apt.appointment_time, apt.duration_minutes)}` : ""}</span>
         {!isConcurrent && !hasEvolution && <GripVertical className="h-2 w-2 ml-auto text-muted-foreground/40" />}
@@ -1641,6 +1906,7 @@ const AppointmentCard = ({
           <Icon className="h-2 w-2 mt-0.5" />
         </>
       )}
+      </>)}
     </div>
   );
 

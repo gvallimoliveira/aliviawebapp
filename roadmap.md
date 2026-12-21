@@ -1,5 +1,14 @@
 # Roadmap
 
+## Agenda no celular: um dia por tela (21/12/2026)
+- [x] Celular: 1 dia na grade, faixa da semana com marcação de dias com atendimento, cabeçalho com mês/Hoje/menu/Novo, filtros em gaveta, Grade/Lista, cartão com horário completo e nome inteiro, compromisso hachurado, ícone de série, linha da hora atual.
+- [x] Reagendar: segurar e arrastar para outro horário ou soltar sobre outro dia da faixa; deslizar em área livre troca o dia.
+- [x] Tablet e computador sem mudança (semana). Ajuda pt/en/es e clínica.
+- [x] 6 testes novos + testes da Agenda; demonstração no navegador em 440 px (grade, troca de dia, filtro, lista, recarga, menu, toque no cartão, arrastar para outro dia, deslizar) e 1280 px.
+- [ ] Não exercitado: conta real (PRO e clínica/secretaria), iPhone físico, inglês/espanhol na tela, importação pelo menu (oculta na demonstração).
+- [ ] Sem contador "sessão X de Y": depende de pacotes no financeiro, que não existem.
+- [ ] Não publicado.
+
 ## Minha Conta por perfil (21/12/2026)
 - [x] Paciente não recebe assinatura digital, identificação de emissor nem módulos acadêmicos; conta, segurança, notificações, assinatura/plano e privacidade preservados.
 - [x] Acadêmicos sem CREFITO e equipe de clínica sem PRO pessoal continuam reconhecidos; identificação ainda desconhecida não exibe ferramentas profissionais.

@@ -284,7 +284,13 @@ const categories: ToolCategory[] = [
         key: "drag_drop",
         icon: Calendar,
         title: "Drag-and-drop entre dias e horários",
-        desc: "Remaneje atendimentos arrastando o card para outro dia ou horário. Funciona com mouse no desktop e com toque no celular.",
+        desc: "Remaneje atendimentos arrastando o card para outro dia ou horário. Funciona com mouse no desktop e com toque no celular (segure o card; para mudar o dia, solte sobre outro dia da faixa da semana).",
+      },
+      {
+        key: "agenda_mobile",
+        icon: Calendar,
+        title: "Agenda no celular: um dia por tela",
+        desc: "No celular a Agenda mostra um dia por vez, com faixa da semana, filtros em gaveta e alternância entre grade e lista.",
       },
       {
         key: "team_roles",
@@ -727,11 +733,11 @@ const ClinicSupport = () => {
                               <AccordionTrigger className="text-left text-base font-medium text-foreground gap-3">
                                 <span className="flex items-center gap-3">
                                   <ItemIcon className="h-4 w-4 text-primary shrink-0" />
-                                  {item.key === "patient_daily_care" || item.key === "evidence_library" || item.key === "nps_survey" ? t(`clinic.support.tool.${item.key}.title`) : item.key === "spine_maigne" || item.key === "insights_funnel" || item.key === "insights_management" || item.key === "studio_cardiorespiratory" || item.key === "studio_ecosystem" ? t(`support.pro.tool.${item.key}.title`) : item.title}
+                                  {item.key === "patient_daily_care" || item.key === "evidence_library" || item.key === "nps_survey" ? t(`clinic.support.tool.${item.key}.title`) : item.key === "spine_maigne" || item.key === "agenda_mobile" || item.key === "insights_funnel" || item.key === "insights_management" || item.key === "studio_cardiorespiratory" || item.key === "studio_ecosystem" ? t(`support.pro.tool.${item.key}.title`) : item.title}
                                 </span>
                               </AccordionTrigger>
                               <AccordionContent className="text-muted-foreground leading-relaxed pl-7">
-                                {item.key === "patient_daily_care" || item.key === "evidence_library" || item.key === "nps_survey" ? t(`clinic.support.tool.${item.key}.desc`) : item.key === "spine_maigne" || item.key === "insights_funnel" || item.key === "insights_management" || item.key === "studio_cardiorespiratory" || item.key === "studio_ecosystem" ? t(`support.pro.tool.${item.key}.desc`) : item.desc}
+                                {item.key === "patient_daily_care" || item.key === "evidence_library" || item.key === "nps_survey" ? t(`clinic.support.tool.${item.key}.desc`) : item.key === "spine_maigne" || item.key === "agenda_mobile" || item.key === "insights_funnel" || item.key === "insights_management" || item.key === "studio_cardiorespiratory" || item.key === "studio_ecosystem" ? t(`support.pro.tool.${item.key}.desc`) : item.desc}
                               </AccordionContent>
                             </AccordionItem>
                           );

@@ -45,6 +45,7 @@ const patientTools = [
 const proTools = [
   { key: "first_steps", icon: ClipboardList }, // Localized help covers four clinical milestones and contextual Agenda guidance.
   { key: "agenda_start", icon: NotebookPen },
+  { key: "agenda_mobile", icon: NotebookPen },
   { key: "theme", icon: Palette },
   { key: "load_monitoring_opt_in", icon: Gauge },
   { key: "patient_daily_care", icon: Heart }, // Includes the optional release confirmation shown after saving an assessment.
