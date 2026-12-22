@@ -3,6 +3,8 @@ import { FileText, Loader2, Paperclip, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import type { ImportOrigins } from "@/lib/assessmentFactCatalog";
+import { formatDay } from "@/lib/formTemplate";
 import {
   computeValue, detailKey, formatNumber, gridCell, gridFooterValue, toNumber,
   type TemplateAttachment, type TemplateContext, type TemplateField, type TemplateResponses, type TemplateSection,
@@ -25,6 +27,8 @@ interface FieldProps {
   ctx: TemplateContext;
   lang: Lang;
   files: FormTemplateFileActions;
+  /** Answers copied from an Aliv.iA assessment and still unchanged, with the day they were measured. */
+  origins?: ImportOrigins;
 }
 
 const chip = (active: boolean) => cn(
@@ -186,6 +190,7 @@ function FieldBlock(props: FieldProps) {
   const value = responses[field.id];
   const showDetail = !!field.detail && (!field.detail.when || field.detail.when.includes(String(value ?? "")) || !!responses[detailKey(field.id)]);
   const labelFor = ["text", "textarea", "number", "date"].includes(field.type) ? id : undefined;
+  const days = Array.from(new Set(Object.entries(props.origins || {}).filter(([ref]) => ref === field.id || ref.startsWith(`${field.id}.`)).map(([, o]) => o.date))).sort();
   return (
     <div className="space-y-1.5">
       <label id={`${id}-label`} htmlFor={labelFor} className="block text-sm font-medium leading-snug text-foreground">
@@ -193,6 +198,11 @@ function FieldBlock(props: FieldProps) {
       </label>
       {field.hint && <p className="text-xs text-muted-foreground">{field.hint}</p>}
       <FieldControl {...props} />
+      {days.length > 0 && (
+        <p data-ft-origin={field.id} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary">
+          {tr(props.lang, "Aferido em", "Measured on", "Medido el")} {days.map((d) => formatDay(d, props.lang)).join(", ")} · Aliv.iA
+        </p>
+      )}
       {showDetail && field.detail && (
         <div className="space-y-1 pt-0.5">
           <label htmlFor={`${id}-detail`} className="block text-xs text-muted-foreground">{field.detail.label}</label>

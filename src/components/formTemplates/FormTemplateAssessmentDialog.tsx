@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, FileDown, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, FileDown, FileText, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,6 +13,10 @@ import {
 import { buildFormTemplatePdf, saveFormTemplatePdf } from "@/lib/formTemplatePdf";
 import FormTemplateSectionFields from "./FormTemplateFields";
 import FormTemplateInsightsPanel from "./FormTemplateInsightsPanel";
+import FormTemplateReportDialog from "./FormTemplateReportDialog";
+import FormTemplateSourceBar from "./FormTemplateSourceBar";
+import { hasImportMapping, liveOrigins, planImport, type Facts, type ImportOrigins } from "@/lib/assessmentFactCatalog";
+import { readReportLayout, type ReportState } from "@/lib/formTemplateReport";
 
 type Lang = "pt" | "en" | "es";
 const tr = (lang: Lang, pt: string, en: string, es: string) => (lang === "pt" ? pt : lang === "es" ? es : en);
@@ -44,8 +48,16 @@ export default function FormTemplateAssessmentDialog({ open, onOpenChange, templ
   const [pdfBusy, setPdfBusy] = useState(false);
   const [fileBusy, setFileBusy] = useState<string | null>(null);
 
-  const latest = useRef({ responses, day });
-  latest.current = { responses, day };
+  const [imports, setImports] = useState<ImportOrigins>(assessment.imports || {});
+  const [sourceId, setSourceId] = useState<string | null>(assessment.source_assessment_id || null);
+  const [report, setReport] = useState<ReportState>(assessment.report || {});
+  const [reportOpen, setReportOpen] = useState(false);
+  const layout = useMemo(() => readReportLayout(template.schema), [template.schema]);
+  const canImport = useMemo(() => hasImportMapping(template.schema), [template.schema]);
+  const origins = useMemo(() => liveOrigins(responses, imports), [responses, imports]);
+
+  const latest = useRef({ responses, day, imports, sourceId, report });
+  latest.current = { responses, day, imports, sourceId, report };
   const dirty = useRef(false);
   const saving = useRef<Promise<boolean> | null>(null);
   const timer = useRef<number | null>(null);
@@ -59,7 +71,7 @@ export default function FormTemplateAssessmentDialog({ open, onOpenChange, templ
     setSaveState("saving");
     const run = (async () => {
       try {
-        await saveFormTemplateAssessment(assessment.id, { responses: latest.current.responses, assessment_date: latest.current.day });
+        await saveFormTemplateAssessment(assessment.id, { responses: latest.current.responses, assessment_date: latest.current.day, imports: latest.current.imports, source_assessment_id: latest.current.sourceId, report: latest.current.report });
         touched.current = true;
         setSaveState(dirty.current ? "dirty" : "saved");
         return true;
@@ -88,6 +100,27 @@ export default function FormTemplateAssessmentDialog({ open, onOpenChange, templ
       return next;
     });
     setStale(true);
+    schedule();
+  }, [schedule]);
+
+  const importFacts = useCallback((source: { assessmentId: string; date: string }, facts: Facts) => {
+    const plan = planImport(template.schema, latest.current.responses, latest.current.imports, facts, source);
+    if (plan.filled === 0) {
+      toast({ title: tr(lang, "Nada novo para importar", "Nothing new to import", "Nada nuevo para importar"), description: tr(lang, "Os campos ligados a essa avaliação já estão preenchidos ou a avaliação não tem essas medidas.", "The fields linked to that assessment are already filled in, or it has none of those measurements.", "Los campos vinculados a esa evaluación ya están completos o no tiene esas medidas.") });
+      return;
+    }
+    setResponses(plan.responses);
+    setImports(plan.origins);
+    setSourceId(source.assessmentId);
+    latest.current = { ...latest.current, responses: plan.responses, imports: plan.origins, sourceId: source.assessmentId };
+    setStale(true);
+    schedule();
+    toast({ title: tr(lang, `${plan.filled} campo(s) preenchido(s) com a data de origem`, `${plan.filled} field(s) filled in with the source date`, `${plan.filled} campo(s) completado(s) con la fecha de origen`) });
+  }, [lang, schedule, template.schema, toast]);
+
+  const changeReport = useCallback((next: ReportState) => {
+    setReport(next);
+    latest.current = { ...latest.current, report: next };
     schedule();
   }, [schedule]);
 
@@ -208,6 +241,7 @@ export default function FormTemplateAssessmentDialog({ open, onOpenChange, templ
         </DialogHeader>
 
         <div ref={body} className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4 sm:px-6">
+          {canImport && <FormTemplateSourceBar patientId={assessment.patient_id} day={day} sourceId={sourceId} lang={lang} onImport={importFacts} />}
           {template.schema.sections.map((section) => {
             const groupHeading = section.group && section.group !== lastGroup ? section.group : null;
             lastGroup = section.group || "";
@@ -215,7 +249,7 @@ export default function FormTemplateAssessmentDialog({ open, onOpenChange, templ
               <div key={section.id} data-ft-section={section.id} className="scroll-mt-2 space-y-3">
                 {groupHeading && <p className="rounded-md bg-primary/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-primary">{groupHeading}</p>}
                 <h3 className="border-b border-border pb-1.5 text-sm font-semibold text-foreground">{section.title}</h3>
-                <FormTemplateSectionFields section={section} responses={responses} onChange={change} ctx={ctx} lang={lang} files={files} />
+                <FormTemplateSectionFields section={section} responses={responses} onChange={change} ctx={ctx} lang={lang} files={files} origins={origins} />
               </div>
             );
           })}
@@ -232,9 +266,31 @@ export default function FormTemplateAssessmentDialog({ open, onOpenChange, templ
           <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={pdfBusy} onClick={pdf}>
             {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}PDF
           </Button>
+          {layout && (
+            <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setReportOpen(true)}>
+              <FileText className="h-4 w-4" />{tr(lang, "Relatório", "Report", "Informe")}
+            </Button>
+          )}
           <Button type="button" size="sm" onClick={() => void close()}>{tr(lang, "Fechar", "Close", "Cerrar")}</Button>
         </div>
       </DialogContent>
+      {layout && reportOpen && (
+        <FormTemplateReportDialog
+          open
+          onOpenChange={setReportOpen}
+          template={template}
+          layout={layout}
+          assessment={assessment}
+          responses={responses}
+          day={day}
+          patientName={patientName}
+          state={report}
+          onStateChange={changeReport}
+          flush={flush}
+          aiEnabled={aiEnabled}
+          lang={lang}
+        />
+      )}
     </Dialog>
   );
 }

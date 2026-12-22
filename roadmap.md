@@ -3,8 +3,13 @@
 ## Cinco metas e relatório fiel ao modelo da parceira (22/12/2026)
 - [x] Limite de cinco metas; metas preenchidas têm prioridade sobre a lista genérica da impressão, sem apagar o histórico.
 - [x] 39 testes relacionados; tela real de metas isolada em 440/1280 px (cinco, sexta bloqueada, remover e preencher); PDF fictício com cinco metas e sem plano (3 páginas), lista genérica omitida/restaurada, páginas inspecionadas.
-- [ ] Fases 4 e 5: vincular ficha à avaliação e gerar a amostra fiel com Marina Duarte. Original recebido e lido (3 páginas). Amostra fictícia de 3 páginas gerada com logo, fontes, cores e composição do original; páginas inspecionadas. Aguardar aprovação visual antes de integrar ficha, editor e versões; nunca copiar a assinatura do emissor original.
-- [ ] Aprovação da amostra pelo Guilherme antes do ajuste fino e da publicação. A amostra é independente do app; não tem assinatura real. Fases 4 e 5 ainda não concluídas.
+- [x] Guilherme aprovou o nível visual da amostra v1 (22/12); refino fino só se pedir.
+- [x] Fase 4: importação das medidas da avaliação Aliv.iA para a ficha, com data de origem, sem trocar o digitado.
+- [x] Fase 5: editor por blocos, redação opcional em terceira pessoa, prévia, PDF no layout do modelo e versões guardadas no prontuário.
+- [x] 13 testes novos; fluxo no navegador em 440 e 1280 px com dados fictícios e gravação simulada (importar, editar, ocultar, bloqueio do diagnóstico, prévia, emissão); PDF de 3 páginas com as respostas fictícias da Marina inspecionado.
+- [ ] Não exercitado: conta real do Guilherme com a Marina (gravação em banco, arquivos privados, assinatura dele), redação por IA de verdade, iPhone físico.
+- [ ] Sem importação automática: Lawton (versão a confirmar com a parceira) e tabela de equilíbrio (protocolo diferente).
+- [ ] Não publicado (a função de redação já está implantada, mas só responde ao dono da ficha com a IA ligada).
 
 ## Relatórios: Fase 3 de 5, impressão clínica com o cadastro e objetivos ligados aos achados (22/12/2026)
 - [x] Impressão clínica: perfil do cadastro (idade exata, ocupação, escolaridade, estado civil, com quem mora, naturalidade), só o preenchido e sem identificação; novos campos 60+ (estado geral, ausculta, FR, cômodos, Katz, Lawton, MEEM com somas do sistema); idade na checagem de coerência.

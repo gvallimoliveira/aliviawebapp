@@ -4423,6 +4423,45 @@ export type Database = {
           },
         ]
       }
+      private_assessment_reports: {
+        Row: {
+          assessment_id: string
+          content: NonNullable<Json>
+          created_at: string
+          file_path: string
+          id: string
+          owner_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          content?: NonNullable<Json>
+          created_at?: string
+          file_path: string
+          id?: string
+          owner_id?: string
+          version: number
+        }
+        Update: {
+          assessment_id?: string
+          content?: NonNullable<Json>
+          created_at?: string
+          file_path?: string
+          id?: string
+          owner_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_assessment_reports_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "private_assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       private_assessment_templates: {
         Row: {
           badge_label: string | null
@@ -4471,9 +4510,12 @@ export type Database = {
           assessment_date: string
           created_at: string
           id: string
+          imports: NonNullable<Json>
           owner_id: string
           patient_id: string
+          report: NonNullable<Json>
           responses: NonNullable<Json>
+          source_assessment_id: string | null
           template_id: string
           updated_at: string
         }
@@ -4485,9 +4527,12 @@ export type Database = {
           assessment_date: string
           created_at?: string
           id?: string
+          imports?: NonNullable<Json>
           owner_id?: string
           patient_id: string
+          report?: NonNullable<Json>
           responses?: NonNullable<Json>
+          source_assessment_id?: string | null
           template_id: string
           updated_at?: string
         }
@@ -4498,9 +4543,12 @@ export type Database = {
           assessment_date?: string
           created_at?: string
           id?: string
+          imports?: NonNullable<Json>
           owner_id?: string
           patient_id?: string
+          report?: NonNullable<Json>
           responses?: NonNullable<Json>
+          source_assessment_id?: string | null
           template_id?: string
           updated_at?: string
         }
@@ -4510,6 +4558,13 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_assessments_source_assessment_id_fkey"
+            columns: ["source_assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
             referencedColumns: ["id"]
           },
           {

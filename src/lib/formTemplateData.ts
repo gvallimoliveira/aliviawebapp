@@ -2,6 +2,8 @@
 // the database returns rows only to their owner with the feature enabled, so other accounts get nothing.
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeSchema, type TemplateAttachment, type TemplateResponses, type TemplateSchema } from "@/lib/formTemplate";
+import type { FactAssessment, FactPatient, ImportOrigins } from "@/lib/assessmentFactCatalog";
+import type { ReportState } from "@/lib/formTemplateReport";
 
 export const FORM_TEMPLATE_BUCKET = "private-assessment-files";
 
@@ -25,9 +27,15 @@ export interface FormTemplateAssessment {
   ai_suggestions: FormTemplateInsights | null;
   ai_generated_at: string | null;
   updated_at: string;
+  /** Aliv.iA assessment the imported answers were copied from. */
+  source_assessment_id: string | null;
+  imports: ImportOrigins;
+  /** Text and visibility the professional set per report block. */
+  report: ReportState;
 }
+export interface FormTemplateReportVersion { id: string; version: number; file_path: string; created_at: string }
 
-const ASSESSMENT_COLUMNS = "id, template_id, patient_id, owner_id, assessment_date, responses, ai_enabled, ai_suggestions, ai_generated_at, updated_at";
+const ASSESSMENT_COLUMNS = "id, template_id, patient_id, owner_id, assessment_date, responses, ai_enabled, ai_suggestions, ai_generated_at, updated_at, source_assessment_id, imports, report";
 
 export async function canUseFormTemplates(): Promise<boolean> {
   const { data, error } = await supabase.rpc("can_use_private_templates");
@@ -66,7 +74,7 @@ export async function createFormTemplateAssessment(input: { templateId: string; 
   return data as unknown as FormTemplateAssessment;
 }
 
-export async function saveFormTemplateAssessment(id: string, patch: { responses?: TemplateResponses; assessment_date?: string; ai_enabled?: boolean }): Promise<void> {
+export async function saveFormTemplateAssessment(id: string, patch: { responses?: TemplateResponses; assessment_date?: string; ai_enabled?: boolean; source_assessment_id?: string | null; imports?: ImportOrigins; report?: ReportState }): Promise<void> {
   const { data, error } = await supabase.from("private_assessments").update(patch as never).eq("id", id).select("id");
   if (error) throw error;
   if (!data || data.length === 0) throw new Error("not_saved");
@@ -116,4 +124,56 @@ export async function requestFormTemplateInsights(assessmentId: string): Promise
   if (error) throw error;
   if (!data?.suggestions) throw new Error(data?.error || "ai_failed");
   return data;
+}
+
+/** The patient's own assessments, newest first, read under the caller's access rules. */
+export async function listSourceAssessments(patientId: string): Promise<FactAssessment[]> {
+  const { data, error } = await supabase
+    .from("assessments")
+    .select("id, created_at, pain_score, anamnesis_data")
+    .eq("patient_id", patientId)
+    .is("archived_at", null)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(20);
+  if (error) throw error;
+  return (data || []) as FactAssessment[];
+}
+
+export async function readFactPatient(patientId: string): Promise<FactPatient | null> {
+  const { data, error } = await supabase.from("patients").select("occupation, schooling_years, marital_status, birthplace, living_situation").eq("id", patientId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function listReportVersions(assessmentId: string): Promise<FormTemplateReportVersion[]> {
+  const { data, error } = await supabase.from("private_assessment_reports").select("id, version, file_path, created_at").eq("assessment_id", assessmentId).order("version", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+/** Stores the issued PDF and records it as the next version; a failed record removes the orphan file. */
+export async function saveReportVersion(assessment: Pick<FormTemplateAssessment, "id" | "owner_id">, blob: Blob, content: unknown): Promise<FormTemplateReportVersion> {
+  const { data: last, error: readError } = await supabase.from("private_assessment_reports").select("version").eq("assessment_id", assessment.id).order("version", { ascending: false }).limit(1);
+  if (readError) throw readError;
+  const version = (last?.[0]?.version || 0) + 1;
+  const path = `${assessment.owner_id}/${assessment.id}/relatorio-v${version}-${crypto.randomUUID().slice(0, 8)}.pdf`;
+  const { error: uploadError } = await supabase.storage.from(FORM_TEMPLATE_BUCKET).upload(path, blob, { contentType: "application/pdf" });
+  if (uploadError) throw uploadError;
+  const { data, error } = await supabase.from("private_assessment_reports").insert({ assessment_id: assessment.id, version, file_path: path, content: content as never }).select("id, version, file_path, created_at").single();
+  if (error) { await supabase.storage.from(FORM_TEMPLATE_BUCKET).remove([path]); throw error; }
+  return data;
+}
+
+export async function downloadFormTemplateFile(path: string): Promise<Blob> {
+  const { data, error } = await supabase.storage.from(FORM_TEMPLATE_BUCKET).download(path);
+  if (error || !data) throw error || new Error("not_found");
+  return data;
+}
+
+export async function requestReportDraft(assessmentId: string): Promise<Record<string, string>> {
+  const { data, error } = await supabase.functions.invoke("form-template-report-draft", { body: { assessmentId } });
+  if (error) throw error;
+  if (!data?.drafts) throw new Error(data?.error || "ai_failed");
+  return data.drafts;
 }

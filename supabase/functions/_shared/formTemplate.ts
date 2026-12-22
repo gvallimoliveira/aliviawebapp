@@ -38,6 +38,10 @@ export interface TemplateField {
   /** Rows computed per column under the grid (e.g. mean of the attempts). */
   footer?: Array<{ id: string; label: string; op: "mean" | "sum"; decimals?: number }>;
   compute?: TemplateCompute;
+  /** Key of a fact the app already measured (assessmentFactCatalog); the value is copied on request, with its date. */
+  import?: string;
+  /** Grid only: "<rowId>.<columnId>" -> fact key. */
+  importCells?: Record<string, string>;
 }
 export interface TemplateSection {
   id: string;
@@ -48,7 +52,7 @@ export interface TemplateSection {
   aiExclude?: boolean;
   fields: TemplateField[];
 }
-export interface TemplateSchema { version?: number; sections: TemplateSection[] }
+export interface TemplateSchema { version?: number; sections: TemplateSection[]; /** Layout of the issued report; data like everything else. */ report?: unknown }
 export type TemplateResponses = Record<string, unknown>;
 export interface TemplateAttachment { path: string; name: string; size?: number; type?: string }
 export interface TemplateContext { assessmentDate?: string | null; lang?: "pt" | "en" | "es" }
@@ -61,6 +65,7 @@ export function normalizeSchema(raw: unknown): TemplateSchema {
   const seen = new Set<string>();
   return {
     version: Number((raw as TemplateSchema | null)?.version) || 1,
+    ...((raw as TemplateSchema | null)?.report && typeof (raw as TemplateSchema).report === "object" ? { report: (raw as TemplateSchema).report } : {}),
     sections: sections
       .filter((s) => s && typeof s.id === "string" && Array.isArray(s.fields))
       .map((s) => ({
