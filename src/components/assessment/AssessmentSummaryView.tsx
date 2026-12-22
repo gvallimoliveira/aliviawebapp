@@ -19,7 +19,7 @@ import PatientReleaseControl from "./PatientReleaseControl";
 import RomTable, { sanitizeRomRows } from "./RomTable";
 import StrengthTable, { sanitizeStrengthRows } from "./StrengthTable";
 import SeniorSummarySection from "./SeniorSummarySection";
-import { hasProfessionalPlan, readProfessionalPlan } from "@/lib/professionalPlan";
+import { hasProfessionalPlan, readProfessionalPlan, fallbackImpressionObjectives } from "@/lib/professionalPlan";
 import { goalLine } from "@/lib/therapeuticGoals";
 import { stepsStepDef } from "@/lib/stepsPhase";
 import { supabase } from "@/integrations/supabase/client";
@@ -205,7 +205,7 @@ const AssessmentSummaryView = ({
   const impressionParts: Array<{ title: string; text: string }> = Array.isArray(impression?.sections) && impression.sections.some((s: any) => typeof s?.texto === "string" && s.texto.trim())
     ? impression.sections.filter((s: any) => typeof s?.texto === "string" && s.texto.trim()).map((s: any) => ({ title: String(s.titulo || "").trim(), text: s.texto.trim() }))
     : typeof impression?.overview === "string" && impression.overview.trim() ? [{ title: "", text: impression.overview.trim() }] : [];
-  const objectives: string[] = Array.isArray(impression?.therapeuticObjectives) ? impression.therapeuticObjectives.filter((o: any) => typeof o === "string" && o.trim()).map((o: string) => o.trim().charAt(0).toUpperCase() + o.trim().slice(1)) : [];
+  const objectives = fallbackImpressionObjectives(anamnesis.professionalPlan, impression?.therapeuticObjectives);
   const plan = hasProfessionalPlan(anamnesis.professionalPlan) ? readProfessionalPlan(anamnesis.professionalPlan) : null;
 
   return (

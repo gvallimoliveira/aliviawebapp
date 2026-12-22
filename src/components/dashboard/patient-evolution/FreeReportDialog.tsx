@@ -10,6 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { localISODate } from "@/lib/periodization";
 import { preOpReportText } from "@/lib/aclPreoperative";
+import { readProfessionalPlan, fallbackImpressionObjectives } from "@/lib/professionalPlan";
+import { goalLine } from "@/lib/therapeuticGoals";
 import { computePostOpStatus, autoCriteriaFromMeasurements, effectiveCriteria, postOpReportText, type MeasuredAssessment } from "@/lib/postOpTrajectory";
 
 type Template = "blank" | "referral" | "insurance" | "inss" | "summary";
@@ -64,8 +66,11 @@ function inssBody(name: string, hyp: string, a: any): string {
     typeof an.functionalTests === "string" && an.functionalTests.trim() ? `Testes funcionais:\n${an.functionalTests.trim()}` : "",
     scales.length ? `Escalas funcionais validadas:\n${scales.join("\n")}` : "",
   ].filter(Boolean).join("\n\n") || "[descrever]";
-  const objectives = Array.isArray(dx.clinicalImpression?.therapeuticObjectives) && dx.clinicalImpression.therapeuticObjectives.length
-    ? dx.clinicalImpression.therapeuticObjectives.map((o: string) => `- ${o}`).join("\n") : "[descrever]";
+  const chosenGoals = readProfessionalPlan(an.professionalPlan).goals.filter(g => g.goal);
+  const objectives = (chosenGoals.length
+    ? chosenGoals.map(g => goalLine(g, an, { lang: "pt", testResults: a?.test_results, painScore: a?.pain_score }))
+    : fallbackImpressionObjectives(an.professionalPlan, dx.clinicalImpression?.therapeuticObjectives))
+    .map(o => `- ${o}`).join("\n") || "[descrever]";
   const pain = a?.pain_score ?? an.painScore;
   const job = [an.occupation, an.profession, an.workDemands].filter((x: any) => typeof x === "string" && x.trim()).join(" — ");
   const personal = [an.age ? `Idade: ${an.age} anos` : "", typeof an.lifestyle === "string" && an.lifestyle.trim() ? `Hábitos: ${an.lifestyle.trim()}` : "",

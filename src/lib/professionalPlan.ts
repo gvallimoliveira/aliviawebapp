@@ -6,8 +6,8 @@ export interface ProfessionalPlan {
   referrals?: string;
   reassessDate?: string;
 }
-/** Até três metas (pedido do Guilherme para o laudo): a lista de sugestões é para escolher, não para imprimir tudo. */
-export const PLAN_GOAL_LIMIT = 3;
+/** Até cinco metas escolhidas pelo profissional; sugestões nunca entram automaticamente. */
+export const PLAN_GOAL_LIMIT = 5;
 export function readProfessionalPlan(raw: unknown): ProfessionalPlan {
   const r = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
   const text = (v: unknown, max = 2000) => typeof v === "string" ? v.trim().slice(0, max) : "";
@@ -22,6 +22,14 @@ export const hasProfessionalPlan = (raw: unknown): boolean => {
   const p = readProfessionalPlan(raw);
   return !!(p.phase || p.goals.length || p.referrals || p.reassessDate);
 };
+/** Filled professional goals take precedence, without deleting the saved impression's objectives.
+ * A phase, referral, test-only row or empty draft is not a therapeutic goal. */
+export function fallbackImpressionObjectives(plan: unknown, objectives: unknown): string[] {
+  if (readProfessionalPlan(plan).goals.some(g => g.goal.trim())) return [];
+  return Array.isArray(objectives) ? objectives
+    .filter((o): o is string => typeof o === "string" && !!o.trim())
+    .map(o => o.trim().charAt(0).toUpperCase() + o.trim().slice(1)) : [];
+}
 /** Names of what this assessment actually measured (questionnaires, mobility, strength), for goal/test suggestions; never invents a test. */
 export function measuredTestNames(input: { questionnaires?: unknown; rom?: unknown; strength?: unknown; extra?: unknown[] }): string[] {
   const list = (v: unknown) => (Array.isArray(v) ? v : []);

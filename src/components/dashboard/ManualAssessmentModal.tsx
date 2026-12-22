@@ -94,7 +94,7 @@ import { computePainExtent, suggestDistribution } from "@/lib/painExtent";
 import { aggregatePainScore, generalScoreOnLoad, syncSingleRegionScore } from "@/lib/regionPainScores";
 import PainScaleInput from "@/components/dashboard/PainScaleInput";
 import ProfessionalPlanFields from "@/components/dashboard/ProfessionalPlanFields";
-import { readProfessionalPlan, hasProfessionalPlan, measuredTestNames, type ProfessionalPlan } from "@/lib/professionalPlan";
+import { readProfessionalPlan, hasProfessionalPlan, measuredTestNames, fallbackImpressionObjectives, type ProfessionalPlan } from "@/lib/professionalPlan";
 import { suggestGoals, goalFinding } from "@/lib/therapeuticGoals";
 import SpineBiomechanicsSection from "@/components/assessment/SpineBiomechanicsSection";
 import { emptySpineData, spinePayload, spineRegionsFrom, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
@@ -3314,9 +3314,9 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                   <DemoShield on={demoMode} onAutofill={() => autofill(clinicalImpression, MOCK_MANUAL_CASE.clinicalImpression, setClinicalImpression, "")}>
                     <Textarea value={clinicalImpression} onChange={(e) => setClinicalImpression(e.target.value)} rows={3} className="mt-1 text-sm" />
                   </DemoShield>
-                  {aiClinicalImpression?.therapeuticObjectives?.length ? (
+                  {fallbackImpressionObjectives(professionalPlan, aiClinicalImpression?.therapeuticObjectives).length > 0 ? (
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {aiClinicalImpression.therapeuticObjectives.map((obj, i) => (
+                      {fallbackImpressionObjectives(professionalPlan, aiClinicalImpression?.therapeuticObjectives).map((obj, i) => (
                         <Badge key={i} variant="outline" className="bg-primary/10 text-primary border-primary/20 text-[10px]">
                           {obj}
                         </Badge>

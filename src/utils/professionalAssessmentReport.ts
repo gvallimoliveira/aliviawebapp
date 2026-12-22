@@ -10,7 +10,7 @@ import { isPreventiveAssessment } from "@/lib/assessmentPurpose";
 import { hasSeniorModule } from "@/lib/seniorSynthesis";
 import { seniorFrontPage } from "@/lib/seniorPresentation";
 import { assessmentAge, gripFacts } from "@/lib/assessmentFacts";
-import { hasProfessionalPlan, readProfessionalPlan } from "@/lib/professionalPlan";
+import { hasProfessionalPlan, readProfessionalPlan, fallbackImpressionObjectives } from "@/lib/professionalPlan";
 import { goalLine } from "@/lib/therapeuticGoals";
 import { withReportText } from "@/lib/reportTextRevision";
 import { stepsStepDef } from "@/lib/stepsPhase";
@@ -357,7 +357,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   }
 
   // ── Pain map + VAS in full width, or preventive goals ──
-  const objectives: string[] = Array.isArray(diagnosis.clinicalImpression?.therapeuticObjectives) ? diagnosis.clinicalImpression.therapeuticObjectives.filter(Boolean).map((s: string) => s.charAt(0).toUpperCase() + s.slice(1)) : [];
+  const objectives = fallbackImpressionObjectives(anamnesis.professionalPlan, diagnosis.clinicalImpression?.therapeuticObjectives);
   const objectivesH = objectives.length > 0 ? 15 : 0;
   // Manual assessments record regional scores without a mode: `reportPain` reads both origins.
   const pain = reportPain(anamnesis);

@@ -12,6 +12,15 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("manual clinical impression reuse", () => {
   const generated = { overview: "Impressão inicial", therapeuticObjectives: ["Recuperar mobilidade"] };
+  it("oculta os objetivos genéricos quando há meta preenchida no plano e os restaura sem ela", () => {
+    const assessment = { id: "same", anamnesis_data: { professionalPlan: { goals: [{ goal: "Andar com segurança", test: "TUG" }] } } };
+    const { rerender } = render(<ClinicalImpressionCard assessment={assessment} existingImpression={generated} />);
+    expect(screen.getByText("Impressão inicial")).toBeTruthy();
+    expect(screen.queryByText("Recuperar mobilidade")).toBeNull();
+    rerender(<ClinicalImpressionCard assessment={{ ...assessment, anamnesis_data: {} }} existingImpression={generated} />);
+    expect(screen.getByText("Recuperar mobilidade")).toBeTruthy();
+    expect(invoke).not.toHaveBeenCalled();
+  });
 
   it("saves the professional's edited text with the generated objectives", () => {
     expect(savedClinicalImpression("Impressão revisada em consulta", generated)).toEqual({

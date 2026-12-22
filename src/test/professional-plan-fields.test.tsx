@@ -5,6 +5,25 @@ import type { ProfessionalPlan } from "@/lib/professionalPlan";
 import ProfessionalPlanFields from "@/components/dashboard/ProfessionalPlanFields";
 
 describe("plano da avaliação: sugestão de testes", () => {
+  it("permite cinco metas, bloqueia a sexta e libera uma vaga ao remover", () => {
+    const suggestions = Array.from({ length: 6 }, (_, i) => ({ ref: `ref:${i}`, goal: `Objetivo ${i + 1}`, test: "Teste", value: "10 s" }));
+    let latest: ProfessionalPlan = { goals: [] };
+    const Host = () => {
+      const [plan, setPlan] = useState<ProfessionalPlan>({ goals: [] });
+      latest = plan;
+      return <ProfessionalPlanFields language="pt" value={plan} onChange={setPlan} suggestions={suggestions} />;
+    };
+    render(<Host />);
+    for (let i = 1; i <= 5; i++) fireEvent.click(screen.getByRole("checkbox", { name: `Objetivo ${i}` }));
+    expect(latest.goals).toHaveLength(5);
+    expect(screen.getByRole("checkbox", { name: "Objetivo 6" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Adicionar meta" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remover meta 3" }));
+    expect(screen.getByRole("checkbox", { name: "Objetivo 6" })).not.toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Objetivo 6" }));
+    expect(latest.goals).toHaveLength(5);
+    expect(latest.goals[4].goal).toBe("Objetivo 6");
+  });
   it("oferece os testes medidos como sugestão e mantém o campo livre", () => {
     const { container } = render(<ProfessionalPlanFields language="pt" onChange={() => {}} value={{ goals: [{ goal: "Subir escadas sem apoio", test: "" }] }} testOptions={["KOOS", "Extensão de joelho"]} />);
     const options = Array.from(container.querySelectorAll("datalist#professional-plan-tests option")).map((o) => o.getAttribute("value"));

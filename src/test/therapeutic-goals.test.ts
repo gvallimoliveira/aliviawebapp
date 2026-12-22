@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { suggestGoals, goalFinding, goalLine } from "@/lib/therapeuticGoals";
-import { readProfessionalPlan, PLAN_GOAL_LIMIT } from "@/lib/professionalPlan";
+import { readProfessionalPlan, PLAN_GOAL_LIMIT, fallbackImpressionObjectives } from "@/lib/professionalPlan";
 import { buildCareSnapshot } from "@/lib/patientCareSnapshot";
 import { buildPatientProfileBlock, cleanPatientProfile, profileAge } from "@/lib/patientProfile";
 import { auditCoherence, coherenceFacts } from "@/lib/clinicalCoherence";
@@ -64,14 +64,24 @@ describe("objetivos terapêuticos ligados aos achados", () => {
     expect(goalLine({ goal: "Subir escadas sem apoio", test: "" }, marina, ctx)).toBe("Subir escadas sem apoio");
   });
 
-  it("o plano guarda a origem da meta e mantém o limite de três", () => {
+  it("o plano guarda a origem da meta e mantém o limite de cinco", () => {
     const plan = readProfessionalPlan({ goals: Array.from({ length: 8 }, (_, i) => ({ goal: `Meta ${i}`, test: "TUG", ref: i === 0 ? "senior:tug" : undefined })) });
-    expect(PLAN_GOAL_LIMIT).toBe(3);
-    expect(plan.goals).toHaveLength(3);
+    expect(PLAN_GOAL_LIMIT).toBe(5);
+    expect(plan.goals).toHaveLength(5);
     expect(plan.goals[0]).toEqual({ goal: "Meta 0", test: "TUG", ref: "senior:tug" });
     expect(plan.goals[1]).toEqual({ goal: "Meta 1", test: "TUG" });
     // Plano antigo, sem origem, continua lido.
     expect(readProfessionalPlan({ goals: [{ goal: "Andar sem bengala", test: "" }] }).goals).toEqual([{ goal: "Andar sem bengala", test: "" }]);
+  });
+
+  it("metas preenchidas substituem a lista genérica sem apagar o histórico", () => {
+    const objectives = ["mobilidade", "força"];
+    expect(fallbackImpressionObjectives({ goals: [{ goal: "Subir escadas", test: "TUG" }] }, objectives)).toEqual([]);
+    expect(objectives).toEqual(["mobilidade", "força"]);
+    for (const plan of [null, {}, { phase: "1", goals: [] }, { goals: [{ goal: " ", test: "TUG" }] }]) {
+      expect(fallbackImpressionObjectives(plan, objectives)).toEqual(["Mobilidade", "Força"]);
+    }
+    expect(fallbackImpressionObjectives({}, [null, 42, "", "  mobilidade  "])).toEqual(["Mobilidade"]);
   });
 
   it("a aba Hoje do paciente mostra só as metas escolhidas, sem número", () => {

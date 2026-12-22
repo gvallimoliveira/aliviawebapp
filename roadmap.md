@@ -1,13 +1,19 @@
 # Roadmap
 
+## Cinco metas e relatório fiel ao modelo da parceira (22/12/2026)
+- [x] Limite de cinco metas; metas preenchidas têm prioridade sobre a lista genérica da impressão, sem apagar o histórico.
+- [x] 39 testes relacionados; tela real de metas isolada em 440/1280 px (cinco, sexta bloqueada, remover e preencher); PDF fictício com cinco metas e sem plano (3 páginas), lista genérica omitida/restaurada, páginas inspecionadas.
+- [ ] Fases 4 e 5: vincular ficha à avaliação e gerar a amostra fiel com Marina Duarte. Original recebido e lido (3 páginas). Amostra fictícia de 3 páginas gerada com logo, fontes, cores e composição do original; páginas inspecionadas. Aguardar aprovação visual antes de integrar ficha, editor e versões; nunca copiar a assinatura do emissor original.
+- [ ] Aprovação da amostra pelo Guilherme antes do ajuste fino e da publicação. A amostra é independente do app; não tem assinatura real. Fases 4 e 5 ainda não concluídas.
+
 ## Relatórios: Fase 3 de 5, impressão clínica com o cadastro e objetivos ligados aos achados (22/12/2026)
 - [x] Impressão clínica: perfil do cadastro (idade exata, ocupação, escolaridade, estado civil, com quem mora, naturalidade), só o preenchido e sem identificação; novos campos 60+ (estado geral, ausculta, FR, cômodos, Katz, Lawton, MEEM com somas do sistema); idade na checagem de coerência.
 - [x] Objetivos terapêuticos por regras fixas (sem IA), com caixas de seleção no Plano da avaliação manual; só os marcados vão ao relatório, com o valor lido do campo na emissão; limite de 3 mantido.
 - [x] Aba Hoje do paciente: "O que estamos trabalhando", sem números. Ajuda pt/en/es e clínica.
 - [x] Testes das regras; lista e aba Hoje no navegador em 440 e 1280 px (componentes reais, paciente fictícia); geração real da impressão com e sem cadastro (texto fictício); laudo fictício com e sem plano (3 páginas).
 - [ ] Não exercitado: avaliação manual real de ponta a ponta até o PDF, prontuário real (Mary/Carlos), clínica, inglês/espanhol na tela, iPhone físico, conta real de paciente.
-- [ ] Limites: metas só se editam abrindo a avaliação; os 2 objetivos genéricos da impressão clínica continuam ao lado; autonomia traduzida no painel do paciente ainda não entrou.
-- [ ] Decisões do Guilherme: manter 3 metas ou subir o limite; sugestões sem IA (em uso) ou redigidas pela IA.
+- [ ] Limites: metas só se editam abrindo a avaliação; autonomia traduzida no painel do paciente ainda não entrou. Objetivos genéricos ficam ocultos quando há meta preenchida no Plano (22/12).
+- [x] Guilherme confirmou até 5 metas; regras fixas sem IA mantidas.
 - [ ] Função da impressão clínica já implantada (vale no site publicado); telas só na prévia.
 
 ## Relatórios: Fase 2 de 5, coerência texto x dados e revisão de texto (21/12/2026)

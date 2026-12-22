@@ -15,6 +15,7 @@ import { CoherenceNotice, CoherenceText } from "./CoherenceNotice";
 import { careScope } from "@/lib/careScope";
 import { resolvePatientSex } from "@/lib/patientSex";
 import { resolvePatientProfile } from "@/lib/patientProfile";
+import { fallbackImpressionObjectives } from "@/lib/professionalPlan";
 import { evolutionPayload, patientEvolution, readRomRow, readStrengthRow } from "@/lib/measurementEvolution";
 import { ROM_KIND, STRENGTH_KIND } from "./measurementKinds";
 
@@ -213,6 +214,7 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
   const { language } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [impression, setImpression] = useState<{ overview: string; therapeuticObjectives: string[] } | null>(existingImpression || null);
+  const objectives = fallbackImpressionObjectives(assessment?.anamnesis_data?.professionalPlan, impression?.therapeuticObjectives);
   // Reconcile saved edits and patient changes without another AI request.
   useEffect(() => {
     setImpression(existingImpression?.overview ? existingImpression : null);
@@ -509,11 +511,11 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
           <div className="space-y-3">
             <CoherenceNotice issues={issues} language={language} />
             <p className="text-sm text-muted-foreground italic leading-relaxed whitespace-pre-line"><CoherenceText text={impression.overview} issues={issues} /></p>
-            {impression.therapeuticObjectives?.length > 0 && (
+            {objectives.length > 0 && (
               <div className="space-y-1.5">
                 <p className="text-xs font-semibold text-foreground">Objetivos Terapêuticos Principais:</p>
                 <div className="flex flex-wrap gap-2">
-                  {impression.therapeuticObjectives.map((obj, i) => (
+                  {objectives.map((obj, i) => (
                     <Badge key={i} variant="outline" className="bg-primary/10 text-primary border-primary/20 text-xs">
                       {obj}
                     </Badge>

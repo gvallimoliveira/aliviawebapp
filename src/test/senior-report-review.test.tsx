@@ -90,8 +90,8 @@ describe("revisão do laudo 60+", () => {
     expect(context).toContain('"falls12m":"4_plus"');
     expect(context).toContain('"count":null');
   });
-  it("plano limita a três metas e não escolhe fase sem a decisão do profissional", () => {
-    expect(readProfessionalPlan({ goals: Array.from({ length: 5 }, (_, i) => ({ goal: `Meta ${i}`, test: "TUG" })) }).goals).toHaveLength(3);
+  it("plano limita a cinco metas e não escolhe fase sem a decisão do profissional", () => {
+    expect(readProfessionalPlan({ goals: Array.from({ length: 6 }, (_, i) => ({ goal: `Meta ${i}`, test: "TUG" })) }).goals).toHaveLength(5);
     expect(readProfessionalPlan({}).phase).toBe("");
     expect(readProfessionalPlan({ phase: "inferida automaticamente" }).phase).toBe("");
   });
