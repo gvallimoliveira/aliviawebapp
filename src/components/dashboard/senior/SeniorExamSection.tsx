@@ -9,10 +9,13 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import {
   ADL_ITEMS, ADL_NONE, BALANCE_HOLD_S, BALANCE_STAGES, ENV_BARRIERS, NOT_DONE_REASONS, TUG_NOTES, VULNERABILITIES,
   answersWithExam, cleanExam, toggleAdl, type ConsultReport, effectiveVulnerabilities, environmentHighlighted, examSignals, orthostaticResult,
-  orthoStartsOpen, restVitalsFilled, suggestsOrthostaticBp, vulnerabilitiesAutoOpen,
+  orthoStartsOpen, restVitalsFilled, suggestsOrthostaticBp, vulnerabilitiesAutoOpen, meemReading, restBpReading,
   type Bp, type CognitiveInstrument, type Falls, type GaitAid, type NotDoneReason, type SarcfExam, type SarcfLevel, type SeniorAnswers, type SeniorExam, type SeniorReference,
 } from "@/lib/seniorModule";
 import { seniorMeasures, type SeniorMeasureId } from "@/lib/seniorSynthesis";
+import { KATZ_DEF, LAWTON_DEF } from "@/lib/seniorInstruments";
+import { EXTRA, KATZ_ITEM_LABELS, LAWTON_ITEM_LABELS } from "@/constants/seniorExamTexts";
+import { GeneralStateBlock, InstrumentBlock, MeemDomainFields, RoomNotes } from "@/components/dashboard/senior/SeniorExamExtras";
 import { measureValueText } from "@/lib/seniorPresentation";
 import {
   ADL_OPTIONS, BALANCE_STAGE_OPTIONS, CARD, COGNITIVE_OPTIONS, OPTIONS, ENV_OPTIONS, EXAM, FALLS_OPTIONS, GAIT_OPTIONS, NOT_DONE_OPTIONS, QUESTIONS, RECORD,
@@ -43,6 +46,8 @@ interface Props {
    * Os dois leem e gravam o mesmo objeto; sem valor, mostra tudo.
    */
   part?: "vitals" | "functional";
+  /** Anos de estudo do cadastro: entram no rastreio cognitivo quando o campo da avaliação está em branco. */
+  schoolingYears?: number | null;
 }
 
 const GAIT_ORDER: GaitAid[] = ["none", "cane", "walker", "furniture", "wheelchair"];
@@ -144,17 +149,33 @@ const Block = ({ title, children, highlight }: { title: string; children: ReactN
  * vulnerabilidades e opcionais. Nada é obrigatório; os sinais de atenção
  * (ícone neutro) aparecem ao final, só para o profissional.
  */
-export default function SeniorExamSection({ value, onChange, answers = {}, refs, refsFailed, sex, age, gripKgf, startOpen, disabled, previous, patientName = "", part }: Props) {
+export default function SeniorExamSection({ value, onChange, answers = {}, refs, refsFailed, sex, age, gripKgf, startOpen, disabled, previous, patientName = "", part, schoolingYears = null }: Props) {
   const { language } = useLanguage();
   const lang = (["pt", "en", "es"].includes(language) ? language : "pt") as SeniorLang;
   const [open, setOpen] = useState(startOpen);
   const [vulnOpen, setVulnOpen] = useState(() => vulnerabilitiesAutoOpen(answers, age) || (value.vulnerabilities || []).length > 0);
-  const [optionalOpen, setOptionalOpen] = useState(() => value.gds15 != null || !!value.cognitive);
+  const [optionalOpen, setOptionalOpen] = useState(() => value.gds15 != null || !!value.cognitive || !!value.katz || !!value.lawton);
+  const [generalOpen, setGeneralOpen] = useState(() => !!value.general || !!value.auscultation);
+  const [roomsOpen, setRoomsOpen] = useState(() => !!value.rooms && Object.keys(value.rooms).length > 0);
+  // Dados carregados depois da abertura (rascunho, avaliação salva) também abrem os blocos; nunca os fecham.
+  const generalFilled = !!value.general && Object.keys(value.general).length > 0 || !!value.auscultation;
+  useEffect(() => { if (generalFilled) setGeneralOpen(true); }, [generalFilled]);
+  const roomsFilled = !!value.rooms && Object.values(value.rooms).some((t) => !!t);
+  useEffect(() => { if (roomsFilled) setRoomsOpen(true); }, [roomsFilled]);
   const [orthoOpen, setOrthoOpen] = useState(() => orthoStartsOpen(answers, value));
   // Rascunho ou relato do link carregados depois da abertura também abrem o bloco; nunca o fecham sozinhos.
   const orthoWanted = orthoStartsOpen(answers, value);
   useEffect(() => { if (orthoWanted) setOrthoOpen(true); }, [orthoWanted]);
   const set = (patch: Partial<SeniorExam>) => onChange((prev) => ({ ...(prev || {}), ...patch }));
+  // Rastreio cognitivo: a escolaridade do cadastro entra uma vez, quando o campo da avaliação ainda está em branco.
+  const setCog = (patch: NonNullable<SeniorExam["cognitive"]>) => onChange((prev) => {
+    const current = prev?.cognitive || {};
+    const next = { ...current, ...patch };
+    if (next.schoolingYears == null && !("schoolingYears" in patch) && schoolingYears != null) next.schoolingYears = schoolingYears;
+    return { ...(prev || {}), cognitive: next };
+  });
+  const meem = meemReading(cleanExam(value), refs);
+  const restBp = restBpReading(value, refs);
 
   // O apoio de marcha informado no link entra como dispositivo do TUG, uma vez.
   const inheritedRef = useRef(false);
@@ -244,8 +265,17 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
             <div className="flex flex-wrap items-end gap-3">
               <BpField label={tri(EXAM.restBp, lang)} value={value.restBp} onChange={(restBp) => set({ restBp })} lang={lang} disabled={disabled} />
               <div className="space-y-1"><Label className="text-xs">{tri(EXAM.hr, lang)}</Label><NumberField label={tri(EXAM.hr, lang)} value={value.hr} onChange={(hr) => set({ hr })} max={250} disabled={disabled} className="w-20" /></div>
+              <div className="space-y-1"><Label className="text-xs">{tri(EXTRA.rr, lang)}</Label><NumberField label={tri(EXTRA.rr, lang)} value={value.rr} onChange={(rr) => set({ rr })} max={80} disabled={disabled} className="w-20" /></div>
               <div className="space-y-1"><Label className="text-xs">{tri(EXAM.spo2, lang)}</Label><NumberField label={tri(EXAM.spo2, lang)} value={value.spo2} onChange={(spo2) => set({ spo2 })} max={100} disabled={disabled} className="w-20" /></div>
+              {restBp && (
+                <p data-testid="senior-rest-bp-reading" className="basis-full text-[11px] text-muted-foreground">
+                  {restBp === "within" ? tri(EXTRA.bpWithin, lang) : tri(EXTRA.bpOutside, lang).replace("{v}", `${value.restBp?.sys}/${value.restBp?.dia}`)}
+                </p>
+              )}
             </div>
+  );
+  const generalBody = (
+    <GeneralStateBlock value={value.general} onChange={(general) => set({ general })} auscultation={value.auscultation} onAuscultation={(auscultation) => set({ auscultation })} sex={sex} lang={lang} disabled={disabled} />
   );
   const orthoSignal = signals.find((signal) => signal.id === "ortho");
   const orthoBody = (
@@ -271,7 +301,7 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
   );
   const bpText = (bp?: Bp) => (bp?.sys != null || bp?.dia != null ? `${bp?.sys ?? "—"}/${bp?.dia ?? "—"}` : "");
   const vitalsSummary = restVitalsFilled(value)
-    ? [bpText(value.restBp) && `PA ${bpText(value.restBp)}`, value.hr != null && `FC ${value.hr}`, value.spo2 != null && `SpO₂ ${value.spo2}%`].filter(Boolean).join(" · ")
+    ? [bpText(value.restBp) && `PA ${bpText(value.restBp)}`, value.hr != null && `FC ${value.hr}`, value.rr != null && `FR ${value.rr}`, value.spo2 != null && `SpO₂ ${value.spo2}%`].filter(Boolean).join(" · ")
     : "";
 
   if (part === "vitals") {
@@ -292,6 +322,14 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
             {orthoOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
           </button>
           {orthoOpen && <div className="space-y-3 px-3 pb-3">{orthoBody}</div>}
+        </section>
+        <section className="rounded-lg border border-border/60">
+          <button type="button" data-testid="senior-general-toggle" onClick={() => setGeneralOpen(!generalOpen)} aria-expanded={generalOpen}
+            className="flex w-full items-center justify-between gap-2 p-3 text-left text-sm font-semibold text-foreground">
+            {tri(EXTRA.general, lang)}
+            {generalOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+          </button>
+          {generalOpen && <div className="px-3 pb-3">{generalBody}</div>}
         </section>
         {consultBlock}
       </div>
@@ -318,6 +356,7 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
             <>
               <Block title={tri(EXAM.vitals, lang)}>{vitalsRow}</Block>
               <Block title={tri(EXAM.ortho, lang)} highlight={orthoSuggested}>{orthoBody}</Block>
+              <Block title={tri(EXTRA.general, lang)}>{generalBody}</Block>
             </>
           ) : (
             <p data-testid="senior-vitals-moved" className="text-xs text-muted-foreground">
@@ -462,6 +501,11 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
                 </label>
               ))}
             </div>
+            <button type="button" data-testid="senior-rooms-toggle" onClick={() => setRoomsOpen(!roomsOpen)} aria-expanded={roomsOpen} className="flex items-center gap-1 text-xs font-medium text-primary">
+              {tri(EXTRA.rooms, lang)}
+              {roomsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+            {roomsOpen && <RoomNotes value={value.rooms} onChange={(rooms) => set({ rooms })} lang={lang} disabled={disabled} />}
           </Block>
 
           <section className="rounded-lg border border-border/60">
@@ -499,15 +543,32 @@ export default function SeniorExamSection({ value, onChange, answers = {}, refs,
                 <div className="space-y-1">
                   <Label className="text-xs">{tri(EXAM.cognitive, lang)}</Label>
                   <div className="flex flex-wrap items-end gap-2">
-                    <Select value={value.cognitive?.instrument || ""} onValueChange={(instrument) => set({ cognitive: { ...value.cognitive, instrument: instrument as CognitiveInstrument } })} disabled={disabled}>
+                    <Select value={value.cognitive?.instrument || ""} onValueChange={(instrument) => setCog({ instrument: instrument as CognitiveInstrument })} disabled={disabled}>
                       <SelectTrigger className="h-9 w-32 text-xs" aria-label={tri(EXAM.cogInstrument, lang)}><SelectValue placeholder={tri(EXAM.cogInstrument, lang)} /></SelectTrigger>
                       <SelectContent>{COG_ORDER.map((c) => <SelectItem key={c} value={c}>{tri(COGNITIVE_OPTIONS[c], lang)}</SelectItem>)}</SelectContent>
                     </Select>
-                    <div className="space-y-1"><span className="block text-[11px] text-muted-foreground">{tri(EXAM.cogScore, lang)}</span><NumberField label={`${tri(EXAM.cognitive, lang)}: ${tri(EXAM.cogScore, lang)}`} value={value.cognitive?.score} max={30} onChange={(score) => set({ cognitive: { ...value.cognitive, score } })} disabled={disabled} className="w-20" /></div>
-                    <div className="space-y-1"><span className="block text-[11px] text-muted-foreground">{tri(EXAM.schooling, lang)}</span><NumberField label={tri(EXAM.schooling, lang)} value={value.cognitive?.schoolingYears} max={30} onChange={(schoolingYears) => set({ cognitive: { ...value.cognitive, schoolingYears } })} disabled={disabled} className="w-20" /></div>
+                    <div className="space-y-1"><span className="block text-[11px] text-muted-foreground">{tri(EXAM.cogScore, lang)}</span><NumberField label={`${tri(EXAM.cognitive, lang)}: ${tri(EXAM.cogScore, lang)}`} value={value.cognitive?.score} max={30} onChange={(score) => setCog({ score })} disabled={disabled} className="w-20" /></div>
+                    <div className="space-y-1"><span className="block text-[11px] text-muted-foreground">{tri(EXAM.schooling, lang)}</span><NumberField label={tri(EXAM.schooling, lang)} value={value.cognitive?.schoolingYears} max={30} onChange={(years) => setCog({ schoolingYears: years })} disabled={disabled} className="w-20" /></div>
                   </div>
                 </div>
+                {value.cognitive?.instrument === "meem" && (
+                  <>
+                    <MeemDomainFields value={value.cognitive?.domains} lang={lang} disabled={disabled}
+                      onChange={(domains) => setCog({ instrument: "meem", domains })} />
+                    {meem && (
+                      <p data-testid="senior-meem-reading" className="text-xs text-muted-foreground">
+                        {meem.cut == null
+                          ? tri(EXTRA.meemNoSchooling, lang)
+                          : `${tri(meem.attention ? EXTRA.meemBelow : EXTRA.meemWithin, lang)} (${tri(EXTRA.meemCut, lang).replace("{r}", String(meem.cut).replace(".", lang === "en" ? "." : ","))})`}
+                      </p>
+                    )}
+                  </>
+                )}
                 <p className="text-[11px] text-muted-foreground">{tri(EXAM.scoreOnly, lang)}</p>
+                <div className="space-y-4 border-t border-border/60 pt-3">
+                  <InstrumentBlock def={KATZ_DEF} title={tri(EXTRA.katz, lang)} itemLabels={KATZ_ITEM_LABELS} bandKey="katz" value={value.katz} onChange={(katz) => set({ katz })} lang={lang} disabled={disabled} />
+                  <InstrumentBlock def={LAWTON_DEF} title={tri(EXTRA.lawton, lang)} itemLabels={LAWTON_ITEM_LABELS} bandKey="lawton" value={value.lawton} onChange={(lawton) => set({ lawton })} lang={lang} disabled={disabled} />
+                </div>
               </div>
             )}
           </section>

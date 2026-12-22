@@ -441,7 +441,7 @@ const AssessmentSummaryView = ({
 
       <PreventiveAssessmentSummary data={anamnesis} />
 
-      <SeniorSummarySection anamnesis={anamnesis} language={language} priorReport={assessment.seniorPriorReport} />
+      <SeniorSummarySection anamnesis={anamnesis} language={language} priorReport={assessment.seniorPriorReport} audience={professionalContext && !patientOfCareTeam ? "professional" : "patient"} />
 
       {/* Pain regions */}
       {painRegions.length > 0 && (

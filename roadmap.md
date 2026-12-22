@@ -1,5 +1,20 @@
 # Roadmap
 
+## Relatório da parceira e melhorias dos relatórios: Fase 1 de 5 (21/12/2026)
+- [x] Cadastro: escolaridade (anos), estado civil, naturalidade e com quem mora, opcionais.
+- [x] 60+: FR e SpO2 junto da PA; leitura da PA sem rótulo; estado geral por cards com (i) e frase automática; ausculta; ambiente por cômodo; Katz, Lawton e MEEM por domínio com soma e leitura; cortes na tabela de referência.
+- [x] Laudo imprime só o que foi registrado; paciente vê sinais vitais e descrição da casa, sem vocabulário de exame nem escores.
+- [x] Ajuda pt/en/es e clínica; testes das regras; componente real no navegador em 440 e 1280 px; laudo fictício da Marina Duarte com e sem os campos.
+- [ ] Não exercitado: avaliação manual real salva de ponta a ponta, cadastro salvo na conta real, clínica, inglês/espanhol na tela, iPhone físico.
+- [x] Lawton padrão confirmado pelo Guilherme: 7 itens, 7 a 21 pontos (versão brasileira).
+- [ ] Decisão do Guilherme: leitura do Katz por faixa (provisória: 6 independente, 3 a 5 parcial, 0 a 2 importante).
+- [ ] Fase 2: checagem de coerência texto x dados e revisão de texto com "ver texto original".
+- [ ] Fase 3: impressão clínica lendo o cadastro e os novos campos; objetivos terapêuticos com caixas de seleção; metas no painel do paciente.
+- [ ] Fase 4: ficha da parceira ligada à avaliação Aliv.iA escolhida, com datas de origem (checkpoint: gravação da Marina).
+- [ ] Fase 5: editor, PDF fiel ao modelo, versões no prontuário (checkpoint: PDF lado a lado).
+- [ ] Com a parceira (Guilherme): versão do Lawton e aceite do PDF assinado.
+- [ ] Não publicado.
+
 ## Agenda no celular: um dia por tela (21/12/2026)
 - [x] Celular: 1 dia na grade, faixa da semana com marcação de dias com atendimento, cabeçalho com mês/Hoje/menu/Novo, filtros em gaveta, Grade/Lista, cartão com horário completo e nome inteiro, compromisso hachurado, ícone de série, linha da hora atual.
 - [x] Reagendar: segurar e arrastar para outro horário ou soltar sobre outro dia da faixa; deslizar em área livre troca o dia.

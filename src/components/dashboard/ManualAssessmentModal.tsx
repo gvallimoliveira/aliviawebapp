@@ -174,6 +174,8 @@ interface ManualAssessmentModalProps {
   /** Cadastro do paciente: decide se a avaliação presencial 60+ é sugerida e qual referência por sexo vale. */
   patientBirthDate?: string | null;
   patientSex?: string | null;
+  /** Anos de estudo do cadastro, para o rastreio cognitivo do 60+. */
+  patientSchoolingYears?: number | null;
   /** Avaliações do paciente (ordem cronológica): decidem a etiqueta 60+ e o "anterior" dos testes de mobilidade. */
   seniorHistory?: any[] | null;
 }
@@ -202,7 +204,7 @@ const STEPS = [
   { id: "diagnostico", label: "Hipótese" },
 ];
 
-const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinicId, patientName, patientEmail, patientId, editAssessment, prefillData, onSaved, demoMode = false, continuationOfLink = false, patientBirthDate = null, patientSex = null, seniorHistory = null }: ManualAssessmentModalProps & { continuationOfLink?: boolean }) => {
+const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinicId, patientName, patientEmail, patientId, editAssessment, prefillData, onSaved, demoMode = false, continuationOfLink = false, patientBirthDate = null, patientSex = null, patientSchoolingYears = null, seniorHistory = null }: ManualAssessmentModalProps & { continuationOfLink?: boolean }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { language, t } = useLanguage();
@@ -3092,6 +3094,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                     startOpen={!!seniorRecord?.answers?.respondent || examHasContent(seniorExam) || seniorTagged}
                     previous={seniorPrevious}
                     patientName={patientName}
+                    schoolingYears={patientSchoolingYears}
                     part="functional"
                   />
                 )}

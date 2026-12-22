@@ -2,7 +2,9 @@
  * Módulo 60+ — o que a tela do prontuário e os PDFs mostram. Uma só montagem
  * (medidas, antes e depois, síntese por domínio) para os dois nunca divergirem.
  */
-import { BALANCE_STAGES, answersWithExam, cleanExam, readSeniorExam, referenceValue, seniorScores, orthostaticResult, suggestsOrthostaticBp, type SeniorReference } from "@/lib/seniorModule";
+import { BALANCE_STAGES, answersWithExam, cleanExam, meemReading, readSeniorExam, referenceValue, restBpReading, seniorScores, orthostaticResult, suggestsOrthostaticBp, type SeniorReference } from "@/lib/seniorModule";
+import { KATZ_DEF, LAWTON_DEF, ROOM_IDS, instrumentScore } from "@/lib/seniorInstruments";
+import { BAND_LABELS, EXTRA, ROOM_LABELS, generalStateSentence } from "@/constants/seniorExamTexts";
 import { balanceReading, gripFacts, medicationList } from "@/lib/assessmentFacts";
 import {
   domainSynthesis, seniorAnswersOf, seniorComparison, seniorMeasures,
@@ -39,6 +41,8 @@ export interface SeniorViewDomain {
   status: DomainStatus;
   statusText: string;
   details: string[];
+  /** Entre os detalhes, os que trazem escore de instrumento (Katz, Lawton, MEEM, GDS-15): ficam com o profissional e no laudo. */
+  clinical?: string[];
   /** Há sinal de atenção, medido hoje ou vindo do último relato. */
   hasSignals: boolean;
 }
@@ -52,6 +56,7 @@ export interface SeniorView {
 const fill = (text: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((out, [key, value]) => out.replace(`{${key}}`, String(value)), text);
 
+const SCORE_SIGNALS = ["katz", "lawton", "meem", "gds15"];
 const UNIT: Record<SeniorMeasureId, string> = { tug: " s", sts5: " s", balance: " s", grip: " kgf", sarcf: "" };
 
 export function measureValueText(id: SeniorMeasureId, value: number | null, lang: SeniorLang): string {
@@ -150,6 +155,7 @@ export function seniorView(anamnesis: any, opts: {
         ? today === 1 ? tri(RECORD.attentionOne, lang) : fill(tri(RECORD.attentionMany, lang), { n: today })
         : tri(row.status === "clear" ? RECORD.clear : RECORD.unassessed, lang),
       details,
+      clinical: row.exam.filter((s) => SCORE_SIGNALS.includes(s.id)).map((s) => examSignalText(s, lang, environment)),
       hasSignals: details.length > 0,
     };
   });
@@ -180,8 +186,67 @@ export interface SeniorReportSection {
   columns: [string, string, string, string];
   rows: Array<{ label: string; value: string; reference: string; reading: string; attention: boolean }>;
   synthesisTitle: string;
-  domains: Array<{ label: string; text: string; attention: boolean }>;
+  /** `patientText`: o mesmo domínio sem os escores de instrumento, para a tela do paciente. */
+  domains: Array<{ label: string; text: string; attention: boolean; clinicalOnly?: boolean; patientText?: string }>;
   note: string;
+  /**
+   * Sinais vitais de repouso, estado geral, ausculta e instrumentos (Katz, Lawton, MEEM): só o que foi registrado.
+   * `clinicalOnly` marca o que é linguagem ou escore do profissional: sai no laudo, não na tela do paciente.
+   */
+  exam: {
+    title: string;
+    rows: Array<{ label: string; value: string; reference: string; reading: string; attention: boolean; clinicalOnly?: boolean }>;
+    notes: Array<{ label: string; text: string; clinicalOnly?: boolean }>;
+  };
+  /** Descrição do ambiente por cômodo; só os cômodos descritos. */
+  rooms: { title: string; patientTitle: string; items: Array<{ label: string; text: string }> };
+}
+
+/** Sinais vitais, estado geral e instrumentos do laudo; vazio quando nada foi registrado. */
+function examBlock(anamnesis: any, lang: SeniorLang, refs: SeniorReference[], sex: KnownSex | undefined): SeniorReportSection["exam"] {
+  const e = cleanExam(readSeniorExam(anamnesis));
+  const rows: SeniorReportSection["exam"]["rows"] = [];
+  const notes: SeniorReportSection["exam"]["notes"] = [];
+  const vitals = [
+    e.restBp?.sys != null && e.restBp?.dia != null ? `PA ${e.restBp.sys}/${e.restBp.dia} mmHg` : "",
+    e.hr != null ? `FC ${formatNumber(e.hr, lang)} bpm` : "",
+    e.rr != null ? `FR ${formatNumber(e.rr, lang)} irpm` : "",
+    e.spo2 != null ? `SpO2 ${formatNumber(e.spo2, lang)}%` : "",
+  ].filter(Boolean);
+  if (vitals.length) {
+    const reading = restBpReading(e, refs);
+    rows.push({
+      label: tri(EXTRA.restVitals, lang), value: vitals.join(" · "),
+      reference: reading ? `PA < ${referenceValue(refs, "bp_sys_max")}/${referenceValue(refs, "bp_dia_max")} mmHg` : "",
+      // Uma medida descreve só aquele momento: fora da faixa, o valor fala por si, sem rótulo.
+      reading: reading === "within" ? tri(EXTRA.bpWithin, lang) : "",
+      attention: false,
+    });
+  }
+  const instrument = (def: typeof KATZ_DEF, answers: any, key: "katz" | "lawton", label: string) => {
+    const r = instrumentScore(def, answers);
+    if (r.total == null) return;
+    rows.push({
+      label, value: fill(tri(EXTRA.total, lang), { v: r.total, m: r.max }), reference: "",
+      reading: r.band && BAND_LABELS[key][r.band] ? tri(BAND_LABELS[key][r.band], lang) : "",
+      attention: r.band !== "independent", clinicalOnly: true,
+    });
+  };
+  instrument(KATZ_DEF, e.katz, "katz", tri(EXTRA.katzShort, lang));
+  instrument(LAWTON_DEF, e.lawton, "lawton", tri(EXTRA.lawtonShort, lang));
+  const meem = meemReading(e, refs);
+  if (meem) {
+    rows.push({
+      label: tri(EXTRA.meemShort, lang), value: `${formatNumber(meem.score, lang)}/30`,
+      reference: meem.cut != null ? fill(tri(EXTRA.meemCut, lang), { r: formatNumber(meem.cut, lang) }) : "",
+      reading: meem.cut == null ? "" : tri(meem.attention ? EXTRA.meemBelow : EXTRA.meemWithin, lang),
+      attention: meem.attention, clinicalOnly: true,
+    });
+  }
+  const sentence = generalStateSentence(e.general, sex, lang);
+  if (sentence) notes.push({ label: tri(EXTRA.general, lang), text: sentence, clinicalOnly: true });
+  if (e.auscultation) notes.push({ label: tri(EXTRA.auscultation, lang), text: e.auscultation, clinicalOnly: true });
+  return { title: tri(EXTRA.examTitle, lang), rows, notes };
 }
 
 /** Seção "Mobilidade e prevenção de quedas" do laudo: mesmas medidas e síntese do painel do prontuário. */
@@ -221,7 +286,14 @@ export function seniorReportSection(anamnesis: any, lang: SeniorLang, patientSex
     rows.push({ label: T("PA deitado e em pé", "Lying / standing BP", "PA acostado y de pie"), value: [exam.lyingBp || exam.standing1Bp || exam.standing3Bp ? `${T("Deitado", "Lying", "Acostado")}: ${bp(exam.lyingBp)}; 1 min: ${bp(exam.standing1Bp)}${exam.standing3Bp ? `; 3 min: ${bp(exam.standing3Bp)}` : ""}` : T("Não realizada", "Not performed", "No realizada"), exam.orthoSymptoms ? T("Com sintomas", "With symptoms", "Con síntomas") : ""].filter(Boolean).join("; "), reference: `${T("Queda", "Drop", "Descenso")} ${referenceValue(refs, "ortho_systolic_drop")}/${referenceValue(refs, "ortho_diastolic_drop")} mmHg`, reading: ortho.positive || exam.orthoSymptoms ? tri(RECORD.attentionShort, lang) : ortho.measured ? T("Sem queda pressórica pelo critério", "No BP drop meeting criterion", "Sin descenso según criterio") : "", attention: ortho.positive || !!exam.orthoSymptoms });
   }
   const meds = medicationList(anamnesis.medications || anamnesis.continuousMedications);
-  const domains = view.domains.filter(d => d.status !== "unassessed").map(d => ({ label: d.label, text: pdfSafe(d.details.length ? d.details.join("; ") : d.statusText, lang), attention: d.status === "attention" }));
+  const domains: SeniorReportSection["domains"] = view.domains.filter(d => d.status !== "unassessed").map(d => {
+    const lay = d.details.filter((t) => !(d.clinical || []).includes(t));
+    return {
+      label: d.label, text: pdfSafe(d.details.length ? d.details.join("; ") : d.statusText, lang), attention: d.status === "attention",
+      // Domínio cujo único achado é um escore de instrumento não aparece ao paciente; com outros achados, aparece sem o escore.
+      ...((d.clinical || []).length ? (lay.length ? { patientText: pdfSafe(lay.join("; "), lang) } : { clinicalOnly: true }) : {}),
+    };
+  });
   if (meds.length >= referenceValue(refs, "polypharmacy_min")) {
     const text = T(`Polifarmácia (${meds.length} medicamentos listados)`, `Polypharmacy (${meds.length} listed medicines)`, `Polifarmacia (${meds.length} medicamentos enumerados)`);
     const domain = domains.find(d => d.label === tri(DOMAIN_LABELS.meds, lang));
@@ -233,13 +305,21 @@ export function seniorReportSection(anamnesis: any, lang: SeniorLang, patientSex
     const d = domains.find(d => d.label === tri(DOMAIN_LABELS.senses, lang));
     if (d) d.text = T("Sem dificuldade auditiva relatada no link; a anamnese registra queixa auditiva. Conciliar em consulta.", "No hearing difficulty reported in the link; hearing concerns appear in the history. Reconcile at consultation.", "Sin dificultad auditiva referida en el enlace; la anamnesis registra una queja auditiva. Conciliar en consulta.");
   }
+  const moodLabel = tri(DOMAIN_LABELS.mood, lang);
+  const roomNotes = cleanExam(exam).rooms || {};
   return {
+    exam: examBlock(anamnesis, lang, refs, recordSex(anamnesis, patientSex)),
+    rooms: {
+      title: tri(EXTRA.roomsTitle, lang), patientTitle: tri(EXTRA.roomsTitlePatient, lang),
+      items: ROOM_IDS.filter((id) => roomNotes[id]).map((id) => ({ label: tri(ROOM_LABELS[id], lang), text: roomNotes[id]! })),
+    },
     title: tri(RECORD.pdfTitle, lang),
     linkLine: who && day ? fill(tri(RECORD.linkLine, lang), { d: day, w: who.toLowerCase() }) : "",
     columns: [tri(RECORD.colTest, lang), tri(RECORD.colResult, lang), tri(RECORD.colReference, lang), tri(RECORD.colReading, lang)],
     rows,
     synthesisTitle: tri(RECORD.synthesis, lang),
-    domains,
+    // Humor e cognição traz escores de rastreio (GDS-15, MEEM): fica com o profissional e no laudo.
+    domains: domains.map((d) => (d.label === moodLabel ? { ...d, clinicalOnly: true } : d)),
     note: tri(RECORD.pdfNote, lang),
   };
 }

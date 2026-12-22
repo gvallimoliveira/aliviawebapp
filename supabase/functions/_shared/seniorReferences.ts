@@ -2,7 +2,9 @@
 export type SeniorReferenceId =
   | "tug_s" | "tandem_s" | "steadi_min_positive" | "sarcf_min" | "sts5_s"
   | "grip_male_kgf" | "grip_female_kgf" | "calf_male_cm" | "calf_female_cm"
-  | "ortho_systolic_drop" | "ortho_diastolic_drop" | "polypharmacy_min" | "gds15_min";
+  | "ortho_systolic_drop" | "ortho_diastolic_drop" | "polypharmacy_min" | "gds15_min"
+  | "bp_sys_max" | "bp_dia_max" | "bp_sys_min"
+  | "meem_illiterate" | "meem_1_4" | "meem_5_8" | "meem_9_11" | "meem_12_plus";
 
 export interface SeniorReference {
   id: SeniorReferenceId;
@@ -30,6 +32,16 @@ export const SENIOR_REFERENCE_DEFAULTS: SeniorReference[] = [
   { id: "ortho_diastolic_drop", value: 10, rule: "gte", unit: "mmHg", min: 5, max: 40, step: 1, source: "Freeman et al., 2011 · CDC STEADI" },
   { id: "polypharmacy_min", value: 5, rule: "gte", unit: "med.", min: 2, max: 15, step: 1, source: "Masnoon et al., 2017" },
   { id: "gds15_min", value: 5, rule: "gte", unit: "/15", min: 1, max: 15, step: 1, source: "OMS ICOPE, avaliação detalhada" },
+  // Resting BP range used only to word the reading of that moment; never a diagnosis.
+  { id: "bp_sys_max", value: 140, rule: "gte", unit: "mmHg", min: 110, max: 180, step: 1, source: "Diretrizes Brasileiras de Hipertensão Arterial, 2020" },
+  { id: "bp_dia_max", value: 90, rule: "gte", unit: "mmHg", min: 70, max: 110, step: 1, source: "Diretrizes Brasileiras de Hipertensão Arterial, 2020" },
+  { id: "bp_sys_min", value: 90, rule: "lt", unit: "mmHg", min: 70, max: 110, step: 1, source: "Freeman et al., 2011" },
+  // MEEM by years of schooling (score below the value is an attention sign).
+  { id: "meem_illiterate", value: 20, rule: "lt", unit: "/30", min: 10, max: 30, step: 0.5, source: "Brucki et al., 2003" },
+  { id: "meem_1_4", value: 25, rule: "lt", unit: "/30", min: 10, max: 30, step: 0.5, source: "Brucki et al., 2003" },
+  { id: "meem_5_8", value: 26.5, rule: "lt", unit: "/30", min: 10, max: 30, step: 0.5, source: "Brucki et al., 2003" },
+  { id: "meem_9_11", value: 28, rule: "lt", unit: "/30", min: 10, max: 30, step: 0.5, source: "Brucki et al., 2003" },
+  { id: "meem_12_plus", value: 29, rule: "lt", unit: "/30", min: 10, max: 30, step: 0.5, source: "Brucki et al., 2003" },
 ];
 
 export type SeniorReferenceOverrides = Partial<Record<SeniorReferenceId, { value?: number; source?: string }>>;

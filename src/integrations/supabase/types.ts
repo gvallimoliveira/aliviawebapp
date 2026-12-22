@@ -3671,6 +3671,7 @@ export type Database = {
           address: string | null
           assessment_token: string | null
           birth_date: string | null
+          birthplace: string | null
           clinic_id: string | null
           cpf: string | null
           created_at: string
@@ -3681,13 +3682,16 @@ export type Database = {
           import_batch_id: string | null
           is_demo: boolean
           is_study_case: boolean
+          living_situation: string | null
           load_monitoring_enabled: boolean
+          marital_status: string | null
           notes: string | null
           occupation: string | null
           phone: string | null
           prescribed_weekly_frequency: number | null
           professional_id: string | null
           referral_source: string | null
+          schooling_years: number | null
           sex: string | null
           updated_at: string
         }
@@ -3696,6 +3700,7 @@ export type Database = {
           address?: string | null
           assessment_token?: string | null
           birth_date?: string | null
+          birthplace?: string | null
           clinic_id?: string | null
           cpf?: string | null
           created_at?: string
@@ -3706,13 +3711,16 @@ export type Database = {
           import_batch_id?: string | null
           is_demo?: boolean
           is_study_case?: boolean
+          living_situation?: string | null
           load_monitoring_enabled?: boolean
+          marital_status?: string | null
           notes?: string | null
           occupation?: string | null
           phone?: string | null
           prescribed_weekly_frequency?: number | null
           professional_id?: string | null
           referral_source?: string | null
+          schooling_years?: number | null
           sex?: string | null
           updated_at?: string
         }
@@ -3720,6 +3728,7 @@ export type Database = {
           address?: string | null
           assessment_token?: string | null
           birth_date?: string | null
+          birthplace?: string | null
           clinic_id?: string | null
           cpf?: string | null
           created_at?: string
@@ -3730,13 +3739,16 @@ export type Database = {
           import_batch_id?: string | null
           is_demo?: boolean
           is_study_case?: boolean
+          living_situation?: string | null
           load_monitoring_enabled?: boolean
+          marital_status?: string | null
           notes?: string | null
           occupation?: string | null
           phone?: string | null
           prescribed_weekly_frequency?: number | null
           professional_id?: string | null
           referral_source?: string | null
+          schooling_years?: number | null
           sex?: string | null
           updated_at?: string
         }

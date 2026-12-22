@@ -10,6 +10,8 @@ interface Props {
   patientSex?: unknown;
   /** Último relato do link antes desta avaliação, quando quem abre tem o histórico. */
   priorReport?: SeniorReport | null;
+  /** Paciente e família não veem escores de rastreio cognitivo e de humor nem o vocabulário do exame físico; o laudo continua completo. */
+  audience?: "professional" | "patient";
 }
 
 /**
@@ -17,12 +19,15 @@ interface Props {
  * indicadores, medidas e síntese por domínio que o laudo imprime, lidos das mesmas
  * funções. Domínio sem dado não aparece; sinal de atenção com ícone neutro.
  */
-export default function SeniorSummarySection({ anamnesis, language, patientSex, priorReport }: Props) {
+export default function SeniorSummarySection({ anamnesis, language, patientSex, priorReport, audience = "patient" }: Props) {
   if (!hasSeniorModule(anamnesis)) return null;
   const lang: SeniorLang = language === "pt" ? "pt" : language === "es" ? "es" : "en";
   const front = seniorFrontPage(anamnesis, lang, patientSex);
-  const section = seniorReportSection(anamnesis, lang, patientSex, priorReport);
-  if (!front.indicators.length && !section.rows.length && !section.domains.length) return null;
+  const full = seniorReportSection(anamnesis, lang, patientSex, priorReport);
+  const clinical = audience === "professional";
+  const keep = <T extends { clinicalOnly?: boolean }>(list: T[]) => (clinical ? list : list.filter((item) => !item.clinicalOnly));
+  const section = { ...full, domains: keep(full.domains), exam: { ...full.exam, rows: keep(full.exam.rows), notes: keep(full.exam.notes) } };
+  if (!front.indicators.length && !section.rows.length && !section.domains.length && !section.exam.rows.length && !section.exam.notes.length && !section.rooms.items.length) return null;
 
   return (
     <section className="space-y-3" data-testid="senior-summary-section">
@@ -70,6 +75,41 @@ export default function SeniorSummarySection({ anamnesis, language, patientSex, 
         </div>
       )}
 
+      {(section.exam.rows.length > 0 || section.exam.notes.length > 0) && (
+        <div className="space-y-1.5" data-testid="senior-summary-exam">
+          <p className="text-xs font-semibold text-foreground">{clinical ? section.exam.title : section.exam.rows[0]?.label}</p>
+          <ul className="rounded-xl border divide-y overflow-hidden">
+            {section.exam.rows.map((r) => (
+              <li key={r.label} className="px-3 py-2 text-xs">
+                {clinical && <span className="block text-muted-foreground">{r.label}</span>}
+                <span className="font-medium text-foreground break-words">{r.value}</span>
+                {(r.reading || (clinical && r.reference)) && <span className="block text-[11px] text-muted-foreground">{[r.reading, clinical ? r.reference : ""].filter(Boolean).join(" · ")}</span>}
+              </li>
+            ))}
+            {section.exam.notes.map((n) => (
+              <li key={n.label} className="px-3 py-2 text-xs">
+                <span className="block text-muted-foreground">{n.label}</span>
+                <span className="leading-relaxed text-foreground break-words">{n.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {section.rooms.items.length > 0 && (
+        <div className="space-y-1.5" data-testid="senior-summary-rooms">
+          <p className="text-xs font-semibold text-foreground">{clinical ? section.rooms.title : section.rooms.patientTitle}</p>
+          <ul className="rounded-xl border divide-y overflow-hidden">
+            {section.rooms.items.map((room) => (
+              <li key={room.label} className="px-3 py-2 text-xs">
+                <span className="block font-medium text-foreground">{room.label}</span>
+                <span className="leading-relaxed text-muted-foreground break-words">{room.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {section.domains.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-foreground">{section.synthesisTitle}</p>
@@ -80,7 +120,7 @@ export default function SeniorSummarySection({ anamnesis, language, patientSex, 
                   {d.attention && <Info className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />}
                   {d.label}
                 </span>
-                <span className="text-muted-foreground leading-relaxed">{d.text}</span>
+                <span className="text-muted-foreground leading-relaxed">{clinical ? d.text : d.patientText ?? d.text}</span>
               </li>
             ))}
           </ul>

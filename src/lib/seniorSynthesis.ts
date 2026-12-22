@@ -10,6 +10,7 @@ import {
   type SeniorReference, type SeniorReferenceOverrides, type SeniorSignal,
 } from "@/lib/seniorModule";
 import { balanceReading } from "@/lib/assessmentFacts";
+import { KATZ_DEF, LAWTON_DEF, instrumentScore } from "@/lib/seniorInstruments";
 
 export const SENIOR_DOMAINS: SeniorDomain[] = [
   "falls", "muscle", "meds", "autonomy", "senses", "nutrition", "environment", "frailty", "mood",
@@ -151,10 +152,11 @@ export function domainSynthesis(anamnesis: any, ctx: SeniorContext = {}): Domain
     falls: answered(a.falls12m, a.unsteady, a.fearOfFalling, a.dizzyOnStanding, e.tug?.seconds, balanceTotal(e.balance).total),
     muscle: answered(a.sarcfStrength, a.sarcfAssist, a.sarcfRise, a.sarcfClimb, e.sts5?.seconds, grip, e.calf?.cm) || !!e.sts5?.usedArms,
     meds: answered(a.medCount, a.riskMeds, e.lyingBp?.sys, e.lyingBp?.dia),
-    autonomy: answered(a.adlHelp),
+    autonomy: answered(a.adlHelp, instrumentScore(KATZ_DEF, e.katz).total, instrumentScore(LAWTON_DEF, e.lawton).total),
     senses: answered(a.vision, a.hearing),
     nutrition: answered(a.weightLoss, a.appetite),
     // Listas de marcar (barreiras, vulnerabilidades) só contam como vistas quando a consulta foi registrada.
+    // A descrição livre por cômodo não é lida como achado nem como ausência dele: não torna o domínio "sem sinais".
     environment: answered(e.environment) || a.livesAlone === "yes",
     frailty: answered(e.vulnerabilities) || a.weightLoss === "yes",
     mood: answered(e.gds15, e.cognitive?.score),

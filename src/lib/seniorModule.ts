@@ -6,6 +6,11 @@
  */
 
 import { bestGrip } from "@/lib/assessmentFacts";
+import {
+  KATZ_DEF, LAWTON_DEF, MEEM_REFERENCE_ID, bpReading, cleanGeneralState, cleanInstrument, cleanMeemDomains, cleanRooms,
+  instrumentScore, meemSchoolingBand, meemTotal,
+  type GeneralState, type InstrumentAnswers, type MeemDomains, type RoomId,
+} from "../../supabase/functions/_shared/seniorInstruments";
 import { sarcfTotal } from "../../supabase/functions/_shared/seniorScores";
 
 export type AssessmentLinkKind = "padrao" | "60mais" | "padrao+60mais";
@@ -307,6 +312,11 @@ export interface SeniorExam {
   restBp?: Bp;
   hr?: number | null;
   spo2?: number | null;
+  /** Frequência respiratória em repouso (irpm). */
+  rr?: number | null;
+  /** Estado geral marcado por cards; só o que foi marcado vira frase no relatório. */
+  general?: GeneralState;
+  auscultation?: string;
   lyingBp?: Bp;
   standing1Bp?: Bp;
   standing3Bp?: Bp;
@@ -316,9 +326,14 @@ export interface SeniorExam {
   balance?: Partial<Record<BalanceStage, number | null>> & { notDone?: NotDoneReason };
   calf?: { cm?: number | null; side?: "right" | "left" };
   environment?: EnvBarrier[];
+  /** Descrição livre do ambiente por cômodo, ao lado do checklist de barreiras. */
+  rooms?: Partial<Record<RoomId, string>>;
   vulnerabilities?: Vulnerability[];
   gds15?: number | null;
-  cognitive?: { instrument?: CognitiveInstrument; score?: number | null; schoolingYears?: number | null };
+  /** MEEM: `domains` guarda só as pontuações por domínio (nunca as perguntas); completo, a soma vira o escore. */
+  cognitive?: { instrument?: CognitiveInstrument; score?: number | null; schoolingYears?: number | null; domains?: MeemDomains };
+  katz?: InstrumentAnswers;
+  lawton?: InstrumentAnswers;
   /** SARC-F perguntado em consulta (reavaliação ou paciente sem link 60+); quedas perguntadas uma vez também aqui. */
   sarcf?: SarcfExam;
   /** Autonomia, sentidos e alimentação perguntados em consulta, quando o link 60+ não foi respondido. */
@@ -364,7 +379,7 @@ export function orthoStartsOpen(answers: SeniorAnswers | null | undefined, exam:
 /** Sinais vitais de repouso já anotados (PA, FC ou SpO2). */
 export function restVitalsFilled(exam: SeniorExam | null | undefined): boolean {
   const e = exam || {};
-  return bpFilled(e.restBp) || num(e.hr) != null || num(e.spo2) != null;
+  return bpFilled(e.restBp) || num(e.hr) != null || num(e.spo2) != null || num(e.rr) != null;
 }
 
 export interface OrthostaticResult {
@@ -418,6 +433,16 @@ export function cleanExam(exam: SeniorExam | null | undefined): SeniorExam {
   bp("restBp"); bp("lyingBp"); bp("standing1Bp"); bp("standing3Bp");
   if (num(e.hr) != null) out.hr = e.hr;
   if (num(e.spo2) != null) out.spo2 = e.spo2;
+  if (num(e.rr) != null) out.rr = e.rr;
+  const general = cleanGeneralState(e.general);
+  if (Object.keys(general).length) out.general = general;
+  if (typeof e.auscultation === "string" && e.auscultation.trim()) out.auscultation = e.auscultation.trim().slice(0, 600);
+  const rooms = cleanRooms(e.rooms);
+  if (Object.keys(rooms).length) out.rooms = rooms;
+  const katz = cleanInstrument(KATZ_DEF, e.katz);
+  if (Object.keys(katz).length) out.katz = katz;
+  const lawton = cleanInstrument(LAWTON_DEF, e.lawton);
+  if (Object.keys(lawton).length) out.lawton = lawton;
   if (e.orthoSymptoms) out.orthoSymptoms = true;
   if (e.tug?.notDone) out.tug = { notDone: e.tug.notDone };
   else if (num(e.tug?.seconds) != null || (e.tug?.notes || []).length) {
@@ -441,11 +466,16 @@ export function cleanExam(exam: SeniorExam | null | undefined): SeniorExam {
   if ((e.environment || []).length) out.environment = ENV_BARRIERS.filter((b) => e.environment!.includes(b));
   if ((e.vulnerabilities || []).length) out.vulnerabilities = VULNERABILITIES.filter((v) => e.vulnerabilities!.includes(v));
   if (num(e.gds15) != null) out.gds15 = e.gds15;
-  if (e.cognitive && (num(e.cognitive.score) != null || num(e.cognitive.schoolingYears) != null)) {
+  const meemDomains = cleanMeemDomains(e.cognitive?.domains);
+  const hasDomains = Object.keys(meemDomains).length > 0;
+  if (e.cognitive && (num(e.cognitive.score) != null || num(e.cognitive.schoolingYears) != null || hasDomains)) {
+    // Com os sete domínios preenchidos, o escore é a soma deles; parcial, o escore digitado (se houver) fica como está.
+    const sum = meemTotal(meemDomains).total;
     out.cognitive = {
-      ...(e.cognitive.instrument ? { instrument: e.cognitive.instrument } : {}),
-      score: num(e.cognitive.score),
+      ...(hasDomains ? { instrument: "meem" as CognitiveInstrument } : e.cognitive.instrument ? { instrument: e.cognitive.instrument } : {}),
+      score: sum ?? num(e.cognitive.score),
       schoolingYears: num(e.cognitive.schoolingYears),
+      ...(hasDomains ? { domains: meemDomains } : {}),
     };
   }
   if (e.sarcf) {
@@ -490,7 +520,8 @@ export function seniorWithExam(
 
 export type ExamSignalId =
   | "ortho" | "tug" | "sts5" | "sts5_arms" | "balance" | "grip" | "grip_sarcf" | "sarcf" | "calf" | "environment"
-  | "vuln_choking" | "vuln_skin" | "vuln_incontinence" | "vuln_low_fluids" | "vuln_weight_loss" | "gds15";
+  | "vuln_choking" | "vuln_skin" | "vuln_incontinence" | "vuln_low_fluids" | "vuln_weight_loss" | "gds15"
+  | "katz" | "lawton" | "meem";
 
 export interface ExamSignal {
   id: ExamSignalId;
@@ -561,8 +592,29 @@ export function examSignals(exam: SeniorExam | null | undefined, ctx: ExamContex
   for (const v of effectiveVulnerabilities(e, answers)) out.push({ id: `vuln_${v}` as ExamSignalId, domain: "frailty" });
   const gds = num(e.gds15);
   if (gds != null && gds >= referenceValue(refs, "gds15_min")) out.push({ id: "gds15", domain: "mood", value: gds, reference: referenceValue(refs, "gds15_min") });
+  const katz = instrumentScore(KATZ_DEF, e.katz);
+  if (katz.total != null && katz.band !== "independent") out.push({ id: "katz", domain: "autonomy", value: katz.total, reference: katz.max });
+  const lawton = instrumentScore(LAWTON_DEF, e.lawton);
+  if (lawton.total != null && lawton.band !== "independent") out.push({ id: "lawton", domain: "autonomy", value: lawton.total, reference: lawton.max });
+  const meem = meemReading(e, refs);
+  if (meem?.attention) out.push({ id: "meem", domain: "mood", value: meem.score, reference: meem.cut! });
   return out;
 }
+
+/** MEEM: escore, corte pela escolaridade (quando conhecida) e leitura. Sem escolaridade não há corte nem sinal. */
+export function meemReading(exam: SeniorExam | null | undefined, refs: SeniorReference[] = SENIOR_REFERENCE_DEFAULTS): { score: number; cut: number | null; attention: boolean } | null {
+  const c = exam?.cognitive;
+  if (!c || (c.instrument && c.instrument !== "meem")) return null;
+  const score = num(c.score) ?? meemTotal(c.domains).total;
+  if (score == null || (!c.instrument && !c.domains)) return null;
+  const band = meemSchoolingBand(c.schoolingYears);
+  const cut = band ? referenceValue(refs, MEEM_REFERENCE_ID[band]) : null;
+  return { score, cut, attention: cut != null && score < cut };
+}
+
+/** PA de repouso frente à faixa configurada: descreve só aquele momento, nunca um diagnóstico. */
+export const restBpReading = (exam: SeniorExam | null | undefined, refs: SeniorReference[] = SENIOR_REFERENCE_DEFAULTS) =>
+  bpReading(exam?.restBp, { sysMin: referenceValue(refs, "bp_sys_min"), sysMax: referenceValue(refs, "bp_sys_max"), diaMax: referenceValue(refs, "bp_dia_max") });
 
 /** Preensão manual lida da tabela de dinamometria: melhor lado da linha de preensão. */
 export function gripFromStrengthRows(rows: Array<{ movement?: string; leftValue?: string; rightValue?: string }> | null | undefined): number | null {

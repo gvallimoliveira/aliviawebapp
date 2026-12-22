@@ -74,3 +74,28 @@ describe("demo registration isolation", () => {
     expect(added).not.toHaveBeenCalled();
   });
 });
+describe("dados complementares do cadastro", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.from.mockReturnValue({ insert: mocks.insert });
+    mocks.insert.mockResolvedValue({ error: null });
+  });
+  it("escolaridade, naturalidade e com quem mora são opcionais: preenchidos vão ao cadastro, em branco ficam vazios", async () => {
+    const added = vi.fn();
+    const { unmount } = render(<AddPatientModal open onOpenChange={vi.fn()} professionalId="pro-real" onAdded={added} />);
+    fireEvent.change(screen.getByPlaceholderText("Nome do paciente"), { target: { value: "Marina Duarte" } });
+    fireEvent.change(screen.getByPlaceholderText("Opcional"), { target: { value: "4" } });
+    fireEvent.change(screen.getByPlaceholderText("Cidade e estado"), { target: { value: " Rio de Janeiro, RJ " } });
+    fireEvent.change(screen.getByPlaceholderText("Ex: sozinha, com a filha"), { target: { value: "com a filha" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Adicionar$/ }));
+    await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
+    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ schooling_years: 4, birthplace: "Rio de Janeiro, RJ", living_situation: "com a filha", marital_status: null }));
+    unmount();
+    mocks.insert.mockClear();
+    render(<AddPatientModal open onOpenChange={vi.fn()} professionalId="pro-real" onAdded={added} />);
+    fireEvent.change(screen.getByPlaceholderText("Nome do paciente"), { target: { value: "Sem complementos" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Adicionar$/ }));
+    await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
+    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ schooling_years: null, birthplace: null, living_situation: null, marital_status: null }));
+  });
+});

@@ -10,6 +10,10 @@ export interface DemoPatientRow {
   address?: string | null;
   sex?: string | null;
   occupation?: string | null;
+  schooling_years?: number | null;
+  birthplace?: string | null;
+  marital_status?: string | null;
+  living_situation?: string | null;
   prescribed_weekly_frequency?: number | null;
   referral_source?: string | null;
   assessmentIds?: string[];

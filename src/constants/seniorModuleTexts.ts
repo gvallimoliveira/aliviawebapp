@@ -354,6 +354,14 @@ export const REFERENCE_LABELS: Record<SeniorReferenceId, Tri> = {
   ortho_diastolic_drop: { pt: "Queda da pressão diastólica ao ficar em pé", en: "Diastolic pressure drop on standing", es: "Caída de la presión diastólica al ponerse de pie" },
   polypharmacy_min: { pt: "Medicamentos por dia (polifarmácia)", en: "Medicines per day (polypharmacy)", es: "Medicamentos por día (polifarmacia)" },
   gds15_min: { pt: "GDS-15 (escore informado)", en: "GDS-15 (reported score)", es: "GDS-15 (puntaje informado)" },
+  bp_sys_max: { pt: "PA em repouso: sistólica fora da faixa", en: "Resting BP: systolic outside the range", es: "PA en reposo: sistólica fuera del rango" },
+  bp_dia_max: { pt: "PA em repouso: diastólica fora da faixa", en: "Resting BP: diastolic outside the range", es: "PA en reposo: diastólica fuera del rango" },
+  bp_sys_min: { pt: "PA em repouso: sistólica baixa", en: "Resting BP: low systolic", es: "PA en reposo: sistólica baja" },
+  meem_illiterate: { pt: "MEEM, sem escolaridade", en: "MMSE, no schooling", es: "MMSE, sin escolaridad" },
+  meem_1_4: { pt: "MEEM, 1 a 4 anos de estudo", en: "MMSE, 1 to 4 years of schooling", es: "MMSE, 1 a 4 años de estudio" },
+  meem_5_8: { pt: "MEEM, 5 a 8 anos de estudo", en: "MMSE, 5 to 8 years of schooling", es: "MMSE, 5 a 8 años de estudio" },
+  meem_9_11: { pt: "MEEM, 9 a 11 anos de estudo", en: "MMSE, 9 to 11 years of schooling", es: "MMSE, 9 a 11 años de estudio" },
+  meem_12_plus: { pt: "MEEM, 12 anos de estudo ou mais", en: "MMSE, 12 or more years of schooling", es: "MMSE, 12 años de estudio o más" },
 };
 
 // ── Respostas do link em linhas (resumo de quem responde e "ver tudo" do profissional) ──
@@ -689,6 +697,9 @@ const EXAM_SIGNAL_TEXT: Record<string, Tri> = {
   calf: { pt: "Panturrilha {v} cm (referência configurada ≥ {r} cm)", en: "Calf {v} cm (configured reference ≥ {r} cm)", es: "Pantorrilla {v} cm (referencia configurada ≥ {r} cm)" },
   environment: { pt: "Ambiente: {v} barreira(s) ({l})", en: "Home: {v} barrier(s) ({l})", es: "Ambiente: {v} barrera(s) ({l})" },
   gds15: { pt: "GDS-15: {v} (referência < {r})", en: "GDS-15: {v} (reference < {r})", es: "GDS-15: {v} (referencia < {r})" },
+  katz: { pt: "Katz: independente em {v} de {r} atividades básicas", en: "Katz: independent in {v} of {r} basic activities", es: "Katz: independiente en {v} de {r} actividades básicas" },
+  lawton: { pt: "Lawton: {v} de {r} pontos nas atividades instrumentais", en: "Lawton: {v} of {r} points in instrumental activities", es: "Lawton: {v} de {r} puntos en las actividades instrumentales" },
+  meem: { pt: "MEEM: {v} de 30 (referência pela escolaridade ≥ {r})", en: "MMSE: {v} of 30 (schooling reference ≥ {r})", es: "MMSE: {v} de 30 (referencia por escolaridad ≥ {r})" },
 };
 
 export const formatNumber = (value: number | null | undefined, lang: SeniorLang): string =>

@@ -467,7 +467,7 @@ export default function PatientDetailView(props: any) {
     if (id) {
       const { data, error } = await careScope(sb
         .from("patients")
-        .select("id, full_name, email, cpf, birth_date, phone, address, sex, occupation, prescribed_weekly_frequency, referral_source")
+        .select("id, full_name, email, cpf, birth_date, phone, address, sex, occupation, prescribed_weekly_frequency, referral_source, schooling_years, birthplace, marital_status, living_situation")
         .eq("id", id), clinicId, professionalId)
         .maybeSingle();
       if (error) throw error;
@@ -475,7 +475,7 @@ export default function PatientDetailView(props: any) {
     }
     let lookup = sb
       .from("patients")
-      .select("id, full_name, email, cpf, birth_date, phone, address, sex, occupation, prescribed_weekly_frequency, referral_source")
+      .select("id, full_name, email, cpf, birth_date, phone, address, sex, occupation, prescribed_weekly_frequency, referral_source, schooling_years, birthplace, marital_status, living_situation")
       .limit(1);
     if (patient?.email) lookup = lookup.eq("email", patient.email);
     else lookup = lookup.eq("full_name", patient.name);
@@ -496,6 +496,10 @@ export default function PatientDetailView(props: any) {
     address: row.address ?? null,
     sex: row.sex ?? null,
     occupation: row.occupation ?? null,
+    schooling_years: row.schooling_years ?? null,
+    birthplace: row.birthplace ?? null,
+    marital_status: row.marital_status ?? null,
+    living_situation: row.living_situation ?? null,
     prescribed_weekly_frequency: row.prescribed_weekly_frequency ?? null,
     referral_source: row.referral_source ?? null,
     assessmentIds: (patient?.assessments || []).map((a: any) => a.id),
@@ -525,7 +529,7 @@ export default function PatientDetailView(props: any) {
         const { data: created, error } = await sb
           .from("patients")
           .insert(payload)
-          .select("id, full_name, email, cpf, birth_date, phone, address, sex, occupation, prescribed_weekly_frequency, referral_source")
+          .select("id, full_name, email, cpf, birth_date, phone, address, sex, occupation, prescribed_weekly_frequency, referral_source, schooling_years, birthplace, marital_status, living_situation")
           .single();
         if (error) throw error;
         row = created;
@@ -1330,6 +1334,7 @@ export default function PatientDetailView(props: any) {
           continuationOfLink={continuingLink}
           patientBirthDate={patient?.patientRecord?.birth_date ?? null}
           patientSex={patient?.patientRecord?.sex ?? null}
+          patientSchoolingYears={patient?.patientRecord?.schooling_years ?? null}
           seniorHistory={patient.assessments}
           demoMode={isDemo}
         />
@@ -1349,6 +1354,7 @@ export default function PatientDetailView(props: any) {
           patientId={patient?.patientRecord?.id}
           patientBirthDate={patient?.patientRecord?.birth_date ?? null}
           patientSex={patient?.patientRecord?.sex ?? null}
+          patientSchoolingYears={patient?.patientRecord?.schooling_years ?? null}
           seniorHistory={patient.assessments}
           prefillData={externalPrefill}
           demoMode={isDemo}

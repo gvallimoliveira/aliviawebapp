@@ -139,10 +139,13 @@ describe("Parte B — cortes aprovados", () => {
     expect(ids(examSignals({ calf: { cm: 20 } }, { refs }))).toEqual([]);
   });
 
-  it("GDS-15 a partir de 5; rastreio cognitivo é só registro", () => {
+  it("GDS-15 a partir de 5; MEEM lido pela escolaridade; outros rastreios cognitivos são só registro", () => {
     expect(ids(examSignals({ gds15: 4 }))).toEqual([]);
     expect(ids(examSignals({ gds15: 5 }))).toEqual(["gds15"]);
-    expect(ids(examSignals({ cognitive: { instrument: "meem", score: 12, schoolingYears: 4 } }))).toEqual([]);
+    expect(ids(examSignals({ cognitive: { instrument: "meem", score: 12, schoolingYears: 4 } }))).toEqual(["meem"]);
+    expect(ids(examSignals({ cognitive: { instrument: "meem", score: 26, schoolingYears: 4 } }))).toEqual([]);
+    expect(ids(examSignals({ cognitive: { instrument: "meem", score: 12 } }))).toEqual([]);
+    expect(ids(examSignals({ cognitive: { instrument: "moca", score: 12, schoolingYears: 4 } }))).toEqual([]);
   });
 
   it("teste não realizado nunca gera sinal e descarta a medida", () => {

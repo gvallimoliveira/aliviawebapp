@@ -1478,13 +1478,40 @@ function renderSeniorSection(doc: jsPDF, y: number, anamnesis: unknown, language
     y = renderFourColumnTable(doc, y, section.columns, section.rows.map((r) => [r.label, r.value, r.reference, r.reading]), w, (i) => section.rows[i].attention);
   }
   if (part === "measures") return y;
-  y = checkPage(doc, y, 12);
-  doc.setFont("Inter", "bold");
-  doc.setFontSize(9.5);
-  doc.setTextColor(...COLORS.foreground);
-  doc.text(section.synthesisTitle, SECTION_X, y + 3);
-  y += 7;
   const labelW = 52;
+  const subtitle = (text: string) => {
+    y = checkPage(doc, y, 12);
+    doc.setFont("Inter", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(...COLORS.foreground);
+    doc.text(text, SECTION_X, y + 3);
+    y += 7;
+  };
+  const labelled = (label: string, text: string) => {
+    doc.setFont("Inter", "normal");
+    doc.setFontSize(8.5);
+    const lines: string[] = doc.splitTextToSize(text, SECTION_TEXT_W - labelW);
+    y = checkPage(doc, y, lines.length * 3.9 + 2);
+    doc.setFont("Inter", "bold");
+    doc.setTextColor(...COLORS.foreground);
+    doc.text(truncateToWidth(doc, label, labelW - 2), SECTION_X, y + 3);
+    doc.setFont("Inter", "normal");
+    lines.forEach((line, i) => doc.text(line, SECTION_X + labelW, y + 3 + i * 3.9));
+    y += lines.length * 3.9 + 1.8;
+  };
+  // Sinais vitais, estado geral e instrumentos: só o que foi registrado; sem dado, nem o título aparece.
+  if (section.exam.rows.length || section.exam.notes.length) {
+    subtitle(section.exam.title);
+    for (const r of section.exam.rows) labelled(r.label, [r.value, r.reading, r.reference].filter(Boolean).join(" · "));
+    for (const n of section.exam.notes) labelled(n.label, sanitizePdfText(n.text));
+    y += 2;
+  }
+  if (section.rooms.items.length) {
+    subtitle(section.rooms.title);
+    for (const room of section.rooms.items) labelled(room.label, sanitizePdfText(room.text));
+    y += 2;
+  }
+  subtitle(section.synthesisTitle);
   for (const d of section.domains) {
     doc.setFont("Inter", d.attention ? "normal" : "normal");
     doc.setFontSize(8.5);

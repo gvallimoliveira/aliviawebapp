@@ -29,10 +29,22 @@ export interface PatientToEdit {
   address?: string | null;
   sex?: string | null;
   occupation?: string | null;
+  schooling_years?: number | null;
+  birthplace?: string | null;
+  marital_status?: string | null;
+  living_situation?: string | null;
   prescribed_weekly_frequency?: number | null;
   referral_source?: string | null;
   assessmentIds?: string[];
 }
+
+const MARITAL_OPTIONS = [
+  { value: "single", pt: "Solteiro(a)", en: "Single", es: "Soltero(a)" },
+  { value: "married", pt: "Casado(a)", en: "Married", es: "Casado(a)" },
+  { value: "stable_union", pt: "União estável", en: "Domestic partnership", es: "Unión estable" },
+  { value: "divorced", pt: "Divorciado(a)", en: "Divorced", es: "Divorciado(a)" },
+  { value: "widowed", pt: "Viúvo(a)", en: "Widowed", es: "Viudo(a)" },
+];
 
 const REFERRAL_OPTIONS = [
   { value: "patient", pt: "Outro cliente", en: "Another client", es: "Otro cliente" },
@@ -101,6 +113,10 @@ const AddPatientModal = ({
   const [address, setAddress] = useState("");
   const [sex, setSex] = useState("");
   const [occupation, setOccupation] = useState("");
+  const [schooling, setSchooling] = useState("");
+  const [birthplace, setBirthplace] = useState("");
+  const [marital, setMarital] = useState("");
+  const [living, setLiving] = useState("");
   const [frequency, setFrequency] = useState("");
   const [referral, setReferral] = useState("");
   const [saving, setSaving] = useState(false);
@@ -127,6 +143,10 @@ const AddPatientModal = ({
       setAddress(editPatient.address || "");
       setSex(editPatient.sex || "");
       setOccupation(editPatient.occupation || "");
+      setSchooling(editPatient.schooling_years != null ? String(editPatient.schooling_years) : "");
+      setBirthplace(editPatient.birthplace || "");
+      setMarital(editPatient.marital_status || "");
+      setLiving(editPatient.living_situation || "");
       setFrequency(editPatient.prescribed_weekly_frequency ? String(editPatient.prescribed_weekly_frequency) : "");
       setReferral(editPatient.referral_source || "");
     }
@@ -162,6 +182,10 @@ const AddPatientModal = ({
         address: address.trim() || null,
         sex: sex || null,
         occupation: occupation.trim() || null,
+        schooling_years: schooling.trim() !== "" && Number.isFinite(Number(schooling)) ? Math.min(40, Math.max(0, Math.round(Number(schooling)))) : null,
+        birthplace: birthplace.trim().slice(0, 120) || null,
+        marital_status: marital || null,
+        living_situation: living.trim().slice(0, 200) || null,
         prescribed_weekly_frequency: frequency ? Number(frequency) : null,
         referral_source: referral || null,
       };
@@ -254,6 +278,10 @@ const AddPatientModal = ({
     setAddress("");
     setSex("");
     setOccupation("");
+    setSchooling("");
+    setBirthplace("");
+    setMarital("");
+    setLiving("");
     setFrequency("");
     setReferral("");
     onOpenChange(false);
@@ -271,6 +299,15 @@ const AddPatientModal = ({
         <ReadRow icon={<User className="h-4 w-4" />} label={tr("Sexo", "Sex", "Sexo")} value={sexLabel(sex)} compact />
       </div>
       <ReadRow icon={<Briefcase className="h-4 w-4" />} label={tr("Ocupação", "Occupation", "Ocupación")} value={occupation || tr("Não informada", "Not informed", "No informada")} />
+      {/* Dados complementares: só os preenchidos aparecem, para o cadastro não crescer com campos vazios. */}
+      {(schooling || marital || birthplace || living) && (
+        <div data-testid="patient-sociodemographic" className="grid grid-cols-2 gap-3">
+          {schooling && <ReadRow icon={<User className="h-4 w-4" />} label={tr("Escolaridade", "Schooling", "Escolaridad")} value={`${schooling} ${tr("anos de estudo", "years of schooling", "años de estudio")}`} compact />}
+          {marital && <ReadRow icon={<User className="h-4 w-4" />} label={tr("Estado civil", "Marital status", "Estado civil")} value={MARITAL_OPTIONS.find((o) => o.value === marital)?.[isPt ? "pt" : isEs ? "es" : "en"] || marital} compact />}
+          {birthplace && <ReadRow icon={<MapPin className="h-4 w-4" />} label={tr("Naturalidade", "Place of birth", "Lugar de nacimiento")} value={birthplace} compact />}
+          {living && <ReadRow icon={<User className="h-4 w-4" />} label={tr("Com quem mora", "Lives with", "Con quién vive")} value={living} compact />}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <ReadRow icon={<User className="h-4 w-4" />} label={tr("Frequência sugerida", "Suggested frequency", "Frecuencia sugerida")} value={frequency ? `${frequency}x ${tr("por semana", "per week", "por semana")}` : tr("Não informada", "Not informed", "No informada")} compact />
         <ReadRow icon={<User className="h-4 w-4" />} label={tr("Origem da indicação", "Referral source", "Origen de recomendación")} value={referral ? (REFERRAL_OPTIONS.find((o) => o.value === referral)?.[isPt ? "pt" : isEs ? "es" : "en"] || referral) : tr("Não informada", "Not informed", "No informada")} compact />
@@ -323,6 +360,33 @@ const AddPatientModal = ({
       <div>
         <Label className="text-xs">{tr("Ocupação", "Occupation", "Ocupación")}</Label>
         <Input value={occupation} onChange={(e) => setOccupation(e.target.value)} placeholder={tr("Ex: Professor, Atleta, Aposentado", "E.g. Teacher, Athlete, Retired", "Ej.: Profesor, Atleta, Jubilado")} className="mt-1 text-sm h-9" />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label className="text-xs">{tr("Escolaridade (anos de estudo)", "Schooling (years)", "Escolaridad (años de estudio)")}</Label>
+          <Input type="number" inputMode="numeric" min={0} max={40} step={1} value={schooling} onChange={(e) => setSchooling(e.target.value)} placeholder={tr("Opcional", "Optional", "Opcional")} className="mt-1 text-sm h-9" />
+        </div>
+        <div>
+          <Label className="text-xs">{tr("Estado civil", "Marital status", "Estado civil")}</Label>
+          <Select value={marital || undefined} onValueChange={setMarital}>
+            <SelectTrigger className="mt-1 h-9 text-sm" aria-label={tr("Estado civil", "Marital status", "Estado civil")}>
+              <SelectValue placeholder={tr("Selecione", "Select", "Seleccionar")} />
+            </SelectTrigger>
+            <SelectContent>
+              {MARITAL_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>{isPt ? o.pt : isEs ? o.es : o.en}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="text-xs">{tr("Naturalidade", "Place of birth", "Lugar de nacimiento")}</Label>
+          <Input value={birthplace} maxLength={120} onChange={(e) => setBirthplace(e.target.value)} placeholder={tr("Cidade e estado", "City and state", "Ciudad y estado")} className="mt-1 text-sm h-9" />
+        </div>
+        <div>
+          <Label className="text-xs">{tr("Com quem mora", "Lives with", "Con quién vive")}</Label>
+          <Input value={living} maxLength={200} onChange={(e) => setLiving(e.target.value)} placeholder={tr("Ex: sozinha, com a filha", "E.g. alone, with daughter", "Ej.: sola, con la hija")} className="mt-1 text-sm h-9" />
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
