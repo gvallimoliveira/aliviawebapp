@@ -20,6 +20,7 @@ const ITEM: Record<CoherenceItem, Tri> = {
   spo2: { pt: "saturação", en: "oxygen saturation", es: "saturación" },
   rr: { pt: "frequência respiratória", en: "respiratory rate", es: "frecuencia respiratoria" },
   restBp: { pt: "pressão arterial", en: "blood pressure", es: "presión arterial" },
+  age: { pt: "idade", en: "age", es: "edad" },
 };
 
 /** Explicação curta de uma divergência: o que os campos da avaliação registram. */

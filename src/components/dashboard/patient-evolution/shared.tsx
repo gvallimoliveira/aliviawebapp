@@ -14,6 +14,7 @@ import { auditCoherence, coherenceFacts } from "@/lib/clinicalCoherence";
 import { CoherenceNotice, CoherenceText } from "./CoherenceNotice";
 import { careScope } from "@/lib/careScope";
 import { resolvePatientSex } from "@/lib/patientSex";
+import { resolvePatientProfile } from "@/lib/patientProfile";
 import { evolutionPayload, patientEvolution, readRomRow, readStrengthRow } from "@/lib/measurementEvolution";
 import { ROM_KIND, STRENGTH_KIND } from "./measurementKinds";
 
@@ -224,7 +225,7 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
   const [savingEdit, setSavingEdit] = useState(false);
   const tr = (pt: string, en: string, es: string) => (language === "pt" ? pt : language === "es" ? es : en);
   // Coerência com os campos medidos: marca o trecho, nunca bloqueia nem altera o texto.
-  const coherence = useMemo(() => coherenceFacts(assessment?.anamnesis_data), [assessment?.anamnesis_data]);
+  const coherence = useMemo(() => coherenceFacts(assessment?.anamnesis_data, { day: assessment?.created_at }), [assessment?.anamnesis_data, assessment?.created_at]);
   const issues = useMemo(() => auditCoherence(impression?.overview, coherence, language), [impression?.overview, coherence, language]);
   const draftIssues = useMemo(() => (editing ? auditCoherence(draftText, coherence, language) : []), [editing, draftText, coherence, language]);
   const startEdit = () => {
@@ -380,8 +381,17 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
           clinicId: assessment.clinic_id,
           professionalId: assessment.professional_id,
         });
+        const registration = await resolvePatientProfile({
+          patientId: (assessment as any).patient_id,
+          email: (assessment as any).patient_email,
+          name: (assessment as any).patient_name,
+          clinicId: assessment.clinic_id,
+          professionalId: assessment.professional_id,
+        });
         const { data, error } = await supabase.functions.invoke("generate-clinical-impression", {
           body: {
+            patientProfile: registration.profile,
+            assessmentDate: assessment.created_at,
             anamnesisData: assessment.anamnesis_data,
             painRegions: assessment.pain_regions,
             painScore: assessment.pain_score,

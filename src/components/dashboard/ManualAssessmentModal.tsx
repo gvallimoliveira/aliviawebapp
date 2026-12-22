@@ -2,6 +2,7 @@ import { useRegistrationPending } from "@/hooks/useRegistrationPending";
 import { WORK_DEMAND_IDS, workDemandLabel, formatParticipationContext, parseWorkDemands, toggleWorkDemand } from "@/lib/participationContext";
 import RegistrationRequiredDialog from "@/components/dashboard/RegistrationRequiredDialog";
 import { resolvePatientSex } from "@/lib/patientSex";
+import { resolvePatientProfile } from "@/lib/patientProfile";
 import PatientReleaseOnSaveDialog from "@/components/assessment/PatientReleaseOnSaveDialog";
 import { shouldOfferReleaseAfterSave } from "@/lib/assessmentRelease";
 import AssessmentPurposeFields, { purposeCopy } from "@/components/assessment/AssessmentPurposeFields";
@@ -94,6 +95,7 @@ import { aggregatePainScore, generalScoreOnLoad, syncSingleRegionScore } from "@
 import PainScaleInput from "@/components/dashboard/PainScaleInput";
 import ProfessionalPlanFields from "@/components/dashboard/ProfessionalPlanFields";
 import { readProfessionalPlan, hasProfessionalPlan, measuredTestNames, type ProfessionalPlan } from "@/lib/professionalPlan";
+import { suggestGoals, goalFinding } from "@/lib/therapeuticGoals";
 import SpineBiomechanicsSection from "@/components/assessment/SpineBiomechanicsSection";
 import { emptySpineData, spinePayload, spineRegionsFrom, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
 import {
@@ -1270,10 +1272,14 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
       const anamnesisData = buildAnamnesisData();
       // The manual form has no sex field: the patient record supplies it, else the text stays neutral.
       const patientSex = await resolvePatientSex({ anamnesis: anamnesisData as Record<string, unknown>, email: patientEmail, name: patientName, clinicId, professionalId });
+      // Cadastro (idade, ocupação, escolaridade, estado civil, com quem mora): só o que estiver preenchido.
+      const registration = await resolvePatientProfile({ patientId, email: patientEmail, name: patientName, clinicId, professionalId });
       const { data, error } = await supabase.functions.invoke("generate-clinical-impression", {
         body: {
           anamnesisData,
-          patientSex,
+          patientSex: patientSex ?? registration.sex ?? undefined,
+          patientProfile: registration.profile,
+          assessmentDate: editAssessment?.created_at || undefined,
           painRegions: preventive ? [] : painRegions,
           painScore: preventive ? null : painScore,
           questionnaireResults,
@@ -1378,6 +1384,11 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
       : {}),
     ...(additionalExternalInfo ? { additionalExternalInfo } : {}),
   });
+
+  // Objetivos ancorados nos achados: calculados só na etapa do plano, a partir dos mesmos dados que serão salvos.
+  const goalContext = { lang: (isPt ? "pt" : language === "es" ? "es" : "en") as "pt" | "en" | "es", testResults: questionnaireResults, painScore: preventive ? null : painScore, patientSex: seniorSex };
+  const goalSource = step === 9 ? buildAnamnesisData() : null;
+  const goalSuggestions = goalSource ? suggestGoals(goalSource, goalContext) : [];
 
   /**
    * Passo D1 — mecanismo de dor determinístico do fluxo manual/expresso.
@@ -3285,7 +3296,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
             {/* STEP 9: DIAGNÓSTICO */}
             {step === 9 && (
               <div className="space-y-3">
-                <ProfessionalPlanFields value={professionalPlan} onChange={setProfessionalPlan} language={language} testOptions={planTestOptions} />
+                <ProfessionalPlanFields value={professionalPlan} onChange={setProfessionalPlan} language={language} testOptions={planTestOptions} suggestions={goalSuggestions} findingOf={(ref) => goalFinding(ref, goalSource, goalContext)} />
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <Label className="text-xs">{isPt ? "Impressão clínica" : "Clinical impression"}</Label>

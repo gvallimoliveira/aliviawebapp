@@ -14,6 +14,7 @@ import { WHOLE_DEGREES_RULE, ROM_DEGREES_RULE, romDifference, wholeDegrees } fro
 import { buildSeniorContext, SENIOR_IMPRESSION_RULE } from "./seniorContext.ts";
 import { strengthFacts } from "../_shared/assessmentFacts.ts";
 import { auditCoherence, coherenceCorrection, coherenceFacts } from "../_shared/clinicalCoherence.ts";
+import { buildPatientProfileBlock, cleanPatientProfile, profileAge, PATIENT_PROFILE_RULE } from "../_shared/patientProfile.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
 
 const corsHeaders = {
@@ -23,7 +24,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached impressions are regenerated. */
-const PROMPT_VERSION = "ci-v15-coherence-audit";
+const PROMPT_VERSION = "ci-v16-registration-and-instruments";
 
 /** Section titles are fixed here, never written by the model, so reports read the same in every case. */
 const SECTION_TITLES: Record<string, [string, string, string]> = {
@@ -146,7 +147,11 @@ serve(async (req) => {
 
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const { anamnesisData: rawAnamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, forceRefresh, physiotechReports, measurementTimeline, patientSex: recordSex } = await req.json();
+    const { anamnesisData: rawAnamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, forceRefresh, physiotechReports, measurementTimeline, patientSex: recordSex, patientProfile: rawProfile, assessmentDate } = await req.json();
+    // Cadastro: só os campos preenchidos, sem identificação; a idade vale no dia da avaliação.
+    const profile = cleanPatientProfile({ birthDate: rawAnamnesisData?.birthDate, occupation: rawAnamnesisData?.occupation, ...(rawProfile && typeof rawProfile === "object" ? rawProfile : {}) });
+    const profileDay = /^\d{4}-\d{2}-\d{2}/.test(String(assessmentDate || "")) ? String(assessmentDate).slice(0, 10) : new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+    const profileBlock = buildPatientProfileBlock(profile, profileDay);
     // Dated mobility/strength readings: recomputed here, absent input changes nothing.
     const measurementBlock = buildMeasurementEvolutionBlock(measurementTimeline);
     const anamnesisData = normalizeAssessmentPurpose(rawAnamnesisData || {});
@@ -158,7 +163,7 @@ serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const admin = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY) : null;
-    const cachePayload = { v: PROMPT_VERSION, reference: RLCA_REFERENCE_VERSION, anamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, physiotechReports: buildPhysioTechBlock(physiotechReports) || undefined, measurementEvolution: measurementBlock || undefined, sex: sex || undefined };
+    const cachePayload = { v: PROMPT_VERSION, reference: RLCA_REFERENCE_VERSION, anamnesisData, painRegions, painScore, questionnaireResults, diagnosis, language, assessmentTimeline, sessionNotes, voiceNotes, physiotechReports: buildPhysioTechBlock(physiotechReports) || undefined, measurementEvolution: measurementBlock || undefined, sex: sex || undefined, profile: profileBlock || undefined };
     if (admin && !forceRefresh) {
       const cached = await getCachedAiResponse<{ clinicalImpression: { overview: string; therapeuticObjectives: string[] } }>(
         admin,
@@ -204,7 +209,7 @@ serve(async (req) => {
 Rules:
 ${SENIOR_IMPRESSION_RULE}
 ${preventiveReasoningPolicy(anamnesisData)}
-- Write a substantive impression (8-14 lines in total, flowing clinical prose) split into the three parts of the tool: "picture" (chief complaint, onset, pain characteristics and intensity per region, duration, functional questionnaire scores and the preliminary clinical hypothesis), "examination" (the physiotherapist's observations and exam/test findings, interpreted without changing the certainty they wrote) and "measurements" (ROM, dynamometry, dated re-measurements and the trajectory over time, with the actual numbers). Do not repeat the same fact in two parts and do not write the part titles inside the text. A part with no recorded data is an empty string.
+${profileBlock ? `${PATIENT_PROFILE_RULE}\n` : ""}- Write a substantive impression (8-14 lines in total, flowing clinical prose) split into the three parts of the tool: "picture" (chief complaint, onset, pain characteristics and intensity per region, duration, functional questionnaire scores and the preliminary clinical hypothesis), "examination" (the physiotherapist's observations and exam/test findings, interpreted without changing the certainty they wrote) and "measurements" (ROM, dynamometry, dated re-measurements and the trajectory over time, with the actual numbers). Do not repeat the same fact in two parts and do not write the part titles inside the text. A part with no recorded data is an empty string.
 - PATIENT SEX: ${sex === "female" ? "female" : sex === "male" ? "male" : "NOT RECORDED"}. ${sex ? "Use it only for grammatical agreement (e.g. \"Paciente atendida\" / \"Paciente atendido\")." : "Do not state or guess the sex: open with the neutral form (\"Paciente atendido(a)\") once and keep neutral wording afterwards."} Never write alternatives joined by a slash such as "masculino/feminino", "do sexo masculino/feminino" or "male/female".
 - Do not write the acronym D.I.F.I (or DIFI) in the text: describe the finding itself in plain clinical words.${multiAssessment ? "\n- When multiple assessments exist, describe the clinical trajectory over time: whether the patient improved, worsened, or remained stable, referencing specific score changes." : ""}
 - OBJECTIVE TESTS ARE MANDATORY CONTENT when present. If dynamometry (strength) data is provided, you MUST dedicate an explicit part of the overview to it: cite the actual values (mean and best in kgf), the number of trials and reliability (CV% — above 15% means questionable reproducibility), left/right asymmetries and agonist/antagonist ratios within the same side, naming the movements. Describe left/right differences numerically; do not diagnose inhibition or clinical relevance from a percentage alone. Never treat these numbers as a footnote and never omit them.
@@ -224,7 +229,8 @@ ${ROM_DEGREES_RULE}
 
     // Build user prompt with only populated fields to reduce token spend.
     const lines: string[] = [preventiveReasoningContext(anamnesisData), "Current assessment data:"];
-    const seniorBlock = buildSeniorContext(anamnesisData);
+    if (profileBlock) lines.push(profileBlock);
+    const seniorBlock = buildSeniorContext(anamnesisData, { schoolingYears: profile.schoolingYears });
     if (seniorBlock) lines.push(seniorBlock);
     const push = (label: string, value: unknown) => {
       if (value === null || value === undefined) return;
@@ -470,7 +476,7 @@ ${ROM_DEGREES_RULE}
     if (first instanceof Response) return first;
     let clinicalImpression = first;
     // Coerência: número, posição, lado ou "não documentado" que contradiz os campos pede uma nova redação, uma única vez.
-    const facts = coherenceFacts(anamnesisData);
+    const facts = coherenceFacts(anamnesisData, { age: profileAge(profile, profileDay) });
     let issues = auditCoherence(clinicalImpression.overview, facts);
     if (issues.length > 0) {
       try {

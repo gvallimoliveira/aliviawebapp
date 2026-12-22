@@ -20,6 +20,7 @@ import RomTable, { sanitizeRomRows } from "./RomTable";
 import StrengthTable, { sanitizeStrengthRows } from "./StrengthTable";
 import SeniorSummarySection from "./SeniorSummarySection";
 import { hasProfessionalPlan, readProfessionalPlan } from "@/lib/professionalPlan";
+import { goalLine } from "@/lib/therapeuticGoals";
 import { stepsStepDef } from "@/lib/stepsPhase";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -570,7 +571,7 @@ const AssessmentSummaryView = ({
           </h4>
           <div className="rounded-xl border divide-y text-xs overflow-hidden">
             {stepsStepDef(plan.phase) && <p className="px-3 py-2"><span className="text-muted-foreground">{T3("Fase", "Phase", "Fase")}: </span>{stepsStepDef(plan.phase)!.technical[lang3]}</p>}
-            {plan.goals.map((g, i) => <p key={i} className="px-3 py-2">{i + 1}. {g.goal}{g.test ? ` · ${T3("Teste", "Test", "Prueba")}: ${g.test}` : ""}</p>)}
+            {plan.goals.map((g, i) => <p key={i} className="px-3 py-2">{i + 1}. {goalLine(g, anamnesis, { lang: lang3, testResults: assessment.test_results, painScore: assessment.pain_score })}</p>)}
             {plan.referrals && <p className="px-3 py-2"><span className="text-muted-foreground">{T3("Encaminhamentos", "Referrals", "Derivaciones")}: </span>{plan.referrals}</p>}
             {plan.reassessDate && <p className="px-3 py-2"><span className="text-muted-foreground">{T3("Reavaliação", "Reassessment", "Reevaluación")}: </span>{new Date(`${plan.reassessDate}T12:00:00`).toLocaleDateString(isPt ? "pt-BR" : lang3 === "es" ? "es-ES" : "en-US")}</p>}
           </div>

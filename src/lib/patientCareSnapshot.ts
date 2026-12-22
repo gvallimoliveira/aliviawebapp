@@ -6,6 +6,7 @@ import { seniorFrontPage } from "@/lib/seniorPresentation";
 import { isPendingSeniorPreAssessment } from "@/lib/seniorModule";
 import { isPreventiveAssessment } from "@/lib/assessmentPurpose";
 import { buildAdmReport, reportIndicators } from "@/lib/assessmentReportData";
+import { readProfessionalPlan } from "@/lib/professionalPlan";
 
 export interface SnapshotIndicator {
   key: string;
@@ -24,6 +25,8 @@ export interface CareSnapshot {
   /** Functional synthesis of the 60+ front page; empty for other assessments. */
   summary: string;
   indicators: SnapshotIndicator[];
+  /** Metas escolhidas pelo profissional no plano da avaliação, com o teste que acompanha cada uma. */
+  goals: Array<{ goal: string; test: string }>;
 }
 
 const DONE = ["completed", "diagnosis_complete"];
@@ -45,7 +48,8 @@ export function buildCareSnapshot(assessment: any | null | undefined, lang: "pt"
   if (!assessment) return null;
   const anamnesis = (assessment.anamnesis_data || {}) as Record<string, any>;
   const senior = hasSeniorModule(anamnesis);
-  const base = { assessmentId: String(assessment.id), date: assessment.created_at || null, providerKey: providerKeyOf(assessment), senior };
+  const goals = readProfessionalPlan(anamnesis.professionalPlan).goals.filter((g) => g.goal).map((g) => ({ goal: g.goal, test: g.test }));
+  const base = { assessmentId: String(assessment.id), date: assessment.created_at || null, providerKey: providerKeyOf(assessment), senior, goals };
   if (senior) {
     const front = seniorFrontPage(anamnesis, lang);
     return { ...base, summary: front.summary, indicators: front.indicators.map((i) => ({ key: String(i.key), label: i.label, value: i.value, suffix: i.suffix || undefined, note: i.note || undefined })) };

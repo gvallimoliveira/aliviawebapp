@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, ClipboardList } from "lucide-react";
+import { ChevronRight, ClipboardList, Target } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -68,6 +68,25 @@ const PatientCareSnapshot = ({ assessments, providers, providerKey }: Props) => 
                 {i.note && <p className="text-[11px] leading-snug text-muted-foreground">{i.note}</p>}
               </div>
             ))}
+          </div>
+        )}
+
+        {snapshot.goals.length > 0 && (
+          <div data-testid="patient-care-goals" className="rounded-xl border px-3 py-2.5">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              {t("O que estamos trabalhando", "What we are working on", "En qué estamos trabajando")}
+            </p>
+            <ul className="mt-1.5 space-y-1.5">
+              {snapshot.goals.map((g, i) => (
+                <li key={i} className="flex items-start gap-2 text-sm text-foreground">
+                  <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="min-w-0 break-words">
+                    {g.goal}
+                    {g.test && !g.goal.toLowerCase().includes(g.test.toLowerCase()) && <span className="block text-xs text-muted-foreground">{t("Acompanhado por", "Followed by", "Seguimiento con")}: {g.test}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 

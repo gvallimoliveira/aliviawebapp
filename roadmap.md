@@ -1,5 +1,15 @@
 # Roadmap
 
+## Relatórios: Fase 3 de 5, impressão clínica com o cadastro e objetivos ligados aos achados (22/12/2026)
+- [x] Impressão clínica: perfil do cadastro (idade exata, ocupação, escolaridade, estado civil, com quem mora, naturalidade), só o preenchido e sem identificação; novos campos 60+ (estado geral, ausculta, FR, cômodos, Katz, Lawton, MEEM com somas do sistema); idade na checagem de coerência.
+- [x] Objetivos terapêuticos por regras fixas (sem IA), com caixas de seleção no Plano da avaliação manual; só os marcados vão ao relatório, com o valor lido do campo na emissão; limite de 3 mantido.
+- [x] Aba Hoje do paciente: "O que estamos trabalhando", sem números. Ajuda pt/en/es e clínica.
+- [x] Testes das regras; lista e aba Hoje no navegador em 440 e 1280 px (componentes reais, paciente fictícia); geração real da impressão com e sem cadastro (texto fictício); laudo fictício com e sem plano (3 páginas).
+- [ ] Não exercitado: avaliação manual real de ponta a ponta até o PDF, prontuário real (Mary/Carlos), clínica, inglês/espanhol na tela, iPhone físico, conta real de paciente.
+- [ ] Limites: metas só se editam abrindo a avaliação; os 2 objetivos genéricos da impressão clínica continuam ao lado; autonomia traduzida no painel do paciente ainda não entrou.
+- [ ] Decisões do Guilherme: manter 3 metas ou subir o limite; sugestões sem IA (em uso) ou redigidas pela IA.
+- [ ] Função da impressão clínica já implantada (vale no site publicado); telas só na prévia.
+
 ## Relatórios: Fase 2 de 5, coerência texto x dados e revisão de texto (21/12/2026)
 - [x] Checagem por regras fixas (sem IA) da impressão clínica contra os campos: equilíbrio por posição, soma, "dentro da referência" sem tandem, TUG, sentar e levantar, preensão (valor e lado), tentativas, "não documentado" com dado existente.
 - [x] Geração: texto divergente é refeito uma vez e não entra no cache enquanto divergir. Prontuário: trecho em vermelho, aviso compacto com o valor registrado, também no editor; nada bloqueia.
@@ -18,7 +28,7 @@
 - [x] Lawton padrão confirmado pelo Guilherme: 7 itens, 7 a 21 pontos (versão brasileira).
 - [ ] Decisão do Guilherme: leitura do Katz por faixa (provisória: 6 independente, 3 a 5 parcial, 0 a 2 importante).
 - [x] Fase 2 (21/12): ver bloco abaixo.
-- [ ] Fase 3: impressão clínica lendo o cadastro e os novos campos; objetivos terapêuticos com caixas de seleção; metas no painel do paciente.
+- [x] Fase 3 (22/12): ver bloco acima.
 - [ ] Fase 4: ficha da parceira ligada à avaliação Aliv.iA escolhida, com datas de origem (checkpoint: gravação da Marina).
 - [ ] Fase 5: editor, PDF fiel ao modelo, versões no prontuário (checkpoint: PDF lado a lado).
 - [ ] Com a parceira (Guilherme): versão do Lawton e aceite do PDF assinado.

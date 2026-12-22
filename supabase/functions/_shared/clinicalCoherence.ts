@@ -3,11 +3,11 @@
  * Só acusa o que os campos provam: número, posição, lado ou "não documentado" que contradiz um
  * registro. Texto sobre algo que os campos não guardam nunca é acusado.
  */
-import { factNumber, strengthFacts, balanceReading } from "./assessmentFacts.ts";
+import { factNumber, strengthFacts, balanceReading, assessmentAge } from "./assessmentFacts.ts";
 import { resolveReferences, referenceValue } from "./seniorReferences.ts";
 
 export type CoherenceKind = "balance_time" | "balance_untested" | "balance_reference" | "balance_sum" | "trials" | "undocumented" | "value" | "side";
-export type CoherenceItem = "feetTogether" | "semiTandem" | "tandem" | "oneLeg" | "balance" | "tug" | "sts5" | "grip" | "trials" | "ortho" | "spo2" | "rr" | "restBp";
+export type CoherenceItem = "feetTogether" | "semiTandem" | "tandem" | "oneLeg" | "balance" | "tug" | "sts5" | "grip" | "trials" | "ortho" | "spo2" | "rr" | "restBp" | "age";
 export interface CoherenceIssue {
   kind: CoherenceKind;
   item: CoherenceItem;
@@ -29,13 +29,15 @@ export interface CoherenceFacts {
   strength: Array<{ grip: boolean; left: Side; right: Side }>;
   kgfReferences: number[];
   has: Partial<Record<"ortho" | "spo2" | "rr" | "restBp", boolean>>;
+  /** Idade em anos completos no dia da avaliação; nula quando o nascimento não é conhecido. */
+  age: number | null;
 }
 
 const STAGES = ["feetTogether", "semiTandem", "tandem", "oneLeg"] as const;
 const GRIP = /preens|handgrip|hand grip|\bgrip\b|prensi[oó]n|aperto de m[aã]o/i;
 
 /** Fatos lidos dos mesmos campos do laudo; avaliação sem o dado deixa a regra correspondente desligada. */
-export function coherenceFacts(raw: any): CoherenceFacts {
+export function coherenceFacts(raw: any, extra: { age?: number | null; birthDate?: unknown; day?: unknown } = {}): CoherenceFacts {
   const senior = raw?.senior || raw?.patientSnapshot?.senior || {};
   const e = senior.exam || {};
   const refs = resolveReferences(senior.refOverrides);
@@ -50,7 +52,10 @@ export function coherenceFacts(raw: any): CoherenceFacts {
     .map((r: any) => ({ grip: GRIP.test(String(r?.movement || "")), left: strengthFacts(r?.leftValue, r?.leftTrials), right: strengthFacts(r?.rightValue, r?.rightTrials) }))
     .filter((r: { left: Side; right: Side }) => r.left.best != null || r.right.best != null);
   const bp = (v: any) => factNumber(v?.sys) != null;
+  const age = typeof extra.age === "number" ? extra.age
+    : assessmentAge(extra.birthDate ?? raw?.birthDate, String(extra.day || senior.examAt || senior.completedAt || "").slice(0, 10));
   return {
+    age,
     balance, threshold,
     balanceClear: balanceReading(e.balance, threshold) === "clear",
     tug: seconds(e.tug), sts5: seconds(e.sts5),
@@ -72,6 +77,9 @@ const REF_BEFORE = /(?:abaixo d[eo]s?|inferior(?:es)? a|menos de|menor(?:es)? qu
 const REF_AFTER = /^\s*\)?\s*(?:de refer|de corte|recomendad|esperad|reference|cut-?off|target|de referencia)/i;
 const DIFF_BEFORE = /(?:diferen[cç]a|difference|diferencia|d[eé]ficit|deficit|assimetria|asymmetry|asimetr[ií]a)(?: absoluta| absolute)?(?: de| of)?\s*$/i;
 const NEGATED = /(?:\bn[ãa]o\b|\bnot\b|\bno\b|\bsem\b|\bsin\b|\bwithout\b)[^,;]{0,24}$/i;
+
+const AGE_OF_PERSON = /\b(?:paciente|idos[oa]|senhora?|homem|mulher|patient|woman|man|mujer|hombre)\b[^.;,]{0,30}?\b(?:de|com|aged|con)\s+(\d{2,3})\s*(?:anos|years|años)\b(?!\s+(?:de|of)\s+(?!idade|age|edad))/gi;
+const AGE_EXPLICIT = /\b(\d{2,3})(?:\s*(?:anos de idade|years old|years of age|años de edad)|-year-old)/gi;
 
 interface Clause { start: number; text: string }
 /** Frases e orações; o ponto decimal ("17.3") não separa. */
@@ -113,6 +121,13 @@ export function auditCoherence(text: unknown, facts: CoherenceFacts, lang = "en"
 
   for (const clause of clauses(source)) {
     const c = clause.text;
+
+    // 0. Idade citada como idade da pessoa ("paciente de 84 anos", "84 anos de idade"); duração ("há 10 anos", "10 anos de dor") não conta.
+    if (facts.age != null) {
+      for (const m of [...all(AGE_OF_PERSON, c), ...all(AGE_EXPLICIT, c)]) {
+        if (Number(m.value) !== facts.age) add("value", "age", clause, m.index, m.end, lang === "en" ? `${facts.age} years` : lang === "es" ? `${facts.age} años` : `${facts.age} anos`);
+      }
+    }
     const mentions = STAGES.flatMap((stage) => all(POSITION[stage], c).map((m) => ({ ...m, stage }))).sort((a, b) => a.index - b.index);
     const seconds = all(SECONDS, c).filter((s) => !isReference(c, s.index, s.end));
 

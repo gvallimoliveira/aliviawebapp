@@ -11,6 +11,7 @@ import { hasSeniorModule } from "@/lib/seniorSynthesis";
 import { seniorFrontPage } from "@/lib/seniorPresentation";
 import { assessmentAge, gripFacts } from "@/lib/assessmentFacts";
 import { hasProfessionalPlan, readProfessionalPlan } from "@/lib/professionalPlan";
+import { goalLine } from "@/lib/therapeuticGoals";
 import { withReportText } from "@/lib/reportTextRevision";
 import { stepsStepDef } from "@/lib/stepsPhase";
 import { preventionGoalLabels } from "@/components/assessment/AssessmentPurposeFields";
@@ -784,7 +785,9 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
     y = title(y, T("Plano", "Plan", "Plan"), 15);
     const phase = stepsStepDef(p.phase)?.technical[lang];
     if (phase) y = flowText(y, `${T("Fase", "Phase", "Fase")}: ${phase}`) + 1;
-    p.goals.forEach((g, i) => { y = flowText(y, `${i + 1}. ${g.goal}${g.test ? ` · ${T("Teste", "Test", "Prueba")}: ${g.test}` : ""}`) + 1; });
+    // O valor ao lado do teste é lido do campo medido agora, nunca de um texto guardado.
+    const goalCtx = { lang, testResults: o.testResults, painScore: anamnesis.painScore, patientSex: o.patientSex } as const;
+    p.goals.forEach((g, i) => { y = flowText(y, `${i + 1}. ${goalLine(g, anamnesis, goalCtx)}`) + 1; });
     if (p.referrals) y = flowText(y, `${T("Encaminhamentos", "Referrals", "Derivaciones")}: ${p.referrals}`) + 1;
     if (p.reassessDate) y = flowText(y, `${T("Reavaliação", "Reassessment", "Reevaluación")}: ${shortDate(new Date(`${p.reassessDate}T12:00:00`))}`) + 2;
   }
