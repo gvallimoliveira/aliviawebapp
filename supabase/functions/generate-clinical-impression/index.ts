@@ -13,6 +13,7 @@ import { buildMeasurementEvolutionBlock, MEASUREMENT_EVOLUTION_RULE } from "../_
 import { WHOLE_DEGREES_RULE, ROM_DEGREES_RULE, romDifference, wholeDegrees } from "../_shared/objective-tests.ts";
 import { buildSeniorContext, SENIOR_IMPRESSION_RULE } from "./seniorContext.ts";
 import { strengthFacts } from "../_shared/assessmentFacts.ts";
+import { auditCoherence, coherenceCorrection, coherenceFacts } from "../_shared/clinicalCoherence.ts";
 import { getCachedAiResponse, setCachedAiResponse, AI_CACHE_TTL_30D } from "../_shared/ai-cache.ts";
 
 const corsHeaders = {
@@ -22,7 +23,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached impressions are regenerated. */
-const PROMPT_VERSION = "ci-v14-manual-regional-pain";
+const PROMPT_VERSION = "ci-v15-coherence-audit";
 
 /** Section titles are fixed here, never written by the model, so reports read the same in every case. */
 const SECTION_TITLES: Record<string, [string, string, string]> = {
@@ -393,75 +394,98 @@ ${ROM_DEGREES_RULE}
       },
     ];
 
-    const response = await callAiWithFallback(LOVABLE_API_KEY, {
-      messages: [
-        { role: "system", content: systemPrompt + buildRlcaReference(userPrompt) + CIF_REASONING + CLINICAL_HYPOTHESIS_POLICY },
-        { role: "user", content: userPrompt },
-      ],
-      tools,
-      tool_choice: { type: "function", function: { name: "return_clinical_impression" } },
-    }, undefined, { functionName: "generate-clinical-impression", maxTokens: 3000 });
+    type Impression = { overview: string; therapeuticObjectives: string[]; sections?: Array<{ titulo: string; texto: string }> };
+    const draft = async (prompt: string): Promise<Impression | Response> => {
+      const response = await callAiWithFallback(LOVABLE_API_KEY, {
+        messages: [
+          { role: "system", content: systemPrompt + buildRlcaReference(userPrompt) + CIF_REASONING + CLINICAL_HYPOTHESIS_POLICY },
+          { role: "user", content: prompt },
+        ],
+        tools,
+        tool_choice: { type: "function", function: { name: "return_clinical_impression" } },
+      }, undefined, { functionName: "generate-clinical-impression", maxTokens: 3000 });
 
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error("AI gateway error:", response.status, errText);
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit exceeded. Try again later." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (!response.ok) {
+        const errText = await response.text();
+        console.error("AI gateway error:", response.status, errText);
+        if (response.status === 429) {
+          return new Response(JSON.stringify({ error: "Rate limit exceeded. Try again later." }), {
+            status: 429,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        if (response.status === 402) {
+          return new Response(JSON.stringify({ error: "AI credits exhausted." }), {
+            status: 402,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        throw new Error(`AI gateway error: ${response.status}`);
       }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "AI credits exhausted." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+
+      const result = await response.json();
+      const toolCall = result.choices?.[0]?.message?.tool_calls?.[0];
+
+      let clinicalImpression: { overview: string; therapeuticObjectives: string[]; sections?: Array<{ titulo: string; texto: string }> };
+
+      if (toolCall?.function?.arguments) {
+        const args = typeof toolCall.function.arguments === "string"
+          ? JSON.parse(toolCall.function.arguments)
+          : toolCall.function.arguments;
+        const titles = SECTION_TITLES[isPt ? "pt" : isEs ? "es" : "en"];
+        const sections = [args.picture, args.examination, args.measurements]
+          .map((text, i) => ({ titulo: titles[i], texto: String(text ?? "").trim() }))
+          .filter((section) => section.texto);
+        // `overview` stays the full text for every screen that reads it; sections are the same text, split.
+        clinicalImpression = {
+          overview: sections.length > 0 ? sections.map((section) => section.texto).join("\n\n") : String(args.overview || ""),
+          therapeuticObjectives: (args.therapeuticObjectives || []).slice(0, 2),
+          ...(sections.length > 0 ? { sections } : {}),
+        };
+      } else {
+        const content = result.choices?.[0]?.message?.content || "";
+        try {
+          const parsed = JSON.parse(content);
+          clinicalImpression = {
+            overview: parsed.overview || parsed.clinicalImpression?.overview || content,
+            therapeuticObjectives: parsed.therapeuticObjectives || parsed.clinicalImpression?.therapeuticObjectives || [],
+          };
+        } catch {
+          clinicalImpression = {
+            overview: content,
+            therapeuticObjectives: [],
+          };
+        }
       }
-      throw new Error(`AI gateway error: ${response.status}`);
-    }
 
-    const result = await response.json();
-    const toolCall = result.choices?.[0]?.message?.tool_calls?.[0];
+      if (isPt || isEs) {
+        const comma = (s: string) => s.replace(/(\d)\.(\d)/g, "$1,$2");
+        clinicalImpression.overview = comma(clinicalImpression.overview);
+        if (clinicalImpression.sections) clinicalImpression.sections = clinicalImpression.sections.map(s => ({ ...s, texto: comma(s.texto) }));
+      }
+      return clinicalImpression;
+    };
 
-    let clinicalImpression: { overview: string; therapeuticObjectives: string[]; sections?: Array<{ titulo: string; texto: string }> };
-
-    if (toolCall?.function?.arguments) {
-      const args = typeof toolCall.function.arguments === "string"
-        ? JSON.parse(toolCall.function.arguments)
-        : toolCall.function.arguments;
-      const titles = SECTION_TITLES[isPt ? "pt" : isEs ? "es" : "en"];
-      const sections = [args.picture, args.examination, args.measurements]
-        .map((text, i) => ({ titulo: titles[i], texto: String(text ?? "").trim() }))
-        .filter((section) => section.texto);
-      // `overview` stays the full text for every screen that reads it; sections are the same text, split.
-      clinicalImpression = {
-        overview: sections.length > 0 ? sections.map((section) => section.texto).join("\n\n") : String(args.overview || ""),
-        therapeuticObjectives: (args.therapeuticObjectives || []).slice(0, 2),
-        ...(sections.length > 0 ? { sections } : {}),
-      };
-    } else {
-      const content = result.choices?.[0]?.message?.content || "";
+    const first = await draft(userPrompt);
+    if (first instanceof Response) return first;
+    let clinicalImpression = first;
+    // Coerência: número, posição, lado ou "não documentado" que contradiz os campos pede uma nova redação, uma única vez.
+    const facts = coherenceFacts(anamnesisData);
+    let issues = auditCoherence(clinicalImpression.overview, facts);
+    if (issues.length > 0) {
       try {
-        const parsed = JSON.parse(content);
-        clinicalImpression = {
-          overview: parsed.overview || parsed.clinicalImpression?.overview || content,
-          therapeuticObjectives: parsed.therapeuticObjectives || parsed.clinicalImpression?.therapeuticObjectives || [],
-        };
-      } catch {
-        clinicalImpression = {
-          overview: content,
-          therapeuticObjectives: [],
-        };
+        const second = await draft(userPrompt + coherenceCorrection(issues));
+        if (!(second instanceof Response) && second.overview) {
+          const remaining = auditCoherence(second.overview, facts);
+          if (remaining.length < issues.length) { clinicalImpression = second; issues = remaining; }
+        }
+      } catch (retryError) {
+        console.error("coherence retry failed:", retryError);
       }
     }
 
-    if (isPt || isEs) {
-      const comma = (s: string) => s.replace(/(\d)\.(\d)/g, "$1,$2");
-      clinicalImpression.overview = comma(clinicalImpression.overview);
-      if (clinicalImpression.sections) clinicalImpression.sections = clinicalImpression.sections.map(s => ({ ...s, texto: comma(s.texto) }));
-    }
-
-    if (admin && clinicalImpression.overview && clinicalImpression.therapeuticObjectives.length === 2) {
+    // Texto que ainda diverge dos campos não vai para o cache: uma nova geração pode acertar.
+    if (admin && issues.length === 0 && clinicalImpression.overview && clinicalImpression.therapeuticObjectives.length === 2) {
       await setCachedAiResponse(admin, "generate-clinical-impression", cachePayload, { clinicalImpression }, AI_CACHE_TTL_30D);
     }
 

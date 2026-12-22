@@ -11,6 +11,7 @@ import { hasSeniorModule } from "@/lib/seniorSynthesis";
 import { seniorFrontPage } from "@/lib/seniorPresentation";
 import { assessmentAge, gripFacts } from "@/lib/assessmentFacts";
 import { hasProfessionalPlan, readProfessionalPlan } from "@/lib/professionalPlan";
+import { withReportText } from "@/lib/reportTextRevision";
 import { stepsStepDef } from "@/lib/stepsPhase";
 import { preventionGoalLabels } from "@/components/assessment/AssessmentPurposeFields";
 import { assessmentFollowUp, readStrengthRow } from "@/lib/measurementEvolution";
@@ -67,7 +68,9 @@ interface Assets {
   painMap: Array<{ view: string; dataUrl: string }>;
 }
 
-export async function buildProfessionalAssessmentDoc(o: PdfOptions, k: ProfessionalReportKit): Promise<jsPDF> {
+export async function buildProfessionalAssessmentDoc(input: PdfOptions, k: ProfessionalReportKit): Promise<jsPDF> {
+  // Texto revisado pelo profissional para o relatório; o texto digitado segue intacto no prontuário.
+  const o: PdfOptions = input.anamnesisData ? { ...input, anamnesisData: withReportText(input.anamnesisData) } : input;
   const clinic = !!(o.clinicName || o.clinicLogoUrl);
   const anamnesis = (o.anamnesisData || {}) as Record<string, any>;
   const regions: string[] = o.painRegions || anamnesis.painRegions || [];

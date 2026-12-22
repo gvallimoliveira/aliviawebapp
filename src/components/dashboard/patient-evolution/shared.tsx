@@ -6,10 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { PRO_TREATMENT_PRICE_FORMATTED } from "@/constants/pricing";
 import { mockClinicalImpressions } from "@/data/mockPatientData";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Brain, FileCheck, Loader2, Lock, Pencil, RefreshCw, Sparkles } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { editedClinicalImpression } from "@/lib/clinicalImpression";
+import { auditCoherence, coherenceFacts } from "@/lib/clinicalCoherence";
+import { CoherenceNotice, CoherenceText } from "./CoherenceNotice";
 import { careScope } from "@/lib/careScope";
 import { resolvePatientSex } from "@/lib/patientSex";
 import { evolutionPayload, patientEvolution, readRomRow, readStrengthRow } from "@/lib/measurementEvolution";
@@ -221,6 +223,10 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
   const [draftGoals, setDraftGoals] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const tr = (pt: string, en: string, es: string) => (language === "pt" ? pt : language === "es" ? es : en);
+  // Coerência com os campos medidos: marca o trecho, nunca bloqueia nem altera o texto.
+  const coherence = useMemo(() => coherenceFacts(assessment?.anamnesis_data), [assessment?.anamnesis_data]);
+  const issues = useMemo(() => auditCoherence(impression?.overview, coherence, language), [impression?.overview, coherence, language]);
+  const draftIssues = useMemo(() => (editing ? auditCoherence(draftText, coherence, language) : []), [editing, draftText, coherence, language]);
   const startEdit = () => {
     setDraftText(impression?.overview || "");
     setDraftGoals((impression?.therapeuticObjectives || []).join("\n"));
@@ -452,6 +458,7 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
               <label htmlFor={`ci-text-${assessment?.id}`} className="text-xs font-semibold text-foreground">{tr("Texto da impressão clínica", "Clinical impression text", "Texto de la impresión clínica")}</label>
               <Textarea id={`ci-text-${assessment?.id}`} value={draftText} onChange={(e) => setDraftText(e.target.value)} rows={10} disabled={savingEdit} className="text-sm" />
             </div>
+            <CoherenceNotice issues={draftIssues} language={language} />
             <div className="space-y-1">
               <label htmlFor={`ci-goals-${assessment?.id}`} className="text-xs font-semibold text-foreground">{tr("Objetivos terapêuticos (um por linha)", "Therapeutic goals (one per line)", "Objetivos terapéuticos (uno por línea)")}</label>
               <Textarea id={`ci-goals-${assessment?.id}`} value={draftGoals} onChange={(e) => setDraftGoals(e.target.value)} rows={3} disabled={savingEdit} className="text-sm" />
@@ -490,7 +497,8 @@ export const ClinicalImpressionCard = ({ assessment, existingImpression, allAsse
         )}
         {impression && !editing && (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground italic leading-relaxed whitespace-pre-line">{impression.overview}</p>
+            <CoherenceNotice issues={issues} language={language} />
+            <p className="text-sm text-muted-foreground italic leading-relaxed whitespace-pre-line"><CoherenceText text={impression.overview} issues={issues} /></p>
             {impression.therapeuticObjectives?.length > 0 && (
               <div className="space-y-1.5">
                 <p className="text-xs font-semibold text-foreground">Objetivos Terapêuticos Principais:</p>

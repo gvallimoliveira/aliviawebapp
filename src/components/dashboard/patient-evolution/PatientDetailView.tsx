@@ -64,6 +64,7 @@ import { canUsePhysioTech } from "@/lib/physiotechAccess";
 import { useAuth as usePhysioTechAuth } from "@/contexts/AuthContext";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { ClinicalImpressionCard, TreatmentPaidRetry } from "./shared";
+import { ReportTextReview } from "./ReportTextReview";
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { buildReassessmentLink, buildResumeAssessmentLink } from "@/lib/assessmentLinks";
 import ReassessmentConfigDialog from "./ReassessmentConfigDialog";
@@ -1531,6 +1532,7 @@ export default function PatientDetailView(props: any) {
                 isHistory={isViewingHistory}
                 readOnly={readOnly}
               />
+              <ReportTextReview key={`report-text-${impressionTarget.id}`} assessment={impressionTarget} readOnly={readOnly} isDemo={isDemo} />
             </div>
 
             <div id="sec-adendos" className="scroll-mt-24">

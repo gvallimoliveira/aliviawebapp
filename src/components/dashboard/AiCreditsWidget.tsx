@@ -385,6 +385,7 @@ const AiCreditsWidget = () => {
                 "generate-evolution-summary": { pt: "Evolução", en: "Evolution" },
                 "generate-progression-suggestion": { pt: "Sugestão de progressão", en: "Progression suggestion" },
                 "generate-clinical-impression": { pt: "Impressão clínica", en: "Clinical impression" },
+                "revise-report-text": { pt: "Revisão de texto do relatório", en: "Report text review" },
                 "clinical-agent-chat": { pt: "Agente clínico", en: "Clinical agent" },
                 "agent-knowledge": { pt: "Busca de evidências", en: "Evidence search" },
                 "agent-generate-hep": { pt: "Programa domiciliar", en: "Home exercise program" },

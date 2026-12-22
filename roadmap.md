@@ -1,5 +1,14 @@
 # Roadmap
 
+## Relatórios: Fase 2 de 5, coerência texto x dados e revisão de texto (21/12/2026)
+- [x] Checagem por regras fixas (sem IA) da impressão clínica contra os campos: equilíbrio por posição, soma, "dentro da referência" sem tandem, TUG, sentar e levantar, preensão (valor e lado), tentativas, "não documentado" com dado existente.
+- [x] Geração: texto divergente é refeito uma vez e não entra no cache enquanto divergir. Prontuário: trecho em vermelho, aviso compacto com o valor registrado, também no editor; nada bloqueia.
+- [x] Revisão de texto por clique abaixo da impressão clínica: proposta por campo, aprovação, texto digitado intacto, "Ver texto original", voltar atrás; relatório do profissional/clínica usa o texto revisado.
+- [x] Ajuda pt/en/es e clínica. 15 testes novos; textos reais da Mary (erro acusado) e do Carlos (nenhum alarme); componente real no navegador em 440 e 1280 px com gravação simulada; função de revisão e geração da impressão chamadas de verdade com texto fictício; PDF fictício com e sem revisão.
+- [ ] Não exercitado: prontuário real (Mary/Carlos) na tela, clínica e secretaria, inglês/espanhol na tela, iPhone físico; salvar uma revisão num prontuário real.
+- [ ] Limites: checagem não cobre ADM, questionários nem dinamometria fora da preensão; tela do paciente mostra o texto digitado, não o revisado; revisão não é automática.
+- [ ] Funções da impressão clínica e da revisão já implantadas (valem no site publicado); telas só na prévia.
+
 ## Relatório da parceira e melhorias dos relatórios: Fase 1 de 5 (21/12/2026)
 - [x] Cadastro: escolaridade (anos), estado civil, naturalidade e com quem mora, opcionais.
 - [x] 60+: FR e SpO2 junto da PA; leitura da PA sem rótulo; estado geral por cards com (i) e frase automática; ausculta; ambiente por cômodo; Katz, Lawton e MEEM por domínio com soma e leitura; cortes na tabela de referência.
@@ -8,7 +17,7 @@
 - [ ] Não exercitado: avaliação manual real salva de ponta a ponta, cadastro salvo na conta real, clínica, inglês/espanhol na tela, iPhone físico.
 - [x] Lawton padrão confirmado pelo Guilherme: 7 itens, 7 a 21 pontos (versão brasileira).
 - [ ] Decisão do Guilherme: leitura do Katz por faixa (provisória: 6 independente, 3 a 5 parcial, 0 a 2 importante).
-- [ ] Fase 2: checagem de coerência texto x dados e revisão de texto com "ver texto original".
+- [x] Fase 2 (21/12): ver bloco abaixo.
 - [ ] Fase 3: impressão clínica lendo o cadastro e os novos campos; objetivos terapêuticos com caixas de seleção; metas no painel do paciente.
 - [ ] Fase 4: ficha da parceira ligada à avaliação Aliv.iA escolhida, com datas de origem (checkpoint: gravação da Marina).
 - [ ] Fase 5: editor, PDF fiel ao modelo, versões no prontuário (checkpoint: PDF lado a lado).

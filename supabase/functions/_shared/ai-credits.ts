@@ -34,6 +34,7 @@ const CREDIT_COST: Record<string, number> = {
   "agent-knowledge": 0.05,
   "transcribe-anamnesis-chunk": 0.05,
   "transcribe-anamnesis-summary": 0.05,
+  "revise-report-text": 0.05,
 };
 
 type LogOptions = {
