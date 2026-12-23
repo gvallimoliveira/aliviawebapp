@@ -58,25 +58,12 @@ export async function cleanSignatureBlob(src: Blob): Promise<Blob> {
     cleanSignaturePixels(imgData.data);
     ctx.putImageData(imgData, 0, 0);
 
-    // Crop to ink bounds
-    const { width: w, height: h } = canvas;
-    let minX = w, minY = h, maxX = -1, maxY = -1;
-    const d = imgData.data;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (d[(y * w + x) * 4 + 3] > 0) {
-        if (x < minX) minX = x; if (x > maxX) maxX = x;
-        if (y < minY) minY = y; if (y > maxY) maxY = y;
-      }
-    }
+    const bounds = signatureInkBounds(imgData.data, canvas.width, canvas.height);
     let out = canvas;
-    if (maxX >= 0) {
-      const pad = 8;
-      minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
-      maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+    if (bounds) {
       out = document.createElement("canvas");
-      out.width = maxX - minX + 1;
-      out.height = maxY - minY + 1;
-      out.getContext("2d")!.drawImage(canvas, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+      out.width = bounds.width; out.height = bounds.height;
+      out.getContext("2d")!.drawImage(canvas, bounds.x, bounds.y, bounds.width, bounds.height, 0, 0, bounds.width, bounds.height);
     }
     return await new Promise<Blob>((res, rej) =>
       out.toBlob((b) => (b ? res(b) : rej(new Error("png"))), "image/png"),
@@ -84,4 +71,62 @@ export async function cleanSignatureBlob(src: Blob): Promise<Blob> {
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** Ignore isolated scanner specks and thin edge rules, not stamp letters or strokes. */
+export function signatureInkBounds(data: Uint8ClampedArray, w: number, h: number) {
+  const seen = new Uint8Array(w * h);
+  const queue = new Int32Array(w * h);
+  const parts: Array<{ count: number; x: number; y: number; right: number; bottom: number }> = [];
+  let largest = 0;
+  for (let start = 0; start < seen.length; start++) {
+    if (seen[start] || data[start * 4 + 3] < 20) continue;
+    let head = 0, tail = 1, count = 0, x = w, y = h, right = -1, bottom = -1;
+    queue[0] = start; seen[start] = 1;
+    while (head < tail) {
+      const pos = queue[head++], px = pos % w, py = Math.floor(pos / w);
+      count++; x = Math.min(x, px); y = Math.min(y, py); right = Math.max(right, px); bottom = Math.max(bottom, py);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = px + dx, ny = py + dy;
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        const next = ny * w + nx;
+        if (!seen[next] && data[next * 4 + 3] >= 20) { seen[next] = 1; queue[tail++] = next; }
+      }
+    }
+    const edgeRule = (y <= 2 || bottom >= h - 3) && bottom - y < 3 && right - x > w / 4;
+    if (!edgeRule) { parts.push({ count, x, y, right, bottom }); largest = Math.max(largest, count); }
+  }
+  const keep = parts.filter((p) => p.count >= Math.max(4, largest * 0.001));
+  if (!keep.length) return null;
+  const pad = 8;
+  const x = Math.max(0, Math.min(...keep.map((p) => p.x)) - pad);
+  const y = Math.max(0, Math.min(...keep.map((p) => p.y)) - pad);
+  return { x, y, width: Math.min(w, Math.max(...keep.map((p) => p.right)) + pad + 1) - x,
+    height: Math.min(h, Math.max(...keep.map((p) => p.bottom)) + pad + 1) - y };
+}
+
+/** Presentation-only recrop of old images: never changes the stored original or ink colours. */
+export async function trimSignatureBlob(src: Blob): Promise<Blob> {
+  const url = URL.createObjectURL(src);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image(); el.onload = () => resolve(el); el.onerror = reject; el.src = url;
+    });
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const ctx = c.getContext('2d')!; ctx.drawImage(img, 0, 0);
+    const bounds = signatureInkBounds(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+    if (!bounds) return src;
+    const out = document.createElement('canvas'); out.width = bounds.width; out.height = bounds.height;
+    out.getContext('2d')!.drawImage(c, bounds.x, bounds.y, bounds.width, bounds.height, 0, 0, bounds.width, bounds.height);
+    return await new Promise<Blob>((resolve, reject) => out.toBlob((b) => b ? resolve(b) : reject(new Error('png')), 'image/png'));
+  } finally { URL.revokeObjectURL(url); }
+}
+
+export async function signatureForDisplay(dataUrl: string): Promise<string> {
+  try {
+    const blob = await trimSignatureBlob(await (await fetch(dataUrl)).blob());
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader(); reader.onload = () => resolve(reader.result as string); reader.onerror = reject; reader.readAsDataURL(blob);
+    });
+  } catch { return dataUrl; }
 }

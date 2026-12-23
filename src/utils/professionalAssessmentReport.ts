@@ -5,6 +5,7 @@
  * The patient self-assessment report keeps its own layout in generatePdf.ts.
  */
 import type jsPDF from "jspdf";
+import { signatureForDisplay } from "@/lib/cleanSignature";
 import { applyPdfBranding, applyPdfInk } from "@/lib/pdfBranding";
 import { isPreventiveAssessment } from "@/lib/assessmentPurpose";
 import { hasSeniorModule } from "@/lib/seniorSynthesis";
@@ -75,12 +76,13 @@ export async function buildProfessionalAssessmentDoc(input: PdfOptions, k: Profe
   const clinic = !!(o.clinicName || o.clinicLogoUrl);
   const anamnesis = (o.anamnesisData || {}) as Record<string, any>;
   const regions: string[] = o.painRegions || anamnesis.painRegions || [];
-  const sig = o.responsibleProfessional?.signatureImageDataUrl;
+  const originalSig = o.responsibleProfessional?.signatureImageDataUrl;
+  const sig = originalSig ? await signatureForDisplay(originalSig) : undefined;
   let signature: Assets["signature"] = null;
   if (sig) {
     try {
       const dims = await k.measureImage(sig);
-      const fit = k.fitContain(dims.natW, dims.natH, 60, 18);
+      const fit = k.fitContain(dims.natW, dims.natH, 70, 25);
       if (fit.w > 0 && fit.h > 0) signature = { dataUrl: sig, w: fit.w, h: fit.h };
     } catch { /* text-only block */ }
   }

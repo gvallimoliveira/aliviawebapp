@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { Loader2, Pen, Upload, Trash2 } from "lucide-react";
 import SignaturePad from "./SignaturePad";
-import { cleanSignatureBlob } from "@/lib/cleanSignature";
+import { cleanSignatureBlob, signatureForDisplay } from "@/lib/cleanSignature";
 import { isAutoSignEnabled, setAutoSignEnabled } from "@/lib/getResponsibleProfessional";
 
 /**
@@ -33,7 +33,7 @@ const SignatureManager = () => {
   const t = isPt
     ? {
         title: "Assinatura digital",
-        desc: "Sua assinatura aparece no rodapé dos PDFs profissionais quando ativada.",
+        desc: "Envie a assinatura com ou sem carimbo, na mesma imagem. Ela aparece nos PDFs profissionais quando ativada.",
         none: "Nenhuma assinatura cadastrada.",
         upload: "Enviar imagem (PNG ou JPG)",
         draw: "Assinar na tela",
@@ -46,9 +46,15 @@ const SignatureManager = () => {
         removed: "Assinatura removida.",
         upload_error: "Erro ao enviar assinatura.",
       }
-    : {
+    : language === "es" ? {
+        title: "Firma digital",
+        desc: "Envía la firma con o sin sello en la misma imagen. Aparece en los PDF profesionales cuando está activada.",
+        none: "No hay firma registrada.", upload: "Subir imagen (PNG o JPG)", draw: "Firmar en pantalla", replace: "Reemplazar", remove: "Eliminar",
+        autosign_label: "Aplicar mi firma a los próximos informes", autosign_desc: "Puedes activarla o desactivarla cuando quieras. Por defecto: desactivada.",
+        invalid: "Envía un archivo PNG o JPG (máx. 5 MB).", saved: "Firma guardada.", removed: "Firma eliminada.", upload_error: "No se pudo subir la firma.",
+      } : {
         title: "Digital signature",
-        desc: "Your signature appears in the footer of professional PDFs when enabled.",
+        desc: "Upload your signature with or without a stamp in the same image. It appears in professional PDFs when enabled.",
         none: "No signature registered.",
         upload: "Upload image (PNG or JPG)",
         draw: "Sign on screen",
@@ -78,7 +84,7 @@ const SignatureManager = () => {
       const { data: signed } = await supabase.storage
         .from("signatures")
         .createSignedUrl(sigPath, 300);
-      setSignedUrl(signed?.signedUrl || null);
+      setSignedUrl(signed?.signedUrl ? await signatureForDisplay(signed.signedUrl) : null);
     } else {
       setHasSignature(false);
       setSignedUrl(null);
@@ -181,7 +187,7 @@ const SignatureManager = () => {
             <img
               src={signedUrl}
               alt="signature preview"
-              className="max-h-24 max-w-full object-contain"
+              className="h-32 w-full max-w-[280px] object-contain"
             />
           ) : (
             <p className="text-sm text-muted-foreground">{t.none}</p>

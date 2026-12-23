@@ -1,3 +1,4 @@
+import { signatureForDisplay } from "@/lib/cleanSignature";
 // Builds and delivers the PDF of an assessment filled with a form template.
 import { supabase } from "@/integrations/supabase/client";
 import { filledSections } from "@/lib/formTemplate";
@@ -68,7 +69,7 @@ export async function buildFormTemplateReportPdf(opts: { template: FormTemplate;
   const roles = Object.entries(opts.layout.theme.fonts) as Array<[ReportFontRole, string]>;
   const [logo, signature, ...fontFiles] = await Promise.all([
     opts.template.logo_path ? downloadFormTemplateFile(opts.template.logo_path).then(asDataUrl).then(measured).catch(() => null) : null,
-    professional?.signatureImageDataUrl ? measured(professional.signatureImageDataUrl) : null,
+    professional?.signatureImageDataUrl ? measured(await signatureForDisplay(professional.signatureImageDataUrl)) : null,
     ...roles.map(([, path]) => fontData(path)),
   ]);
   const fonts: Partial<Record<ReportFontRole, string>> = {};

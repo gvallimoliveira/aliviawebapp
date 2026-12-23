@@ -167,7 +167,7 @@ function render(input: BrandedReportInput, breakBefore: number): { doc: jsPDF; c
   const lang = input.language || "pt";
   const locale = lang === "pt" ? "pt-BR" : lang === "es" ? "es-ES" : "en-US";
   const longDate = (input.issuedOn || new Date()).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
-  const sig = input.signature ? fit(input.signature, 150, 62) : null;
+  const sig = input.signature ? fit(input.signature, 198.43, 70.87) : null;
   const closingH = 30 + (sig ? sig.h + 6 : input.issuer?.name ? 46 : 0) + 22;
   const closingAlone = y + closingH > CLOSING_BOTTOM;
   if (closingAlone) newPage();

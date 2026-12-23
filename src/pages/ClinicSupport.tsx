@@ -541,7 +541,7 @@ const faqKeys = [
   },
   {
     q: "Como emito um relatório fisioterapêutico livre (convênio, médico, encaminhamento)?",
-    a: "No prontuário do paciente, toque em 'Mais' (3 pontinhos) → 'Relatório fisioterapêutico'. Escolha um modelo, edite o texto e gere o PDF com a marca da clínica. Em Minha conta → Identificação nos relatórios da clínica, informe nome completo e conselho/número quando houver. Dono/admin também podem editar esses dados na Equipe pelo lápis. A assinatura é cadastrada pelo próprio colaborador em Minha conta → Assinatura digital. O emissor não é substituído pelo dono por faltar conselho.",
+    a: "No prontuário do paciente, toque em 'Mais' (3 pontinhos) → 'Relatório fisioterapêutico'. Escolha um modelo, edite o texto e gere o PDF com a marca da clínica. Em Minha conta → Identificação nos relatórios da clínica, informe nome completo e conselho/número quando houver. Dono/admin também podem editar esses dados na Equipe pelo lápis. A assinatura é cadastrada pelo próprio colaborador em Minha conta → Assinatura digital. Aceita assinatura e carimbo juntos em PNG ou JPG, com recorte das margens vazias e proporção preservada no PDF. O emissor não é substituído pelo dono por faltar conselho.",
   },
   {
     q: "Como cancelo, retomo ou mudo minha assinatura da clínica para anual?",

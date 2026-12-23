@@ -896,3 +896,8 @@
 - [ ] Guilherme: corrigir no prontuário da Mary Motta o valor dos pés juntos (está 10 s, digitado só para liberar o semi-tandem) em "Editar medidas".
 - [ ] Conferir em uso real: avaliação manual nova de paciente 60+ sem link, do início ao laudo; clínica; inglês e espanhol.
 
+
+## Assinatura com carimbo — 22/12
+- [x] Recorte de margens e resíduos preservando assinatura e carimbo; apresentação ampliada na conta e nos laudos padrão e privados, sem alterar imagem guardada.
+- [x] Testes de recorte e aplicação somente com autorização do emissor.
+- [x] Imagem real conferida em Minha Conta (440/1280 px) e em cinco PDFs fictícios: padrão, clínica, livre e privado; páginas finais sem cortes. 25 testes aprovados e build OK.

@@ -1,3 +1,4 @@
+import { signatureForDisplay } from "@/lib/cleanSignature";
 import { strengthFacts } from "@/lib/assessmentFacts";
 import { hasSeniorModule, type SeniorReport } from "@/lib/seniorSynthesis";
 import { seniorReportSection, type SeniorEvolutionSection } from "@/lib/seniorPresentation";
@@ -275,11 +276,11 @@ async function drawResponsibleBlock(
     doc.text(noteLines, PAGE_WIDTH / 2, y, { align: "center" });
     return y + noteLines.length * 3.5 + 1;
   }
-  const signature = prof.signatureImageDataUrl;
+  const signature = prof.signatureImageDataUrl ? await signatureForDisplay(prof.signatureImageDataUrl) : undefined;
   const hasSignature = !!signature;
   // Measure signature once so we know how much vertical room to reserve
-  const sigBoxMaxW = 60;
-  const sigBoxMaxH = 18;
+  const sigBoxMaxW = 70;
+  const sigBoxMaxH = 25;
   let sigDrawW = 0;
   let sigDrawH = 0;
   if (signature) {

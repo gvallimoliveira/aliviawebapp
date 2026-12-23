@@ -61,7 +61,7 @@ const proTools = [
   { key: "physiotech_files", icon: FileText }, // Localized help covers per-request report access and optional sRPE/ACWR sharing.
   { key: "free_report", icon: FileDown },
   { key: "acl_preoperative", icon: Activity },
-  { key: "report_identity", icon: UserCog },
+  { key: "report_identity", icon: UserCog }, // Includes signature + stamp upload, crop and proportional PDF display.
   { key: "rename_share_assessments", icon: FileEdit },
   { key: "final_hypothesis", icon: Stamp },
   { key: "pro_notes", icon: StickyNote },
