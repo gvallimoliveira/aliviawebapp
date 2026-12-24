@@ -7,6 +7,7 @@ import { callAiWithFallback } from "../_shared/ai-fallback.ts";
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { mechanismSummary } from "../_shared/pain-mechanism.ts";
 import { buildRlcaReference } from "../_shared/rlca-reference.ts";
+import { withLaslettText } from "../_shared/laslettCluster.ts";
 
 function normalizeAnamnesis(raw: any) {
   if (!raw || typeof raw !== "object") return raw;
@@ -44,13 +45,14 @@ function normalizeTestResults(raw: any): any[] {
 
 function extractFunctionalTestsText(assessment: any): string {
   const a = normalizeAnamnesis(assessment?.anamnesis_data || {});
-  return scrub(
+  return scrub(withLaslettText(
     a?.functionalTests ||
     a?.functional_tests ||
     assessment?.test_results?.functional_tests ||
     assessment?.test_results?.functionalTests ||
     "",
-  );
+    a?.laslettCluster,
+  ));
 }
 
 function summarizeQuestionnaires(results: any[]): any[] {

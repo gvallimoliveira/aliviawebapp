@@ -58,10 +58,10 @@ import { shouldOfferDifferential } from "@/lib/differentialDiagnosis";
 import {
   detectSacroiliacPain,
   mergeSacroiliacCluster,
-  getSacroiliacClusterSuggestions,
-  sacroiliacClusterHint,
   type TestSuggestion,
 } from "@/lib/sacroiliacCluster";
+import { cleanLaslett, hasLaslett, type LaslettCluster } from "@/lib/laslettCluster";
+import LaslettClusterBlock from "./LaslettClusterBlock";
 import {
   detectShoulderClusters,
   mergeShoulderClusters,
@@ -391,6 +391,8 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
 
   // Testes
   const [functionalTests, setFunctionalTests] = useState("");
+  // Cluster de Laslett: resultado por teste; sem toque = não feito.
+  const [laslettCluster, setLaslettCluster] = useState<LaslettCluster>({});
   const [romTable, setRomTable] = useState<RomRow[]>(createInitialRomRows(2));
   const [spineBiomechanics, setSpineBiomechanics] = useState<SpineBiomechanicsData>(emptySpineData());
   const [strengthTable, setStrengthTable] = useState<StrengthRow[]>(createInitialStrengthRows(1));
@@ -777,7 +779,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     healthConditionsOtherControl, usesContinuousMedication,
     painScore, painType, painTypes, painRegions, painScoresPerRegion, painTypesPerRegion, painRegionRefinements,
     redFlagsChecked, additionalClinicalNotes, mechanismAnswers, questionnaireResults, deferQuestionnaires,
-    functionalTests, romTable, strengthTable, clinicalImpression, diagnosisText, treatmentText,
+    functionalTests, laslettCluster, romTable, strengthTable, clinicalImpression, diagnosisText, treatmentText,
     aiClinicalImpression, spineBiomechanics, seniorExam, professionalPlan,
   };
   // Rascunho só existe quando há conteúdo real digitado/selecionado.
@@ -795,6 +797,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
       s.clinicalImpression, s.diagnosisText, s.treatmentText,
     ];
     if (texts.some((t) => typeof t === "string" && t.trim())) return false;
+    if (hasLaslett(s.laslettCluster)) return false;
     if (s.painScore != null) return false;
     if ((s.painRegions?.length ?? 0) > 0) return false;
     if ((s.painTypes?.length ?? 0) > 0) return false;
@@ -889,6 +892,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     );
     setDeferQuestionnaires(Boolean((p as any).deferQuestionnaires));
     setFunctionalTests(p.functionalTests ?? "");
+    setLaslettCluster(cleanLaslett((p as any).laslettCluster));
     setRomTable(Array.isArray(p.romTable) && p.romTable.length > 0 ? p.romTable : createInitialRomRows(2));
     setSpineBiomechanics((p as any).spineBiomechanics?.star ? (p as any).spineBiomechanics : emptySpineData());
     setStrengthTable(Array.isArray(p.strengthTable) && p.strengthTable.length > 0 ? p.strengthTable : createInitialStrengthRows(1));
@@ -988,6 +992,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     setQuestionnaireResults(Array.isArray(a.test_results) ? a.test_results : []);
     setSpecialtyApplied(Array.isArray(an?.specialtyResults) ? an.specialtyResults : []);
     setFunctionalTests(an.functionalTests || "");
+    setLaslettCluster(cleanLaslett((an as any).laslettCluster));
     setRomTable(Array.isArray(an.romTable) && an.romTable.length > 0 ? an.romTable : createInitialRomRows(2));
     setSpineBiomechanics(an.spineBiomechanics?.star ? an.spineBiomechanics : emptySpineData());
     setStrengthTable(Array.isArray(an.strengthTable) && an.strengthTable.length > 0 ? an.strengthTable : createInitialStrengthRows(1));
@@ -1086,6 +1091,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     );
     setQuestionnaireResults(Array.isArray(a.test_results) ? a.test_results : []);
     setFunctionalTests(an.functionalTests || "");
+    setLaslettCluster(cleanLaslett((an as any).laslettCluster));
     setRomTable(Array.isArray(an.romTable) && an.romTable.length > 0 ? an.romTable : createInitialRomRows(2));
     setSpineBiomechanics(an.spineBiomechanics?.star ? an.spineBiomechanics : emptySpineData());
     setStrengthTable(Array.isArray(an.strengthTable) && an.strengthTable.length > 0 ? an.strengthTable : createInitialStrengthRows(1));
@@ -1357,6 +1363,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
     // testes funcionais.
     additionalClinicalNotes: additionalClinicalNotes || undefined,
     functionalTests, // free-text observations from Step 4 (kept inside anamnesis_data so it persists and shows up in views)
+    laslettCluster: hasLaslett(laslettCluster) ? cleanLaslett(laslettCluster) : undefined,
     romTable: sanitizeRomRows(romTable), // Joint mobility / ROM table
     spineBiomechanics: spinePayload(spineBiomechanics), // Maigne + Fryette (optional)
     strengthTable: sanitizeStrengthRows(strengthTable), // Dynamometry / muscle strength
@@ -3147,20 +3154,13 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
                     </Button>
                   </div>
 
-                  {sacroiliacDetected && (
-                    <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2 space-y-1">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
-                        <Badge variant="outline" className="text-[9px] py-0 px-1.5 border-amber-500/50">
-                          {isPt ? "Cluster de Laslett" : "Laslett cluster"}
-                        </Badge>
-                        {isPt
-                          ? "Dor referida na região sacroilíaca/glútea"
-                          : "Pain reported in the sacroiliac/gluteal region"}
-                      </div>
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">
-                        {sacroiliacClusterHint(sijLang)}
-                      </p>
-                    </div>
+                  {(sacroiliacDetected || hasLaslett(laslettCluster)) && (
+                    <LaslettClusterBlock
+                      value={laslettCluster}
+                      onChange={setLaslettCluster}
+                      lang={sijLang}
+                      detected={sacroiliacDetected}
+                    />
                   )}
 
                   {shoulderClusters.impingement && (

@@ -15,6 +15,7 @@ import { preOpReportText } from "@/lib/aclPreoperative";
 import { readProfessionalPlan, fallbackImpressionObjectives } from "@/lib/professionalPlan";
 import { goalLine } from "@/lib/therapeuticGoals";
 import { computePostOpStatus, autoCriteriaFromMeasurements, effectiveCriteria, postOpReportText, type MeasuredAssessment } from "@/lib/postOpTrajectory";
+import { withLaslettText } from "@/lib/laslettCluster";
 
 type Template = "blank" | "referral" | "insurance" | "inss" | "summary";
 
@@ -67,7 +68,7 @@ function inssBody(name: string, hyp: string, a: any): string {
   const deficits = [
     rom.length ? `Amplitude de movimento:\n${rom.join("\n")}` : "",
     strength.length ? `Força muscular (dinamometria):\n${strength.join("\n")}` : "",
-    typeof an.functionalTests === "string" && an.functionalTests.trim() ? `Testes funcionais:\n${an.functionalTests.trim()}` : "",
+    withLaslettText(an.functionalTests, an.laslettCluster, "pt") ? `Testes funcionais:\n${withLaslettText(an.functionalTests, an.laslettCluster, "pt")}` : "",
     scales.length ? `Escalas funcionais validadas:\n${scales.join("\n")}` : "",
   ].filter(Boolean).join("\n\n") || "[descrever]";
   const chosenGoals = readProfessionalPlan(an.professionalPlan).goals.filter(g => g.goal);

@@ -1,3 +1,4 @@
+import { laslettPromptBlock } from "./laslettCluster.ts";
 // Builds the professional's own notes block for AI prompts (clinical impression
 // and diagnosis). Pure: no Deno/Node APIs so it is unit-testable from vitest.
 // Session evolution notes are intentionally NOT part of this context.
@@ -34,6 +35,8 @@ export function buildProfessionalContext(anamnesis: any): string[] {
   if (tests) {
     out.push(`- **PHYSICAL EXAM / TEST FINDINGS written by the physiotherapist (PRIMARY objective source; NEGATIVE findings such as "no significant rib hump" are clinically meaningful and must be considered):**\n${tests}`);
   }
+  const laslett = laslettPromptBlock(anamnesis?.laslettCluster);
+  if (laslett) out.push(laslett);
   const sp = summarizeSpecialtyResults(anamnesis?.specialtyResults);
   if (sp.length > 0) {
     out.push(`- **COMPLEMENTARY / SPECIALTY QUESTIONNAIRES (e.g. SRS-22r — integrate scores and domains into the reasoning):**\n${sp.map((s) => `    • ${s}`).join("\n")}`);

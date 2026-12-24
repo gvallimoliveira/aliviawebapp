@@ -5,9 +5,9 @@
  * sacroilíaca (sacro, pelve posterior, glúteo, lombar baixa, crista ilíaca
  * posterior / "dor abaixo de L5"), sugerir o cluster de provocação de Laslett.
  *
- * Referência: Laslett M et al. (2005) — 2 ou mais testes positivos entre
- * distração, thigh thrust, compressão, sacral thrust e Gaenslen indicam
- * envolvimento da articulação sacroilíaca (sens. ~91%, esp. ~78%).
+ * A regra e os números ficam só em `laslettCluster.ts` (2 de 4 testes; Gaenslen
+ * direito e esquerdo são opcionais e abrem a regra de 3 de 6). Aqui ficam o
+ * gatilho e os textos de apoio da tela.
  */
 
 export interface TestSuggestion {
@@ -16,6 +16,8 @@ export interface TestSuggestion {
   rationale: string;
   cluster?: string;
 }
+
+import type { LaslettTestId } from "./laslettCluster";
 
 type Lang = "pt" | "en" | "es";
 
@@ -94,83 +96,80 @@ export function sacroiliacClusterLabel(lang: Lang = "pt"): string {
   return CLUSTER_LABEL[lang] || CLUSTER_LABEL.pt;
 }
 
-const TESTS: Record<Lang, TestSuggestion[]> = {
-  pt: [
-    {
-      name: "Teste de distração (gapping)",
-      category: "orthopedic",
-      rationale: "Pressão póstero-lateral nas EIAS em supino; provoca a sacroilíaca por distração anterior.",
-    },
-    {
-      name: "Thigh thrust (empuxo do fêmur)",
-      category: "orthopedic",
-      rationale: "Força de cisalhamento póstero-ântero pelo fêmur; teste mais sensível do cluster.",
-    },
-    {
-      name: "Compressão pélvica",
-      category: "orthopedic",
-      rationale: "Compressão medial no ilíaco em decúbito lateral; provoca compressão articular sacroilíaca.",
-    },
-    {
-      name: "Sacral thrust",
-      category: "orthopedic",
-      rationale: "Pressão ântero-posterior no centro do sacro em prono; provoca cisalhamento sacroilíaco.",
-    },
-    {
-      name: "Gaenslen",
-      category: "orthopedic",
-      rationale: "Torção pélvica com hiperextensão de um quadril e flexão do contralateral.",
-    },
-  ],
-  en: [
-    { name: "Distraction (gapping) test", category: "orthopedic", rationale: "Postero-lateral pressure on ASIS in supine; anterior SIJ distraction." },
-    { name: "Thigh thrust", category: "orthopedic", rationale: "Postero-anterior shear through the femur; most sensitive test of the cluster." },
-    { name: "Pelvic compression", category: "orthopedic", rationale: "Medial compression of the ilium in side-lying; compresses the SIJ." },
-    { name: "Sacral thrust", category: "orthopedic", rationale: "Antero-posterior pressure over mid-sacrum in prone; SIJ shear." },
-    { name: "Gaenslen", category: "orthopedic", rationale: "Pelvic torsion with one hip hyperextended and the other flexed." },
-  ],
-  es: [
-    { name: "Prueba de distracción (gapping)", category: "orthopedic", rationale: "Presión póstero-lateral en EIAS en supino; distracción anterior de la sacroilíaca." },
-    { name: "Thigh thrust", category: "orthopedic", rationale: "Cizallamiento póstero-anterior a través del fémur; prueba más sensible del clúster." },
-    { name: "Compresión pélvica", category: "orthopedic", rationale: "Compresión medial del ilíaco en decúbito lateral." },
-    { name: "Sacral thrust", category: "orthopedic", rationale: "Presión ántero-posterior sobre el sacro en prono." },
-    { name: "Gaenslen", category: "orthopedic", rationale: "Torsión pélvica con una cadera en hiperextensión y la otra en flexión." },
-  ],
+/** Como aplicar cada teste; Gaenslen direito e esquerdo usam o mesmo texto. */
+const HELP: Record<"distraction" | "thighThrust" | "compression" | "sacralThrust" | "gaenslen", Record<Lang, string>> = {
+  distraction: {
+    pt: "Pressão póstero-lateral nas EIAS em supino; distração anterior da sacroilíaca. Teste mais específico do cluster.",
+    en: "Postero-lateral pressure on the ASIS in supine; anterior SIJ distraction. Most specific test of the cluster.",
+    es: "Presión póstero-lateral en las EIAS en supino; distracción anterior de la sacroilíaca. Prueba más específica del clúster.",
+  },
+  thighThrust: {
+    pt: "Cisalhamento póstero-anterior pelo fêmur, quadril a 90°. Teste mais sensível do cluster.",
+    en: "Postero-anterior shear through the femur, hip at 90°. Most sensitive test of the cluster.",
+    es: "Cizallamiento póstero-anterior a través del fémur, cadera a 90°. Prueba más sensible del clúster.",
+  },
+  compression: {
+    pt: "Compressão medial do ilíaco em decúbito lateral.",
+    en: "Medial compression of the ilium in side-lying.",
+    es: "Compresión medial del ilíaco en decúbito lateral.",
+  },
+  sacralThrust: {
+    pt: "Pressão ântero-posterior no centro do sacro em prono.",
+    en: "Antero-posterior pressure over the mid-sacrum in prone.",
+    es: "Presión ántero-posterior sobre el centro del sacro en prono.",
+  },
+  gaenslen: {
+    pt: "Torção pélvica com um quadril em hiperextensão e o outro em flexão.",
+    en: "Pelvic torsion with one hip hyperextended and the other flexed.",
+    es: "Torsión pélvica con una cadera en hiperextensión y la otra en flexión.",
+  },
 };
 
+export function laslettTestHelp(id: LaslettTestId, lang: Lang = "pt"): string {
+  const key = id === "gaenslenRight" || id === "gaenslenLeft" ? "gaenslen" : id;
+  return HELP[key][lang] || HELP[key].pt;
+}
+
 const HINT: Record<Lang, string> = {
-  pt: "2 ou mais testes positivos entre os 5 (ou 3 dos 4 sem Gaenslen) sugerem envolvimento da articulação sacroilíaca (Laslett, 2005).",
-  en: "Two or more positive tests out of five (or 3 of 4 without Gaenslen) suggest sacroiliac joint involvement (Laslett, 2005).",
-  es: "Dos o más pruebas positivas de cinco (o 3 de 4 sin Gaenslen) sugieren afectación sacroilíaca (Laslett, 2005).",
+  pt: "Positivo = reproduz a dor conhecida do paciente, não qualquer desconforto. Pode parar quando 2 testes forem positivos.",
+  en: "Positive = reproduces the patient's familiar pain, not any discomfort. You may stop when 2 tests are positive.",
+  es: "Positivo = reproduce el dolor conocido del paciente, no cualquier molestia. Puede parar cuando 2 pruebas sean positivas.",
 };
 
 export function sacroiliacClusterHint(lang: Lang = "pt"): string {
   return HINT[lang] || HINT.pt;
 }
 
-/** Sugestões do cluster de Laslett, já marcadas com o rótulo do cluster. */
-export function getSacroiliacClusterSuggestions(lang: Lang = "pt"): TestSuggestion[] {
-  const list = TESTS[lang] || TESTS.pt;
-  const cluster = sacroiliacClusterLabel(lang);
-  return list.map((t) => ({ ...t, cluster }));
-}
+const CONTEXT: Record<Lang, string> = {
+  pt: "Dor referida na região sacroilíaca/glútea",
+  en: "Pain reported in the sacroiliac/gluteal region",
+  es: "Dolor referido en la región sacroilíaca/glútea",
+};
+export const sacroiliacClusterContext = (lang: Lang = "pt"): string => CONTEXT[lang] || CONTEXT.pt;
+
+const GAENSLEN_OFFER: Record<Lang, [string, string]> = {
+  pt: ["Adicionar Gaenslen (D e E)", "Remover Gaenslen"],
+  en: ["Add Gaenslen (R and L)", "Remove Gaenslen"],
+  es: ["Añadir Gaenslen (D e I)", "Quitar Gaenslen"],
+};
+export const gaenslenOfferLabel = (shown: boolean, lang: Lang = "pt"): string => (GAENSLEN_OFFER[lang] || GAENSLEN_OFFER.pt)[shown ? 1 : 0];
+
+/** Nomes pelos quais uma sugestão da IA repetiria um teste do bloco. */
+const CLUSTER_NAMES = ["distracao", "distraction", "distraccion", "gapping", "thigh thrust", "compressao pelvica", "pelvic compression", "compresion pelvica", "sacral thrust", "gaenslen"];
 
 /**
- * Junta o cluster (quando detectado) às sugestões da IA, sem duplicar nomes.
+ * Com o cluster em tela (bloco próprio de registro), retira das sugestões da IA
+ * os testes que ele já oferece; nada é acrescentado à lista.
  */
 export function mergeSacroiliacCluster(
   aiSuggestions: TestSuggestion[],
   detected: boolean,
-  lang: Lang = "pt",
+  _lang: Lang = "pt",
 ): TestSuggestion[] {
   if (!detected) return aiSuggestions;
-  const cluster = getSacroiliacClusterSuggestions(lang);
-  const seen = new Set(cluster.map((c) => norm(c.name)));
-  const rest = (aiSuggestions || []).filter((s) => {
+  return (aiSuggestions || []).filter((s) => {
     const n = norm(s.name);
-    if (seen.has(n)) return false;
-    // evita repetir os mesmos testes com nomes ligeiramente diferentes
-    return !cluster.some((c) => n.includes(norm(c.name)) || norm(c.name).includes(n));
+    // "Distração cervical" é outro teste: só sai o que provoca a pelve.
+    return /cervic/.test(n) || !CLUSTER_NAMES.some((c) => n.includes(c));
   });
-  return [...cluster, ...rest];
 }

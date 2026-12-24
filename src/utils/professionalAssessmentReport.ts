@@ -25,6 +25,7 @@ import {
 import { questionnaires } from "@/data/questionnaireData";
 import { tromAmbiguous, tromLine, tromTitle } from "@/lib/shoulderTromText";
 import type { PdfOptions, ResponsibleProfessional } from "./generatePdf";
+import { withLaslettText } from "@/lib/laslettCluster";
 
 type RGB = [number, number, number];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -521,7 +522,7 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
   // ── Physical exam findings ──
   // Tests and exam text come first and need no subtitle: the section title already names them.
   const findings: Array<[string, string]> = ([
-    ["", gripFacts(anamnesis.strengthTable).length ? String(anamnesis.functionalTests || "").split("\n").filter(line => !/^\s*preens[aã]o.*\d.*\/.*\d/i.test(line)).join("\n") : anamnesis.functionalTests],
+    ["", withLaslettText(gripFacts(anamnesis.strengthTable).length ? String(anamnesis.functionalTests || "").split("\n").filter(line => !/^\s*preens[aã]o.*\d.*\/.*\d/i.test(line)).join("\n") : anamnesis.functionalTests, (anamnesis as any).laslettCluster, lang)],
     [T("Observações do fisioterapeuta", "Physiotherapist's observations", "Observaciones del fisioterapeuta"), anamnesis.additionalClinicalNotes],
     [T("Conteúdo da avaliação externa", "External assessment content", "Contenido de la evaluación externa"), anamnesis.additionalExternalInfo],
   ] as Array<[string, unknown]>).map(([l, v]) => [l, typeof v === "string" ? v.trim() : ""] as [string, string]).filter(([, v]) => v);

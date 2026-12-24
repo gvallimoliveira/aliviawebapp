@@ -131,7 +131,7 @@ export function buildDemoDifferential(diagnosis: any): DifferentialDiagnosisData
       "Dor lombar baixa unilateral que piora ao levantar da cadeira e em apoio unipodal pode ser gerada na articulação sacroilíaca, imitando padrão mecânico lombar.",
     arguesAgainst: "Padrão de dor que muda com flexão/extensão repetida sugere componente lombar segmentar.",
     discriminators: [
-      "Cluster de Laslett (≥3 testes positivos)",
+      "Cluster de Laslett (2 ou mais de 4 testes positivos; com Gaenslen D e E, 3 ou mais de 6)",
       "Movimentos repetidos (McKenzie): resposta direcional favorece origem lombar",
       "Localização apontada pelo paciente com um dedo (Fortin sign)",
     ],

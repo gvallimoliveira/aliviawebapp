@@ -30,6 +30,7 @@ import { buildProfessionalAssessmentDoc, isProfessionalAssessmentReport, profess
 import { buildFormTemplateDoc, type FormTemplatePdfInput } from "./formTemplateReport";
 import { emptyStar, evaluateSpine, hasSpineContent, type MaigneAxis, type SpineBiomechanicsData } from "@/lib/spineBiomechanics";
 import { MAIGNE_CENTER, MAIGNE_ENDS, savedSpineExams } from "@/lib/spinePresentation";
+import { withLaslettText } from "@/lib/laslettCluster";
 import {
   MECHANISM_CRITERIA,
   getMechanismLabel,
@@ -3511,7 +3512,7 @@ async function _buildPdfDoc({ diagnosis, painMechanism, painExtent, finalHypothe
   {
     const proBlocks: Array<[string, string, string]> = [
       [isPt ? "Observações clínicas do profissional" : "Professional clinical observations", isPt ? "ANOTAÇÕES DO FISIOTERAPEUTA" : "PHYSIOTHERAPIST NOTES", String((anamnesisData as any)?.additionalClinicalNotes || "").trim()],
-      [isPt ? "Achados dos testes / exame físico" : "Test / physical exam findings", isPt ? "REGISTRADO EM CONSULTA" : "RECORDED IN CONSULTATION", String((anamnesisData as any)?.functionalTests || "").trim()],
+      [isPt ? "Achados dos testes / exame físico" : "Test / physical exam findings", isPt ? "REGISTRADO EM CONSULTA" : "RECORDED IN CONSULTATION", withLaslettText((anamnesisData as any)?.functionalTests, (anamnesisData as any)?.laslettCluster, language === "es" ? "es" : isPt ? "pt" : "en")],
     ];
     for (const [title, label, text] of proBlocks) {
       if (!text) continue;

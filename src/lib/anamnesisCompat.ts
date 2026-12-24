@@ -12,6 +12,7 @@
  * `{ questionnaires: [...], functional_tests: "..." }` while the rest
  * of the app expects a flat array of questionnaire results.
  */
+import { withLaslettText } from "./laslettCluster";
 
 const SNAKE_TO_CAMEL_MAP: Record<string, string> = {
   chief_complaint: "chiefComplaint",
@@ -83,12 +84,13 @@ export function normalizeTestResults(raw: any): any[] {
 export function extractFunctionalTestsText(assessment: any): string {
   if (!assessment) return "";
   const a = assessment.anamnesis_data || {};
-  return (
+  return withLaslettText(
     a.functionalTests ||
     a.functional_tests ||
     assessment.test_results?.functional_tests ||
     assessment.test_results?.functionalTests ||
-    ""
+    "",
+    a.laslettCluster,
   );
 }
 

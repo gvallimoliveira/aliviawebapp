@@ -12,6 +12,7 @@
  */
 
 import { isPreventiveAssessment } from "./assessmentPurpose";
+import { hasLaslett } from "./laslettCluster";
 
 export function hasAnamnesisCore(assessment: any): boolean {
   const ad: any = assessment?.anamnesis_data || {};
@@ -67,6 +68,7 @@ function hasFunctionalRecord(assessment: any): boolean {
   return (
     hasAnamnesisCore(assessment) ||
     (typeof ad.functionalTests === "string" && !!ad.functionalTests.trim()) ||
+    hasLaslett(ad.laslettCluster) ||
     (Array.isArray(assessment?.test_results) && assessment.test_results.length > 0) ||
     (!!exam && typeof exam === "object" && Object.keys(exam).length > 0) ||
     (!!answers && typeof answers === "object" && Object.keys(answers).length > 0)

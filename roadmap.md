@@ -913,3 +913,11 @@
 - [x] Recorte de margens e resíduos preservando assinatura e carimbo; apresentação ampliada na conta e nos laudos padrão e privados, sem alterar imagem guardada.
 - [x] Testes de recorte e aplicação somente com autorização do emissor.
 - [x] Imagem real conferida em Minha Conta (440/1280 px) e em cinco PDFs fictícios: padrão, clínica, livre e privado; páginas finais sem cortes. 25 testes aprovados e build OK.
+
+
+## Cluster de Laslett — 24/12
+- [x] Regra conferida no artigo (Laslett et al., 2005): 2 de 4 (88%/78%) e 3 de 6 com Gaenslen D e E (94%/78%); textos antigos ("5 testes", "3 de 5") retirados da avaliação, do diferencial, da IA e do quiz acadêmico.
+- [x] Bloco de registro na avaliação manual (positivo/negativo, sem toque = não feito, Gaenslen opcional), com leitura no prontuário, no laudo, no relatório livre e na IA; ajuda pt/en/es.
+- [x] Conferido com o fictício Rafael Costa: bloco em 440/1280 px (2 de 4, 1 de 4, 6 negativos) e laudo profissional.
+- [ ] Aviso de centralização/periferalização (McKenzie) ao lado do cluster: adiado pelo Guilherme.
+- [ ] Conferir em uso real: avaliação manual completa em conta real (salvar, reabrir, editar), clínica, inglês e espanhol, texto novo da IA.

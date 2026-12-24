@@ -42,6 +42,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import PendingQuestionnairesCard from "@/components/assessment/PendingQuestionnairesCard";
 import RomTable, { sanitizeRomRows } from "@/components/assessment/RomTable";
 import StrengthTable, { sanitizeStrengthRows } from "@/components/assessment/StrengthTable";
+import { withLaslettText } from "@/lib/laslettCluster";
 
 // Translate i18n keys for display
 function translateKey(key: string, isPt: boolean): string {
@@ -1035,10 +1036,10 @@ const AssessmentView = () => {
                       value={anamnesis.additionalClinicalNotes}
                     />
                   )}
-                  {typeof anamnesis.functionalTests === "string" && anamnesis.functionalTests.trim() && (
+                  {withLaslettText(anamnesis.functionalTests, (anamnesis as any).laslettCluster, language === "es" ? "es" : isPt ? "pt" : "en") && (
                     <AnamnesisField
                       label={isPt ? "Achados dos testes / exame físico" : "Test / physical exam findings"}
-                      value={anamnesis.functionalTests}
+                      value={withLaslettText(anamnesis.functionalTests, (anamnesis as any).laslettCluster, language === "es" ? "es" : isPt ? "pt" : "en")}
                     />
                   )}
                   {anamnesis.additionalExternalInfo && (
