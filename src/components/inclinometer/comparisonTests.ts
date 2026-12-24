@@ -1,4 +1,5 @@
 import type { ContactEdge, MeasurementMode } from '@/lib/inclinometer';
+import { tromBand } from '@/lib/shoulderTrom';
 import type { MeasurementSide } from './temporaryMeasurements';
 
 // One capture per side of a side-to-side test. The method (mode, edge, reference) is stored with each side
@@ -123,7 +124,7 @@ export function shoulderTrom(tests: ComparisonTest[]): ShoulderTrom | null {
   const left = round(er.left.degrees + ir.left.degrees);
   const right = round(er.right.degrees + ir.right.degrees);
   const difference = round(Math.abs(left - right));
-  return { comparable: true, left, right, difference, band: difference <= 5 ? 'desired' : difference <= 10 ? 'reference' : 'above' };
+  return { comparable: true, left, right, difference, band: tromBand(difference) };
 }
 export function addTest(state: ComparisonState): ComparisonState {
   if (!canAddTest(state)) return state;

@@ -19,6 +19,8 @@ import enLocale from "@/locales/en.json";
 import esLocale from "@/locales/es.json";
 import { formatHealthConditions, formatContinuousMedication } from "@/lib/healthHistory";
 import { formatRomDifference, romSideDifference } from "@/lib/romAsymmetry";
+import { shoulderTromFromRows } from "@/lib/shoulderTrom";
+import { tromAmbiguous, tromLine, tromTitle } from "@/lib/shoulderTromText";
 import { normalizeMovementKey, pickMovementLabel, parseMeasurementValue } from "@/lib/movementNormalize";
 import { assessmentFollowUp, deltaFromFirst, readRomRow, readStrengthRow, type MovementEvolution } from "@/lib/measurementEvolution";
 import { ROM_KIND, STRENGTH_KIND } from "@/components/dashboard/patient-evolution/measurementKinds";
@@ -1361,6 +1363,21 @@ function renderRomTableSection(
 
     y += rowH + 0.5;
   });
+
+  const trom = shoulderTromFromRows(cleaned);
+  if (trom) {
+    doc.setFont("Inter", "normal");
+    doc.setFontSize(9);
+    const lines: string[] = doc.splitTextToSize(trom.status === "ok" ? tromLine(trom, language) : tromAmbiguous(language), SECTION_TEXT_W - 8);
+    y = checkPage(doc, y, 7 + lines.length * 4.2);
+    doc.setFont("Inter", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(...COLORS.foreground);
+    doc.text(tromTitle(language), SECTION_X, y + 4.5);
+    doc.setFont("Inter", "normal");
+    doc.text(lines, SECTION_X, y + 9);
+    y += 6.5 + lines.length * 4.2;
+  }
 
   return y + 4;
 }

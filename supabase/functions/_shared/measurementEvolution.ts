@@ -5,6 +5,8 @@
  * keeping prompt and cache unchanged for patients without re-measurements.
  */
 
+import { shoulderRotationKind, tromBand } from "./shoulderTrom.ts";
+
 const MAX_MOVEMENTS = 20;
 const MAX_POINTS = 12;
 
@@ -107,6 +109,24 @@ function describe(series: EvolutionSeries, f: Format): string {
   return `    • ${series.movement}: ${readings}${changes.length ? ` ⇒ first → latest over ${span} day(s): ${changes.join("; ")}${diff}` : ""}`;
 }
 
+/** Shoulder total rotation arc on every date where both rotations have both sides; "" otherwise. */
+function tromTimeline(rom: EvolutionSeries[]): string {
+  const angles = rom.filter((s) => s.unit !== "cm");
+  const er = angles.filter((s) => shoulderRotationKind(s.movement) === "er");
+  const ir = angles.filter((s) => shoulderRotationKind(s.movement) === "ir");
+  if (er.length !== 1 || ir.length !== 1) return "";
+  const lines: string[] = [];
+  for (const e of er[0].points) {
+    const i = ir[0].points.find((p) => p.date === e.date);
+    if (!i || e.left === undefined || e.right === undefined || i.left === undefined || i.right === undefined) continue;
+    const left = Math.round(e.left) + Math.round(i.left), right = Math.round(e.right) + Math.round(i.right);
+    const diff = Math.abs(left - right);
+    const band = tromBand(diff);
+    lines.push(`[${e.date}] L ${left}° | R ${right}° | side difference ${diff}° (${band === "desired" ? "up to 5°, desirable range" : band === "reference" ? "above 5°, within the 10° reference limit" : "above the 10° reference limit"})`);
+  }
+  return lines.length ? `    • Shoulder total rotation arc (TROM = ER + IR, computed by the system on dates with both rotations measured on both sides): ${lines.join(" → ")}` : "";
+}
+
 /** Prompt block with the dated readings and the computed changes; "" when there is no timeline. */
 export function buildMeasurementEvolutionBlock(raw: unknown): string {
   const timeline = normalizeMeasurementTimeline(raw);
@@ -118,6 +138,8 @@ export function buildMeasurementEvolutionBlock(raw: unknown): string {
     parts.push("  RANGE OF MOTION (angles in whole degrees, as printed in the report's mobility table; cm where the movement is measured in cm):");
     parts.push(...timeline.rom.map((s) => describe(s, s.unit === "cm" ? PLAIN(" cm") : DEGREES)));
   }
+  const trom = tromTimeline(timeline.rom);
+  if (trom) parts.push(trom);
   if (timeline.strength.length > 0) {
     parts.push("  DYNAMOMETRY (kgf; mean of the trials of each day):");
     parts.push(...timeline.strength.map((s) => describe(s, PLAIN(" kgf"))));

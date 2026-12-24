@@ -3,6 +3,7 @@
  * the page-1 indicators and small text rules. No jsPDF, no network, so the rules are testable
  * and the screen can reuse them later.
  */
+import { shoulderRotationKind, shoulderTromFromReadings, shoulderTromFromRows, type ShoulderTrom } from "@/lib/shoulderTrom";
 import { readEntries } from "@/lib/measurementHistory";
 import { readRomRow, readStrengthRow } from "@/lib/measurementEvolution";
 import { normalizeMovementKey } from "@/lib/movementNormalize";
@@ -78,6 +79,8 @@ export interface AdmReport {
   /** Day shared by every latest re-measurement; null when movements were last measured on different days. */
   lastDay: string | null;
   carried: boolean;
+  /** Shoulder total rotation arc on the assessment day and, when a rotation was measured again, today. */
+  trom: { base: ShoulderTrom | null; current: ShoulderTrom | null };
 }
 
 const LONE_NUMBER = /^-?\d+(?:[.,]\d+)?\s*(°|º|graus?|grados?|degrees?|deg|cm|mm)?$/i;
@@ -166,7 +169,15 @@ export function buildAdmReport(anamnesis: Record<string, unknown> | null | undef
   }
 
   const days = Array.from(new Set(rows.filter((r) => r.last).map((r) => r.last!.day)));
+  // Only lone angles take part: a side typed with words is not a number to add.
+  const sided = rows.filter((r) => !r.single && r.unit === "°");
+  const tromBase = shoulderTromFromRows(ROM_KIND.sanitize(anamnesis?.[ROM_KIND.tableKey]));
+  const rotationRemeasured = sided.some((r) => r.last && shoulderRotationKind(r.label));
+  const tromCurrent = rotationRemeasured
+    ? shoulderTromFromReadings(sided.map((r) => ({ name: r.label, left: r.last?.left ?? r.base?.left ?? null, right: r.last?.right ?? r.base?.right ?? null })))
+    : null;
   return {
+    trom: { base: tromBase, current: tromCurrent },
     rows,
     hasFollowUp: rows.some((r) => r.last),
     followUpCount: entries.length,

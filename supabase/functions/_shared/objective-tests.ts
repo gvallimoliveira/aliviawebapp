@@ -1,4 +1,5 @@
 // Shared helpers to format objective test data (dynamometry / ROM) for AI prompts.
+import { shoulderTromPromptBlock } from "./shoulderTrom.ts";
 
 export const num = (v: unknown): number | null => {
   if (v == null) return null;
@@ -171,5 +172,11 @@ export const describeRom = (rows: unknown): string | null => {
     .map((r: any) => {
       return `    • ${r.joint || "?"}: L ${wholeDegrees(r.leftValue)} | R ${wholeDegrees(r.rightValue)}${romDifference(r.leftValue, r.rightValue)}${r.notes ? ` | notes: ${r.notes}` : ""}`;
     })
-    .join("\n")}`;
+    .join("\n")}${romDerivedBlock(rom)}`;
+};
+
+/** Measures derived from the mobility rows (shoulder total rotation arc), as extra lines after the table. */
+export const romDerivedBlock = (rows: unknown): string => {
+  const trom = shoulderTromPromptBlock(rows);
+  return trom ? `\n${trom}` : "";
 };

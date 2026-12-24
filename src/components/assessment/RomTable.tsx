@@ -13,6 +13,8 @@ import PendingRowsList from "@/components/inclinometer/PendingRowsList";
 import { mergePendingIntoRom, type PendingRow } from "@/components/inclinometer/pendingImport";
 import { usePendingImport } from "@/components/inclinometer/usePendingImport";
 import { formatRomDifference, romSideDifference } from "@/lib/romAsymmetry";
+import { shoulderTromFromRows } from "@/lib/shoulderTrom";
+import { tromAmbiguous, tromBandText, tromDifferenceLabel, tromFormula, tromSideText, tromTitle } from "@/lib/shoulderTromText";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 export type RomRow = {
@@ -178,6 +180,25 @@ export function romDifferenceText(row: RomRow, lang: Lang): string | null {
   if (!d.smaller) return `${head} · ${s(lang, "diffNone")}`;
   const side = d.smaller === "left" ? "diffLeft" : "diffRight";
   return `${head} · ${d.percent == null ? s(lang, `${side}Plain`) : s(lang, side).replace("{p}", String(d.percent))}`;
+}
+
+/** Shoulder total rotation arc, derived from the rows on screen (never stored); hidden until both rotations have both sides. */
+export function ShoulderTromSummary({ rows, lang }: { rows: RomRow[]; lang: Lang }) {
+  const trom = shoulderTromFromRows(rows);
+  if (!trom) return null;
+  return (
+    <section data-testid="rom-shoulder-trom" aria-label={tromTitle(lang)} className="mt-3 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
+      <h4 className="font-semibold text-foreground">{tromTitle(lang)}</h4>
+      {trom.status === "ambiguous" ? <p className="mt-0.5 text-xs text-muted-foreground">{tromAmbiguous(lang)}</p> : <>
+        <p className="text-[11px] text-muted-foreground">{tromFormula(lang)}</p>
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-foreground">
+          <span>{tromSideText("left", trom.left, lang)}</span>
+          <span>{tromSideText("right", trom.right, lang)}</span>
+        </div>
+        <p className="mt-0.5 text-foreground">{tromDifferenceLabel(lang)}: <strong>{trom.difference}°</strong> <span className="text-muted-foreground">· {tromBandText(trom.band, lang)}</span></p>
+      </>}
+    </section>
+  );
 }
 
 interface RomTableProps {
@@ -379,6 +400,7 @@ export default function RomTable({
             </tbody>
           </table>
         </div>
+        <ShoulderTromSummary rows={cleaned} lang={lang} />
       </div>
     );
   }
@@ -594,6 +616,7 @@ export default function RomTable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <ShoulderTromSummary rows={value} lang={lang} />
       <div className="mt-3 flex justify-end">
         <Button
           type="button"

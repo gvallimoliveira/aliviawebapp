@@ -1,5 +1,11 @@
 # Roadmap
 
+## TROM de ombro no prontuário, laudo e IA
+- [x] Regra única calculada das rotações da tabela de mobilidade (importadas ou digitadas); nada guardado à parte.
+- [x] Tabela de mobilidade (avaliação manual, prontuário, resumo), laudo profissional com reaferição, relatório de evolução/autoavaliação, relatório livre.
+- [x] Hipótese, diferencial, impressão clínica e resumo de evolução recebem o TROM calculado; versões de cache avançadas.
+- [ ] Curva própria do TROM em "Evolução por movimento" e meta terapêutica sugerida (não pedido; oferecer).
+
 ## Inclinômetro: rotações complementares e TROM de ombro
 - [x] Oferta da complementar ao escolher RI/RE; preserva teste/lado e medidas individuais.
 - [x] TROM dos dois lados com quatro medidas completas e métodos compatíveis; faixas ≤5°/≤10° conforme Guilherme, sem diagnóstico.

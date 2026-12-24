@@ -14,7 +14,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt changes so cached differentials are regenerated. */
-const PROMPT_VERSION = "dd-v2-shared-objective-blocks";
+const PROMPT_VERSION = "dd-v3-shoulder-trom";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {

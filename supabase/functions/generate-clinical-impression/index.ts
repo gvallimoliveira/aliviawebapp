@@ -10,7 +10,7 @@ import { buildRlcaReference, RLCA_REFERENCE_VERSION } from "../_shared/rlca-refe
 import { canaryCredits, creditBlockResponse } from "../_shared/ai-credits.ts";
 import { buildPhysioTechBlock } from "./physiotechContext.ts";
 import { buildMeasurementEvolutionBlock, MEASUREMENT_EVOLUTION_RULE } from "../_shared/measurementEvolution.ts";
-import { WHOLE_DEGREES_RULE, ROM_DEGREES_RULE, romDifference, wholeDegrees } from "../_shared/objective-tests.ts";
+import { WHOLE_DEGREES_RULE, ROM_DEGREES_RULE, romDerivedBlock, romDifference, wholeDegrees } from "../_shared/objective-tests.ts";
 import { buildSeniorContext, SENIOR_IMPRESSION_RULE } from "./seniorContext.ts";
 import { strengthFacts } from "../_shared/assessmentFacts.ts";
 import { auditCoherence, coherenceCorrection, coherenceFacts } from "../_shared/clinicalCoherence.ts";
@@ -24,7 +24,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached impressions are regenerated. */
-const PROMPT_VERSION = "ci-v16-registration-and-instruments";
+const PROMPT_VERSION = "ci-v17-shoulder-trom";
 
 /** Section titles are fixed here, never written by the model, so reports read the same in every case. */
 const SECTION_TITLES: Record<string, [string, string, string]> = {
@@ -291,7 +291,7 @@ ${ROM_DEGREES_RULE}
             .map((r: any) => {
               return `    • ${r.joint || "?"}: L ${wholeDegrees(r.leftValue)} | R ${wholeDegrees(r.rightValue)}${romDifference(r.leftValue, r.rightValue)}${r.notes ? ` | notes: ${r.notes}` : ""}`;
             })
-            .join("\n")}`,
+            .join("\n")}${romDerivedBlock(rom)}`,
         );
       }
     }

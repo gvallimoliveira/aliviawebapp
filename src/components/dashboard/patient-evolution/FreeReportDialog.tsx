@@ -1,3 +1,5 @@
+import { shoulderTromFromRows } from "@/lib/shoulderTrom";
+import { tromLine, tromTitle } from "@/lib/shoulderTromText";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -58,6 +60,8 @@ function inssBody(name: string, hyp: string, a: any): string {
   const evalDate = a?.created_at ? new Date(a.created_at).toLocaleDateString("pt-BR") : "[data]";
   const complaint = [an.chiefComplaint, an.additionalComplaint].filter((x: any) => typeof x === "string" && x.trim()).join(" ");
   const rom = (Array.isArray(an.romTable) ? an.romTable : []).filter((r: any) => r?.joint).map((r: any) => r.singleValue !== undefined ? `- ${r.joint}: déficit ${r.singleValue || "—"}` : `- ${r.joint}: esquerdo ${r.leftValue || "—"}° / direito ${r.rightValue || "—"}°`);
+  const trom = shoulderTromFromRows(an.romTable);
+  if (trom?.status === "ok") rom.push(`- ${tromTitle("pt")}: ${tromLine(trom, "pt")}`);
   const strength = (Array.isArray(an.strengthTable) ? an.strengthTable : []).filter((r: any) => r?.movement).map((r: any) => `- ${r.movement}: esquerdo ${r.leftValue || "—"} kgf / direito ${r.rightValue || "—"} kgf`);
   const scales = (Array.isArray(a?.test_results) ? a.test_results : []).filter((t: any) => t?.questionnaireName).map((t: any) => `- ${t.questionnaireName}: ${t.totalScore ?? "—"}/${t.maxScore ?? "—"}${t.interpretation_pt ? ` (${t.interpretation_pt})` : ""}`);
   const deficits = [

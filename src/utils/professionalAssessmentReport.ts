@@ -23,6 +23,7 @@ import {
   type AdmReportRow,
   currentDifference, reportNumber, reportPain } from "@/lib/assessmentReportData";
 import { questionnaires } from "@/data/questionnaireData";
+import { tromAmbiguous, tromLine, tromTitle } from "@/lib/shoulderTromText";
 import type { PdfOptions, ResponsibleProfessional } from "./generatePdf";
 
 type RGB = [number, number, number];
@@ -737,6 +738,24 @@ async function render(o: PdfOptions, k: ProfessionalReportKit, assets: Assets, f
         }
       }
       y += 1.5;
+    }
+    // Shoulder total rotation arc: derived from the two rotation rows above, printed only when it can be computed.
+    const trom = adm.trom;
+    if (trom.base || trom.current) {
+      const text = (t: NonNullable<typeof trom.base>) => (t.status === "ok" ? tromLine(t, lang) : tromAmbiguous(lang));
+      const items: string[] = trom.current && trom.base
+        ? [`${T("Na avaliação", "At the assessment", "En la evaluación")}: ${text(trom.base)}`, `${T("Última reaferição", "Latest re-measurement", "Última medición")}: ${text(trom.current)}`]
+        : [text((trom.current || trom.base)!)];
+      font("normal", BODY, COLORS.foreground);
+      const lines = items.flatMap((item) => split(item, SECTION_TEXT_W));
+      y = k.checkPage(doc, y, 6 + lines.length * LH + 5);
+      font("bold", BODY, COLORS.foreground);
+      doc.text(tromTitle(lang), SECTION_X, y + 3);
+      y += 6;
+      for (const line of lines) { font("normal", BODY, COLORS.foreground); doc.text(line, SECTION_X, y + 2); y += LH; }
+      font("normal", 7.5, COLORS.muted);
+      doc.text(T("Soma da rotação externa e interna de cada lado, em graus inteiros. Leitura descritiva.", "Sum of external and internal rotation of each side, in whole degrees. Descriptive reading.", "Suma de la rotación externa e interna de cada lado, en grados enteros. Lectura descriptiva."), SECTION_X, y + 2.5);
+      y += 6.5;
     }
   }
 

@@ -16,7 +16,7 @@ const corsHeaders = {
 };
 
 /** Bump when the prompt/data blocks change so cached summaries are regenerated. */
-const PROMPT_VERSION = "evo-v5-shared-facts";
+const PROMPT_VERSION = "evo-v6-shoulder-trom";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
