@@ -811,6 +811,10 @@ const ClinicSupport = () => {
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.pro.faq.exercise_prescription.q")}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">{t("support.pro.faq.exercise_prescription.a")}</AccordionContent>
             </AccordionItem>
+            <AccordionItem value="shoulder_trom">
+              <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.pro.faq.shoulder_trom.q")}</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground leading-relaxed whitespace-pre-line">{t("support.pro.faq.shoulder_trom.a")}</AccordionContent>
+            </AccordionItem>
             <AccordionItem value="inclinometer">
               <AccordionTrigger className="text-left text-base font-medium text-foreground">{t("support.pro.faq.inclinometer.q")}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed whitespace-pre-line">{t("support.pro.faq.inclinometer.a")}</AccordionContent>

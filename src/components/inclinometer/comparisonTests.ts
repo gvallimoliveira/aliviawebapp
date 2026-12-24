@@ -95,6 +95,36 @@ export function recordSide(state: ComparisonState, capture: SideCapture): Compar
 // Tests can be queued empty so the whole battery is named before measuring, keeping the side in use. Only when
 // every test so far is finished does the new one start on the left again.
 export const canAddTest = (state: ComparisonState) => state.tests.length < MAX_COMPARISON_TESTS;
+export function shoulderComplement(state: ComparisonState): TestLabel | null {
+  const label = state.tests[state.active]?.label;
+  const partner = label === 'shoulder_er' ? 'shoulder_ir' : label === 'shoulder_ir' ? 'shoulder_er' : null;
+  return partner && canAddTest(state) && !state.tests.some(test => test.label === partner) ? partner : null;
+}
+// Adding the complementary movement must not move the examiner or reset the current sensor method.
+export function addShoulderComplement(state: ComparisonState): ComparisonState {
+  const label = shoulderComplement(state);
+  if (!label) return state;
+  const tests = [...state.tests, { id: Math.max(...state.tests.map(test => test.id)) + 1, label }];
+  return { ...state, tests };
+}
+export type ShoulderTrom = { comparable: false } | { comparable: true; left: number; right: number; difference: number; band: 'desired' | 'reference' | 'above' };
+export function shoulderTrom(tests: ComparisonTest[]): ShoulderTrom | null {
+  const external = tests.filter(test => test.label === 'shoulder_er');
+  const internal = tests.filter(test => test.label === 'shoulder_ir');
+  // Multiple copies have no explicit pairing: never silently combine unrelated attempts.
+  if (external.length !== 1 || internal.length !== 1) return null;
+  const [er, ir] = [external[0], internal[0]];
+  if (!er.left || !er.right || !ir.left || !ir.right) return null;
+  const captures = [er.left, er.right, ir.left, ir.right];
+  const method = captures[0];
+  if (captures.some(capture => capture.mode !== method.mode || capture.reference !== method.reference ||
+    (method.mode === 'inclination' && capture.edge !== method.edge))) return { comparable: false };
+  const round = (value: number) => Math.round(value * 10) / 10;
+  const left = round(er.left.degrees + ir.left.degrees);
+  const right = round(er.right.degrees + ir.right.degrees);
+  const difference = round(Math.abs(left - right));
+  return { comparable: true, left, right, difference, band: difference <= 5 ? 'desired' : difference <= 10 ? 'reference' : 'above' };
+}
 export function addTest(state: ComparisonState): ComparisonState {
   if (!canAddTest(state)) return state;
   const id = Math.max(...state.tests.map(t => t.id)) + 1;

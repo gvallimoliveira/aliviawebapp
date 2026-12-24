@@ -1,5 +1,11 @@
 # Roadmap
 
+## Inclinômetro: rotações complementares e TROM de ombro
+- [x] Oferta da complementar ao escolher RI/RE; preserva teste/lado e medidas individuais.
+- [x] TROM dos dois lados com quatro medidas completas e métodos compatíveis; faixas ≤5°/≤10° conforme Guilherme, sem diagnóstico.
+- [x] 46 testes das regras/UI; navegador 440/1280 px com quatro capturas simuladas, sequência por braço, TROM, medidas individuais, aceitação/recusa e recarga; compilação sem erros.
+- [ ] Sensor e posicionamento em iPhone físico não exercitados; publicação depende de autorização.
+
 ## Cinco metas e relatório fiel ao modelo da parceira (22/12/2026)
 - [x] Limite de cinco metas; metas preenchidas têm prioridade sobre a lista genérica da impressão, sem apagar o histórico.
 - [x] 39 testes relacionados; tela real de metas isolada em 440/1280 px (cinco, sexta bloqueada, remover e preencher); PDF fictício com cinco metas e sem plano (3 páginas), lista genérica omitida/restaurada, páginas inspecionadas.

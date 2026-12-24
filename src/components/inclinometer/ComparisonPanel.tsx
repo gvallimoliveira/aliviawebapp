@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 import SignedCard from './SignedCard';
-import { addTest, canAddTest, compareSides, isSingleMeasurement, isTestLabel, labelTest, TEST_GROUPS, selectSide, selectTest, type ComparisonState, type ComparisonTest } from './comparisonTests';
+import { addTest, addShoulderComplement, shoulderComplement, shoulderTrom, canAddTest, compareSides, isSingleMeasurement, isTestLabel, labelTest, TEST_GROUPS, selectSide, selectTest, type ComparisonState, type ComparisonTest } from './comparisonTests';
 import type { MeasurementSide } from './temporaryMeasurements';
 
 // Keep selection independent of sticky touch hover and capture feedback.
@@ -15,6 +16,14 @@ const selectionClass = (selected: boolean) => selected
 export default function ComparisonPanel({ state, onChange, onRemove, justSaved, storageFailed }: { state: ComparisonState; onChange: (next: ComparisonState) => void; onRemove: () => void; justSaved: { index: number; side?: MeasurementSide } | null; storageFailed: boolean }) {
   const { t } = useLanguage();
   const s = (key: string) => t(`inclinometer.${key}`);
+  const [offerOpen, setOfferOpen] = useState(false);
+  const complement = shoulderComplement(state);
+  const trom = shoulderTrom(state.tests);
+  const chooseLabel = (value: string) => {
+    const next = labelTest(state, isTestLabel(value) ? value : undefined);
+    onChange(next);
+    setOfferOpen(next.tests[next.active]?.label !== state.tests[state.active]?.label && shoulderComplement(next) != null);
+  };
   const test = state.tests[state.active];
   const single = isSingleMeasurement(test.label);
   const result = single ? null : compareSides(test);
@@ -58,7 +67,7 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
     <label className="mt-1.5 flex items-center gap-2 pb-1 text-xs text-muted-foreground">
       <span className="shrink-0">{s('compare_test')}:</span>
       <span className="relative min-w-0 flex-1">
-        <select data-testid="test-select" aria-label={s('test_label_choose')} value={test.label ?? ''} onChange={event => onChange(labelTest(state, isTestLabel(event.target.value) ? event.target.value : undefined))}
+        <select data-testid="test-select" aria-label={s('test_label_choose')} value={test.label ?? ''} onChange={event => chooseLabel(event.target.value)}
           className={cn('h-9 w-full appearance-none truncate rounded-md border-2 bg-background pl-2.5 pr-8 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', test.label ? 'border-primary font-semibold text-primary' : 'border-border/60 text-foreground')}>
           <option value="" disabled={measured(test) && single}>{s('test_label_general')}</option>
           {!listed && test.label && <option value={test.label}>{s(`test_full_${test.label}`)}</option>}
@@ -97,6 +106,27 @@ export default function ComparisonPanel({ state, onChange, onRemove, justSaved, 
         : result.smaller == null ? s('compare_equal')
         : <>{s('compare_difference')}: <span className="font-mono tabular-nums">{result.difference}°</span>{result.percent != null && <span className="font-normal text-muted-foreground"> · {s(`compare_smaller_${result.smaller}`).replace('{{percent}}', String(result.percent))}</span>}</>}
     </p>
+    {trom && <section data-testid="shoulder-trom" aria-label={s('trom_title')} className="mt-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
+      <h2 className="font-semibold">{s('trom_title')}</h2>
+      {trom.comparable ? <>
+        <div className="mt-1 grid grid-cols-2 gap-2 font-mono tabular-nums">
+          <span>{s('compare_left')}: {trom.left}°</span><span>{s('compare_right')}: {trom.right}°</span>
+        </div>
+        <p className="mt-1">{s('compare_difference')}: <strong>{trom.difference}°</strong> · {s(`trom_${trom.band}`)}</p>
+      </> : <p className="mt-1 text-muted-foreground">{s('trom_mismatch')}</p>}
+    </section>}
+    <AlertDialog open={offerOpen && complement != null} onOpenChange={setOfferOpen}>
+      <AlertDialogContent className="max-w-[calc(100vw-2rem)] rounded-lg sm:max-w-sm">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{s('shoulder_pair_title')}</AlertDialogTitle>
+          <AlertDialogDescription>{s('shoulder_pair_description').replace('{{name}}', complement ? s(`test_full_${complement}`) : '')}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{s('shoulder_pair_decline')}</AlertDialogCancel>
+          <AlertDialogAction onClick={() => { onChange(addShoulderComplement(state)); setOfferOpen(false); }}>{s('shoulder_pair_confirm')}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     {storageFailed && <p role="status" className="mt-1 text-xs text-muted-foreground">{s('temporary_unavailable')}</p>}
   </section>;
 }
