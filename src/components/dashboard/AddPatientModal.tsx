@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Loader2, UserPlus, Pencil, Eye, Lock, Mail, Phone, MapPin, IdCard, Cake, User, Briefcase } from "lucide-react";
 import { formatCpf, formatPhone } from "@/utils/masks";
+import { formatPatientBirthDate } from "@/lib/patientBirthDate";
+import { ageOnDate } from "@/lib/seniorModule";
 import { updatePatientRegistration } from "@/lib/patientRegistration";
 import { useAuth } from "@/contexts/AuthContext";
 import { demoPatientScope, saveDemoPatient } from "@/lib/demoPatientRegistration";
@@ -69,14 +71,7 @@ interface AddPatientModalProps {
 }
 
 function calcAge(birth: string | null | undefined): number | null {
-  if (!birth) return null;
-  const d = new Date(birth);
-  if (Number.isNaN(d.getTime())) return null;
-  const today = new Date();
-  let age = today.getFullYear() - d.getFullYear();
-  const m = today.getMonth() - d.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < d.getDate())) age--;
-  return age >= 0 && age < 130 ? age : null;
+  return ageOnDate(birth);
 }
 
 const SEX_OPTIONS = [
@@ -162,9 +157,7 @@ const AddPatientModal = ({
 
   const formatDateDisplay = (val: string | null | undefined) => {
     if (!val) return tr("Não informado", "Not informed", "No informado");
-    const d = new Date(val);
-    if (Number.isNaN(d.getTime())) return val;
-    return d.toLocaleDateString(isPt ? "pt-BR" : isEs ? "es-ES" : "en-US");
+    return formatPatientBirthDate(val, isPt ? "pt-BR" : isEs ? "es-ES" : "en-US");
   };
 
   const handleSave = async () => {

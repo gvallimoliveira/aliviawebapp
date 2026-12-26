@@ -731,7 +731,7 @@ const ProfessionalAssessment = () => {
         const updates: any = {};
         if (patientEmail && !linkedPatient.email) updates.email = patientEmail;
         if (cpfClean) updates.cpf = cpfClean;
-        if (data.birthDate) updates.birth_date = data.birthDate;
+        // Birth date is filled only when absent by assessments_ensure_patient; never overwrite registration.
         if (Object.keys(updates).length > 0) {
           await (supabase.from("patients" as any) as any).update(updates).eq("id", linkedPatient.id);
         }

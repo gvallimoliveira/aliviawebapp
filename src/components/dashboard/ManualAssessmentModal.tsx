@@ -1,3 +1,4 @@
+import { registeredBirthDate } from "@/lib/patientBirthDate";
 import { useRegistrationPending } from "@/hooks/useRegistrationPending";
 import { WORK_DEMAND_IDS, workDemandLabel, formatParticipationContext, parseWorkDemands, toggleWorkDemand } from "@/lib/participationContext";
 import RegistrationRequiredDialog from "@/components/dashboard/RegistrationRequiredDialog";
@@ -403,7 +404,7 @@ const ManualAssessmentModalInner = ({ open, onOpenChange, professionalId, clinic
   const [seniorRefsFailed, setSeniorRefsFailed] = useState(false);
   const seniorSource = editAssessment?.anamnesis_data || null;
   const seniorRecord = readSeniorRecord(seniorSource?.patientSnapshot) || readSeniorRecord(seniorSource);
-  const seniorAge = ageOnDate(seniorSource?.birthDate || patientBirthDate);
+  const seniorAge = ageOnDate(registeredBirthDate(patientBirthDate, seniorSource?.birthDate));
   const seniorSex = knownSex(seniorSource?.sex) || knownSex(patientSex);
   const seniorTagged = useMemo(() => isSeniorTagged(seniorHistory), [seniorHistory]);
   // Goal/test suggestions come only from what this assessment recorded (questionnaires, mobility, strength, 60+ timed tests).

@@ -921,3 +921,8 @@
 - [x] Conferido com o fictício Rafael Costa: bloco em 440/1280 px (2 de 4, 1 de 4, 6 negativos) e laudo profissional.
 - [ ] Aviso de centralização/periferalização (McKenzie) ao lado do cluster: adiado pelo Guilherme.
 - [ ] Conferir em uso real: avaliação manual completa em conta real (salvar, reabrir, editar), clínica, inglês e espanhol, texto novo da IA.
+
+## Nascimento soberano — 26/12
+- [x] Corrigir exibição do cadastro sem deslocamento de fuso; manter idade pelo dia de calendário.
+- [x] Priorizar cadastro na avaliação manual e retirar substituição do nascimento nas pré-avaliações PRO/clínica (preenchimento ausente permanece no gatilho existente).
+- [x] 8 testes aprovados; cadastro real da Mary conferido em leitura/edição no navegador com America/Sao_Paulo, 1280 e 440 px; nenhum dado real alterado. Compilação OK.
